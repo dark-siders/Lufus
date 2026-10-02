@@ -1,0 +1,24 @@
+#--- Сборки CMake ---
+build/
+build-*/
+cmake-build-*/
+AppDir/
+*.AppImage
+*.AppImage.zsync
+
+#--- Nix ---
+result
+result-*
+.direnv/
+
+#--- Артефакты AppImage-сборки ---
+.appimage-tools/
+linuxdeploy.log
+*.AppDir/
+
+#--- Редакторы и ОС ---
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store

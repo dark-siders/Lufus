@@ -1,0 +1,37 @@
+//--- Ход выполнения операции: этап, объём, скорость и уровни журнала ---
+#pragma once
+
+#include <QString>
+
+namespace lufsus {
+
+enum class WriteStage {
+  Idle,
+  Analysing,           ///< Разбор образа: объём содержимого, метка, загрузочность
+  Unmounting,          ///< Размонтирование разделов носителя
+  WritingPartitionTable,///< MBR/GPT и служебные разделы
+  WritingFilesystem,   ///< Создание файловой системы
+  Mounting,            ///< Монтирование целевого раздела
+  CopyingFiles,        ///< Перенос содержимого образа
+  Writing,             ///< Побайтовая запись (режим DD)
+  Verifying,           ///< Обратное чтение
+  Finalising,          ///< Размонтирование, синхронизация, итоговый отчёт
+  Done,
+  Cancelled,
+  Failed
+};
+
+enum class LogLevel { Info, Command, Success, Warning, Error };
+
+struct Progress {
+  WriteStage stage = WriteStage::Idle;
+  quint64 bytesDone = 0;
+  quint64 bytesTotal = 0;
+  quint64 speedBytesPerSecond = 0;
+  QString message;
+};
+
+QString writeStageName(WriteStage stage);
+QString logLevelName(LogLevel level);
+
+} // namespace lufsus

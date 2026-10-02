@@ -1,0 +1,180 @@
+#--- lufsus — нативный аналог Rufus для Linux ---
+# Сборка: cmake -S . -B build -G Ninja && cmake --build build
+# Полный цикл разработки: nix develop (см. flake.nix)
+
+cmake_minimum_required(VERSION 3.21)
+
+project(lufsus
+  VERSION 1.0.0
+  DESCRIPTION "Нативная утилита записи ISO/IMG на USB-накопители"
+  LANGUAGES CXX
+)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTOUIC ON)
+set(CMAKE_AUTORCC ON)
+
+set(CMAKE_INCLUDE_CURRENT_DIR ON)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Тип сборки" FORCE)
+endif()
+
+include(GNUInstallDirs)
+
+#--- Точка входа приложения ---#
+# ВАЖНО: путь к бинарю используется в AppRun и в main.cpp для самоповторного
+# запуска через pkexec, поэтому имя фиксировано.
+set(LUFUS_APP_NAME "lufsus")
+set(LUFUS_APP_ID "org.lufsus.Lufsus")
+set(LUFUS_DISPLAY_NAME "Lufsus")
+
+option(LUFUS_WITH_LIBARCHIVE "Собирать с поддержкой libarchive (распаковка ISO)" ON)
+option(LUFUS_BUILD_TESTS "Собирать модульные тесты" ON)
+
+find_package(Qt6 6.2 REQUIRED COMPONENTS Core Gui Widgets Concurrent)
+#--- Параллельное чтение носителя в BlockChecker построено на std::thread ---
+find_package(Threads REQUIRED)
+
+#--- libarchive: основной путь распаковки ISO, bsdtar — запасной ---#
+set(LUFUS_LIBARCHIVE_FOUND OFF)
+if(LUFUS_WITH_LIBARCHIVE)
+  find_package(PkgConfig QUIET)
+  if(PkgConfig_FOUND)
+    pkg_check_modules(LIBARCHIVE QUIET IMPORTED_TARGET libarchive)
+    if(LIBARCHIVE_FOUND)
+      set(LUFUS_LIBARCHIVE_FOUND ON)
+    endif()
+  endif()
+  if(NOT LUFUS_LIBARCHIVE_FOUND)
+    message(STATUS "libarchive не найден — будет использован bsdtar")
+  endif()
+endif()
+
+#--- Сгенерированный заголовок с версией ---#
+configure_file(
+  ${CMAKE_CURRENT_SOURCE_DIR}/cmake/LufusVersion.h.in
+  ${CMAKE_CURRENT_BINARY_DIR}/generated/lufsus/LufusVersion.h
+  @ONLY
+)
+
+set(LUFUS_SOURCES
+  src/main.cpp
+
+  src/core/Types.cpp
+  src/core/Progress.cpp
+  src/core/DeviceInfo.cpp
+  src/core/Job.cpp
+  src/core/DeviceEnumerator.cpp
+  src/core/MountInfo.cpp
+  src/core/SystemDiskFilter.cpp
+  src/core/RawWriter.cpp
+  src/core/BlockChecker.cpp
+
+  src/ui/MainWindow.cpp
+  src/ui/DeviceSelector.cpp
+  src/ui/ImageOptionsPanel.cpp
+  src/ui/ProgressPanel.cpp
+  src/ui/LogDock.cpp
+  src/ui/LogDialog.cpp
+  src/ui/AboutDialog.cpp
+  src/ui/BlockCheckDialog.cpp
+
+  src/resources/lufsus.qrc
+)
+
+set(LUFUS_HEADERS
+  src/core/Types.h
+  src/core/Job.h
+  src/core/Progress.h
+  src/core/DeviceInfo.h
+  src/core/DeviceEnumerator.h
+  src/core/MountInfo.h
+  src/core/SystemDiskFilter.h
+  src/core/RawWriter.h
+  src/core/BlockChecker.h
+  src/ui/MainWindow.h
+  src/ui/DeviceSelector.h
+  src/ui/ImageOptionsPanel.h
+  src/ui/ProgressPanel.h
+  src/ui/LogDock.h
+  src/ui/LogDialog.h
+  src/ui/AboutDialog.h
+  src/ui/BlockCheckDialog.h
+)
+
+qt_add_executable(${LUFUS_APP_NAME} ${LUFUS_SOURCES} ${LUFUS_HEADERS})
+
+target_include_directories(${LUFUS_APP_NAME} PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/src
+  ${CMAKE_CURRENT_BINARY_DIR}/generated
+)
+
+target_link_libraries(${LUFUS_APP_NAME} PRIVATE
+  Qt6::Core
+  Qt6::Gui
+  Qt6::Widgets
+  Qt6::Concurrent
+  Threads::Threads
+)
+
+if(LUFUS_LIBARCHIVE_FOUND)
+  target_link_libraries(${LUFUS_APP_NAME} PRIVATE PkgConfig::LIBARCHIVE)
+  target_compile_definitions(${LUFUS_APP_NAME} PRIVATE LUFUS_HAVE_LIBARCHIVE=1)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(${LUFUS_APP_NAME} PRIVATE -Wall -Wextra)
+endif()
+
+#--- Шаблоны метаданных для всех каналов распространения ---#
+set(LUFUS_PACKAGEDIR ${CMAKE_CURRENT_BINARY_DIR}/packaging)
+configure_file(
+  ${CMAKE_CURRENT_SOURCE_DIR}/packaging/desktop/${LUFUS_APP_NAME}.desktop.in
+  ${LUFUS_PACKAGEDIR}/${LUFUS_APP_NAME}.desktop
+  @ONLY
+)
+configure_file(
+  ${CMAKE_CURRENT_SOURCE_DIR}/packaging/metainfo/${LUFUS_APP_ID}.metainfo.xml.in
+  ${LUFUS_PACKAGEDIR}/${LUFUS_APP_ID}.metainfo.xml
+  @ONLY
+)
+configure_file(
+  ${CMAKE_CURRENT_SOURCE_DIR}/packaging/polkit/${LUFUS_APP_ID}.policy.in
+  ${LUFUS_PACKAGEDIR}/${LUFUS_APP_ID}.policy
+  @ONLY
+)
+
+install(TARGETS ${LUFUS_APP_NAME}
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+  BUNDLE  DESTINATION .
+)
+install(FILES ${LUFUS_PACKAGEDIR}/${LUFUS_APP_NAME}.desktop
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
+)
+install(FILES ${LUFUS_PACKAGEDIR}/${LUFUS_APP_ID}.metainfo.xml
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo
+)
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/packaging/icons/${LUFUS_APP_ID}.svg
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+)
+install(FILES ${LUFUS_PACKAGEDIR}/${LUFUS_APP_ID}.policy
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/polkit-1/actions
+)
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/packaging/appimage/AppRun
+  DESTINATION ${CMAKE_INSTALL_BINDIR}
+  RENAME AppRun
+  PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
+    GROUP_READ GROUP_EXECUTE
+    WORLD_READ WORLD_EXECUTE
+)
+
+#--- Модульные тесты ---#
+if(LUFUS_BUILD_TESTS)
+  enable_testing()
+  add_subdirectory(tests)
+endif()

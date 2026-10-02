@@ -1,0 +1,12 @@
+<RCC>
+  <qresource prefix="/">
+    <file>icons/arrow-down.svg</file>
+    <file>icons/arrow-up.svg</file>
+    <file>icons/info.svg</file>
+    <file>icons/shield-check.svg</file>
+    <file>icons/usb-drive.svg</file>
+  </qresource>
+  <qresource prefix="/styles">
+    <file>styles/lufsus.qss</file>
+  </qresource>
+</RCC>

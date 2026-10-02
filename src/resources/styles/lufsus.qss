@@ -1,0 +1,145 @@
+/*--- Оформление lufsus: компактная компоновка в духе Rufus ---*/
+
+QWidget#centralWidget {
+  background: #f4f6f9;
+}
+
+QFrame#imageFrame {
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+              stop:0 #eaf1f8, stop:1 #dde8f3);
+  border: 1px solid #b9c9dc;
+  border-radius: 4px;
+}
+
+QLabel {
+  color: #1e1e1e;
+}
+
+QLabel#modeLabel,
+QLabel#driveSizeLabel,
+QLabel#imageSizeLabel {
+  color: #4a4a4a;
+  font-size: 10pt;
+}
+
+QComboBox {
+  min-height: 22px;
+  padding: 1px 6px;
+  background: #ffffff;
+  border: 1px solid #9fb4cc;
+  border-radius: 3px;
+}
+
+QComboBox:disabled,
+QLineEdit:disabled {
+  background: #eef1f5;
+  color: #97a3b0;
+  border-color: #cbd5e0;
+}
+
+QLineEdit#volumeLabelEdit {
+  min-height: 22px;
+  padding: 1px 6px;
+  background: #ffffff;
+  border: 1px solid #9fb4cc;
+  border-radius: 3px;
+}
+
+QComboBox QAbstractItemView {
+  selection-background-color: #2f6fb2;
+  selection-color: #ffffff;
+}
+
+QPushButton {
+  min-height: 22px;
+  padding: 2px 12px;
+  background: #fdfdfd;
+  border: 1px solid #9fb4cc;
+  border-radius: 3px;
+}
+
+QPushButton:hover {
+  background: #eef4fb;
+}
+
+QPushButton:disabled {
+  color: #97a3b0;
+  background: #eef1f5;
+  border-color: #cbd5e0;
+}
+
+QPushButton#selectButton {
+  font-weight: bold;
+  color: #ffffff;
+  background: #2f6fb2;
+  border-color: #24578f;
+}
+
+QPushButton#selectButton:hover {
+  background: #3a7ec6;
+}
+
+QPushButton#selectButton:disabled {
+  background: #a9bdd4;
+  border-color: #a9bdd4;
+  color: #f0f4f8;
+}
+
+QPushButton#startButton {
+  font-size: 12pt;
+  font-weight: bold;
+  color: #ffffff;
+  background: #2f6fb2;
+  border: 1px solid #24578f;
+  border-radius: 4px;
+}
+
+QPushButton#startButton:hover:!disabled {
+  background: #3a7ec6;
+}
+
+QPushButton#startButton:disabled {
+  color: #f0f4f8;
+  background: #a9bdd4;
+  border-color: #a9bdd4;
+}
+
+QToolButton {
+  border: none;
+  background: transparent;
+}
+
+QToolButton:hover {
+  background: #dfe8f2;
+  border-radius: 3px;
+}
+
+QProgressBar#writeProgress {
+  border: 1px solid #9fb4cc;
+  border-radius: 3px;
+  background: #ffffff;
+  text-align: center;
+}
+
+QProgressBar#writeProgress::chunk {
+  background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+              stop:0 #4a8fd4, stop:1 #2f6fb2);
+}
+
+QPlainTextEdit#logView {
+  font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  font-size: 9pt;
+  background: #ffffff;
+  border: 1px solid #b9c9dc;
+  border-radius: 3px;
+}
+
+QToolTip {
+  color: #ffffff;
+  background: #34495e;
+  border: 1px solid #22303f;
+}
+
+QLabel#aboutTitle {
+  font-size: 15pt;
+}

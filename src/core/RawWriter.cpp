@@ -1,0 +1,344 @@
+#include "core/RawWriter.h"
+
+#include "core/Types.h"
+
+#include <QByteArray>
+#include <QCoreApplication>
+#include <QFile>
+#include <QFileInfo>
+
+#include <cerrno>
+#include <cstring>
+
+#include <fcntl.h>
+#include <linux/fs.h>
+#include <sys/ioctl.h>
+#include <unistd.h>
+
+namespace lufsus {
+
+namespace {
+
+//--- В ядре нет QObject, поэтому перевод строк берём из QCoreApplication напрямую ---
+QString tr(const char *text)
+{
+  return QCoreApplication::translate("RawWriter", text);
+}
+
+QString systemError(const QString &what)
+{
+  return QStringLiteral("%1: %2").arg(what, QString::fromLocal8Bit(std::strerror(errno)));
+}
+
+/// Открываем носитель без O_CREAT: если путь не существует, это ошибка, а не новый файл
+int openDevice(const QString &path, int flags)
+{
+  return ::open(QFile::encodeName(path).constData(), flags | O_CLOEXEC);
+}
+
+} // namespace
+
+quint64 RawWriter::deviceSize(const QString &devicePath)
+{
+  const int fd = openDevice(devicePath, O_RDONLY);
+  if (fd < 0) {
+    return 0;
+  }
+
+  quint64 bytes = 0;
+
+  //--- BLKGETSIZE64 работает для блочных устройств и USB-накопителей ---
+  if (::ioctl(fd, BLKGETSIZE64, &bytes) != 0 || bytes == 0) {
+    const off_t end = ::lseek(fd, 0, SEEK_END);
+    bytes = end > 0 ? static_cast<quint64>(end) : 0;
+  }
+
+  ::close(fd);
+  return bytes;
+}
+
+RawWriter::Limits RawWriter::checkLimits(const Options &options)
+{
+  Limits limits;
+
+  if (options.imagePath.isEmpty()) {
+    limits.error = tr("Не выбран образ для записи");
+    return limits;
+  }
+  if (options.devicePath.isEmpty()) {
+    limits.error = tr("Не выбран носитель для записи");
+    return limits;
+  }
+  if (options.imagePath == options.devicePath) {
+    limits.error = tr("Образ и носитель — один и тот же файл");
+    return limits;
+  }
+
+  const QFileInfo imageInfo(options.imagePath);
+  if (!imageInfo.exists() || !imageInfo.isFile()) {
+    limits.error = tr("Образ не найден: %1").arg(options.imagePath);
+    return limits;
+  }
+
+  limits.imageSize = imageInfo.size();
+  if (limits.imageSize == 0) {
+    limits.error = tr("Образ пустой: %1").arg(options.imagePath);
+    return limits;
+  }
+
+  const quint64 requested = options.maxBytes > 0 ? qMin(options.maxBytes, limits.imageSize)
+                                                  : limits.imageSize;
+  limits.bytesToWrite = requested;
+
+  limits.deviceSize = deviceSize(options.devicePath);
+  limits.deviceSizeKnown = limits.deviceSize > 0;
+  if (!limits.deviceSizeKnown) {
+    return limits;
+  }
+
+  if (requested > limits.deviceSize) {
+    limits.error = tr("Образ больше носителя: нужно %1, на носителе %2")
+                       .arg(formatSize(requested), formatSize(limits.deviceSize));
+    return limits;
+  }
+
+  return limits;
+}
+
+RawWriter::Result RawWriter::writeBlocks(int deviceFd, const QString &imagePath, quint64 total,
+                                         const Options &options, const ProgressFn &progress,
+                                         const CancelFn &cancelled)
+{
+  Result result;
+  result.bytesTotal = total;
+
+  QFile image(imagePath);
+  if (!image.open(QIODevice::ReadOnly)) {
+    result.error = tr("Не удалось открыть образ: %1").arg(image.errorString());
+    return result;
+  }
+
+  const quint64 blockSize = options.blockSize > 0 ? options.blockSize : (1ull << 20);
+  QByteArray buffer(qint64(blockSize), Qt::Uninitialized);
+
+  quint64 done = 0;
+  while (done < total) {
+    if (cancelled && cancelled()) {
+      result.cancelled = true;
+      result.bytesWritten = done;
+      return result;
+    }
+
+    const quint64 want = qMin(blockSize, total - done);
+    const qint64 read = image.read(buffer.data(), qint64(want));
+    if (read < 0) {
+      result.error = tr("Ошибка чтения образа на смещении %1: %2")
+                         .arg(formatSize(done), image.errorString());
+      result.bytesWritten = done;
+      return result;
+    }
+    if (read == 0) {
+      result.error = tr("Образ закончился раньше расчётного объёма на смещении %1")
+                         .arg(formatSize(done));
+      result.bytesWritten = done;
+      return result;
+    }
+
+    //--- Короткая последняя порция дополняется нулями: Rufus так же закрывает хвост образа ---
+    if (static_cast<quint64>(read) < want) {
+      std::memset(buffer.data() + read, 0, size_t(want - quint64(read)));
+    }
+
+    quint64 written = 0;
+    while (written < want) {
+      const ssize_t chunk = ::write(deviceFd, buffer.constData() + written, size_t(want - written));
+      if (chunk < 0) {
+        if (errno == EINTR) {
+          continue;
+        }
+        result.error = tr("Ошибка записи на носитель на смещении %1: %2")
+                           .arg(formatSize(done + written), systemError(tr("запись")));
+        result.bytesWritten = done + written;
+        return result;
+      }
+      if (chunk == 0) {
+        result.error = tr("Носитель перестал принимать данные на смещении %1")
+                           .arg(formatSize(done + written));
+        result.bytesWritten = done + written;
+        return result;
+      }
+      written += quint64(chunk);
+    }
+
+    done += want;
+    result.bytesWritten = done;
+    if (progress) {
+      progress(done, total);
+    }
+  }
+
+  return result;
+}
+
+RawWriter::Result RawWriter::verifyBlocks(int deviceFd, const QString &imagePath, quint64 total,
+                                         quint64 blockSize, const ProgressFn &progress,
+                                         const CancelFn &cancelled)
+{
+  Result result;
+  result.bytesTotal = total;
+
+  QFile image(imagePath);
+  if (!image.open(QIODevice::ReadOnly)) {
+    result.error = tr("Не удалось открыть образ для проверки: %1").arg(image.errorString());
+    return result;
+  }
+
+  const quint64 chunk = blockSize > 0 ? blockSize : (4ull * 1024 * 1024);
+  QByteArray imageBuffer(qint64(chunk), Qt::Uninitialized);
+  QByteArray diskBuffer(qint64(chunk), Qt::Uninitialized);
+
+  quint64 done = 0;
+  while (done < total) {
+    if (cancelled && cancelled()) {
+      result.cancelled = true;
+      result.bytesVerified = done;
+      return result;
+    }
+
+    const quint64 want = qMin(chunk, total - done);
+    const qint64 read = image.read(imageBuffer.data(), qint64(want));
+    if (read <= 0) {
+      result.error = tr("Проверка прервана: образ не читается на смещении %1").arg(formatSize(done));
+      result.bytesVerified = done;
+      return result;
+    }
+    if (static_cast<quint64>(read) < want) {
+      std::memset(imageBuffer.data() + read, 0, size_t(want - quint64(read)));
+    }
+
+    quint64 fetched = 0;
+    while (fetched < want) {
+      const ssize_t chunk = ::pread(deviceFd, diskBuffer.data() + fetched, size_t(want - fetched),
+                                    off_t(done + fetched));
+      if (chunk < 0) {
+        if (errno == EINTR) {
+          continue;
+        }
+        result.error = tr("Носитель не читается на смещении %1: %2")
+                           .arg(formatSize(done + fetched), systemError(tr("чтение")));
+        result.bytesVerified = done + fetched;
+        return result;
+      }
+      if (chunk == 0) {
+        result.error = tr("Носитель вернул меньше данных, чем записано: обрыв на смещении %1")
+                           .arg(formatSize(done + fetched));
+        result.bytesVerified = done + fetched;
+        return result;
+      }
+      fetched += quint64(chunk);
+    }
+
+    if (std::memcmp(imageBuffer.constData(), diskBuffer.constData(), size_t(want)) != 0) {
+      //--- Ищем первый различающийся байт: он указывает на проблемный участок ---
+      const auto *left = reinterpret_cast<const unsigned char *>(imageBuffer.constData());
+      const auto *right = reinterpret_cast<const unsigned char *>(diskBuffer.constData());
+      quint64 offset = 0;
+      while (offset < want && left[offset] == right[offset]) {
+        ++offset;
+      }
+      result.error = tr("Данные на носителе не совпали с образом на смещении %1")
+                         .arg(formatSize(done + offset));
+      result.bytesVerified = done + offset;
+      return result;
+    }
+
+    done += want;
+    result.bytesVerified = done;
+    if (progress) {
+      progress(done, total);
+    }
+  }
+
+  result.verified = true;
+  return result;
+}
+
+RawWriter::Result RawWriter::run(const Options &options,
+                                 const ProgressFn &progress,
+                                 const CancelFn &cancelled)
+{
+  Result result;
+
+  if (options.blockSize == 0) {
+    result.error = tr("Размер порции записи не может быть нулевым");
+    return result;
+  }
+
+  const Limits limits = checkLimits(options);
+  if (!limits.error.isEmpty()) {
+    result.error = limits.error;
+    return result;
+  }
+
+  const int deviceFd = openDevice(options.devicePath, O_WRONLY);
+  if (deviceFd < 0) {
+    result.error = tr("Не удалось открыть носитель на запись: %1")
+                       .arg(systemError(options.devicePath));
+    return result;
+  }
+
+  result = writeBlocks(deviceFd, options.imagePath, limits.bytesToWrite, options, progress, cancelled);
+
+  if (result.error.isEmpty() && options.sync) {
+    if (::fsync(deviceFd) != 0 && errno != EINVAL && errno != EROFS) {
+      result.error = tr("Не удалось сбросить данные на носитель: %1").arg(systemError(tr("fsync")));
+    }
+  }
+
+  if (result.error.isEmpty() && options.verify && !result.cancelled) {
+    //--- Проверяем уже сброшенные данные, поэтому повторно открываем носитель на чтение ---
+    ::close(deviceFd);
+    const Result verified = verify(options, progress, cancelled);
+    result.verified = verified.verified;
+    result.bytesVerified = verified.bytesVerified;
+    result.cancelled = verified.cancelled;
+    result.error = verified.error;
+  } else {
+    ::close(deviceFd);
+  }
+
+  return result;
+}
+
+RawWriter::Result RawWriter::verify(const Options &options,
+                                    const ProgressFn &progress,
+                                    const CancelFn &cancelled)
+{
+  Result result;
+
+  const Limits limits = checkLimits(options);
+  if (!limits.error.isEmpty()) {
+    result.error = limits.error;
+    return result;
+  }
+
+  const int fd = openDevice(options.devicePath, O_RDONLY);
+  if (fd < 0) {
+    result.error = tr("Не удалось открыть носитель для проверки: %1")
+                       .arg(systemError(options.devicePath));
+    return result;
+  }
+
+  const Result checked = verifyBlocks(fd, options.imagePath, limits.bytesToWrite, options.blockSize,
+                                      progress, cancelled);
+  ::close(fd);
+
+  result.verified = checked.verified;
+  result.bytesVerified = checked.bytesVerified;
+  result.bytesTotal = checked.bytesTotal;
+  result.cancelled = checked.cancelled;
+  result.error = checked.error;
+  return result;
+}
+
+} // namespace lufsus

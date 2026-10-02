@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>@LUFUS_APP_ID@</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>@LUFUS_DISPLAY_NAME@</name>
+  <summary>Запись ISO и IMG-образов на USB-накопители</summary>
+
+  <description>
+    <p>
+      Lufsus — нативная утилита для Linux, записывающая ISO и IMG-образы на
+      USB-накопители. Интерфейс повторяет компоновку Rufus.
+    </p>
+    <ul>
+      <li>Выбор накопителя из списка USB-устройств с защитой системных дисков</li>
+      <li>Схема разделов MBR или GPT, целевая система BIOS или UEFI</li>
+      <li>Файловые системы FAT32, NTFS, ext4 и exFAT с выбором размера кластера</li>
+      <li>Режим DD для побайтовой записи образа</li>
+      <li>Проверка носителя на битые блоки</li>
+      <li>Журнал операции с сохранением в файл</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">@LUFUS_APP_NAME@.desktop</launchable>
+
+  <categories>
+    <category>Utility</category>
+    <category>System</category>
+    <category>Filesystem</category>
+  </categories>
+
+  <releases>
+    <release version="@PROJECT_VERSION@" date="2026-01-01">
+      <description>
+        <p>Первая версия: интерфейс и каркас системной части.</p>
+      </description>
+    </release>
+  </releases>
+</component>

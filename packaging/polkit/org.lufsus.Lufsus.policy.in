@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+
+  <vendor>Lufsus</vendor>
+  <vendor_url>@LUFUS_APP_ID@</vendor_url>
+  <icon_name>@LUFUS_APP_ID@</icon_name>
+
+  <!--
+    Действие вызывается не напрямую: окно запускает
+    «pkexec lufsus --privileged-worker» и передаёт задание по stdin.
+    Правило разрешает запрос только на запись образа на накопитель.
+  -->
+  <action id="@LUFUS_APP_ID@.write-device">
+    <description>Записать образ на USB-накопитель</description>
+    <description xml:lang="en">Write an image to a USB drive</description>
+    <message>Authentication is required to write an image to a removable drive</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@CMAKE_INSTALL_FULL_BINDIR@/@LUFUS_APP_NAME@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">true</annotate>
+  </action>
+
+</policyconfig>

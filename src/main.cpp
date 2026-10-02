@@ -1,0 +1,275 @@
+//--- Точка входа: разбор аргументов, запуск окна или привилегированного воркера ---
+#include "core/DeviceEnumerator.h"
+#include "core/Job.h"
+#include "core/BlockChecker.h"
+#include "core/MountInfo.h"
+#include "core/RawWriter.h"
+#include "core/SystemDiskFilter.h"
+#include "core/Types.h"
+#include "lufsus/LufusVersion.h"
+#include "ui/MainWindow.h"
+
+#include <QApplication>
+#include <QCommandLineParser>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QIcon>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTextStream>
+
+namespace {
+
+/// Режим привилегированного процесса: задание приходит по stdin, отчёт — в stdout
+int runPrivilegedWorker()
+{
+  QTextStream input(stdin);
+  input.setEncoding(QStringConverter::Utf8);
+
+  const QString payload = input.readAll().trimmed();
+  if (payload.isEmpty()) {
+    QTextStream(stderr) << QStringLiteral("Задание не получено: пустой stdin");
+    return 2;
+  }
+
+  QString error;
+  const lufsus::WriteJob job = lufsus::WriteJob::fromJson(payload, &error);
+  if (!error.isEmpty()) {
+    QTextStream(stderr) << error;
+    return 2;
+  }
+
+  QTextStream output(stdout);
+  QJsonObject event;
+
+  if (job.mode != lufsus::WriteMode::DdRaw) {
+    event.insert(QStringLiteral("event"), QStringLiteral("unsupported"));
+    event.insert(QStringLiteral("message"),
+                 QStringLiteral("Режим ISO появится в Фазе 4, доступен пока DD"));
+    event.insert(QStringLiteral("device"), job.devicePath);
+    output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
+    return 1;
+  }
+
+  //--- Режим DD: копируем образ блоками, затем по требованию читаем носитель обратно ---
+  lufsus::RawWriter::Options options;
+  options.imagePath = job.imagePath;
+  options.devicePath = job.devicePath;
+  options.verify = job.verifyAfterWrite;
+
+  const lufsus::RawWriter::Limits limits = lufsus::RawWriter::checkLimits(options);
+  if (!limits.error.isEmpty()) {
+    event.insert(QStringLiteral("event"), QStringLiteral("error"));
+    event.insert(QStringLiteral("message"), limits.error);
+    event.insert(QStringLiteral("device"), job.devicePath);
+    output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
+    return 3;
+  }
+
+  QElapsedTimer timer;
+  timer.start();
+
+  const lufsus::RawWriter::Result result = lufsus::RawWriter::run(
+      options, [&output, &job, &timer](quint64 done, quint64 total) {
+        QJsonObject progress;
+        progress.insert(QStringLiteral("event"), QStringLiteral("progress"));
+        progress.insert(QStringLiteral("stage"), QStringLiteral("writing"));
+        progress.insert(QStringLiteral("done"), double(done));
+        progress.insert(QStringLiteral("total"), double(total));
+        progress.insert(QStringLiteral("speed"), double(done * 1000 / quint64(qMax<qint64>(1, timer.elapsed()))));
+        progress.insert(QStringLiteral("device"), job.devicePath);
+        output << QString::fromUtf8(QJsonDocument(progress).toJson(QJsonDocument::Compact)) << Qt::endl;
+      });
+
+  event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
+                                                              : QStringLiteral("error"));
+  event.insert(QStringLiteral("written"), double(result.bytesWritten));
+  event.insert(QStringLiteral("total"), double(result.bytesTotal));
+  event.insert(QStringLiteral("verified"), result.verified);
+  event.insert(QStringLiteral("elapsed"), double(timer.elapsed()));
+  event.insert(QStringLiteral("device"), job.devicePath);
+  if (!result.error.isEmpty()) {
+    event.insert(QStringLiteral("message"), result.error);
+  }
+  output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
+
+  return result.error.isEmpty() ? 0 : 4;
+}
+
+/// Диагностика: печать реальных накопителей и решения защиты, без запуска окна
+int runDeviceList(bool includeInternal)
+{
+  lufsus::DeviceEnumerator::Options options;
+  options.includeInternal = includeInternal;
+
+  const lufsus::DeviceEnumerator::Result result = lufsus::DeviceEnumerator::probeDevices(options);
+  const QList<lufsus::MountEntry> mounts = lufsus::MountInfo::read();
+
+  QTextStream output(stdout);
+  if (!result.error.isEmpty()) {
+    output << QStringLiteral("Ошибка опроса: ") << result.error << Qt::endl;
+  }
+  if (result.devices.isEmpty()) {
+    output << QStringLiteral("Накопители не найдены") << Qt::endl;
+    return 1;
+  }
+
+  for (const lufsus::DeviceInfo &device : result.devices) {
+    const lufsus::DeviceAssessment assessment = lufsus::SystemDiskFilter::assess(device, mounts);
+
+    output << device.path << Qt::endl;
+    output << QStringLiteral("  название:     ") << device.displayName() << Qt::endl;
+    output << QStringLiteral("  размер:       ") << lufsus::formatSize(device.size) << Qt::endl;
+    output << QStringLiteral("  интерфейс:    ")
+           << (device.bus.isEmpty() ? device.transport
+                                    : QStringLiteral("%1/%2").arg(device.transport, device.bus))
+           << QStringLiteral("  maj:min ") << device.majorMinor << Qt::endl;
+    output << QStringLiteral("  разметка:     ")
+           << (device.partitionScheme.isEmpty() ? QStringLiteral("нет") : device.partitionScheme)
+           << Qt::endl;
+    output << QStringLiteral("  разделы:      ")
+           << (device.partitionPaths.isEmpty() ? QStringLiteral("нет")
+                                               : device.partitionPaths.join(QStringLiteral(", ")))
+           << Qt::endl;
+    output << QStringLiteral("  точки монтир.: ")
+           << (device.mountPoints.isEmpty() ? QStringLiteral("нет")
+                                             : device.mountPoints.join(QStringLiteral(", ")))
+           << Qt::endl;
+    output << QStringLiteral("  решение:      ")
+           << (assessment.risk == lufsus::DeviceRisk::Safe
+                   ? QStringLiteral("можно писать")
+                   : (assessment.isForbidden() ? QStringLiteral("ЗАПРЕЩЕНО — ") : QStringLiteral("спросить — "))
+                         + assessment.reason)
+           << Qt::endl;
+  }
+
+  return 0;
+}
+
+/// Диагностика проверки носителя: карта блоков в текстовом виде, без запуска окна
+int runBlockCheck(const QString &devicePath, bool destructive)
+{
+  if (devicePath.isEmpty()) {
+    QTextStream(stderr) << QStringLiteral("Не указан носитель для проверки");
+    return 2;
+  }
+
+  lufsus::BlockChecker::Options options;
+  options.devicePath = devicePath;
+  options.destructive = destructive;
+
+  QTextStream output(stdout);
+  const lufsus::BlockChecker::Result result = lufsus::BlockChecker::run(
+      options, [&output](quint64 checked, quint64 total, quint64 bad) {
+        output << QStringLiteral("  проверено %1 из %2, битых %3")
+                      .arg(checked)
+                      .arg(total)
+                      .arg(bad)
+               << QStringLiteral("\r")
+               << Qt::flush;
+      });
+
+  output << Qt::endl;
+  if (!result.error.isEmpty()) {
+    QTextStream(stderr) << result.error << Qt::endl;
+    return 1;
+  }
+
+  output << QStringLiteral("Носитель:   %1").arg(devicePath) << Qt::endl;
+  output << QStringLiteral("Размер:     %1").arg(lufsus::formatSize(result.deviceSize)) << Qt::endl;
+  output << QStringLiteral("Блок:       %1").arg(lufsus::formatSize(result.blockSize)) << Qt::endl;
+  output << QStringLiteral("Блоков:     %1, проверено %2, битых %3")
+                .arg(result.blocksTotal)
+                .arg(result.blocksChecked)
+                .arg(result.blocksBad)
+         << Qt::endl;
+  output << QStringLiteral("Режим:      %1")
+                .arg(result.destructive ? QStringLiteral("разрушающий") : QStringLiteral("только чтение"))
+         << Qt::endl;
+  if (!result.badBlocks.isEmpty()) {
+    QStringList offsets;
+    for (int i = 0; i < qMin(16, result.badBlocks.size()); ++i) {
+      offsets << QString::number(result.badBlocks.at(i) * result.blockSize);
+    }
+    output << QStringLiteral("Смещения:   %1%2")
+                  .arg(offsets.join(QStringLiteral(", ")),
+                       result.badBlocks.size() > 16 ? QStringLiteral(", …") : QString())
+           << Qt::endl;
+  }
+
+  return result.blocksBad == 0 ? 0 : 5;
+}
+
+} // namespace
+
+int main(int argc, char *argv[])
+{
+  QApplication app(argc, argv);
+  QCoreApplication::setOrganizationName(QStringLiteral("lufsus"));
+  QCoreApplication::setApplicationName(QStringLiteral(LUFUS_APP_NAME));
+  QCoreApplication::setApplicationVersion(QStringLiteral(LUFUS_VERSION_STRING));
+  QApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/usb-drive.svg")));
+
+  QCommandLineParser parser;
+  parser.setApplicationDescription(
+      QStringLiteral("Нативная утилита записи ISO и IMG-образов на USB-накопители."));
+  parser.addHelpOption();
+  parser.addVersionOption();
+
+  const QCommandLineOption demoOption(
+      {QStringLiteral("d"), QStringLiteral("demo-devices")},
+      QStringLiteral("Демонстрационный список накопителей вместо реального опроса."));
+  const QCommandLineOption workerOption(
+      {QStringLiteral("w"), QStringLiteral("privileged-worker")},
+      QStringLiteral("Привилегированный режим: читает задание из stdin, выполняет запись."));
+  const QCommandLineOption listOption(
+      QStringLiteral("list-devices"),
+      QStringLiteral("Напечатать найденные накопители и решение защиты, окно не запускать."));
+  const QCommandLineOption allOption(
+      QStringLiteral("all-devices"),
+      QStringLiteral("В списке накопителей показывать и внутренние диски."));
+  const QCommandLineOption checkOption(
+      QStringLiteral("block-check"),
+      QStringLiteral("Проверить носитель на битые блоки и напечатать карту, окно не запускать."),
+      QStringLiteral("path"));
+  const QCommandLineOption checkWriteOption(
+      QStringLiteral("block-check-write"),
+      QStringLiteral("Проверка с перезаписью блоков: содержимое носителя будет стёрто."));
+
+  const QCommandLineOption styleOption(
+      QStringLiteral("no-stylesheet"),
+      QStringLiteral("Не применять собственный стиль оформления."));
+
+  parser.addOption(demoOption);
+  parser.addOption(workerOption);
+  parser.addOption(listOption);
+  parser.addOption(allOption);
+  parser.addOption(checkOption);
+  parser.addOption(checkWriteOption);
+  parser.addOption(styleOption);
+  parser.process(app);
+
+  if (parser.isSet(workerOption)) {
+    return runPrivilegedWorker();
+  }
+
+  if (parser.isSet(listOption)) {
+    return runDeviceList(parser.isSet(allOption));
+  }
+
+  if (parser.isSet(checkOption)) {
+    return runBlockCheck(parser.value(checkOption), parser.isSet(checkWriteOption));
+  }
+
+  if (!parser.isSet(styleOption)) {
+    QFile styleSheet(QStringLiteral(":/styles/lufsus.qss"));
+    if (styleSheet.open(QIODevice::ReadOnly | QIODevice::Text)) {
+      app.setStyleSheet(QString::fromUtf8(styleSheet.readAll()));
+    }
+  }
+
+  lufsus::MainWindow window(parser.isSet(demoOption), nullptr, parser.isSet(allOption));
+  window.show();
+
+  return app.exec();
+}

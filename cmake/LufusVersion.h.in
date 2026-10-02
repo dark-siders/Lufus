@@ -1,0 +1,11 @@
+//--- Сгенерируется из cmake/LufusVersion.h.in при сборке, править вручную нельзя ---
+#pragma once
+
+#define LUFUS_VERSION_STRING "@PROJECT_VERSION@"
+#define LUFUS_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define LUFUS_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define LUFUS_VERSION_PATCH @PROJECT_VERSION_PATCH@
+
+#define LUFUS_APP_NAME "@LUFUS_APP_NAME@"
+#define LUFUS_APP_ID "@LUFUS_APP_ID@"
+#define LUFUS_DISPLAY_NAME "@LUFUS_DISPLAY_NAME@"

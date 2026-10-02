@@ -1,0 +1,59 @@
+//--- Панель «Image options»: схема разделов, целевая система, ФС, кластер, метка ---
+#pragma once
+
+#include "core/Types.h"
+
+#include <QWidget>
+
+class QComboBox;
+class QLabel;
+class QLineEdit;
+class QToolButton;
+
+namespace lufsus {
+
+class ImageOptionsPanel : public QWidget {
+  Q_OBJECT
+
+public:
+  explicit ImageOptionsPanel(QWidget *parent = nullptr);
+
+  /// Включает или выключает элементы управления (серым, как в Rufus)
+  void setActive(bool active);
+  /// В режиме DD параметры разметки не применяются
+  void setDdMode(bool ddMode);
+
+  void setVolumeLabel(const QString &label);
+  QString volumeLabel() const;
+
+  PartitionScheme scheme() const;
+  TargetSystem target() const;
+  FileSystemKind fileSystem() const;
+  quint32 clusterSize() const;
+
+  /// Предупреждение о совместимости текущей комбинации, пустая строка — всё в порядке
+  QString compatibilityWarning() const;
+
+Q_SIGNALS:
+  void optionsChanged();
+
+private:
+  void rebuildClusterSizes();
+  void updateLabelLimit();
+  void showInfo(const QString &text);
+
+  QLabel *m_optionsCaption = nullptr;
+  QComboBox *m_schemeCombo = nullptr;
+  QComboBox *m_targetCombo = nullptr;
+  QComboBox *m_fileSystemCombo = nullptr;
+  QComboBox *m_clusterCombo = nullptr;
+  QToolButton *m_fileSystemInfo = nullptr;
+  QLabel *m_labelCaption = nullptr;
+  QToolButton *m_labelInfo = nullptr;
+  QLineEdit *m_labelEdit = nullptr;
+
+  bool m_active = false;
+  bool m_ddMode = false;
+};
+
+} // namespace lufsus
