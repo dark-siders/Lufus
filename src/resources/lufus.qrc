@@ -7,6 +7,7 @@
     <file>icons/usb-drive.svg</file>
   </qresource>
   <qresource prefix="/styles">
-    <file>styles/lufsus.qss</file>
+    <file>styles/lufus.qss</file>
+    <file>styles/lufus-dark.qss</file>
   </qresource>
 </RCC>

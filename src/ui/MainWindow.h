@@ -5,15 +5,19 @@
 #include "core/DeviceInfo.h"
 #include "core/Job.h"
 #include "core/Progress.h"
+#include "core/RootAuthority.h"
+#include "core/TranslationManager.h"
 #include "core/Types.h"
 
 #include <QFutureWatcher>
 #include <QMainWindow>
+#include <QSettings>
 
 class QLabel;
 class QComboBox;
 class QPushButton;
 class QToolButton;
+class QMenu;
 
 namespace lufsus {
 
@@ -21,6 +25,12 @@ class DeviceSelector;
 class ImageOptionsPanel;
 class LogDock;
 class ProgressPanel;
+
+enum class Theme {
+  System,
+  Light,
+  Dark
+};
 
 class MainWindow : public QMainWindow {
   Q_OBJECT
@@ -36,18 +46,29 @@ private Q_SLOTS:
   void onBootModeChanged();
   void onOptionsChanged();
   void onStartClicked();
+  void onWriteProgress(const Progress &progress);
+  void onWriteLog(const QString &message);
+  void onWriteFinished(const QString &error, const IsoWriter::Result &result, quint64 bytesWritten);
   void showAbout();
   void showFullLog();
   void showBadBlocks(const lufsus::DeviceInfo &device);
+  void onThemeChanged(Theme theme);
+  void onLanguageChanged(TranslationManager::Language language);
 
 private:
   void buildUi();
+  void buildThemeMenu();
   void applyStartButtonState();
   void updateDriveSizeLabel();
   WriteMode currentMode() const;
   void log(LogLevel level, const QString &message);
   void reportCompatibility();
   WriteJob currentJob() const;
+  void startWrite();
+  void cancelWrite();
+  void applyTheme(Theme theme);
+  void loadSettings();
+  void saveSettings();
 
   bool m_demoDevices = false;
   bool m_includeInternal = false;
@@ -69,6 +90,12 @@ private:
   QPushButton *m_aboutButton = nullptr;
 
   QFutureWatcher<DeviceEnumerator::Result> *m_deviceWatcher = nullptr;
+  RootAuthority *m_rootAuthority = nullptr;
+  TranslationManager *m_translationManager = nullptr;
+  bool m_writing = false;
+
+  QSettings m_settings;
+  Theme m_currentTheme = Theme::System;
 };
 
 } // namespace lufsus

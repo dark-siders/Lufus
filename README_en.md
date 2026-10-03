@@ -1,0 +1,163 @@
+<p align="center">
+  <img src="packaging/icons/org.lufus.Lufus.svg" width="128" alt="lufus logo">
+</p>
+
+<h1 align="center">lufus — Native ISO/IMG to USB Writer for Linux</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Version-1.0.0-blue?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-green?style=flat-square" alt="License">
+  <img src="https://img.shields.io/badge/OS-Linux-orange?style=flat-square&logo=linux&logoColor=white" alt="OS">
+  <img src="https://img.shields.io/badge/Language-C%2B%2B_17/Qt_6-blue?style=flat-square&logo=c%2B%2B&logoColor=white" alt="Language">
+  <img src="https://img.shields.io/gitlab/last-commit/dark_siders/lufus?style=flat-square&color=fabd2f&logo=git&logoColor=white" alt="Last Commit">
+  <a href="README.md"><img src="https://img.shields.io/badge/🇷🇺_Русский-blue?style=flat-square" alt="Russian"></a>
+</p>
+
+---
+
+**lufus** — native cross-platform Rufus-like utility for Linux. Writes ISO and IMG images to USB drives with partition scheme (MBR/GPT), target system (BIOS/UEFI), filesystem (FAT32/NTFS/exFAT/ext4), raw DD mode, and bad block verification.
+
+> **Important:** lufus is an independent project. Not affiliated with Rufus/Akeo and does not use their trademarks. Icon, name and branding are original.
+
+---
+
+## Features
+
+| Category | Details |
+|----------|---------|
+| **Write Modes** | ISO (partition + extract), DD-RAW (bit-for-bit copy) |
+| **Partition Schemes** | MBR (4 primary), GPT (with backup GPT) |
+| **Target Systems** | BIOS (legacy), UEFI (with ESP), hybrid images |
+| **Filesystems** | FAT32, NTFS, exFAT, ext4 (with cluster size validation) |
+| **Protection** | System disk blocking, LVM/RAID/LUKS, active swap; confirmation for internal disks |
+| **Media Check** | Read/write block test, destructive mode, bad sector map |
+| **UI** | Qt 6 Widgets, Rufus-like layout, dark/light/system theme |
+| **Privileges** | `pkexec` + polkit, privileged worker via JSON stdin/stdout |
+
+> [!WARNING] DD Mode is dangerous!
+> Bit-for-bit copy overwrites EVERYTHING on target without structure validation. Use only for pre-partitioned disk images (`.img`, `.dd`, `.raw`, `.vhd`, `.vmdk`) or disk cloning.
+
+---
+
+## Installation
+
+### NixOS / nix (recommended)
+
+```bash
+# Build and run
+nix run github:dark_siders/lufus
+
+# Or locally
+git clone https://gitlab.com/dark_siders/lufus.git
+cd lufus
+nix build .#lufus
+./result/bin/lufus
+```
+
+### Build from source (CMake)
+
+```bash
+git clone https://gitlab.com/dark_siders/lufus.git
+cd lufus
+cmake -S . -B build -G Ninja
+cmake --build build
+./build/lufus
+```
+
+**Dependencies:** Qt 6 (Core, Gui, Widgets, Concurrent), libarchive, util-linux, gptfdisk, dosfstools, ntfs3g, exfatprogs, e2fsprogs, udisks, polkit.
+
+---
+
+## Usage
+
+1. **Select image** — `SELECT` button (`.iso`, `.img`, `.dd`, `.raw`, `.vhd`, `.vmdk`)
+2. **Select USB drive** — from device list (system disks protected)
+3. **Configure options** (ISO mode):
+   - Partition scheme: MBR / GPT
+   - Target system: BIOS / UEFI
+   - Filesystem: FAT32 / NTFS / exFAT / ext4
+   - Cluster size / volume label
+4. **Click READY → CANCEL** to cancel
+5. **Enter password** (pkexec) — write starts with progress and log
+
+### Modes
+
+| Mode | Description |
+|------|-------------|
+| **ISO** | Parses ISO9660/El Torito, creates partitions, formats FS, extracts content (ESP for UEFI) |
+| **DD-RAW** | Bit-for-bit image copy to media (read-back verification) |
+
+---
+
+## Screenshots
+
+*(to be added)*
+
+---
+
+## AppImage Build
+
+```bash
+# AppDir only (for inspection)
+./scripts/build-appimage.sh --appdir-only
+
+# Full AppImage via Docker (appimagetool inside container)
+./scripts/build-appimage.sh --docker
+
+# Without cleaning cache
+./scripts/build-appimage.sh --no-clean
+```
+
+Script creates `build-appimage/lufus-<version>-x86_64.AppImage` with excludelist for system libraries.
+
+---
+
+## Development
+
+```bash
+# Development environment (all tools)
+nix develop
+
+# Build
+cmake -S . -B build -G Ninja
+cmake --build build
+
+# Tests
+ctest --test-dir build --output-on-failure
+
+# Nix package
+nix build .#lufus
+```
+
+### Repository Structure
+
+```
+src/
+  core/          # System logic: devices, partitioning, FS, ISO extraction, DD, block check
+  ui/            # Qt Widgets: main window, device selector, progress panel, log
+  resources/     # Icons, styles (QSS), Qt resources
+tests/           # Qt Test: CRC32, GPT/MBR, ISO9660, FS, filters, DD, block check
+packaging/       # .desktop, metainfo, polkit policy, icon, AppRun
+scripts/         # build-appimage.sh
+docs/            # Documentation (ru/en)
+```
+
+---
+
+## License
+
+**GPL-3.0-or-later** — see [LICENSE](LICENSE).
+
+---
+
+## Links
+
+- **Repository:** https://gitlab.com/dark_siders/lufus
+- **Issue tracker:** https://gitlab.com/dark_siders/lufus/-/issues
+- **CI:** GitLab CI (build, tests, flake check)
+
+---
+
+<p align="center">
+  <a href="README.md">🇷🇺 Русская версия</a>
+</p>

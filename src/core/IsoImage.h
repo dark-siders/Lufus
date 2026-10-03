@@ -1,0 +1,38 @@
+//--- Разбор образа ISO9660: PVD, объём содержимого и загрузочность (El Torito) ---
+#pragma once
+
+#include <QString>
+
+namespace lufsus {
+
+struct IsoImageInfo {
+  bool valid = false;
+  bool bootable = false;         ///< El Torito с валидной записью каталога загрузки
+  bool hybrid = false;           ///< В образе есть гибридная MBR (isohybrid/xorriso)
+  bool hasElTorito = false;
+  int elToritoPlatform = -1;     ///< 0 — загрузка не предусмотрена
+  quint32 logicalBlockSize = 0;
+  quint32 volumeSpaceSize = 0;   ///< Секторов по PVD
+  quint64 contentSize = 0;       ///< Байт по PVD
+  quint64 fileSize = 0;          ///< Реальный размер файла
+  quint64 bootCatalogLba = 0;
+  QString volumeLabel;
+  QString systemId;
+  QString publisher;
+  QString applicationId;
+  QString creationDate;
+};
+
+class IsoImage {
+public:
+  /// Чтение PVD и записи El Torito; error — пустая строка при успехе
+  static IsoImageInfo inspect(const QString &imagePath, QString *error = nullptr);
+
+  /// Подходит ли образ для режима ISO: содержимое можно распаковать libarchive
+  static bool looksLikeIso(const QString &imagePath);
+
+  /// Объём содержимого для оценки места: учитываем и PVD, и реальный размер файла
+  static quint64 contentBytes(const IsoImageInfo &info);
+};
+
+} // namespace lufsus

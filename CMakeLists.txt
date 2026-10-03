@@ -1,10 +1,10 @@
-#--- lufsus — нативный аналог Rufus для Linux ---
+#--- lufus — нативный аналог Rufus для Linux ---
 # Сборка: cmake -S . -B build -G Ninja && cmake --build build
 # Полный цикл разработки: nix develop (см. flake.nix)
 
 cmake_minimum_required(VERSION 3.21)
 
-project(lufsus
+project(lufus
   VERSION 1.0.0
   DESCRIPTION "Нативная утилита записи ISO/IMG на USB-накопители"
   LANGUAGES CXX
@@ -29,8 +29,8 @@ include(GNUInstallDirs)
 #--- Точка входа приложения ---#
 # ВАЖНО: путь к бинарю используется в AppRun и в main.cpp для самоповторного
 # запуска через pkexec, поэтому имя фиксировано.
-set(LUFUS_APP_NAME "lufsus")
-set(LUFUS_APP_ID "org.lufsus.Lufsus")
+set(LUFUS_APP_NAME "lufus")
+set(LUFUS_APP_ID "org.lufus.Lufus")
 set(LUFUS_DISPLAY_NAME "Lufsus")
 
 option(LUFUS_WITH_LIBARCHIVE "Собирать с поддержкой libarchive (распаковка ISO)" ON)
@@ -58,7 +58,7 @@ endif()
 #--- Сгенерированный заголовок с версией ---#
 configure_file(
   ${CMAKE_CURRENT_SOURCE_DIR}/cmake/LufusVersion.h.in
-  ${CMAKE_CURRENT_BINARY_DIR}/generated/lufsus/LufusVersion.h
+  ${CMAKE_CURRENT_BINARY_DIR}/generated/lufus/LufusVersion.h
   @ONLY
 )
 
@@ -74,6 +74,17 @@ set(LUFUS_SOURCES
   src/core/SystemDiskFilter.cpp
   src/core/RawWriter.cpp
   src/core/BlockChecker.cpp
+  src/core/Crc32.cpp
+  src/core/IsoImage.cpp
+  src/core/PartitionTable.cpp
+  src/core/FilesystemFormatter.cpp
+  src/core/MountGuard.cpp
+  src/core/IsoExtractor.cpp
+  src/core/IsoLayout.cpp
+  src/core/IsoWriter.cpp
+  src/core/WriteWorker.cpp
+  src/core/RootAuthority.cpp
+  src/core/TranslationManager.cpp
 
   src/ui/MainWindow.cpp
   src/ui/DeviceSelector.cpp
@@ -84,7 +95,7 @@ set(LUFUS_SOURCES
   src/ui/AboutDialog.cpp
   src/ui/BlockCheckDialog.cpp
 
-  src/resources/lufsus.qrc
+  src/resources/lufus.qrc
 )
 
 set(LUFUS_HEADERS
@@ -97,6 +108,18 @@ set(LUFUS_HEADERS
   src/core/SystemDiskFilter.h
   src/core/RawWriter.h
   src/core/BlockChecker.h
+  src/core/Crc32.h
+  src/core/IsoImage.h
+  src/core/PartitionTable.h
+  src/core/FilesystemFormatter.h
+  src/core/MountGuard.h
+  src/core/IsoExtractor.h
+  src/core/IsoLayout.h
+  src/core/IsoWriter.h
+src/core/WriteWorker.h
+  src/core/RootAuthority.h
+  src/core/TranslationManager.h
+
   src/ui/MainWindow.h
   src/ui/DeviceSelector.h
   src/ui/ImageOptionsPanel.h
@@ -106,6 +129,10 @@ set(LUFUS_HEADERS
   src/ui/AboutDialog.h
   src/ui/BlockCheckDialog.h
 )
+
+#--- Переводы (ручная компиляция .ts -> .qm через lrelease) ---
+# qt6_create_translation недоступен без LinguistTools в nixpkgs 26.05
+# Переводы компилируются вручную: lrelease src/translations/lufus_*.ts
 
 qt_add_executable(${LUFUS_APP_NAME} ${LUFUS_SOURCES} ${LUFUS_HEADERS})
 

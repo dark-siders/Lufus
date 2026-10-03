@@ -1,24 +1,64 @@
-#--- Сборки CMake ---
+# Build directories
 build/
-build-*/
-cmake-build-*/
-AppDir/
+build-appimage/
 *.AppImage
-*.AppImage.zsync
+result/
+result-*
 
-#--- Nix ---
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.cmake
+
+# Ninja
+build.ninja
+.ninja_deps
+.ninja_log
+
+# Qt
+*.qm
+moc_*.cpp
+ui_*.h
+qrc_*.cpp
+*.rcc.cpp
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Nix
 result
 result-*
 .direnv/
 
-#--- Артефакты AppImage-сборки ---
-.appimage-tools/
-linuxdeploy.log
-*.AppDir/
+# Logs
+*.log
+lufus-*.log
 
-#--- Редакторы и ОС ---
-.vscode/
-.idea/
-*.swp
-*~
-.DS_Store
+# Test artifacts
+*.gcda
+*.gcno
+*.gcov
+coverage/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+
+# AppImage build
+build-appimage/
+*.AppImage
+
+# Qt Creator
+*.pro.user
+*.qbs.user

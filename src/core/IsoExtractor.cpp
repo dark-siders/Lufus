@@ -1,0 +1,271 @@
+#include "core/IsoExtractor.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QProcess>
+#include <QStandardPaths>
+
+#if defined(LUFUS_HAVE_LIBARCHIVE)
+#include <archive.h>
+#include <archive_entry.h>
+#endif
+
+namespace lufsus {
+
+namespace {
+
+QString tr(const char *text)
+{
+  return QCoreApplication::translate("IsoExtractor", text);
+}
+
+/// Единица вывода libarchive: файл, каталог или симлинк
+constexpr qint64 kBlockSize = 64 * 1024;
+
+IsoExtractor::Result runBsdtar(const QString &imagePath, const QString &destinationDir)
+{
+  IsoExtractor::Result result;
+  result.usedProgram = QStringLiteral("bsdtar");
+
+  const QString program = QStandardPaths::findExecutable(QStringLiteral("bsdtar"));
+  if (program.isEmpty()) {
+    result.error = tr("Не найден bsdtar: установите libarchive-tools");
+    return result;
+  }
+
+  QProcess process;
+  process.setWorkingDirectory(destinationDir);
+  process.start(program, {QStringLiteral("-x"), QStringLiteral("-f"), imagePath});
+
+  if (!process.waitForStarted(10000)) {
+    result.error = tr("Не удалось запустить bsdtar: %1").arg(process.errorString());
+    return result;
+  }
+  if (!process.waitForFinished(30 * 60 * 1000)) {
+    process.kill();
+    process.waitForFinished(2000);
+    result.error = tr("bsdtar не завершился за 30 минут");
+    return result;
+  }
+  if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+    result.error = tr("bsdtar завершился с кодом %1: %2")
+                       .arg(process.exitCode())
+                       .arg(QString::fromLocal8Bit(process.readAllStandardError()).trimmed());
+    return result;
+  }
+
+  result.ok = true;
+  return result;
+}
+
+#if defined(LUFUS_HAVE_LIBARCHIVE)
+
+IsoExtractor::Result runLibarchive(const QString &imagePath,
+                                   const QString &destinationDir,
+                                   const IsoExtractor::LogFn &log,
+                                   const QString &prefix)
+{
+  IsoExtractor::Result result;
+  result.usedProgram = QStringLiteral("libarchive");
+
+  struct archive *source = archive_read_new();
+  if (source == nullptr) {
+    result.error = tr("Не удалось создать объект libarchive");
+    return result;
+  }
+
+  archive_read_support_format_iso9660(source);
+  //--- UDF-содержимое читаем по ISO9660-части: образы Windows двухуровневые ---
+  archive_read_support_filter_none(source);
+
+  if (archive_read_open_filename(source, QFile::encodeName(imagePath).constData(), kBlockSize)
+      != ARCHIVE_OK) {
+    result.error = tr("libarchive не открыл образ: %1")
+                       .arg(QString::fromLocal8Bit(archive_error_string(source)));
+    archive_read_free(source);
+    return result;
+  }
+
+  struct archive *destination = archive_write_disk_new();
+  if (destination == nullptr) {
+    result.error = tr("Не удалось создать назначение libarchive");
+    archive_read_free(source);
+    return result;
+  }
+  archive_write_disk_set_options(destination, ARCHIVE_EXTRACT_TIME | ARCHIVE_EXTRACT_PERM
+                                                  | ARCHIVE_EXTRACT_SECURE_NODOTDOT
+                                                  | ARCHIVE_EXTRACT_SECURE_SYMLINKS);
+
+  struct archive_entry *entry = nullptr;
+  int status = ARCHIVE_OK;
+  while ((status = archive_read_next_header(source, &entry)) == ARCHIVE_OK) {
+    const QString name = QString::fromUtf8(archive_entry_pathname_utf8(entry));
+    if (!prefix.isEmpty() && !name.startsWith(prefix, Qt::CaseInsensitive)) {
+      archive_read_data_skip(source);
+      continue;
+    }
+
+    if (!IsoExtractor::isSafeEntryPath(name)) {
+      if (log) {
+        log(tr("Пропущен небезопасный путь в образе: %1").arg(name));
+      }
+      archive_read_data_skip(source);
+      continue;
+    }
+
+    if (log && result.files % 512 == 0) {
+      log(tr("Распаковано файлов: %1").arg(result.files));
+    }
+
+    if (archive_write_header(destination, entry) != ARCHIVE_OK) {
+      result.error = tr("Не удалось создать %1: %2")
+                         .arg(name, QString::fromLocal8Bit(archive_error_string(destination)));
+      break;
+    }
+
+    const qint64 size = archive_entry_size(entry);
+    if (size > 0) {
+      const void *block = nullptr;
+      size_t length = 0;
+      la_int64_t offset = 0;   // смещение блока в файле
+      while ((status = archive_read_data_block(source, &block, &length, &offset)) == ARCHIVE_OK) {
+        if (archive_write_data_block(destination, block, length, offset) != ARCHIVE_OK) {
+          result.error = tr("Ошибка записи %1: %2")
+                             .arg(name, QString::fromLocal8Bit(archive_error_string(destination)));
+          break;
+        }
+        result.bytes += length;
+      }
+      if (!result.error.isEmpty()) {
+        break;
+      }
+    }
+
+    status = archive_write_finish_entry(destination);
+    if (status != ARCHIVE_OK) {
+      result.error = tr("Не удалось завершить запись %1: %2")
+                         .arg(name, QString::fromLocal8Bit(archive_error_string(destination)));
+      break;
+    }
+    //--- Считаем только обычные файлы: каталоги, точки и симлинки не считаются ---
+    if (archive_entry_filetype(entry) == AE_IFREG) {
+      result.files += 1;
+    }
+  }
+
+  if (result.error.isEmpty() && status != ARCHIVE_EOF && status != ARCHIVE_OK) {
+    result.error = tr("Чтение образа прервано: %1")
+                       .arg(QString::fromLocal8Bit(archive_error_string(source)));
+  }
+
+  archive_write_free(destination);
+  archive_read_close(source);
+  archive_read_free(source);
+
+  result.ok = result.error.isEmpty();
+  return result;
+}
+
+#endif // LUFUS_HAVE_LIBARCHIVE
+
+} // namespace
+
+bool IsoExtractor::libarchiveAvailable()
+{
+#if defined(LUFUS_HAVE_LIBARCHIVE)
+  return true;
+#else
+  return false;
+#endif
+}
+
+bool IsoExtractor::isSafeEntryPath(const QString &path)
+{
+  if (path.isEmpty() || path.startsWith(QLatin1Char('/'))) {
+    return false;
+  }
+  if (path.size() >= 2 && path.at(1) == QLatin1Char(':')) {
+    return false;   // путь вида C:/ — в образе не нужен
+  }
+  const QStringList parts = path.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+  for (const QString &part : parts) {
+    if (part == QLatin1String("..")) {
+      return false;
+    }
+  }
+  return true;
+}
+
+IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
+                                           const QString &destinationDir,
+                                           const LogFn &log,
+                                           const QString &prefix)
+{
+  Result result;
+
+  const QFileInfo imageInfo(imagePath);
+  if (!imageInfo.exists() || !imageInfo.isFile()) {
+    result.error = tr("Образ не найден: %1").arg(imagePath);
+    return result;
+  }
+
+  QDir destination(destinationDir);
+  if (!destination.exists() && !QDir().mkpath(destinationDir)) {
+    result.error = tr("Не удалось создать каталог назначения: %1").arg(destinationDir);
+    return result;
+  }
+
+  //--- Смена каталога: libarchive пишет относительно текущего каталога ---
+  const QString oldCwd = QDir::currentPath();
+  if (!QDir::setCurrent(destinationDir)) {
+    result.error = tr("Не удалось сменить каталог на %1").arg(destinationDir);
+    return result;
+  }
+
+#if defined(LUFUS_HAVE_LIBARCHIVE)
+  result = runLibarchive(imagePath, destinationDir, log, prefix);
+
+  //--- Восстановление каталога ---
+  QDir::setCurrent(oldCwd);
+  if (result.ok) {
+    return result;
+  }
+  if (log) {
+    log(tr("libarchive не справился (%1), пробую bsdtar").arg(result.error));
+  }
+#endif
+
+  //--- Восстановление каталога перед fallback ---
+  QDir::setCurrent(oldCwd);
+
+  Result fallback = runBsdtar(imagePath, destinationDir);
+  if (!fallback.ok) {
+    if (result.error.isEmpty()) {
+      fallback.error = tr("Распаковка не удалась: %1").arg(fallback.error);
+    } else {
+      fallback.error = tr("Распаковка не удалась. libarchive: %1. bsdtar: %2")
+                           .arg(result.error, fallback.error);
+    }
+    return fallback;
+  }
+
+  if (log) {
+    log(tr("Содержимое распаковано утилитой bsdtar"));
+  }
+  return fallback;
+}
+
+QString IsoExtractor::describe(const Result &result)
+{
+  if (!result.ok) {
+    return result.error;
+  }
+  return tr("Распаковано файлов: %1, объём: %2 Б, способ: %3")
+      .arg(result.files)
+      .arg(result.bytes)
+      .arg(result.usedProgram);
+}
+
+} // namespace lufsus

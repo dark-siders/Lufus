@@ -4,16 +4,16 @@
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
 
-  <vendor>Lufsus</vendor>
-  <vendor_url>@LUFUS_APP_ID@</vendor_url>
-  <icon_name>@LUFUS_APP_ID@</icon_name>
+  <vendor>Lufus</vendor>
+  <vendor_url>org.lufus.Lufus</vendor_url>
+  <icon_name>org.lufus.Lufus</icon_name>
 
   <!--
     Действие вызывается не напрямую: окно запускает
     «pkexec lufsus --privileged-worker» и передаёт задание по stdin.
     Правило разрешает запрос только на запись образа на накопитель.
   -->
-  <action id="@LUFUS_APP_ID@.write-device">
+  <action id="org.lufus.Lufus.write-device">
     <description>Записать образ на USB-накопитель</description>
     <description xml:lang="en">Write an image to a USB drive</description>
     <message>Authentication is required to write an image to a removable drive</message>

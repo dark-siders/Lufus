@@ -8,14 +8,14 @@
 }:
 
 stdenv.mkDerivation (finalAttrs: {
-  pname = "lufsus";
+  pname = "lufus";
   version = "1.0.0";
 
   # Каталог build/ не должен попадать в исходники пакета: иначе Nix считает
   # его корнем проекта и ищет tests/ внутри уже собранной копии.
   src = lib.cleanSourceWith {
     src = lib.cleanSource ./.;
-    name = "lufsus-source";
+    name = "lufus-source";
     filter =
       path: type:
       let
@@ -55,7 +55,7 @@ stdenv.mkDerivation (finalAttrs: {
       записи DD и проверка носителя на битые блоки.
     '';
     license = lib.licenses.gpl3Plus;
-    mainProgram = "lufsus";
+    mainProgram = "lufus";
     platforms = lib.platforms.linux;
   };
 })

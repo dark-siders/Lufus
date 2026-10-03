@@ -6,19 +6,26 @@
 #include "core/RawWriter.h"
 #include "core/SystemDiskFilter.h"
 #include "core/Types.h"
-#include "lufsus/LufusVersion.h"
+#include "core/IsoWriter.h"
+#include "lufus/LufusVersion.h"
 #include "ui/MainWindow.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
 #include <QIcon>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTextStream>
 
 namespace {
+
+QString tr(const char *text)
+{
+  return QCoreApplication::translate("main", text);
+}
 
 /// Режим привилегированного процесса: задание приходит по stdin, отчёт — в stdout
 int runPrivilegedWorker()
@@ -42,51 +49,117 @@ int runPrivilegedWorker()
   QTextStream output(stdout);
   QJsonObject event;
 
-  if (job.mode != lufsus::WriteMode::DdRaw) {
-    event.insert(QStringLiteral("event"), QStringLiteral("unsupported"));
-    event.insert(QStringLiteral("message"),
-                 QStringLiteral("Режим ISO появится в Фазе 4, доступен пока DD"));
+  if (job.mode == lufsus::WriteMode::DdRaw) {
+    //--- Режим DD: копируем образ блоками, затем по требованию читаем носитель обратно ---
+    lufsus::RawWriter::Options options;
+    options.imagePath = job.imagePath;
+    options.devicePath = job.devicePath;
+    options.verify = job.verifyAfterWrite;
+
+    const lufsus::RawWriter::Limits limits = lufsus::RawWriter::checkLimits(options);
+    if (!limits.error.isEmpty()) {
+      event.insert(QStringLiteral("event"), QStringLiteral("error"));
+      event.insert(QStringLiteral("message"), limits.error);
+      event.insert(QStringLiteral("device"), job.devicePath);
+      output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
+      return 3;
+    }
+
+    QElapsedTimer timer;
+    timer.start();
+
+    const lufsus::RawWriter::Result result = lufsus::RawWriter::run(
+        options, [&output, &job, &timer](quint64 done, quint64 total) {
+          QJsonObject progress;
+          progress.insert(QStringLiteral("event"), QStringLiteral("progress"));
+          progress.insert(QStringLiteral("stage"), QStringLiteral("writing"));
+          progress.insert(QStringLiteral("done"), double(done));
+          progress.insert(QStringLiteral("total"), double(total));
+          progress.insert(QStringLiteral("speed"), double(done * 1000 / quint64(qMax<qint64>(1, timer.elapsed()))));
+          progress.insert(QStringLiteral("device"), job.devicePath);
+          output << QString::fromUtf8(QJsonDocument(progress).toJson(QJsonDocument::Compact)) << Qt::endl;
+        });
+
+    event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
+                                                                : QStringLiteral("error"));
+    event.insert(QStringLiteral("written"), double(result.bytesWritten));
+    event.insert(QStringLiteral("total"), double(result.bytesTotal));
+    event.insert(QStringLiteral("verified"), result.verified);
+    event.insert(QStringLiteral("elapsed"), double(timer.elapsed()));
     event.insert(QStringLiteral("device"), job.devicePath);
+    if (!result.error.isEmpty()) {
+      event.insert(QStringLiteral("message"), result.error);
+    }
     output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
-    return 1;
+
+    return result.error.isEmpty() ? 0 : 4;
   }
 
-  //--- Режим DD: копируем образ блоками, затем по требованию читаем носитель обратно ---
-  lufsus::RawWriter::Options options;
-  options.imagePath = job.imagePath;
-  options.devicePath = job.devicePath;
-  options.verify = job.verifyAfterWrite;
+  //--- Ревалидация задания в привилегированном процессе ---
+  QString revalError;
+  if (!QFileInfo::exists(job.imagePath)) {
+    revalError = QCoreApplication::translate("main", "Образ не найден: %1").arg(job.imagePath);
+  } else if (!QFileInfo::exists(job.devicePath)) {
+    revalError = QCoreApplication::translate("main", "Носитель не найден: %1").arg(job.devicePath);
+  } else if (!job.devicePath.startsWith(QLatin1String("/dev/"))) {
+    revalError = QCoreApplication::translate("main", "Некорректный путь к устройству: %1").arg(job.devicePath);
+  }
 
-  const lufsus::RawWriter::Limits limits = lufsus::RawWriter::checkLimits(options);
-  if (!limits.error.isEmpty()) {
+  // Проверка, что это не системный носитель
+  const lufsus::DeviceEnumerator::Result devResult =
+      lufsus::DeviceEnumerator::probeDevices({});
+  const QList<lufsus::MountEntry> mounts = lufsus::MountInfo::read();
+  for (const lufsus::DeviceInfo &dev : devResult.devices) {
+    if (dev.path == job.devicePath) {
+      const lufsus::DeviceAssessment assessment =
+          lufsus::SystemDiskFilter::assess(dev, mounts);
+      if (assessment.isForbidden()) {
+        revalError = QCoreApplication::translate("main", "Запись запрещена: %1").arg(assessment.reason);
+        break;
+      }
+    }
+  }
+
+  if (!revalError.isEmpty()) {
     event.insert(QStringLiteral("event"), QStringLiteral("error"));
-    event.insert(QStringLiteral("message"), limits.error);
+    event.insert(QStringLiteral("message"), revalError);
     event.insert(QStringLiteral("device"), job.devicePath);
     output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
-    return 3;
+    return 5;
   }
 
-  QElapsedTimer timer;
-  timer.start();
-
-  const lufsus::RawWriter::Result result = lufsus::RawWriter::run(
-      options, [&output, &job, &timer](quint64 done, quint64 total) {
+  //--- Режим ISO: используем IsoWriter ---
+  const lufsus::IsoWriter::Result result = lufsus::IsoWriter::run(
+      job,
+      [&output, &job](const lufsus::IsoWriter::Stage &stage) {
         QJsonObject progress;
         progress.insert(QStringLiteral("event"), QStringLiteral("progress"));
-        progress.insert(QStringLiteral("stage"), QStringLiteral("writing"));
-        progress.insert(QStringLiteral("done"), double(done));
-        progress.insert(QStringLiteral("total"), double(total));
-        progress.insert(QStringLiteral("speed"), double(done * 1000 / quint64(qMax<qint64>(1, timer.elapsed()))));
+        progress.insert(QStringLiteral("stage"), [stage]() {
+          if (stage.percent < 10) return QStringLiteral("analysing");
+          if (stage.percent < 20) return QStringLiteral("unmounting");
+          if (stage.percent < 30) return QStringLiteral("partition_table");
+          if (stage.percent < 50) return QStringLiteral("filesystem");
+          if (stage.percent < 70) return QStringLiteral("copying");
+          if (stage.percent < 90) return QStringLiteral("mounting");
+          if (stage.percent < 95) return QStringLiteral("finalising");
+          return QStringLiteral("done");
+        }());
+        progress.insert(QStringLiteral("done"), double(stage.percent));
+        progress.insert(QStringLiteral("total"), double(100));
+        progress.insert(QStringLiteral("speed"), double(0));
+        progress.insert(QStringLiteral("message"), stage.message);
         progress.insert(QStringLiteral("device"), job.devicePath);
         output << QString::fromUtf8(QJsonDocument(progress).toJson(QJsonDocument::Compact)) << Qt::endl;
-      });
+      },
+      []() { return false; }
+  );
 
-  event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
-                                                              : QStringLiteral("error"));
+event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
+                                                               : QStringLiteral("error"));
   event.insert(QStringLiteral("written"), double(result.bytesWritten));
-  event.insert(QStringLiteral("total"), double(result.bytesTotal));
-  event.insert(QStringLiteral("verified"), result.verified);
-  event.insert(QStringLiteral("elapsed"), double(timer.elapsed()));
+  event.insert(QStringLiteral("total"), double(result.bytesWritten));
+  event.insert(QStringLiteral("verified"), false);
+  event.insert(QStringLiteral("elapsed"), double(0));
   event.insert(QStringLiteral("device"), job.devicePath);
   if (!result.error.isEmpty()) {
     event.insert(QStringLiteral("message"), result.error);

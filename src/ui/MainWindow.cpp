@@ -1,8 +1,10 @@
 #include "ui/MainWindow.h"
 
 #include "core/DeviceEnumerator.h"
+#include "core/IsoWriter.h"
 #include "core/Job.h"
-#include "lufsus/LufusVersion.h"
+#include "core/RootAuthority.h"
+#include "lufus/LufusVersion.h"
 #include "ui/AboutDialog.h"
 #include "ui/BlockCheckDialog.h"
 #include "ui/DeviceSelector.h"
@@ -12,6 +14,8 @@
 #include "ui/ProgressPanel.h"
 
 #include <QAction>
+#include <QActionGroup>
+#include <QApplication>
 #include <QComboBox>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -19,11 +23,13 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <QSettings>
 
 namespace lufsus {
 
@@ -40,10 +46,21 @@ MainWindow::MainWindow(bool demoDevices, QWidget *parent, bool includeInternal)
     : QMainWindow(parent)
     , m_demoDevices(demoDevices)
     , m_includeInternal(includeInternal)
+    , m_rootAuthority(nullptr)
+    , m_translationManager(nullptr)
+    , m_writing(false)
 {
   setWindowTitle(QStringLiteral("%1 %2")
                      .arg(QLatin1String(LUFUS_DISPLAY_NAME), QLatin1String(LUFUS_VERSION_STRING)));
   buildUi();
+
+  m_translationManager = new TranslationManager(this);
+  connect(m_translationManager, &TranslationManager::languageChanged, this, &MainWindow::onLanguageChanged);
+
+  m_rootAuthority = new RootAuthority(this);
+  connect(m_rootAuthority, &RootAuthority::progress, this, &MainWindow::onWriteProgress);
+  connect(m_rootAuthority, &RootAuthority::logMessage, this, &MainWindow::onWriteLog);
+  connect(m_rootAuthority, &RootAuthority::finished, this, &MainWindow::onWriteFinished);
 
   m_deviceWatcher = new QFutureWatcher<DeviceEnumerator::Result>(this);
   connect(m_deviceWatcher, &QFutureWatcherBase::finished, this, [this]() {
@@ -63,11 +80,13 @@ MainWindow::MainWindow(bool demoDevices, QWidget *parent, bool includeInternal)
     log(LogLevel::Warning, tr("Демонстрационный режим: список накопителей демонстрационный (--demo-devices)"));
   }
 
+  loadSettings();
   refreshDevices();
 }
 
 MainWindow::~MainWindow()
 {
+  saveSettings();
   if (m_deviceWatcher) {
     m_deviceWatcher->waitForFinished();
   }
@@ -106,6 +125,56 @@ void MainWindow::buildUi()
                              [this]() { m_bootCombo->setCurrentIndex(0); });
   alternativesMenu->addAction(tr("Raw disk image (DD)"), this,
                              [this]() { m_bootCombo->setCurrentIndex(1); });
+  alternativesMenu->addSeparator();
+
+  // Тема оформления
+  auto *themeMenu = alternativesMenu->addMenu(tr("Тема"));
+  auto *themeGroup = new QActionGroup(themeMenu);
+  themeGroup->setExclusive(true);
+
+  auto *actSystem = themeMenu->addAction(tr("Системная"));
+  actSystem->setCheckable(true);
+  actSystem->setData(int(Theme::System));
+  themeGroup->addAction(actSystem);
+
+  auto *actLight = themeMenu->addAction(tr("Светлая"));
+  actLight->setCheckable(true);
+  actLight->setData(int(Theme::Light));
+  themeGroup->addAction(actLight);
+
+  auto *actDark = themeMenu->addAction(tr("Тёмная"));
+  actDark->setCheckable(true);
+  actDark->setData(int(Theme::Dark));
+  themeGroup->addAction(actDark);
+
+  connect(themeGroup, &QActionGroup::triggered, this, [this](QAction *act) {
+    onThemeChanged(Theme(act->data().toInt()));
+  });
+
+  // Язык интерфейса
+  auto *langMenu = alternativesMenu->addMenu(tr("Язык"));
+  auto *langGroup = new QActionGroup(langMenu);
+  langGroup->setExclusive(true);
+
+  auto *actSysLang = langMenu->addAction(tr("Системный"));
+  actSysLang->setCheckable(true);
+  actSysLang->setData(int(TranslationManager::Language::System));
+  langGroup->addAction(actSysLang);
+
+  auto *actRu = langMenu->addAction(tr("Русский"));
+  actRu->setCheckable(true);
+  actRu->setData(int(TranslationManager::Language::Russian));
+  langGroup->addAction(actRu);
+
+  auto *actEn = langMenu->addAction(tr("English"));
+  actEn->setCheckable(true);
+  actEn->setData(int(TranslationManager::Language::English));
+  langGroup->addAction(actEn);
+
+  connect(langGroup, &QActionGroup::triggered, this, [this](QAction *act) {
+    onLanguageChanged(TranslationManager::Language(act->data().toInt()));
+  });
+
   alternativesMenu->addSeparator();
   alternativesMenu->addAction(tr("Очистить журнал"), this, [this]() { m_logDock->clear(); });
   alternativesMenu->addAction(tr("Показать журнал целиком…"), this, &MainWindow::showFullLog);
@@ -336,9 +405,83 @@ void MainWindow::onOptionsChanged()
 
 void MainWindow::onStartClicked()
 {
-  log(LogLevel::Info, tr("Запись образа на носитель появится в Фазе 2"));
-  log(LogLevel::Info, tr("Подготовлено задание: %1").arg(currentJob().toJson()));
-  m_progress->setIdle(tr("Запись пока не реализована"));
+  if (m_writing) {
+    return;
+  }
+
+  const WriteJob job = currentJob();
+  if (job.imagePath.isEmpty() || job.devicePath.isEmpty()) {
+    log(LogLevel::Error, tr("Задание неполное: выберите образ и носитель"));
+    return;
+  }
+
+  const DeviceAssessment assessment = m_deviceSelector->selectedAssessment();
+  if (assessment.isForbidden()) {
+    QMessageBox::critical(this, tr("Запись запрещена"),
+                          tr("Запись на этот носитель запрещена:\n%1").arg(assessment.reason));
+    return;
+  }
+  if (assessment.requiresConfirmation()) {
+    const QMessageBox::StandardButton btn = QMessageBox::question(
+        this, tr("Подтверждение записи"),
+        tr("Для записи на этот носитель требуется подтверждение:\n%1\n\nПродолжить?")
+            .arg(assessment.reason),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (btn != QMessageBox::Yes) {
+      return;
+    }
+  }
+
+  m_writing = true;
+  m_startButton->setText(tr("CANCEL"));
+  m_startButton->setEnabled(true);
+  disconnect(m_startButton, &QPushButton::clicked, this, &MainWindow::onStartClicked);
+  connect(m_startButton, &QPushButton::clicked, this, &MainWindow::cancelWrite);
+
+  m_progress->applyProgress({WriteStage::Analysing, 0, 0, 0, tr("Начинаем запись...")});
+  log(LogLevel::Info, tr("Начинаем запись: %1 → %2").arg(job.imagePath, job.devicePath));
+
+  m_rootAuthority->start(job);
+}
+
+void MainWindow::cancelWrite()
+{
+  if (!m_writing) {
+    return;
+  }
+  m_rootAuthority->cancel();
+  m_startButton->setText(tr("Отмена..."));
+  m_startButton->setEnabled(false);
+  log(LogLevel::Warning, tr("Отмена записи..."));
+}
+
+void MainWindow::onWriteProgress(const Progress &progress)
+{
+  m_progress->applyProgress(progress);
+}
+
+void MainWindow::onWriteLog(const QString &message)
+{
+  log(LogLevel::Info, message);
+}
+
+void MainWindow::onWriteFinished(const QString &error,
+                                 const IsoWriter::Result &result,
+                                 quint64 bytesWritten)
+{
+  m_writing = false;
+  disconnect(m_startButton, &QPushButton::clicked, this, &MainWindow::cancelWrite);
+  connect(m_startButton, &QPushButton::clicked, this, &MainWindow::onStartClicked);
+  m_startButton->setText(tr("READY"));
+  applyStartButtonState();
+
+  if (!error.isEmpty()) {
+    log(LogLevel::Error, tr("Запись завершена с ошибкой: %1").arg(error));
+    m_progress->applyFinished(false, error);
+  } else {
+    log(LogLevel::Success, tr("Запись успешно завершена, записано %1").arg(formatSize(bytesWritten)));
+    m_progress->applyFinished(true, tr("Готово"));
+  }
 }
 
 void MainWindow::showAbout()
@@ -424,6 +567,101 @@ WriteJob MainWindow::currentJob() const
     job.deviceModel = device.model;
   }
   return job;
+}
+
+void MainWindow::applyTheme(Theme theme)
+{
+  m_currentTheme = theme;
+  QString styleSheet;
+  switch (theme) {
+    case Theme::Dark:
+      styleSheet = QString::fromUtf8(QFile(":/styles/lufus-dark.qss").readAll());
+      break;
+    case Theme::Light:
+    case Theme::System:
+    default:
+      styleSheet = QString::fromUtf8(QFile(":/styles/lufus.qss").readAll());
+      break;
+  }
+  qobject_cast<QApplication *>(QCoreApplication::instance())->setStyleSheet(styleSheet);
+}
+
+void MainWindow::loadSettings()
+{
+  m_settings.beginGroup("MainWindow");
+  restoreGeometry(m_settings.value("geometry").toByteArray());
+  restoreState(m_settings.value("windowState").toByteArray());
+
+  m_includeInternal = m_settings.value("includeInternal", false).toBool();
+  m_currentTheme = Theme(m_settings.value("theme", int(Theme::System)).toInt());
+  applyTheme(m_currentTheme);
+
+  // Восстанавливаем выбор темы в меню
+  if (m_alternativesButton && m_alternativesButton->menu()) {
+    auto *themeMenu = m_alternativesButton->menu()->findChild<QMenu *>();
+    if (themeMenu) {
+      for (QAction *act : themeMenu->actions()) {
+        if (act->data().toInt() == int(m_currentTheme)) {
+          act->setChecked(true);
+          break;
+        }
+      }
+    }
+  }
+
+  // Восстанавливаем выбор языка
+  if (m_translationManager) {
+    const int savedLang = m_settings.value("language", int(TranslationManager::Language::System)).toInt();
+    const TranslationManager::Language lang = TranslationManager::Language(savedLang);
+    m_translationManager->setLanguage(lang);
+
+    // Восстанавливаем выбор языка в меню
+    if (m_alternativesButton && m_alternativesButton->menu()) {
+      auto *langMenu = m_alternativesButton->menu()->findChild<QMenu *>("", Qt::FindDirectChildrenOnly);
+      // Find the language submenu by checking menu actions
+      for (QAction *act : m_alternativesButton->menu()->actions()) {
+        if (act->menu() && act->text().contains(tr("Язык"), Qt::CaseInsensitive)) {
+          for (QAction *langAct : act->menu()->actions()) {
+            if (langAct->data().toInt() == savedLang) {
+              langAct->setChecked(true);
+              break;
+            }
+          }
+          break;
+        }
+      }
+    }
+  }
+  m_settings.endGroup();
+}
+
+void MainWindow::saveSettings()
+{
+  m_settings.beginGroup("MainWindow");
+  m_settings.setValue("geometry", saveGeometry());
+  m_settings.setValue("windowState", saveState());
+  m_settings.setValue("includeInternal", m_includeInternal);
+  m_settings.setValue("theme", int(m_currentTheme));
+  if (m_translationManager) {
+    m_settings.setValue("language", int(m_translationManager->currentLanguage()));
+  }
+  m_settings.endGroup();
+}
+
+void MainWindow::onThemeChanged(Theme theme)
+{
+  if (theme == m_currentTheme) return;
+  applyTheme(theme);
+  m_currentTheme = theme;
+  saveSettings(); // сохраняем сразу
+}
+
+void MainWindow::onLanguageChanged(TranslationManager::Language language)
+{
+  if (m_translationManager) {
+    m_translationManager->setLanguage(language);
+    saveSettings(); // сохраняем сразу
+  }
 }
 
 } // namespace lufsus

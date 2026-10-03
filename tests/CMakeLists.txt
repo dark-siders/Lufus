@@ -11,6 +11,14 @@ set(LUFUS_CORE_SOURCES
   ${CMAKE_SOURCE_DIR}/src/core/DeviceEnumerator.cpp
   ${CMAKE_SOURCE_DIR}/src/core/RawWriter.cpp
   ${CMAKE_SOURCE_DIR}/src/core/BlockChecker.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/Crc32.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/PartitionTable.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/IsoImage.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/FilesystemFormatter.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/MountGuard.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/IsoExtractor.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/IsoLayout.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/IsoWriter.cpp
 )
 
 #--- tst_core: типы, задание, журнал ---
@@ -113,3 +121,30 @@ target_link_libraries(tst_blockcheck PRIVATE
 
 add_test(NAME blockcheck COMMAND tst_blockcheck)
 set_tests_properties(blockcheck PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+#--- tst_isomode: CRC32/GPT, разбор ISO9660, команды mkfs и планирование разметки ---
+qt_add_executable(tst_isomode
+  tst_isomode.cpp
+  ${CMAKE_SOURCE_DIR}/src/IsoImageBuilder.cpp
+  ${LUFUS_CORE_SOURCES}
+)
+
+target_include_directories(tst_isomode PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+  ${CMAKE_SOURCE_DIR}
+  ${CMAKE_BINARY_DIR}/generated
+)
+
+target_link_libraries(tst_isomode PRIVATE
+  Qt6::Test
+  Qt6::Core
+  Qt6::Concurrent
+  Threads::Threads
+)
+
+if(LUFUS_LIBARCHIVE_FOUND)
+  target_compile_definitions(tst_isomode PRIVATE LUFUS_HAVE_LIBARCHIVE=1)
+  target_link_libraries(tst_isomode PRIVATE PkgConfig::LIBARCHIVE)
+endif()
+
+add_test(NAME isomode COMMAND tst_isomode)

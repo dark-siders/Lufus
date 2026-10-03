@@ -1,6 +1,6 @@
 #include "ui/LogDialog.h"
 
-#include "lufsus/LufusVersion.h"
+#include "lufus/LufusVersion.h"
 
 #include <QApplication>
 #include <QClipboard>

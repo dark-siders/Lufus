@@ -1,0 +1,60 @@
+//--- Создание файловой системы на разделе: mkfs.vfat / ntfs / ext4 / exfat ---
+#pragma once
+
+#include "core/Types.h"
+
+#include <QString>
+#include <QStringList>
+#include <functional>
+
+namespace lufsus {
+
+/// Описание команды форматирования: программа и её аргументы
+struct FormatCommand {
+  QString program;
+  QStringList arguments;
+  QString error;      ///< Непустая — команда не готова к запуску
+  bool ok() const { return error.isEmpty() && !program.isEmpty(); }
+};
+
+class FilesystemFormatter {
+public:
+  struct Request {
+    QString devicePath;                        ///< Раздел: /dev/sdb1
+    FileSystemKind kind = FileSystemKind::Fat32;
+    QString label = QStringLiteral("LUF");
+    quint32 clusterSize = 4096;                ///< В байтах
+    quint32 sectorSize = 512;
+    bool force = true;
+  };
+
+  struct Result {
+    bool ok = false;
+    QString error;
+    QString commandLine;
+  };
+
+  using LogFn = std::function<void(const QString &line)>;
+
+  /// Проверка параметров: размер кластера, длина метки, путь раздела
+  static QString validate(const Request &request);
+
+  /// Сборка команды без запуска: удобно проверять в тестах
+  static FormatCommand buildCommand(const Request &request);
+
+  static Result run(const Request &request, const LogFn &log = {});
+
+  /// Допустимые размеры кластера для ФС
+  static quint32 minClusterSize(FileSystemKind kind);
+  static quint32 maxClusterSize(FileSystemKind kind);
+
+  /// Рекомендуемый кластер под объём раздела
+  static quint32 suggestedClusterSize(FileSystemKind kind, quint64 partitionBytes);
+
+  static QString programFor(FileSystemKind kind);
+  static QString filesystemType(FileSystemKind kind);
+  /// Максимальная длина метки тома для ФС
+  static int maxLabelLength(FileSystemKind kind);
+};
+
+} // namespace lufsus

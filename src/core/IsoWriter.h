@@ -1,0 +1,58 @@
+//--- Запись ISO в режиме ISO: размонтирование, разметка, ФС, распаковка, ESP ---
+#pragma once
+
+#include "core/IsoImage.h"
+#include "core/IsoLayout.h"
+#include "core/Job.h"
+
+#include <QString>
+#include <functional>
+
+namespace lufsus {
+
+class IsoWriter {
+public:
+  /// Что делает оркестратор на каждом этапе: для журнала и прогресса
+  struct Stage {
+    int percent = 0;               ///< Общий процент 0–100
+    QString message;
+  };
+
+  struct Result {
+    bool ok = false;
+    bool cancelled = false;
+    QString error;
+    IsoLayout layout;
+    quint64 bytesWritten = 0;
+    QStringList log;
+    QStringList warnings;
+  };
+
+  using ProgressFn = std::function<void(const Stage &stage)>;
+  using CancelFn = std::function<bool()>;
+
+  /// Полный цикл записи ISO: носитель очищается от разметки, получает разделы и содержимое
+  static Result run(const WriteJob &job, const ProgressFn &progress = {}, const CancelFn &cancelled = {});
+
+  /// Путь раздела по индексу: учитывает суффикс p для nvme и mmcblk
+  static QString partitionPath(const QString &devicePath, int index, QString *error = nullptr);
+
+  /// Записать подготовленные байты в произвольное смещение носителя (разметка, MBR)
+  static bool writeAt(const QString &devicePath, quint64 offset, const QByteArray &data, QString *error);
+
+  /// Разметка по плану: основная таблица в начале носителя и резервная GPT в конце
+  struct TableSet {
+    QByteArray primary;
+    QByteArray backup;        ///< Пусто для схемы MBR
+    quint64 backupOffset = 0;
+    bool isEmpty() const { return primary.isEmpty(); }
+  };
+
+  /// Сборка таблицы разделов по плану: MBR с активным разделом либо GPT с защитной MBR
+  static TableSet buildTables(const IsoLayout &layout, const QString &imagePath, QString *error);
+
+  /// Проверка задания до записи: образ есть, носитель не системный, места хватает
+  static QString preflight(const WriteJob &job, const IsoImageInfo *isoInfo);
+};
+
+} // namespace lufsus

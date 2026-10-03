@@ -16,20 +16,20 @@
     in
     {
       packages = forAllSystems (pkgs: rec {
-        lufsus = pkgs.callPackage ./default.nix { };
-        default = lufsus;
+        lufus = pkgs.callPackage ./default.nix { };
+        default = lufus;
       });
 
       apps = forAllSystems (pkgs: {
         default = {
           type = "app";
-          program = "${self.packages.${pkgs.system}.lufsus}/bin/lufsus";
+          program = "${self.packages.${pkgs.system}.lufus}/bin/lufus";
         };
       });
 
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
-          name = "lufsus-dev";
+          name = "lufus-dev";
 
           packages = with pkgs; [
             cmake
@@ -59,9 +59,9 @@
           ];
 
           shellHook = ''
-            echo "lufsus — окружение разработки"
+            echo "lufus — окружение разработки"
             echo "  сборка:      cmake -S . -B build -G Ninja && cmake --build build"
-            echo "  запуск:      cmake --build build && ./build/lufsus --demo-devices"
+            echo "  запуск:      cmake --build build && ./build/lufus --demo-devices"
             echo "  тесты:       ctest --test-dir build --output-on-failure"
           '';
         };
@@ -69,7 +69,7 @@
 
       checks = forAllSystems (pkgs: {
         # nix flake check собирает пакет и прогоняет его тесты
-        lufsus = self.packages.${pkgs.system}.lufsus;
+        lufus = self.packages.${pkgs.system}.lufus;
       });
     };
 }

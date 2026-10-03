@@ -1,0 +1,163 @@
+<p align="center">
+  <img src="packaging/icons/org.lufus.Lufus.svg" width="128" alt="lufus logo">
+</p>
+
+<h1 align="center">lufus — Нативная утилита записи ISO/IMG на USB для Linux</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Version-1.0.0-blue?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-green?style=flat-square" alt="License">
+  <img src="https://img.shields.io/badge/OS-Linux-orange?style=flat-square&logo=linux&logoColor=white" alt="OS">
+  <img src="https://img.shields.io/badge/Language-C%2B%2B_17/Qt_6-blue?style=flat-square&logo=c%2B%2B&logoColor=white" alt="Language">
+  <img src="https://img.shields.io/gitlab/last-commit/dark_siders/lufus?style=flat-square&color=fabd2f&logo=git&logoColor=white" alt="Last Commit">
+  <a href="README_en.md"><img src="https://img.shields.io/badge/🇬🇧_English-blue?style=flat-square" alt="English"></a>
+</p>
+
+---
+
+**lufus** — нативный кроссплатформенный аналог Rufus для Linux. Записывает ISO и IMG-образы на USB-накопители с выбором схемы разделов (MBR/GPT), целевой системы (BIOS/UEFI), файловой системы (FAT32/NTFS/exFAT/ext4), режимом побайтовой записи (DD) и проверкой носителя на битые блоки.
+
+> **Важно:** lufus — независимый проект. Не связан с Rufus/Akeo и не использует их товарные знаки. Иконка, название и брендинг — собственные.
+
+---
+
+## Возможности
+
+| Категория | Детали |
+|-----------|--------|
+| **Режимы записи** | ISO (разметка + распаковка), DD-RAW (побайтовая копия) |
+| **Схемы разделов** | MBR (4 primary), GPT (с резервной копией) |
+| **Целевые системы** | BIOS (legacy), UEFI (с ESP), гибридные образы |
+| **Файловые системы** | FAT32, NTFS, exFAT, ext4 (с валидацией размера кластера) |
+| **Защита** | Блокировка системных дисков, LVM/RAID/LUKS, активный swap; подтверждение для внутренних дисков |
+| **Проверка носителя** | Чтение/запись блоков, разрушающий режим, карта битых секторов |
+| **Интерфейс** | Qt 6 Widgets, компоновка как в Rufus, тёмная/светлая/системная тема |
+| **Привилегии** | `pkexec` + polkit, привилегированный воркер через JSON stdin/stdout |
+
+> [!WARNING] Режим DD — опасный!
+> Побайтовая копия перезаписывает ВСЁ на носителе без проверки структуры. Используйте только для готовых образов дисков (`.img`, `.dd`, `.raw`, `.vhd`, `.vmdk`) или клонирования.
+
+---
+
+## Установка
+
+### NixOS / nix (рекомендуется)
+
+```bash
+# Сборка и запуск
+nix run github:dark_siders/lufus
+
+# Или локально
+git clone https://gitlab.com/dark_siders/lufus.git
+cd lufus
+nix build .#lufus
+./result/bin/lufus
+```
+
+### Сборка из исходников (CMake)
+
+```bash
+git clone https://gitlab.com/dark_siders/lufus.git
+cd lufus
+cmake -S . -B build -G Ninja
+cmake --build build
+./build/lufus
+```
+
+**Зависимости:** Qt 6 (Core, Gui, Widgets, Concurrent), libarchive, util-linux, gptfdisk, dosfstools, ntfs3g, exfatprogs, e2fsprogs, udisks, polkit.
+
+---
+
+## Использование
+
+1. **Выберите образ** — кнопка `SELECT` (`.iso`, `.img`, `.dd`, `.raw`, `.vhd`, `.vmdk`)
+2. **Выберите USB-накопитель** — в списке устройств (системные диски защищены)
+3. **Настройте параметры** (для ISO-режима):
+   - Схема разделов: MBR / GPT
+   - Целевая система: BIOS / UEFI
+   - Файловая система: FAT32 / NTFS / exFAT / ext4
+   - Размер кластера / метка тома
+4. **Нажмите READY → CANCEL** для отмены
+5. **Введите пароль** (pkexec) — запись начнётся с прогрессом и логом
+
+### Режимы
+
+| Режим | Описание |
+|-------|----------|
+| **ISO** | Разбирает ISO9660/El Torito, создаёт разделы, форматирует ФС, извлекает содержимое (ESP для UEFI) |
+| **DD-RAW** | Побайтовая копия образа на носитель (read-back верификация) |
+
+---
+
+## Скриншоты
+
+*(будут добавлены)*
+
+---
+
+## Сборка AppImage
+
+```bash
+# Только AppDir (для проверки)
+./scripts/build-appimage.sh --appdir-only
+
+# Полный AppImage через Docker (appimagetool внутри контейнера)
+./scripts/build-appimage.sh --docker
+
+# Без очистки кэша
+./scripts/build-appimage.sh --no-clean
+```
+
+Скрипт создаёт `build-appimage/lufus-<version>-x86_64.AppImage` с excludelist для системных библиотек.
+
+---
+
+## Разработка
+
+```bash
+# Окружение разработки (все инструменты)
+nix develop
+
+# Сборка
+cmake -S . -B build -G Ninja
+cmake --build build
+
+# Тесты
+ctest --test-dir build --output-on-failure
+
+# Пакет Nix
+nix build .#lufus
+```
+
+### Структура репозитория
+
+```
+src/
+  core/          # Системная логика: устройства, разметка, ФС, извлечение ISO, DD, проверка блоков
+  ui/            # Qt Widgets: главное окно, селектор устройств, панель прогресса, лог
+  resources/     # Иконки, стили (QSS), ресурсы Qt
+tests/           # Qt Test: CRC32, GPT/MBR, ISO9660, ФС, фильтры, DD, проверка блоков
+packaging/       # .desktop, metainfo, polkit policy, иконка, AppRun
+scripts/         # build-appimage.sh
+docs/            # Документация (ru/en)
+```
+
+---
+
+## Лицензия
+
+**GPL-3.0-or-later** — см. [LICENSE](LICENSE).
+
+---
+
+## Ссылки
+
+- **Репозиторий:** https://gitlab.com/dark_siders/lufus
+- **Баг-трекер:** https://gitlab.com/dark_siders/lufus/-/issues
+- **CI:** GitLab CI (сборка, тесты, проверка flake)
+
+---
+
+<p align="center">
+  <a href="README_en.md">🇬🇧 English version</a>
+</p>

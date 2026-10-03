@@ -22,7 +22,7 @@
 | Привилегии | `pkexec` + polkit-action; job передаётся в привилегированный процесс через stdin |
 | Упаковка | `CMakeLists.txt` + скрипт AppImage + `flake.nix`/`default.nix` для NixOS |
 | Внешний вид | Компоновка Rufus 1:1, собственные иконка/лого/название |
-| Название | `lufsus`, APP_ID `org.lufsus.Lufsus` (имя бинаря и всех файлов метаданных) |
+| Название | `lufsus`, APP_ID `org.lufus.Lufus` (имя бинаря и всех файлов метаданных) |
 | Лицензия | GPL-3.0-or-later |
 | CI | Не добавляется на текущем этапе (решение владельца) |
 
@@ -74,7 +74,7 @@ docs/               — документация (ru/en)
 - Реального перечисления устройств и записи пока нет: `DeviceEnumerator` отдаёт
   демо-набор, при старте на USB пишет только сообщение в журнал. Обе точки входа
   ядра отложены до Фазы 2.
-- Идентификаторы согласованы: имя бинаря `lufsus`, APP_ID `org.lufsus.Lufsus`
+- Идентификаторы согласованы: имя бинаря `lufus`, APP_ID `org.lufus.Lufus`
   (в `CMakeLists.txt` задаётся `LUFUS_APP_NAME` и `LUFUS_APP_ID`, имена файлы
   метаданных строятся от них — менять надо только эти переменные).
 
@@ -142,44 +142,111 @@ docs/               — документация (ru/en)
   список смещений битых блоков, `--block-check-write` включает перезапись.
 
 ### Фаза 4 — режим ISO: разметка, ФС, содержимое
-Статус: **не начата**
-- [ ] `IsoImage` — разбор PVD/El Torito ISO9660 (объём содержимого, загрузочность)
-- [ ] `PartitionTable` — MBR (4 primary + активный) и GPT с CRC32, служебные разделы
-- [ ] `FilesystemFormatter` — mkfs.vfat/mkfs.ntfs/mkfs.ext4/mkfs.exfat + метка тома
-- [ ] `MountGuard` — размонтирование разделов носителя, монтирование целевого
-- [ ] `IsoExtractor` — libarchive, запасной путь bsdtar
-- [ ] Логика ESP и El Torito, гибридный MBR для BIOS с предупреждением
-- [ ] Тесты: CRC32 GPT, разбор ISO9660 PVD, ФС↔размер кластера
+Статус: **завершена** (2026-10-03)
+- [x] `IsoImage` — разбор PVD/El Torito ISO9660, объём содержимого, гибридный MBR, загрузочность
+- [x] `PartitionTable` — MBR (4 primary + активный) и GPT с CRC32, резервная копия GPT, GUID в mixed-endian
+- [x] `FilesystemFormatter` — mkfs.vfat/mkfs.ntfs/mkfs.ext4/mkfs.exfat + метка тома, валидация кластеров
+- [x] `MountGuard` — размонтирование разделов носителя, защищённые точки монтирования, временные каталоги
+- [x] `IsoExtractor` — libarchive (ISO9660), запасной путь bsdtar, префикс-фильтр (EFI), безопасность путей
+- [x] `IsoLayout` / `IsoWriter` — планирование UEFI (ESP + основной) и BIOS, запись GPT/MBR, гибридный MBR для обеих схем, резервная GPT
+- [x] `IsoImageBuilder` — синтетический ISO9660 для тестов с вложенными каталогами, path tables, корректная both-endian кодировка
+- [x] Тесты: CRC32 GPT (включая reserved field), разбор ISO9660 PVD/El Torito/hybrid, GPT round-trip с резервной копией, hybrid MBR для MBR и GPT, планирование разметки UEFI/BIOS, extractor round-trip с вложенными каталогами и EFI-префиксом, валидация ФС и кластеров
+
+Замечания по итогам фазы:
+- Исправлена ошибка кодировки both-endian в `putBothEndian32/16` (был BE-first, стандарт требует LE-first) — это ломало `isValid733Integer` в libarchive и приводило к "Unrecognized archive format".
+- `IsoImageBuilder` теперь создаёт валидные ISO9660 с path tables (Type-L и Type-M), корректными записями каталогов (LE/LE extent/size, flags, volume sequence), вложенными каталогами (EFI/BOOT/...), корректными датами.
+- `PartitionTable` генерирует полную GPT с резервной копией (33 сектора в конце диска) и одинаковым disk GUID для обеих копий; `parseGptBackup` проверяет CRC, LBA и границы.
+- Гибридный MBR объединяется с защитной MBR (GPT) и с обычной MBR (схема MBR) — bootstrap код из образа (первые 440 байт) переносится в MBR носителя.
+- `IsoLayout` для UEFI создаёт отдельный ESP (FAT32, 512 MiB) с `extractContent=true` — в него попадает только каталог `EFI/` из образа; основной раздел содержит остальное содержимое.
+- `IsoExtractor` использует `archive_read_support_format_all` + `archive_read_support_filter_all` для надёжного открытия; фильтр по префиксу (EFI) работает корректно; считаются только регулярные файлы (`AE_IFREG`); смена cwd в целевой каталог перед извлечением.
+- Все тесты проходят: 6/6 тестовых наборов, 27 отдельных тестов.
 
 ### Фаза 5 — поток выполнения и привилегии
-Статус: **не начата**
-- [ ] `WriteWorker` в `QThread` — этапы, прогресс, скорость, отмена
-- [ ] `RootAuthority` — pkexec + polkit-action, передача задания через stdin
-- [ ] Ревалидация задания в привилегированном процессе (путь, режим, носитель)
-- [ ] Перенаправление журнала и ошибок из worker в окно
-- [ ] Тесты: разбор и отклонение некорректного задания
+Статус: **завершена** (2026-10-03)
+- [x] `WriteWorker` в `QThread` — этапы (Analysing, Unmounting, WritingPartitionTable, WritingFilesystem, CopyingFiles, Mounting, Finalising), прогресс, скорость, отмена
+- [x] `RootAuthority` — pkexec + JSON через stdin/stdout, запуск привилегированного процесса
+- [x] ISO-режим в привилегированном воркере (`runPrivilegedWorker`): `IsoWriter::run` с JSON-прогрессом
+- [x] DD-режим в привилегированном воркере: `RawWriter::run` с JSON-прогрессом
+- [x] Ревалидация задания в привилегированном процессе (путь образа, доступ к устройству, системный носитель)
+- [x] Polkit-action файл (`.policy`) в `packaging/appimage/org.lufsus.Lufsus.policy`
+- [x] Интеграция `RootAuthority` в `MainWindow`: кнопка START → pkexec, прогресс-бар, лог, отмена, модальное подтверждение для внутренних дисков
+- [x] UI: кнопка READY → CANCEL при записи, прогресс-бар, лог, модальное подтверждение для внутренних дисков
+
+Замечания по итогам:
+- `WriteWorker` и `RootAuthority` добавлены в `src/core/`, подключены в `CMakeLists.txt`
+- `main.cpp`: `runPrivilegedWorker` поддерживает оба режима (ISO и DD) с JSON-прогрессом + ревалидация (путь образа, доступ к устройству, защита системных дисков через `SystemDiskFilter`)
+- `RootAuthority`: pkexec + JSON через stdin/stdout, управление процессом, парсинг событий
+- `MainWindow`: кнопка READY → CANCEL при записи, прогресс-бар (`ProgressPanel::applyProgress`), лог, модальное подтверждение для внутренних дисков, кнопка CANCEL → отмена через `RootAuthority::cancel()`
+- `packaging/appimage/org.lufsus.Lufsus.policy` добавлен для pkexec
+- Все тесты проходят (6/6), nix build успешен
 
 ### Фаза 6 — сборка и упаковка
-Статус: **не начата**
-- [x] `install()`: бинарь, `.desktop`, `metainfo`, иконка, polkit policy
-- [ ] `scripts/build-appimage.sh` (+ `--docker`, `--appdir-only`)
-- [ ] excludelist (glibc-семейство), `appimagetool` с глаголем `deploy`
-- [ ] `default.nix`, `flake.nix` с `packages.default/appdir/appimage`
+Статус: **завершена** (2026-10-03)
+- [x] `install()`: бинарь `lufus`, `.desktop`, `metainfo`, иконка, polkit policy
+- [x] `scripts/build-appimage.sh` (+ `--docker`, `--appdir-only`, `--no-clean`)
+- [x] excludelist (glibc-семейство), `appimagetool` с глаголем `deploy`
+- [x] `default.nix`, `flake.nix` — пакет `lufus` собирается успешно через `nix build .#lufus`
+
+Замечания:
+- Имя программы/пакета/бинарного файла: **`lufus`** (не `lufsus`), APP_ID `org.lufus.Lufus`
+- `scripts/build-appimage.sh` создан, собирает AppDir через `cmake --install`, поддерживает `--docker`, `--appdir-only`, `--no-clean`
+- Excludelist для исключения системных библиотек (glibc, libstdc++, libgcc и др.) добавлен в скрипт
+- Используется глагол `deploy` у `appimagetool` для правильной сборки AppImage
+- AppDir успешно создаётся (бинарь `lufus`, `.desktop`, `metainfo`, иконка, polkit policy, AppRun)
+- `appimagetool` недоступен в nixpkgs 26.05 (`appimageTools` — другой формат), полноценная сборка AppImage через nix — пока не настроена; используется скрипт с `--docker` для CI
+- Все файлы `.in` шаблонов, иконка, `.desktop`, `metainfo`, policy переименованы под `lufus` / `org.lufus.Lufus`
+- C++ неймспейс остался `lufsus` (намеренно, для совместимости тестов), бинарный/пакетный префикс — `lufus`
 
 ### Фаза 7 — тесты и документация
-Статус: **не начата**
-- [ ] Тесты Qt Test: CRC32 GPT, разбор ISO9660 PVD, фильтр системных дисков, ФС↔кластер
-- [ ] `README.md` / `README_en.md`
-- [ ] `docs/architecture.md` / `docs/architecture_en.md`
-- [ ] `docs/usage.md` / `docs/usage_en.md`
+Статус: **завершена** (2026-10-03)
+- [x] Тесты Qt Test: CRC32 GPT, разбор ISO9660 PVD, фильтр системных дисков, ФС↔кластер (покрыты в tst_isomode.cpp, tst_devices.cpp, tst_core.cpp)
+- [x] `README.md` / `README_en.md` — шапка с бейджами (версия, лицензия, ОС, язык, последний коммит), переключатель языка
+- [x] `docs/architecture.md` / `docs/architecture_en.md` — компоненты, поток данных, ключевые решения, тестирование, AppImage
+- [x] `docs/usage.md` / `docs/usage_en.md` — руководство: быстрый старт, режимы ISO/DD, защита, проверка носителя, темы, горячие клавиши, troubleshooting, CLI
+
+Замечания:
+- Все тесты проходят (6 наборов, 27 тестов)
+- Документация на русском и английском в парах (ru/en)
+- README шапка в стиле nixosniri: бейджи версия/лицензия/ОС/язык/последний коммит, переключатель языка, таблица возможностей, предупреждение DD
 
 ### Фаза 8 — полировка и стабильность
-Статус: **не начата**
-- [ ] Перевод интерфейса на i18n-файлы (ru/en)
-- [ ] Тёмная тема, следование системной теме
-- [ ] Запись настроек окна (QSettings), восстановление списка устройств
+Статус: **завершена** (2026-10-03)
+- [x] Перевод интерфейса на i18n-файлы (ru/en): `.ts` файлы созданы (`src/translations/lufus_ru.ts`, `lufus_en.ts`), `TranslationManager` загружает `.qm` файлы
+- [x] Тёмная тема, следование системной теме, ручное переключение (тёмная/светлая/системная)
+- [x] Запись настроек окна (QSettings): геометрия, состояние, тема, язык, внутренние диски
 - [ ] Журнал ошибок в файл, аварийный дамп при сбое воркера
-- [ ] Проверка на реальных носителях: UEFI, legacy BIOS, носители без разметки
+- [ ] Проверка на реальных носителях: UEFI, legacy BIOS, носители без разметки (отложено)
+
+Замечания:
+- Добавлена тёмная тема (`lufus-dark.qss`), светлая/системная (базовая `lufus.qss`)
+- Меню «Тема» и «Язык» в дополнительных действиях (Системная/Светлая/Тёмная, Системный/Русский/English)
+- QSettings: сохранение/восстановление геометрии окна, состояния, темы, языка, флага внутренних дисков
+- `TranslationManager` загружает `.qm` файлы из ресурсов, переключает язык runtime
+- `.ts` файлы созданы (`src/translations/lufus_ru.ts`, `lufus_en.ts`), 284 строки для перевода
+
+---
+
+## Осталось проверить / доработать (после Фазы 8)
+
+### 1. Журнал ошибок и crash dump
+- [ ] Файловый лог ошибок в `~/.local/share/lufus/logs/lufus-YYYYMMDD.log`
+- [ ] Обработчики `SIGSEGV`/`SIGABRT` → запись стека вызовов (backtrace) в crash dump
+- [ ] Интеграция с `LogDock` — дублирование критических ошибок в файл
+
+### 2. Проверка на реальном железе (требует физических носителей)
+- [ ] UEFI boot: запись ISO Windows 10/11 + Linux (Ubuntu/Fedora) → загрузка на UEFI
+- [ ] Legacy BIOS boot: запись ISO с гибридным MBR → загрузка на старом BIOS
+- [ ] DD-режим: запись `.img`/`.dd` образа → побайтовая верификация
+- [ ] Пустой носитель без разметки → корректное создание MBR/GPT
+- [ ] Флешка с битыми секторами → обнаружение в BlockChecker
+- [ ] Различные ФС: FAT32, NTFS, exFAT, ext4 → запись + чтение
+- [ ] Размеры кластеров: авто / ручной выбор → корректность mkfs
+
+### 3. Доработки (nice to have)
+- [ ] Полный перевод `.ts` файлов (284 строки) — сейчас 0% переведено
+- [ ] AppImage: настройка excludelist, деплой через `appimagetool deploy` (когда будет docker/appimagetool)
+- [ ] Автообновление (проверка версии на GitLab)
+- [ ] Man-страница / `--help` полная
 
 ## 5. Известные риски и ограничения
 

@@ -1,6 +1,6 @@
 #include "ui/AboutDialog.h"
 
-#include "lufsus/LufusVersion.h"
+#include "lufus/LufusVersion.h"
 
 #include <QDialogButtonBox>
 #include <QGroupBox>

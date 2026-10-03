@@ -1,14 +1,14 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=@LUFUS_DISPLAY_NAME@
+Name=Lufus
 GenericName=Запись образов на USB-накопители
 Comment=Запись ISO и IMG-образов на USB-накопители с выбором схемы разделов и файловой системы
-Exec=@LUFUS_APP_NAME@
-Icon=@LUFUS_APP_ID@
+Exec=lufus
+Icon=org.lufus.Lufus
 Terminal=false
 Categories=Utility;System;Filesystem;HardwareSettings;
 Keywords=iso;usb;boot;образ;запись;флешка;dd;gpt;mbr;uefi;bios;
 StartupNotify=true
-StartupWMClass=@LUFUS_APP_NAME@
+StartupWMClass=lufus
 X-AppImage-Version=@PROJECT_VERSION@
