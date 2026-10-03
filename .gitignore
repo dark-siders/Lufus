@@ -18,7 +18,6 @@ build.ninja
 .ninja_log
 
 # Qt
-*.qm
 moc_*.cpp
 ui_*.h
 qrc_*.cpp
