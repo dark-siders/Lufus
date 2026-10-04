@@ -206,7 +206,7 @@ void TestIsoMode::mbrActivePartitionAndTypes()
   QCOMPARE(quint8(mbr[511]), 0xAA);
 
   const QString description = PartitionTable::describe({esp, main});
-  QVERIFY(description.contains(QStringLiteral("раздел 1")));
+  QVERIFY(description.contains(QStringLiteral("partition 1")));
 }
 
 //--- ISO9660 ---
@@ -461,7 +461,7 @@ void TestIsoMode::clusterValidationPerFileSystem()
   QVERIFY(FilesystemFormatter::buildCommand(request).ok());
   const FilesystemFormatter::Result missing = FilesystemFormatter::run(request);
   QVERIFY(!missing.ok);
-  QVERIFY(missing.error.contains(QStringLiteral("не найден")));
+  QVERIFY(missing.error.contains(QStringLiteral("not found")));
 }
 
 void TestIsoMode::suggestedClusterGrowsWithSize()

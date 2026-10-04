@@ -1,0 +1,1745 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="ru_RU">
+<context>
+    <name>DeviceSelector</name>
+    <message>
+        <location filename="../../ui/DeviceSelector.cpp" line="+25"/>
+        <source>confirmation required: %1</source>
+        <translation>нужно подтверждение: %1</translation>
+    </message>
+</context>
+<context>
+    <name>Job</name>
+    <message>
+        <location filename="../../core/Job.cpp" line="+113"/>
+        <source>Malformed job JSON: %1</source>
+        <translation>Некорректный JSON задания: %1</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Job contains an unknown value</source>
+        <translation>Задание содержит неизвестное значение</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Job contains an invalid device path</source>
+        <translation>Задание содержит некорректный путь носителя</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Job does not specify an image path</source>
+        <translation>Задание не задаёт путь образа</translation>
+    </message>
+</context>
+<context>
+    <name>SystemDiskFilter</name>
+    <message>
+        <location filename="../../core/SystemDiskFilter.cpp" line="+57"/>
+        <source>%1 and %2 more</source>
+        <translation>%1 и ещё %2</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus</name>
+    <message>
+        <location filename="../../core/IsoExtractor.cpp" line="+28"/>
+        <source>bsdtar not found: install libarchive-tools</source>
+        <translation>bsdtar не найден: установите libarchive-tools</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Failed to launch bsdtar: %1</source>
+        <translation>Не удалось запустить bsdtar: %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>bsdtar did not finish within 30 minutes</source>
+        <translation>bsdtar не завершился за 30 минут</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>bsdtar exited with code %1: %2</source>
+        <translation>bsdtar завершился с кодом %1: %2</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Failed to create the libarchive object</source>
+        <translation>Не удалось создать объект libarchive</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>libarchive could not open the image: %1</source>
+        <translation>libarchive не открыл образ: %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Failed to create the libarchive destination</source>
+        <translation>Не удалось создать приёмник libarchive</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Skipped unsafe path in image: %1</source>
+        <translation>Пропущен небезопасный путь в образе: %1</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Files extracted: %1</source>
+        <translation>Извлечено файлов: %1</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Failed to create %1: %2</source>
+        <translation>Не удалось создать %1: %2</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Write error for %1: %2</source>
+        <translation>Ошибка записи %1: %2</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Failed to finalise write for %1: %2</source>
+        <translation>Не удалось завершить запись %1: %2</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Reading the image was interrupted: %1</source>
+        <translation>Чтение образа прервано: %1</translation>
+    </message>
+    <message>
+        <location line="+57"/>
+        <source>Failed to create destination directory: %1</source>
+        <translation>Не удалось создать каталог назначения: %1</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Failed to change directory to %1</source>
+        <translation>Не удалось перейти в каталог %1</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>libarchive failed (%1), trying bsdtar</source>
+        <translation>libarchive не справился (%1), пробую bsdtar</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Extraction failed: %1</source>
+        <translation>Извлечение не удалось: %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Extraction failed. libarchive: %1. bsdtar: %2</source>
+        <translation>Извлечение не удалось. libarchive: %1. bsdtar: %2</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Contents extracted with bsdtar</source>
+        <translation>Содержимое извлечено через bsdtar</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Files extracted: %1, size: %2 bytes, method: %3</source>
+        <translation>Извлечено файлов: %1, размер: %2 байт, метод: %3</translation>
+    </message>
+    <message>
+        <location filename="../../core/MountGuard.cpp" line="+25"/>
+        <source>Utility %1 not found</source>
+        <translation>Утилита %1 не найдена</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Failed to launch %1: %2</source>
+        <translation>Не удалось запустить %1: %2</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>%1 did not finish</source>
+        <translation>%1 не завершился</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <location line="+65"/>
+        <source>Unmounted: %1</source>
+        <translation>Размонтировано: %1</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Device is busy: %1</source>
+        <translation>Носитель занят: %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Mount point %1 is a system mount, refusing to unmount</source>
+        <translation>Точка монтирования %1 является системной, отмонтирование запрещено</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Failed to create directory %1</source>
+        <translation>Не удалось создать каталог %1</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Failed to mount %1</source>
+        <translation>Не удалось смонтировать %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Mounted: %1 -&gt; %2 (%3)</source>
+        <translation>Смонтировано: %1 -&gt; %2 (%3)</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Device is still mounted: %1</source>
+        <translation>Носитель всё ещё смонтирован: %1</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Failed to create a temporary mount directory under %1</source>
+        <translation>Не удалось создать временный каталог монтирования в %1</translation>
+    </message>
+    <message>
+        <location filename="../../core/IsoWriter.cpp" line="+42"/>
+        <source>device returned 0 bytes</source>
+        <translation>устройство вернуло 0 байт</translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>partition did not appear in the system: %1</source>
+        <translation>раздел не появился в системе: %1</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Invalid partition index: %1</source>
+        <translation>Некорректный индекс раздела: %1</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Failed to open device for writing: %1</source>
+        <translation>Не удалось открыть носитель для записи: %1</translation>
+    </message>
+    <message>
+        <location line="+74"/>
+        <source>Failed to build the partition table</source>
+        <translation>Не удалось собрать таблицу разделов</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Job is not in ISO mode</source>
+        <translation>Задание не в режиме ISO</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Image not found: %1</source>
+        <translation>Образ не найден: %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Device not found: %1</source>
+        <translation>Носитель не найден: %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Failed to determine device size: %1</source>
+        <translation>Не удалось определить размер носителя: %1</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Device is too small: about %1 MB needed, %2 MB available</source>
+        <translation>Носитель слишком мал: нужно около %1 МБ, доступно %2 МБ</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Write cancelled</source>
+        <translation>Запись отменена</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Reading image: %1</source>
+        <translation>Чтение образа: %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>ISO9660 image: label «%1», size %2 bytes, bootable: %3</source>
+        <translation>Образ ISO9660: метка «%1», размер %2 байт, загрузочный: %3</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>no label</source>
+        <translation>без метки</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>yes</source>
+        <translation>да</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>no</source>
+        <translation>нет</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Failed to determine device size</source>
+        <translation>Не удалось определить размер носителя</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Warning: %1</source>
+        <translation>Предупреждение: %1</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Unmounting device %1</source>
+        <translation>Размонтирование носителя %1</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Partition table written (%1, %2 bytes)</source>
+        <translation>Таблица разделов записана (%1, %2 байт)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>GPT</source>
+        <translation>GPT</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>MBR</source>
+        <translation>MBR</translation>
+    </message>
+    <message>
+        <location line="+84"/>
+        <source>Warning: failed to flush partition data to the device</source>
+        <translation>Предупреждение: не удалось сбросить данные раздела на носитель</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Partition %1 ready: %2</source>
+        <translation>Раздел %1 готов: %2</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Image has no EFI directory: UEFI boot may not work</source>
+        <translation>В образе нет каталога EFI: загрузка UEFI может не работать</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Warning: image has no EFI directory, UEFI boot may not work</source>
+        <translation>Предупреждение: в образе нет каталога EFI, загрузка UEFI может не работать</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Flushing device buffers</source>
+        <translation>Сброс буферов носителя</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Done: %1 partitions, %2 bytes written</source>
+        <translation>Готово: разделов %1, записано %2 байт</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::AboutDialog</name>
+    <message>
+        <location filename="../../ui/AboutDialog.cpp" line="+15"/>
+        <source>About</source>
+        <translation>О программе</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Native Linux utility: writes ISO and IMG images to USB drives, lets you pick an MBR or GPT partition scheme, a BIOS or UEFI target system, a FAT32, NTFS, ext4 or exFAT filesystem, and can also check a drive for bad blocks.</source>
+        <translation>Нативная утилита для Linux: записывает образы ISO и IMG на USB-накопители, позволяет выбрать схему разделов MBR или GPT, целевую систему BIOS или UEFI, файловую систему FAT32, NTFS, ext4 или exFAT, а также проверять накопитель на битые блоки.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Details</source>
+        <translation>Подробности</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Version: %1</source>
+        <translation>Версия: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Build: Qt %1</source>
+        <translation>Сборка: Qt %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>License: GPL-3.0-or-later</source>
+        <translation>Лицензия: GPL-3.0-or-later</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>UI layout matches Rufus, but project is not affiliated with Rufus, logo and name are original.</source>
+        <translation>Компоновка интерфейса повторяет Rufus, но проект не связан с Rufus, логотип и название собственные.</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::BlockCheckDialog</name>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="+111"/>
+        <source>Check device for bad blocks</source>
+        <translation>Проверить носитель на битые блоки</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Device: —</source>
+        <translation>Носитель: —</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Non-destructive mode (read-only)</source>
+        <translation>Неразрушающий режим (только чтение)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Without this option blocks are overwritten with a test pattern; the check erases all data on the device</source>
+        <translation>Без этой опции блоки перезаписываются тестовым шаблоном; проверка стирает все данные на носителе</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Ready to check</source>
+        <translation>Готово к проверке</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Check</source>
+        <translation>Проверить</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Stop</source>
+        <translation>Остановить</translation>
+    </message>
+    <message>
+        <location line="+52"/>
+        <source>Device: %1</source>
+        <translation>Носитель: %1</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>—</source>
+        <translation>—</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>No device selected</source>
+        <translation>Носитель не выбран</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Destructive check in progress: device will be overwritten</source>
+        <translation>Идёт разрушающая проверка: носитель будет перезаписан</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Read-only check in progress</source>
+        <translation>Идёт проверка только на чтение</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Stopping...</source>
+        <translation>Остановка...</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Check failed: %1</source>
+        <translation>Проверка не удалась: %1</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>No bad blocks found: %1 blocks checked</source>
+        <translation>Битых блоков нет: проверено блоков — %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Check %1: no bad blocks, %2 blocks checked</source>
+        <translation>Проверка %1: битых блоков нет, проверено блоков — %2</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Bad blocks: %1 of %2, first at offset %3</source>
+        <translation>Битых блоков: %1 из %2, первый по смещению %3</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Check %1: bad blocks %2, first at offset %3 bytes</source>
+        <translation>Проверка %1: битых блоков %2, первый по смещению %3 байт</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Read speed: %1</source>
+        <translation>Скорость чтения: %1</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::BlockChecker</name>
+    <message>
+        <location filename="../../core/BlockChecker.cpp" line="+58"/>
+        <source>No device selected</source>
+        <translation>Носитель не выбран</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Failed to determine device size: %1</source>
+        <translation>Не удалось определить размер носителя: %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Device is smaller than a single block to check</source>
+        <translation>Носитель меньше одного проверяемого блока</translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>Failed to open device: %1</source>
+        <translation>Не удалось открыть носитель: %1</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::DeviceSelector</name>
+    <message>
+        <location filename="../../ui/DeviceSelector.cpp" line="+11"/>
+        <location line="+182"/>
+        <source>Device:</source>
+        <translation>Носитель:</translation>
+    </message>
+    <message>
+        <location line="-176"/>
+        <location line="+177"/>
+        <source>Device for writing image</source>
+        <translation>Носитель для записи образа</translation>
+    </message>
+    <message>
+        <location line="-172"/>
+        <location line="+173"/>
+        <source>Show all disks</source>
+        <translation>Показать все диски</translation>
+    </message>
+    <message>
+        <location line="-165"/>
+        <location line="+166"/>
+        <source>Check device for bad blocks</source>
+        <translation>Проверить носитель на битые блоки</translation>
+    </message>
+    <message>
+        <location line="-47"/>
+        <source>No available devices</source>
+        <translation>Нет доступных носителей</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>All found devices are forbidden for writing</source>
+        <translation>Все найденные носители запрещены для записи</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Writing to this device is forbidden: %1</source>
+        <translation>Запись на этот носитель запрещена: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Write image to this device</source>
+        <translation>Записать образ на этот носитель</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Refresh list</source>
+        <translation>Обновить список</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::FilesystemFormatter</name>
+    <message>
+        <location filename="../../core/FilesystemFormatter.cpp" line="+131"/>
+        <source>No partition given for formatting</source>
+        <translation>Не задан раздел для форматирования</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Partition path must start with /dev/: %1</source>
+        <translation>Путь раздела должен начинаться с /dev/: %1</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Cluster size %1 is outside the %2-%3 range for %4</source>
+        <translation>Размер кластера %1 вне диапазона %2–%3 для %4</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Cluster size %1 must be a power of two for %2</source>
+        <translation>Размер кластера %1 должен быть степенью двойки для %2</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Cluster size %1 is not a multiple of the %2 sector size</source>
+        <translation>Размер кластера %1 не кратен размеру сектора %2</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>FAT32 does not support a cluster smaller than 512 bytes</source>
+        <translation>FAT32 не поддерживает кластер меньше 512 байт</translation>
+    </message>
+    <message>
+        <location line="+87"/>
+        <source>%1 did not finish within 10 minutes</source>
+        <translation>%1 не завершился за 10 минут</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>%1 exited with code %2: %3</source>
+        <translation>%1 завершился с кодом %2: %3</translation>
+    </message>
+    <message>
+        <location line="-37"/>
+        <source>Partition not found: %1</source>
+        <translation>Раздел не найден: %1</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Utility %1 not found: install %2 or dosfstools/exfatprogs/e2fsprogs</source>
+        <translation>Утилита %1 не найдена: установите %2 или dosfstools/exfatprogs/e2fsprogs</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Creating %1: %2</source>
+        <translation>Создание %1: %2</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Failed to launch %1: %2</source>
+        <translation>Не удалось запустить %1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::ImageOptionsPanel</name>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="+36"/>
+        <location line="+207"/>
+        <source>Image options:</source>
+        <translation>Параметры образа:</translation>
+    </message>
+    <message>
+        <location line="-204"/>
+        <location line="+211"/>
+        <source>MBR compatible with BIOS and UEFI, GPT only with UEFI</source>
+        <translation>Схема MBR совместима с BIOS и UEFI, схема GPT — только с UEFI</translation>
+    </message>
+    <message>
+        <location line="-210"/>
+        <location line="+229"/>
+        <source>MBR</source>
+        <translation>MBR</translation>
+    </message>
+    <message>
+        <location line="-228"/>
+        <location line="+229"/>
+        <source>GPT</source>
+        <translation>GPT</translation>
+    </message>
+    <message>
+        <location line="-226"/>
+        <location line="+207"/>
+        <source>Target system for written media</source>
+        <translation>Целевая система для записываемых носителей</translation>
+    </message>
+    <message>
+        <location line="-206"/>
+        <location line="+226"/>
+        <source>BIOS (or UEFI)</source>
+        <translation>BIOS (или UEFI)</translation>
+    </message>
+    <message>
+        <location line="-225"/>
+        <location line="+226"/>
+        <source>UEFI (non CSM)</source>
+        <translation>UEFI (без CSM)</translation>
+    </message>
+    <message>
+        <location line="-223"/>
+        <location line="+203"/>
+        <source>Filesystem on target device</source>
+        <translation>Файловая система на целевом носителе</translation>
+    </message>
+    <message>
+        <location line="-196"/>
+        <location line="+197"/>
+        <source>Cluster size</source>
+        <translation>Размер кластера</translation>
+    </message>
+    <message>
+        <location line="-191"/>
+        <location line="+192"/>
+        <source>Why these filesystems</source>
+        <translation>Почему эти файловые системы</translation>
+    </message>
+    <message>
+        <location line="-190"/>
+        <location line="+184"/>
+        <source>New volume label:</source>
+        <translation>Новая метка тома:</translation>
+    </message>
+    <message>
+        <location line="-178"/>
+        <location line="+185"/>
+        <source>Volume label restrictions</source>
+        <translation>Ограничения метки тома</translation>
+    </message>
+    <message>
+        <location line="-163"/>
+        <location line="+152"/>
+        <source>Partition scheme:</source>
+        <translation>Схема разделов:</translation>
+    </message>
+    <message>
+        <location line="-151"/>
+        <location line="+152"/>
+        <source>Target system:</source>
+        <translation>Целевая система:</translation>
+    </message>
+    <message>
+        <location line="-151"/>
+        <location line="+152"/>
+        <source>File system:</source>
+        <translation>Файловая система:</translation>
+    </message>
+    <message>
+        <location line="-150"/>
+        <location line="+151"/>
+        <source>Cluster size:</source>
+        <translation>Размер кластера:</translation>
+    </message>
+    <message>
+        <location line="-109"/>
+        <source>For the selected filesystem (%1) the volume label may contain at most %2 characters.</source>
+        <translation>Для выбранной файловой системы (%1) метка тома может содержать не более %2 символов.</translation>
+    </message>
+    <message>
+        <location line="+63"/>
+        <source>Windows will not boot from an NTFS partition, neither in BIOS mode nor in UEFI mode.</source>
+        <translation>Windows не загрузится с раздела NTFS ни в режиме BIOS, ни в режиме UEFI.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>ext4 contents are not accessible in Windows; choose FAT32 to install Windows.</source>
+        <translation>Содержимое ext4 недоступно в Windows; выберите FAT32 для установки Windows.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>exFAT has no bootloader: Windows will not boot from such a partition.</source>
+        <translation>exFAT не содержит загрузчика: Windows не загрузится с такого раздела.</translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>Help</source>
+        <translation>Справка</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::IsoExtractor</name>
+    <message>
+        <location filename="../../core/IsoExtractor.cpp" line="-55"/>
+        <source>Image not found: %1</source>
+        <translation>Образ не найден: %1</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::IsoImage</name>
+    <message>
+        <location filename="../../core/IsoImage.cpp" line="+103"/>
+        <source>image not found: %1</source>
+        <translation>образ не найден: %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>failed to open image: %1</source>
+        <translation>не удалось открыть образ: %1</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>image is smaller than 32 KB: PVD not found</source>
+        <translation>образ меньше 32 КБ: PVD не найден</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>failed to read the PVD</source>
+        <translation>не удалось прочитать PVD</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>image has no ISO9660 primary volume descriptor</source>
+        <translation>в образе нет основного дескриптора тома ISO9660</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>unsupported volume descriptor version: %1</source>
+        <translation>неподдерживаемая версия дескриптора тома: %1</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>PVD reports zero volume space size</source>
+        <translation>PVD сообщает нулевой размер тома</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::IsoLayout</name>
+    <message>
+        <location filename="../../core/IsoLayout.cpp" line="+39"/>
+        <source>Scheme: %1, target: %2</source>
+        <translation>Схема: %1, цель: %2</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1: %2, offset %3, size %4 (%5 sectors)</source>
+        <translation>%1: %2, смещение %3, размер %4 (%5 секторов)</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::IsoLayoutPlanner</name>
+    <message>
+        <location line="+73"/>
+        <source>ESP</source>
+        <translation>ESP</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Creating an ESP (FAT32, %1) for UEFI bootloaders</source>
+        <translation>Создание ESP (FAT32, %1) для загрузчиков UEFI</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Device is too small for both an ESP and a content partition: created a single partition, UEFI boot may not work</source>
+        <translation>Носитель слишком мал для ESP и раздела с содержимым: создан один раздел, загрузка UEFI может не работать</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Main</source>
+        <translation>Основной</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Device is too small for a partition holding the image contents</source>
+        <translation>Носитель слишком мал для раздела с содержимым образа</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Image contents do not fit on the device: %1 needed, %2 available</source>
+        <translation>Содержимое образа не помещается на носитель: нужно %1, доступно %2</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Writing the hybrid MBR from the image: legacy BIOS boot is possible</source>
+        <translation>Запись гибридного MBR из образа: загрузка в legacy BIOS возможна</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Image is bootable (El Torito) but has no hybrid MBR</source>
+        <translation>Образ загрузочный (El Torito), но без гибридного MBR</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Image contains no hybrid MBR: legacy BIOS boot may not work</source>
+        <translation>В образе нет гибридного MBR: загрузка в legacy BIOS может не работать</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Image has no El Torito boot record: legacy BIOS boot is impossible</source>
+        <translation>В образе нет загрузочной записи El Torito: загрузка в legacy BIOS невозможна</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>GPT scheme selected: the content partition is flagged active in the MBR for compatibility with legacy bootloaders</source>
+        <translation>Выбрана схема GPT: раздел с содержимым помечен активным в MBR для совместимости с legacy-загрузчиками</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>No hybrid MBR found in the image: BIOS boot is not provided</source>
+        <translation>Гибридный MBR в образе не найден: загрузка в BIOS не обеспечена</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Filesystem %1 is not readable by Windows: installation from this device will fail</source>
+        <translation>Файловая система %1 не читается Windows: установка с этого носителя не удастся</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Windows bootloader expects an NTFS or FAT32 partition: ESP stays FAT32, main partition stays NTFS</source>
+        <translation>Загрузчик Windows ожидает раздел NTFS или FAT32: ESP остаётся FAT32, основной раздел остаётся NTFS</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Main partition cluster size: %1</source>
+        <translation>Размер кластера основного раздела: %1</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Device usage: %1 of %2</source>
+        <translation>Занято носителя: %1 из %2</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::IsoWriter</name>
+    <message>
+        <location filename="../../core/IsoWriter.cpp" line="-346"/>
+        <location line="+120"/>
+        <source>Invalid device path: %1</source>
+        <translation>Некорректный путь носителя: %1</translation>
+    </message>
+    <message>
+        <location line="-83"/>
+        <source>Failed to write partition table to %1: %2</source>
+        <translation>Не удалось записать таблицу разделов в %1: %2</translation>
+    </message>
+    <message>
+        <location line="+219"/>
+        <source>Partition %1/%2: %3 (%4)</source>
+        <translation>Раздел %1/%2: %3 (%4)</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::LogDialog</name>
+    <message>
+        <location filename="../../ui/LogDialog.cpp" line="+22"/>
+        <source>Log - %1</source>
+        <translation>Журнал — %1</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <location line="+12"/>
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <source>Save...</source>
+        <translation>Сохранить...</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Copied</source>
+        <translation>Скопировано</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Save log</source>
+        <translation>Сохранить журнал</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Text files (*.txt);;All files (*)</source>
+        <translation>Текстовые файлы (*.txt);;Все файлы (*)</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Save failed</source>
+        <translation>Не удалось сохранить</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::LogDock</name>
+    <message>
+        <location filename="../../ui/LogDock.cpp" line="+38"/>
+        <location line="+65"/>
+        <source>Show log</source>
+        <translation>Показать журнал</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Hide log</source>
+        <translation>Скрыть журнал</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::MainWindow</name>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="+72"/>
+        <source>Devices found: %1</source>
+        <translation>Найдено носителей: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+311"/>
+        <location line="+120"/>
+        <location line="+32"/>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <location line="-460"/>
+        <source>Starting %1 %2</source>
+        <translation>Запуск %1 %2</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Demo mode: the device list is a demonstration set (--demo-devices)</source>
+        <translation>Демо-режим: список носителей — демонстрационный набор (--demo-devices)</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <location line="+624"/>
+        <source>Boot selection:</source>
+        <translation>Выбор загрузки:</translation>
+    </message>
+    <message>
+        <location line="-621"/>
+        <location line="+13"/>
+        <location line="+615"/>
+        <location line="+15"/>
+        <source>ISO Image file</source>
+        <translation>Образ ISO</translation>
+    </message>
+    <message>
+        <location line="-642"/>
+        <location line="+14"/>
+        <location line="+614"/>
+        <location line="+15"/>
+        <source>Raw disk image (DD)</source>
+        <translation>Образ диска DD (побайтово)</translation>
+    </message>
+    <message>
+        <location line="-642"/>
+        <location line="+633"/>
+        <source>ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte.</source>
+        <translation>ISO: образ распаковывается, носитель получает таблицу разделов и файловую систему. DD: образ копируется байт в байт.</translation>
+    </message>
+    <message>
+        <location line="-626"/>
+        <location line="+628"/>
+        <source>Other boot options</source>
+        <translation>Другие параметры загрузки</translation>
+    </message>
+    <message>
+        <location line="-617"/>
+        <location line="+620"/>
+        <source>Theme</source>
+        <translation>Тема</translation>
+    </message>
+    <message>
+        <location line="-612"/>
+        <location line="+618"/>
+        <source>System</source>
+        <translation>Системная</translation>
+    </message>
+    <message>
+        <location line="-612"/>
+        <location line="+613"/>
+        <source>Light</source>
+        <translation>Светлая</translation>
+    </message>
+    <message>
+        <location line="-607"/>
+        <location line="+608"/>
+        <source>Dark</source>
+        <translation>Тёмная</translation>
+    </message>
+    <message>
+        <location line="-597"/>
+        <location line="+590"/>
+        <source>Language</source>
+        <translation>Язык</translation>
+    </message>
+    <message>
+        <location line="-584"/>
+        <location line="+594"/>
+        <source>System language</source>
+        <translation>Системный</translation>
+    </message>
+    <message>
+        <location line="-582"/>
+        <source>English</source>
+        <translation>English</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+575"/>
+        <source>Clear log</source>
+        <translation>Очистить журнал</translation>
+    </message>
+    <message>
+        <location line="-574"/>
+        <location line="+575"/>
+        <source>Show full log...</source>
+        <translation>Показать журнал целиком...</translation>
+    </message>
+    <message>
+        <location line="-572"/>
+        <location line="+577"/>
+        <source>SELECT</source>
+        <translation>ОБРАЗ</translation>
+    </message>
+    <message>
+        <location line="-552"/>
+        <location line="+513"/>
+        <source>Status:</source>
+        <translation>Состояние:</translation>
+    </message>
+    <message>
+        <location line="-490"/>
+        <location line="+254"/>
+        <location line="+37"/>
+        <location line="+239"/>
+        <source>READY</source>
+        <translation>ГОТОВО</translation>
+    </message>
+    <message>
+        <location line="-526"/>
+        <source>Write the image to the device</source>
+        <translation>Записать образ на носитель</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <location line="+495"/>
+        <source>Additional actions</source>
+        <translation>Дополнительные действия</translation>
+    </message>
+    <message>
+        <location line="-491"/>
+        <location line="+510"/>
+        <source>Check device for bad blocks...</source>
+        <translation>Проверить носитель на битые блоки...</translation>
+    </message>
+    <message>
+        <location line="-506"/>
+        <location line="+507"/>
+        <source>Show internal disks</source>
+        <translation>Показывать внутренние диски</translation>
+    </message>
+    <message>
+        <location line="-502"/>
+        <source>Disks installed inside the computer case will appear in the list.
+Writing to them requires confirmation.</source>
+        <translation>В списке появятся диски, установленные внутри корпуса.
+Запись на них потребует подтверждения.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>About</source>
+        <translation>О программе</translation>
+    </message>
+    <message>
+        <location line="+53"/>
+        <source>Looking for devices...</source>
+        <translation>Поиск носителей...</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Selected device %1 - %2</source>
+        <translation>Выбран носитель %1 — %2</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Write forbidden: %1</source>
+        <translation>Запись запрещена: %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Confirmation will be required: %1</source>
+        <translation>Потребуется подтверждение: %1</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Select image</source>
+        <translation>Выбрать образ</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Disk images (*.iso *.img *.dd *.raw *.ima *.vhd *.vmdk);;All files (*)</source>
+        <translation>Образы диска (*.iso *.img *.dd *.raw *.ima *.vhd *.vmdk);;Все файлы (*)</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Selected image: %1 (%2)</source>
+        <translation>Выбран образ: %1 (%2)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Mode: %1</source>
+        <translation>Режим: %1</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>DD mode: the image will be copied to the device unchanged; partition and filesystem settings are not applied</source>
+        <translation>Режим DD: образ копируется на носитель без изменений; настройки разделов и файловой системы не применяются</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>ISO mode: the device will get a %1 partition table, a %2 filesystem and the image contents</source>
+        <translation>Режим ISO: носитель получит таблицу разделов %1, файловую систему %2 и содержимое образа</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Settings: %1, %2, %3, cluster %4 bytes, label «%5»</source>
+        <translation>Настройки: %1, %2, %3, кластер %4 байт, метка «%5»</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>UEFI</source>
+        <translation>UEFI</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>BIOS (or UEFI)</source>
+        <translation>BIOS (или UEFI)</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Job is incomplete: select an image and a device</source>
+        <translation>Задание неполное: выберите образ и носитель</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Write forbidden</source>
+        <translation>Запись запрещена</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Write to this device is forbidden:
+%1</source>
+        <translation>Запись на этот носитель запрещена:
+%1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Confirm write</source>
+        <translation>Подтверждение записи</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Writing to this device requires confirmation:
+%1
+
+Continue?</source>
+        <translation>Запись на этот носитель требует подтверждения:
+%1
+
+Продолжить?</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>CANCEL</source>
+        <translation>ОТМЕНА</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Starting write...</source>
+        <translation>Начало записи...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Starting write: %1 → %2</source>
+        <translation>Начало записи: %1 → %2</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Cancelling...</source>
+        <translation>Отмена...</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Cancelling write...</source>
+        <translation>Отмена записи...</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Write failed: %1</source>
+        <translation>Запись не удалась: %1</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Write completed successfully, written %1</source>
+        <translation>Запись успешно завершена, записано %1</translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>Select an image</source>
+        <translation>Выберите образ</translation>
+    </message>
+    <message>
+        <location line="+233"/>
+        <source>OPEN</source>
+        <translation>ОТКРЫТЬ</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::MountGuard</name>
+    <message>
+        <location filename="../../core/MountGuard.cpp" line="-127"/>
+        <source>Empty mount point</source>
+        <translation>Пустая точка монтирования</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::PartitionTable</name>
+    <message>
+        <location filename="../../core/PartitionTable.cpp" line="+363"/>
+        <source>image is smaller than the GPT metadata area</source>
+        <translation>образ меньше области метаданных GPT</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>no GPT signature</source>
+        <translation>нет сигнатуры GPT</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>unexpected GPT header size</source>
+        <translation>неожиданный размер заголовка GPT</translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>GPT backup size does not match the expected value</source>
+        <translation>размер резервной копии GPT не совпадает с ожидаемым</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>no GPT signature in the backup header</source>
+        <translation>нет сигнатуры GPT в резервном заголовке</translation>
+    </message>
+    <message>
+        <location line="-40"/>
+        <source>GPT entry array CRC mismatch</source>
+        <translation>CRC массива записей GPT не сходится</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>GPT header CRC mismatch</source>
+        <translation>CRC заголовка GPT не сходится</translation>
+    </message>
+    <message>
+        <location line="+40"/>
+        <source>GPT backup entry array CRC mismatch</source>
+        <translation>CRC массива записей резервной копии GPT не сходится</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>GPT backup header CRC mismatch</source>
+        <translation>CRC заголовка резервной копии GPT не сходится</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>GPT backup is not at the end of the device</source>
+        <translation>резервная копия GPT не в конце носителя</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>GPT backup entry array is misplaced</source>
+        <translation>массив записей резервной копии GPT размещён неверно</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>GPT backup partition bounds do not match the primary header</source>
+        <translation>границы разделов резервной копии GPT не совпадают с основным заголовком</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>failed to open image: %1</source>
+        <translation>не удалось открыть образ: %1</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>image is smaller than a single sector</source>
+        <translation>образ меньше одного сектора</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>failed to read the first sector of the image</source>
+        <translation>не удалось прочитать первый сектор образа</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+11"/>
+        <source>image has no hybrid MBR: BIOS boot is not guaranteed</source>
+        <translation>в образе нет гибридного MBR: загрузка в BIOS не гарантирована</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>partition %1: %2, starts at LBA %3, %4 sectors%5</source>
+        <translation>раздел %1: %2, начинается с LBA %3, %4 секторов%5</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>, active</source>
+        <translation>, активный</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::ProgressPanel</name>
+    <message>
+        <location filename="../../ui/ProgressPanel.cpp" line="+94"/>
+        <source>Speed: %1</source>
+        <translation>Скорость: %1</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>  —  %1 of %2</source>
+        <translation>  —  %1 из %2</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>ETA: %1</source>
+        <translation>Осталось: %1</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::RawWriter</name>
+    <message>
+        <location filename="../../core/RawWriter.cpp" line="+58"/>
+        <source>No image selected for writing</source>
+        <translation>Образ не выбран для записи</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>No target device selected for writing</source>
+        <translation>Целевой носитель не выбран для записи</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Image and target device are the same file</source>
+        <translation>Образ и целевой носитель — один и тот же файл</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Image not found: %1</source>
+        <translation>Образ не найден: %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Image is empty: %1</source>
+        <translation>Образ пуст: %1</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Image is larger than device: %1 needed, device holds %2</source>
+        <translation>Образ больше носителя: нужно %1, носитель вмещает %2</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Failed to open image: %1</source>
+        <translation>Не удалось открыть образ: %1</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Error reading image at offset %1: %2</source>
+        <translation>Ошибка чтения образа по смещению %1: %2</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Image ended earlier than expected at offset %1</source>
+        <translation>Образ закончился раньше ожидаемого по смещению %1</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Error writing to device at offset %1: %2</source>
+        <translation>Ошибка записи на носитель по смещению %1: %2</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>write</source>
+        <translation>запись</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Device stopped accepting data at offset %1</source>
+        <translation>Носитель перестал принимать данные по смещению %1</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Failed to open image for verification: %1</source>
+        <translation>Не удалось открыть образ для проверки: %1</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Verification aborted: image is unreadable at offset %1</source>
+        <translation>Проверка прервана: образ не читается по смещению %1</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Device is unreadable at offset %1: %2</source>
+        <translation>Носитель не читается по смещению %1: %2</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>read</source>
+        <translation>чтение</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Device returned less data than written: truncated at offset %1</source>
+        <translation>Носитель вернул меньше данных, чем записано: обрыв по смещению %1</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Data on device does not match image at offset %1</source>
+        <translation>Данные на носителе не совпадают с образом по смещению %1</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Write chunk size cannot be zero</source>
+        <translation>Размер порции записи не может быть нулевым</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Failed to open device for writing: %1</source>
+        <translation>Не удалось открыть носитель для записи: %1</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Failed to flush data to device: %1</source>
+        <translation>Не удалось сбросить данные на носитель: %1</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Failed to open device for verification: %1</source>
+        <translation>Не удалось открыть носитель для проверки: %1</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::RootAuthority</name>
+    <message>
+        <location filename="../../core/RootAuthority.cpp" line="+101"/>
+        <location line="+102"/>
+        <source>Write cancelled</source>
+        <translation>Запись отменена</translation>
+    </message>
+    <message>
+        <location line="-98"/>
+        <source>Privileged process crashed</source>
+        <translation>Привилегированный процесс аварийно завершился</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Process finished with exit code %1</source>
+        <translation>Процесс завершился с кодом %1</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <location line="+15"/>
+        <source>Failed to launch pkexec: %1</source>
+        <translation>Не удалось запустить pkexec: %1</translation>
+    </message>
+    <message>
+        <location line="-13"/>
+        <source>Process error: %1</source>
+        <translation>Ошибка процесса: %1</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Process is not running</source>
+        <translation>Процесс не запущен</translation>
+    </message>
+    <message>
+        <location line="+38"/>
+        <source>Invalid JSON from worker: %1</source>
+        <translation>Некорректный JSON от воркера: %1</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Unknown event type: %1</source>
+        <translation>Неизвестный тип события: %1</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::TranslationManager</name>
+    <message>
+        <location filename="../../core/TranslationManager.cpp" line="+38"/>
+        <source>System language</source>
+        <translation>Системный</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::WimTool</name>
+    <message>
+        <location filename="../../core/windows/WimTool.cpp" line="+55"/>
+        <source>Failed to launch %1: %2</source>
+        <translation>не удалось запустить %1: %2</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <location line="+18"/>
+        <source>Cancelled</source>
+        <translation>Отменено</translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <source>%1 did not finish in time</source>
+        <translation>%1 не завершился вовремя</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>%1 crashed</source>
+        <translation>%1 завершился аварийно</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <location line="+51"/>
+        <source>wimlib-imagex not found: Windows modifications are unavailable</source>
+        <translation>wimlib-imagex не найден: модификации Windows недоступны</translation>
+    </message>
+    <message>
+        <location line="+77"/>
+        <source>Malformed WIM description: %1</source>
+        <translation>повреждено описание WIM: %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Not a WIM description</source>
+        <translation>это не описание WIM</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The WIM contains no images</source>
+        <translation>в WIM нет ни одного образа</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+22"/>
+        <location line="+87"/>
+        <location line="+29"/>
+        <location line="+54"/>
+        <source>WIM file not found: %1</source>
+        <translation>файл WIM не найден: %1</translation>
+    </message>
+    <message>
+        <location line="-178"/>
+        <source>Failed to read the WIM description</source>
+        <translation>не удалось прочитать описание WIM</translation>
+    </message>
+    <message>
+        <location line="+54"/>
+        <source>Empty path inside the image</source>
+        <translation>пустой путь внутри образа</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Invalid character in a path: %1</source>
+        <translation>недопустимый символ в пути: %1</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Invalid path inside the image: %1</source>
+        <translation>недопустимый путь внутри образа: %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Path leaves the image directory: %1</source>
+        <translation>путь выходит за пределы образа: %1</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <location line="+29"/>
+        <source>Failed to create directory: %1</source>
+        <translation>не удалось создать каталог: %1</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Source file is not set for %1</source>
+        <translation>не задан исходный файл для %1</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::WindowsImage</name>
+    <message>
+        <location filename="../../core/windows/WindowsImage.cpp" line="+113"/>
+        <source>sources/boot.wim not found: the hardware requirements bypass will not work</source>
+        <translation>sources/boot.wim не найден: обход требований к оборудованию не сработает</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>the install image is larger than 4 GB: an NTFS partition is required</source>
+        <translation>образ установки больше 4 ГБ: требуется раздел NTFS</translation>
+    </message>
+    <message>
+        <location line="+113"/>
+        <source>image not found: %1</source>
+        <translation>образ не найден: %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>failed to read the image: %1</source>
+        <translation>не удалось прочитать образ: %1</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Windows detection requires libarchive: rebuild with LUFUS_WITH_LIBARCHIVE</source>
+        <translation>для определения Windows нужен libarchive: пересоберите с LUFUS_WITH_LIBARCHIVE</translation>
+    </message>
+    <message>
+        <location line="+65"/>
+        <source>not a Windows installation image</source>
+        <translation>это не установочный образ Windows</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::WriteWorker</name>
+    <message>
+        <location filename="../../core/WriteWorker.cpp" line="+41"/>
+        <source>Cancelling...</source>
+        <translation>Отмена...</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <location line="+8"/>
+        <source>Writing image...</source>
+        <translation>Запись образа...</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+61"/>
+        <source>Cancelled by user</source>
+        <translation>Отменено пользователем</translation>
+    </message>
+    <message>
+        <location line="-56"/>
+        <source>Verifying...</source>
+        <translation>Проверка...</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Analysing image...</source>
+        <translation>Анализ образа...</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Failed to determine device size</source>
+        <translation>Не удалось определить размер носителя</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Planning partition layout...</source>
+        <translation>Планирование разметки...</translation>
+    </message>
+</context>
+<context>
+    <name>main</name>
+    <message>
+        <location filename="../../main.cpp" line="+153"/>
+        <source>Image not found: %1</source>
+        <translation>Образ не найден: %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Device not found: %1</source>
+        <translation>Носитель не найден: %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Invalid device path: %1</source>
+        <translation>Некорректный путь носителя: %1</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Write forbidden: %1</source>
+        <translation>Запись запрещена: %1</translation>
+    </message>
+</context>
+</TS>

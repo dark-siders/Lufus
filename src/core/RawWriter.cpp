@@ -18,13 +18,6 @@
 namespace lufsus {
 
 namespace {
-
-//--- В ядре нет QObject, поэтому перевод строк берём из QCoreApplication напрямую ---
-QString tr(const char *text)
-{
-  return QCoreApplication::translate("RawWriter", text);
-}
-
 QString systemError(const QString &what)
 {
   return QStringLiteral("%1: %2").arg(what, QString::fromLocal8Bit(std::strerror(errno)));
@@ -62,27 +55,27 @@ RawWriter::Limits RawWriter::checkLimits(const Options &options)
   Limits limits;
 
   if (options.imagePath.isEmpty()) {
-    limits.error = tr("Не выбран образ для записи");
+    limits.error = QCoreApplication::translate("lufsus::RawWriter", "No image selected for writing");
     return limits;
   }
   if (options.devicePath.isEmpty()) {
-    limits.error = tr("Не выбран носитель для записи");
+    limits.error = QCoreApplication::translate("lufsus::RawWriter", "No target device selected for writing");
     return limits;
   }
   if (options.imagePath == options.devicePath) {
-    limits.error = tr("Образ и носитель — один и тот же файл");
+    limits.error = QCoreApplication::translate("lufsus::RawWriter", "Image and target device are the same file");
     return limits;
   }
 
   const QFileInfo imageInfo(options.imagePath);
   if (!imageInfo.exists() || !imageInfo.isFile()) {
-    limits.error = tr("Образ не найден: %1").arg(options.imagePath);
+    limits.error = QCoreApplication::translate("lufsus::RawWriter", "Image not found: %1").arg(options.imagePath);
     return limits;
   }
 
   limits.imageSize = imageInfo.size();
   if (limits.imageSize == 0) {
-    limits.error = tr("Образ пустой: %1").arg(options.imagePath);
+    limits.error = QCoreApplication::translate("lufsus::RawWriter", "Image is empty: %1").arg(options.imagePath);
     return limits;
   }
 
@@ -97,7 +90,7 @@ RawWriter::Limits RawWriter::checkLimits(const Options &options)
   }
 
   if (requested > limits.deviceSize) {
-    limits.error = tr("Образ больше носителя: нужно %1, на носителе %2")
+    limits.error = QCoreApplication::translate("lufsus::RawWriter", "Image is larger than device: %1 needed, device holds %2")
                        .arg(formatSize(requested), formatSize(limits.deviceSize));
     return limits;
   }
@@ -114,7 +107,7 @@ RawWriter::Result RawWriter::writeBlocks(int deviceFd, const QString &imagePath,
 
   QFile image(imagePath);
   if (!image.open(QIODevice::ReadOnly)) {
-    result.error = tr("Не удалось открыть образ: %1").arg(image.errorString());
+    result.error = QCoreApplication::translate("lufsus::RawWriter", "Failed to open image: %1").arg(image.errorString());
     return result;
   }
 
@@ -132,13 +125,13 @@ RawWriter::Result RawWriter::writeBlocks(int deviceFd, const QString &imagePath,
     const quint64 want = qMin(blockSize, total - done);
     const qint64 read = image.read(buffer.data(), qint64(want));
     if (read < 0) {
-      result.error = tr("Ошибка чтения образа на смещении %1: %2")
+      result.error = QCoreApplication::translate("lufsus::RawWriter", "Error reading image at offset %1: %2")
                          .arg(formatSize(done), image.errorString());
       result.bytesWritten = done;
       return result;
     }
     if (read == 0) {
-      result.error = tr("Образ закончился раньше расчётного объёма на смещении %1")
+      result.error = QCoreApplication::translate("lufsus::RawWriter", "Image ended earlier than expected at offset %1")
                          .arg(formatSize(done));
       result.bytesWritten = done;
       return result;
@@ -156,13 +149,13 @@ RawWriter::Result RawWriter::writeBlocks(int deviceFd, const QString &imagePath,
         if (errno == EINTR) {
           continue;
         }
-        result.error = tr("Ошибка записи на носитель на смещении %1: %2")
-                           .arg(formatSize(done + written), systemError(tr("запись")));
+        result.error = QCoreApplication::translate("lufsus::RawWriter", "Error writing to device at offset %1: %2")
+                           .arg(formatSize(done + written), systemError(QCoreApplication::translate("lufsus::RawWriter", "write")));
         result.bytesWritten = done + written;
         return result;
       }
       if (chunk == 0) {
-        result.error = tr("Носитель перестал принимать данные на смещении %1")
+        result.error = QCoreApplication::translate("lufsus::RawWriter", "Device stopped accepting data at offset %1")
                            .arg(formatSize(done + written));
         result.bytesWritten = done + written;
         return result;
@@ -189,7 +182,7 @@ RawWriter::Result RawWriter::verifyBlocks(int deviceFd, const QString &imagePath
 
   QFile image(imagePath);
   if (!image.open(QIODevice::ReadOnly)) {
-    result.error = tr("Не удалось открыть образ для проверки: %1").arg(image.errorString());
+    result.error = QCoreApplication::translate("lufsus::RawWriter", "Failed to open image for verification: %1").arg(image.errorString());
     return result;
   }
 
@@ -208,7 +201,7 @@ RawWriter::Result RawWriter::verifyBlocks(int deviceFd, const QString &imagePath
     const quint64 want = qMin(chunk, total - done);
     const qint64 read = image.read(imageBuffer.data(), qint64(want));
     if (read <= 0) {
-      result.error = tr("Проверка прервана: образ не читается на смещении %1").arg(formatSize(done));
+      result.error = QCoreApplication::translate("lufsus::RawWriter", "Verification aborted: image is unreadable at offset %1").arg(formatSize(done));
       result.bytesVerified = done;
       return result;
     }
@@ -224,13 +217,13 @@ RawWriter::Result RawWriter::verifyBlocks(int deviceFd, const QString &imagePath
         if (errno == EINTR) {
           continue;
         }
-        result.error = tr("Носитель не читается на смещении %1: %2")
-                           .arg(formatSize(done + fetched), systemError(tr("чтение")));
+        result.error = QCoreApplication::translate("lufsus::RawWriter", "Device is unreadable at offset %1: %2")
+                           .arg(formatSize(done + fetched), systemError(QCoreApplication::translate("lufsus::RawWriter", "read")));
         result.bytesVerified = done + fetched;
         return result;
       }
       if (chunk == 0) {
-        result.error = tr("Носитель вернул меньше данных, чем записано: обрыв на смещении %1")
+        result.error = QCoreApplication::translate("lufsus::RawWriter", "Device returned less data than written: truncated at offset %1")
                            .arg(formatSize(done + fetched));
         result.bytesVerified = done + fetched;
         return result;
@@ -246,7 +239,7 @@ RawWriter::Result RawWriter::verifyBlocks(int deviceFd, const QString &imagePath
       while (offset < want && left[offset] == right[offset]) {
         ++offset;
       }
-      result.error = tr("Данные на носителе не совпали с образом на смещении %1")
+      result.error = QCoreApplication::translate("lufsus::RawWriter", "Data on device does not match image at offset %1")
                          .arg(formatSize(done + offset));
       result.bytesVerified = done + offset;
       return result;
@@ -270,7 +263,7 @@ RawWriter::Result RawWriter::run(const Options &options,
   Result result;
 
   if (options.blockSize == 0) {
-    result.error = tr("Размер порции записи не может быть нулевым");
+    result.error = QCoreApplication::translate("lufsus::RawWriter", "Write chunk size cannot be zero");
     return result;
   }
 
@@ -282,7 +275,7 @@ RawWriter::Result RawWriter::run(const Options &options,
 
   const int deviceFd = openDevice(options.devicePath, O_WRONLY);
   if (deviceFd < 0) {
-    result.error = tr("Не удалось открыть носитель на запись: %1")
+    result.error = QCoreApplication::translate("lufsus::RawWriter", "Failed to open device for writing: %1")
                        .arg(systemError(options.devicePath));
     return result;
   }
@@ -291,7 +284,7 @@ RawWriter::Result RawWriter::run(const Options &options,
 
   if (result.error.isEmpty() && options.sync) {
     if (::fsync(deviceFd) != 0 && errno != EINVAL && errno != EROFS) {
-      result.error = tr("Не удалось сбросить данные на носитель: %1").arg(systemError(tr("fsync")));
+      result.error = QCoreApplication::translate("lufsus::RawWriter", "Failed to flush data to device: %1").arg(systemError(QStringLiteral("fsync")));
     }
   }
 
@@ -324,7 +317,7 @@ RawWriter::Result RawWriter::verify(const Options &options,
 
   const int fd = openDevice(options.devicePath, O_RDONLY);
   if (fd < 0) {
-    result.error = tr("Не удалось открыть носитель для проверки: %1")
+    result.error = QCoreApplication::translate("lufsus::RawWriter", "Failed to open device for verification: %1")
                        .arg(systemError(options.devicePath));
     return result;
   }

@@ -86,6 +86,10 @@ set(LUFUS_SOURCES
   src/core/RootAuthority.cpp
   src/core/TranslationManager.cpp
 
+  src/core/windows/WindowsImage.cpp
+  src/core/windows/WimTool.cpp
+  src/core/windows/RegistryHive.cpp
+
   src/ui/MainWindow.cpp
   src/ui/DeviceSelector.cpp
   src/ui/ImageOptionsPanel.cpp
@@ -94,6 +98,7 @@ set(LUFUS_SOURCES
   src/ui/LogDialog.cpp
   src/ui/AboutDialog.cpp
   src/ui/BlockCheckDialog.cpp
+  src/ui/WindowsOptionsPanel.cpp
 
   src/resources/lufus.qrc
 )
@@ -116,9 +121,17 @@ set(LUFUS_HEADERS
   src/core/IsoExtractor.h
   src/core/IsoLayout.h
   src/core/IsoWriter.h
-src/core/WriteWorker.h
+  src/core/WriteWorker.h
   src/core/RootAuthority.h
   src/core/TranslationManager.h
+
+  src/core/windows/WindowsImage.h
+  src/core/windows/WindowsUnattend.h
+  src/core/windows/WindowsCustomizer.h
+  src/core/windows/WindowsCustomizer.cpp
+  src/core/windows/WindowsUnattend.cpp
+  src/core/windows/WimTool.h
+  src/core/windows/RegistryHive.h
 
   src/ui/MainWindow.h
   src/ui/DeviceSelector.h
@@ -128,11 +141,33 @@ src/core/WriteWorker.h
   src/ui/LogDialog.h
   src/ui/AboutDialog.h
   src/ui/BlockCheckDialog.h
+  src/ui/WindowsOptionsPanel.h
 )
 
-#--- Переводы (ручная компиляция .ts -> .qm через lrelease) ---
-# qt6_create_translation недоступен без LinguistTools в nixpkgs 26.05
-# Переводы компилируются вручную: lrelease src/translations/lufus_*.ts
+#--- Переводы (.ts -> .qm) ---
+# qt6_create_translation требует LinguistTools, которого нет в nixpkgs 26.05,
+# поэтому .qm собираются own custom command. Раньше переводы компилировались
+# вручную, и несвежий .qm молча показывал английский текст вместо русского.
+find_program(LUFUS_LRELEASE lrelease)
+if(LUFUS_LRELEASE)
+  file(GLOB LUFUS_TS_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/resources/translations/*.ts)
+  set(LUFUS_QM_FILES)
+  foreach(ts ${LUFUS_TS_FILES})
+    get_filename_component(base ${ts} NAME_WE)
+    set(qm ${CMAKE_CURRENT_SOURCE_DIR}/src/resources/translations/${base}.qm)
+    add_custom_command(
+      OUTPUT ${qm}
+      COMMAND ${LUFUS_LRELEASE} -silent ${ts} -qm ${qm}
+      DEPENDS ${ts}
+      COMMENT "lrelease ${base}.ts -> ${base}.qm"
+      VERBATIM
+    )
+    list(APPEND LUFUS_QM_FILES ${qm})
+  endforeach()
+  add_custom_target(lufus_translations ALL DEPENDS ${LUFUS_QM_FILES})
+else()
+  message(WARNING "lrelease не найден: .qm собираются вручную (lrelease src/resources/translations/lufus_*.ts)")
+endif()
 
 qt_add_executable(${LUFUS_APP_NAME} ${LUFUS_SOURCES} ${LUFUS_HEADERS})
 
@@ -204,4 +239,9 @@ install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/packaging/appimage/AppRun
 if(LUFUS_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)
+endif()
+
+#--- Переводы должны быть собраны до ресурсов: qrc встраивает .qm ---
+if(TARGET lufus_translations)
+  add_dependencies(${LUFUS_APP_NAME} lufus_translations)
 endif()

@@ -5,6 +5,9 @@
 , pkg-config
 , qt6
 , libarchive
+, wimlib
+, chntpw
+, makeWrapper
 }:
 
 stdenv.mkDerivation (finalAttrs: {
@@ -30,13 +33,28 @@ stdenv.mkDerivation (finalAttrs: {
     cmake
     ninja
     pkg-config
+    makeWrapper
     qt6.wrapQtAppsHook
+    #--- lrelease обязателен: без него CMake не создаёт правило сборки .qm,
+    #    а resources/lufus.qrc требует готовые файлы переводов ---
+    qt6.qttools
   ];
 
   buildInputs = [
     libarchive
     qt6.qtbase
+    #--- Windows-модификации. Это не библиотеки, а вызываемые утилиты,
+    #    поэтому в PATH их нужно положить явно, в postFixup ---
+    wimlib
+    chntpw
   ];
+
+  postFixup = ''
+    #--- wimlib-imagex и reged нужны воркеру в момент записи, а не только на
+    #    этапе сборки: без PATH они находятся, но не запускаются ---
+    wrapProgram $out/bin/lufus \
+      --prefix PATH : ${lib.makeBinPath [ wimlib chntpw ]}
+  '';
 
   cmakeFlags = [
     (lib.cmakeBool "LUFUS_BUILD_TESTS" true)
@@ -49,7 +67,7 @@ stdenv.mkDerivation (finalAttrs: {
   meta = {
     description = "Нативная утилита записи ISO и IMG-образов на USB-накопители";
     longDescription = ''
-      Lufsus записывает ISO и IMG-образы на USB-накопители: выбор носителя с
+      Lufus записывает ISO и IMG-образы на USB-накопители: выбор носителя с
       защитой системных дисков, схема разделов MBR или GPT, целевая система BIOS
       или UEFI, файловая система FAT32, NTFS, ext4 или exFAT, режим побайтовой
       записи DD и проверка носителя на битые блоки.

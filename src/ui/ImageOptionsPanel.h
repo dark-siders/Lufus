@@ -34,6 +34,9 @@ public:
   /// Предупреждение о совместимости текущей комбинации, пустая строка — всё в порядке
   QString compatibilityWarning() const;
 
+  /// Обновить все надписи после смены языка интерфейса
+  void retranslate();
+
 Q_SIGNALS:
   void optionsChanged();
 
@@ -43,6 +46,10 @@ private:
   void showInfo(const QString &text);
 
   QLabel *m_optionsCaption = nullptr;
+  QLabel *m_schemeCaption = nullptr;
+  QLabel *m_targetCaption = nullptr;
+  QLabel *m_fileSystemCaption = nullptr;
+  QLabel *m_clusterCaption = nullptr;
   QComboBox *m_schemeCombo = nullptr;
   QComboBox *m_targetCombo = nullptr;
   QComboBox *m_fileSystemCombo = nullptr;

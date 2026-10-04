@@ -36,30 +36,30 @@ ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
   m_optionsCaption = new QLabel(tr("Image options:"), this);
 
   m_schemeCombo = new QComboBox(this);
-  m_schemeCombo->setToolTip(tr("MBR совместим с BIOS и UEFI, GPT — только с UEFI"));
+  m_schemeCombo->setToolTip(tr("MBR compatible with BIOS and UEFI, GPT only with UEFI"));
   fillCombo(m_schemeCombo, {{int(PartitionScheme::Mbr), tr("MBR")},
                             {int(PartitionScheme::Gpt), tr("GPT")}});
 
   m_targetCombo = new QComboBox(this);
-  m_targetCombo->setToolTip(tr("Целевая система загрузки записанного носителя"));
+  m_targetCombo->setToolTip(tr("Target system for written media"));
   fillCombo(m_targetCombo, {{int(TargetSystem::Bios), tr("BIOS (or UEFI)")},
                             {int(TargetSystem::Uefi), tr("UEFI (non CSM)")}});
 
   m_fileSystemCombo = new QComboBox(this);
-  m_fileSystemCombo->setToolTip(tr("Файловая система на носителе"));
+  m_fileSystemCombo->setToolTip(tr("Filesystem on target device"));
   const auto &options = fileSystemOptions();
   for (const FileSystemOption &option : options) {
     m_fileSystemCombo->addItem(option.label, int(option.kind));
   }
 
   m_clusterCombo = new QComboBox(this);
-  m_clusterCombo->setToolTip(tr("Размер кластера"));
+  m_clusterCombo->setToolTip(tr("Cluster size"));
 
   m_fileSystemInfo = new QToolButton(this);
   m_fileSystemInfo->setIcon(QIcon(QStringLiteral(":/icons/info.svg")));
   m_fileSystemInfo->setAutoRaise(true);
   m_fileSystemInfo->setFixedSize(20, 20);
-  m_fileSystemInfo->setToolTip(tr("Почему именно эти файловые системы"));
+  m_fileSystemInfo->setToolTip(tr("Why these filesystems"));
 
   m_labelCaption = new QLabel(tr("New volume label:"), this);
 
@@ -67,7 +67,7 @@ ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
   m_labelInfo->setIcon(QIcon(QStringLiteral(":/icons/info.svg")));
   m_labelInfo->setAutoRaise(true);
   m_labelInfo->setFixedSize(20, 20);
-  m_labelInfo->setToolTip(tr("Ограничения на метку тома"));
+  m_labelInfo->setToolTip(tr("Volume label restrictions"));
 
   m_labelEdit = new QLineEdit(this);
   m_labelEdit->setObjectName(QStringLiteral("volumeLabelEdit"));
@@ -78,18 +78,22 @@ ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
   grid->setHorizontalSpacing(8);
   grid->setVerticalSpacing(4);
 
-  const auto addRow = [grid, this](int row, const QString &caption, QWidget *widget) {
+  const auto addRow = [grid, this](int row, const QString &caption, QLabel **labelOut,
+                                   QWidget *widget) {
     auto *label = new QLabel(caption, this);
     label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     grid->addWidget(label, row, 0);
     grid->addWidget(widget, row, 1);
+    if (labelOut) {
+      *labelOut = label;
+    }
   };
 
-  addRow(0, tr("Partition scheme:"), m_schemeCombo);
-  addRow(1, tr("Target system:"), m_targetCombo);
-  addRow(2, tr("File system:"), m_fileSystemCombo);
+  addRow(0, tr("Partition scheme:"), &m_schemeCaption, m_schemeCombo);
+  addRow(1, tr("Target system:"), &m_targetCaption, m_targetCombo);
+  addRow(2, tr("File system:"), &m_fileSystemCaption, m_fileSystemCombo);
   grid->addWidget(m_fileSystemInfo, 2, 2, Qt::AlignLeft | Qt::AlignVCenter);
-  addRow(3, tr("Cluster size:"), m_clusterCombo);
+  addRow(3, tr("Cluster size:"), &m_clusterCaption, m_clusterCombo);
   grid->setColumnStretch(1, 1);
 
   auto *labelRow = new QHBoxLayout;
@@ -131,8 +135,7 @@ ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
   });
   connect(m_labelInfo, &QToolButton::clicked, this, [this]() {
     const FileSystemOption &option = fileSystemOption(fileSystem());
-    showInfo(tr("Для выбранной файловой системы (%1) метка тома может содержать "
-                "не более %2 символов.")
+    showInfo(tr("For the selected filesystem (%1) the volume label may contain at most %2 characters.")
                  .arg(fileSystemName(option.kind))
                  .arg(option.maxLabelLength));
   });
@@ -195,13 +198,13 @@ QString ImageOptionsPanel::compatibilityWarning() const
   const FileSystemKind kind = fileSystem();
 
   if (kind == FileSystemKind::Ntfs) {
-    return tr("С раздела NTFS Windows не загрузится — ни в режиме BIOS, ни UEFI.");
+    return tr("Windows will not boot from an NTFS partition, neither in BIOS mode nor in UEFI mode.");
   }
   if (kind == FileSystemKind::Ext4) {
-    return tr("Содержимое ext4 недоступно в Windows; для установки Windows выберите FAT32.");
+    return tr("ext4 contents are not accessible in Windows; choose FAT32 to install Windows.");
   }
   if (kind == FileSystemKind::Exfat) {
-    return tr("exFAT не содержит загрузчика: Windows не загрузится с такого раздела.");
+    return tr("exFAT has no bootloader: Windows will not boot from such a partition.");
   }
   return QString();
 }
@@ -232,7 +235,65 @@ void ImageOptionsPanel::updateLabelLimit()
 
 void ImageOptionsPanel::showInfo(const QString &text)
 {
-  QMessageBox::information(this, tr("Справка"), text);
+  QMessageBox::information(this, tr("Help"), text);
+}
+
+void ImageOptionsPanel::retranslate()
+{
+  m_optionsCaption->setText(tr("Image options:"));
+  m_schemeCaption->setText(tr("Partition scheme:"));
+  m_targetCaption->setText(tr("Target system:"));
+  m_fileSystemCaption->setText(tr("File system:"));
+  m_clusterCaption->setText(tr("Cluster size:"));
+  m_labelCaption->setText(tr("New volume label:"));
+
+  m_schemeCombo->setToolTip(tr("MBR compatible with BIOS and UEFI, GPT only with UEFI"));
+  m_targetCombo->setToolTip(tr("Target system for written media"));
+  m_fileSystemCombo->setToolTip(tr("Filesystem on target device"));
+  m_clusterCombo->setToolTip(tr("Cluster size"));
+  m_fileSystemInfo->setToolTip(tr("Why these filesystems"));
+  m_labelInfo->setToolTip(tr("Volume label restrictions"));
+
+  //--- Пункты списков тоже переводимые, поэтому пересобираем их целиком,
+  //    сохраняя выбранные значения через userData ---
+  const int scheme = m_schemeCombo->currentData().toInt();
+  const int target = m_targetCombo->currentData().toInt();
+  const int fileSystem = m_fileSystemCombo->currentData().toInt();
+  const quint32 cluster = m_clusterCombo->currentData().toUInt();
+
+  m_schemeCombo->blockSignals(true);
+  m_targetCombo->blockSignals(true);
+  m_fileSystemCombo->blockSignals(true);
+  m_clusterCombo->blockSignals(true);
+
+  fillCombo(m_schemeCombo, {{int(PartitionScheme::Mbr), tr("MBR")},
+                            {int(PartitionScheme::Gpt), tr("GPT")}});
+  fillCombo(m_targetCombo, {{int(TargetSystem::Bios), tr("BIOS (or UEFI)")},
+                            {int(TargetSystem::Uefi), tr("UEFI (non CSM)")}});
+
+  for (const FileSystemOption &option : fileSystemOptions()) {
+    m_fileSystemCombo->addItem(option.label, int(option.kind));
+  }
+
+  int index = m_schemeCombo->findData(scheme);
+  m_schemeCombo->setCurrentIndex(index >= 0 ? index : 0);
+  index = m_targetCombo->findData(target);
+  m_targetCombo->setCurrentIndex(index >= 0 ? index : 0);
+  index = m_fileSystemCombo->findData(fileSystem);
+  m_fileSystemCombo->setCurrentIndex(index >= 0 ? index : 0);
+
+  m_schemeCombo->blockSignals(false);
+  m_targetCombo->blockSignals(false);
+  m_fileSystemCombo->blockSignals(false);
+
+  rebuildClusterSizes();
+
+  // rebuildClusterSizes() снял сигналы, возвращаем блокировку кластера
+  m_clusterCombo->blockSignals(false);
+  index = m_clusterCombo->findData(cluster);
+  if (index >= 0) {
+    m_clusterCombo->setCurrentIndex(index);
+  }
 }
 
 } // namespace lufsus

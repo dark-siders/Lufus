@@ -31,7 +31,9 @@ signals:
 
 private:
     QTranslator m_translator;
+    QTranslator m_qtTranslator;
     Language m_currentLanguage = Language::System;
+    bool m_loaded = false;
 };
 
 } // namespace lufsus

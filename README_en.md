@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="packaging/icons/org.lufus.Lufus.svg" width="128" alt="lufus logo">
+  <img src="assets/logo.svg" width="128" alt="lufus logo">
 </p>
 
 <h1 align="center">lufus — Native ISO/IMG to USB Writer for Linux</h1>

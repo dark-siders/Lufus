@@ -22,7 +22,7 @@ QString riskSuffix(const DeviceAssessment &assessment)
     return assessment.reason;
   }
   if (assessment.requiresConfirmation()) {
-    return QCoreApplication::translate("DeviceSelector", "нужно подтверждение: %1")
+    return QCoreApplication::translate("DeviceSelector", "confirmation required: %1")
         .arg(assessment.reason);
   }
   return QString();
@@ -33,18 +33,18 @@ QString riskSuffix(const DeviceAssessment &assessment)
 DeviceSelector::DeviceSelector(QWidget *parent)
     : QWidget(parent)
 {
-  auto *caption = new QLabel(tr("Device:"), this);
+  m_caption = new QLabel(tr("Device:"), this);
 
   m_combo = new QComboBox(this);
   m_combo->setObjectName(QStringLiteral("deviceCombo"));
   m_combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
   m_combo->setMinimumWidth(360);
-  m_combo->setToolTip(tr("Накопитель для записи образа"));
+  m_combo->setToolTip(tr("Device for writing image"));
 
   m_menuButton = new QToolButton(this);
   m_menuButton->setObjectName(QStringLiteral("deviceMenuButton"));
   m_menuButton->setIcon(QIcon(QStringLiteral(":/icons/arrow-down.svg")));
-  m_menuButton->setToolTip(tr("Показать все диски"));
+  m_menuButton->setToolTip(tr("Show all disks"));
   m_menuButton->setPopupMode(QToolButton::InstantPopup);
   m_menuButton->setAutoRaise(true);
   m_menuButton->setFixedSize(24, 24);
@@ -52,14 +52,14 @@ DeviceSelector::DeviceSelector(QWidget *parent)
   m_badBlocksButton = new QToolButton(this);
   m_badBlocksButton->setObjectName(QStringLiteral("badBlocksButton"));
   m_badBlocksButton->setIcon(QIcon(QStringLiteral(":/icons/shield-check.svg")));
-  m_badBlocksButton->setToolTip(tr("Проверить носитель на битые блоки"));
+  m_badBlocksButton->setToolTip(tr("Check device for bad blocks"));
   m_badBlocksButton->setAutoRaise(true);
   m_badBlocksButton->setFixedSize(24, 24);
 
   auto *layout = new QHBoxLayout(this);
   layout->setContentsMargins(0, 0, 0, 0);
   layout->setSpacing(4);
-  layout->addWidget(caption);
+  layout->addWidget(m_caption);
   layout->addWidget(m_combo, 1);
   layout->addWidget(m_menuButton);
   layout->addWidget(m_badBlocksButton);
@@ -171,9 +171,9 @@ void DeviceSelector::rebuildCombo()
   }
 
   if (m_combo->count() == 0) {
-    m_combo->addItem(tr("Нет доступных накопителей"), QString());
+    m_combo->addItem(tr("No available devices"), QString());
   } else if (writable == 0) {
-    m_combo->addItem(tr("Все найденные накопители запрещены для записи"), QString());
+    m_combo->addItem(tr("All found devices are forbidden for writing"), QString());
   }
 
   m_combo->blockSignals(false);
@@ -195,8 +195,8 @@ void DeviceSelector::rebuildMenu()
     action->setEnabled(!assessment.isForbidden());
     action->setData(QVariant::fromValue(device));
     action->setToolTip(assessment.isForbidden()
-                           ? tr("Запись на этот носитель запрещена: %1").arg(assessment.reason)
-                           : tr("Записать образ на этот носитель"));
+                           ? tr("Writing to this device is forbidden: %1").arg(assessment.reason)
+                           : tr("Write image to this device"));
     connect(action, &QAction::triggered, this, [this, device]() {
       const int index = m_combo->findData(QVariant::fromValue(device));
       if (index >= 0) {
@@ -206,10 +206,32 @@ void DeviceSelector::rebuildMenu()
   }
 
   menu->addSeparator();
-  QAction *refresh = menu->addAction(tr("Обновить список"));
+  QAction *refresh = menu->addAction(tr("Refresh list"));
   connect(refresh, &QAction::triggered, this, [this]() { Q_EMIT refreshRequested(); });
 
   m_menuButton->setMenu(menu);
+}
+
+
+void DeviceSelector::retranslate()
+{
+  m_caption->setText(tr("Device:"));
+  m_combo->setToolTip(tr("Device for writing image"));
+  m_menuButton->setToolTip(tr("Show all disks"));
+  m_badBlocksButton->setToolTip(tr("Check device for bad blocks"));
+
+  //--- Комбинацию и меню пересобираем: их пункты переводимые ---
+  const QString previous = m_combo->currentData().toString();
+  rebuildCombo();
+
+  const int index = m_combo->findData(previous);
+  if (index >= 0) {
+    m_combo->setCurrentIndex(index);
+  } else {
+    selectFirstWritable();
+  }
+
+  rebuildMenu();
 }
 
 } // namespace lufsus

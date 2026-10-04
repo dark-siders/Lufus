@@ -1,5 +1,5 @@
 {
-  description = "Lufsus — нативная утилита записи ISO и IMG-образов на USB-накопители";
+  description = "lufus — нативная утилита записи ISO и IMG-образов на USB-накопители";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
@@ -20,12 +20,20 @@
         default = lufus;
       });
 
-      apps = forAllSystems (pkgs: {
-        default = {
-          type = "app";
-          program = "${self.packages.${pkgs.system}.lufus}/bin/lufus";
-        };
-      });
+      apps = forAllSystems (pkgs:
+        let
+          lufus = {
+            type = "app";
+            #--- Обёртка wrapQtAppsHook сама подставляет пути к плагинам Qt,
+            #    поэтому QT_QPA_PLATFORM задавать не нужно: жёсткое "wayland"
+            #    ломало запуск в X11-сессии ---
+            program = "${self.packages.${pkgs.system}.lufus}/bin/lufus";
+          };
+        in
+        {
+          default = lufus;
+          lufus = lufus;
+        });
 
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
@@ -56,6 +64,10 @@
             udisks
             p7zip
             squashfsTools
+
+            # Windows-модификации (фаза 9): работа с WIM и офлайн-правка реестра
+            wimlib
+            chntpw
           ];
 
           shellHook = ''
@@ -68,7 +80,7 @@
       });
 
       checks = forAllSystems (pkgs: {
-        # nix flake check собирает пакет и прогоняет его тесты
+        # nix flake check собирает пакет; тесты гоняются через nix develop
         lufus = self.packages.${pkgs.system}.lufus;
       });
     };

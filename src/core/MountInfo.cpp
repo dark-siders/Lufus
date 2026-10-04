@@ -5,7 +5,6 @@
 
 namespace lufsus {
 namespace {
-
 //--- Псевдо-ФС, которые нельзя перезаписать без разрушения томов ---
 bool isVolumeManagerFs(const QString &fsType)
 {

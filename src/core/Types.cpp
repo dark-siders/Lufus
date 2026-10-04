@@ -1,10 +1,17 @@
 #include "core/Types.h"
 
+#include <QCoreApplication>
 #include <QLocale>
 
 namespace lufsus {
 
 namespace {
+/// Строки из QCoreApplication::translate, а не tr(): функция статическая,
+/// вне QObject, но lupdate такие вызовы с литералами понимает.
+QString fsText(const char *text)
+{
+  return QCoreApplication::translate("FileSystemOptions", text);
+}
 
 //--- Списки размеров кластера повторяют набор Rufus ---
 QList<ClusterSizeOption> fat32Clusters()
@@ -72,46 +79,46 @@ QList<FileSystemOption> makeFileSystemOptions()
   FileSystemOption fat32;
   fat32.kind = FileSystemKind::Fat32;
   fat32.id = QStringLiteral("vfat");
-  fat32.label = QStringLiteral("Large FAT32 (default)");
+  fat32.label = fsText("Large FAT32 (default)");
   fat32.clusterSizes = fat32Clusters();
   fat32.maxLabelLength = 11;
   fat32.readableByWindows = true;
   fat32.readableByLinux = true;
   fat32.bootsWindows = true;
-  fat32.note = QStringLiteral("Совместимо со всем, включая legacy BIOS и UEFI");
+  fat32.note = fsText("Compatible with everything, including legacy BIOS and UEFI");
 
   FileSystemOption ntfs;
   ntfs.kind = FileSystemKind::Ntfs;
   ntfs.id = QStringLiteral("ntfs");
-  ntfs.label = QStringLiteral("NTFS");
+  ntfs.label = fsText("NTFS");
   ntfs.clusterSizes = ntfsClusters();
   ntfs.maxLabelLength = 32;
   ntfs.readableByWindows = true;
   ntfs.readableByLinux = false;
   ntfs.bootsWindows = false;
-  ntfs.note = QStringLiteral("Windows не загрузится с раздела NTFS, загрузка возможна через UEFI-образ");
+  ntfs.note = fsText("Windows will not boot from an NTFS partition; boot is possible via the UEFI image");
 
   FileSystemOption ext4;
   ext4.kind = FileSystemKind::Ext4;
   ext4.id = QStringLiteral("ext4");
-  ext4.label = QStringLiteral("ext4");
+  ext4.label = fsText("ext4");
   ext4.clusterSizes = ext4Clusters();
   ext4.maxLabelLength = 32;
   ext4.readableByWindows = false;
   ext4.readableByLinux = true;
   ext4.bootsWindows = false;
-  ext4.note = QStringLiteral("Родная файловая система Linux, Windows не прочитает содержимое");
+  ext4.note = fsText("Native Linux filesystem, Windows cannot read its contents");
 
   FileSystemOption exfat;
   exfat.kind = FileSystemKind::Exfat;
   exfat.id = QStringLiteral("exfat");
-  exfat.label = QStringLiteral("exFAT");
+  exfat.label = fsText("exFAT");
   exfat.clusterSizes = exfatClusters();
   exfat.maxLabelLength = 32;
   exfat.readableByWindows = true;
   exfat.readableByLinux = true;
   exfat.bootsWindows = false;
-  exfat.note = QStringLiteral("Крупные файлы без ограничения 4 ГБ, читается Windows и Linux");
+  exfat.note = fsText("Large files with no 4 GB limit, readable by Windows and Linux");
 
   return {fat32, ntfs, ext4, exfat};
 }
@@ -138,7 +145,7 @@ const FileSystemOption &fileSystemOption(FileSystemKind kind)
 ClusterSizeOption defaultClusterSize(FileSystemKind kind)
 {
   const FileSystemOption &option = fileSystemOption(kind);
-  return option.clusterSizes.isEmpty() ? ClusterSizeOption{QStringLiteral("Default"), 4096}
+  return option.clusterSizes.isEmpty() ? ClusterSizeOption{fsText("Default"), 4096}
                                        : option.clusterSizes.first();
 }
 

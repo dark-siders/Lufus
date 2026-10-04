@@ -59,17 +59,28 @@ void ProgressPanel::reset()
   m_speedLabel->clear();
   m_etaLabel->clear();
   m_detailLabel->clear();
+
+  //--- Сбрасываем и запомненное состояние, иначе retranslate() воскресит
+  //    старый прогресс после сброса ---
+  m_hasProgress = false;
+  m_finished = false;
+  m_finishedMessage.clear();
+  m_lastProgress = lufsus::Progress{};
 }
 
 void ProgressPanel::setIdle(const QString &text)
 {
   reset();
   m_progressBar->setValue(0);
+  m_idleText = text;
   m_detailLabel->setText(text);
 }
 
 void ProgressPanel::applyProgress(const lufsus::Progress &progress)
 {
+  m_lastProgress = progress;
+  m_hasProgress = true;
+
   if (m_startedAt == 0) {
     m_startedAt = QDateTime::currentMSecsSinceEpoch();
   }
@@ -80,7 +91,7 @@ void ProgressPanel::applyProgress(const lufsus::Progress &progress)
   }
 
   m_speedLabel->setText(progress.speedBytesPerSecond > 0
-                            ? QStringLiteral("Speed: %1").arg(formatSpeed(progress.speedBytesPerSecond))
+                            ? tr("Speed: %1").arg(formatSpeed(progress.speedBytesPerSecond))
                             : QString());
 
   updateEta(progress.bytesDone, progress.bytesTotal, progress.speedBytesPerSecond);
@@ -90,7 +101,7 @@ void ProgressPanel::applyProgress(const lufsus::Progress &progress)
     detail += QStringLiteral(": ") + progress.message;
   }
   if (progress.bytesTotal > 0) {
-    detail += QStringLiteral("  —  %1 из %2")
+    detail += tr("  —  %1 of %2")
                   .arg(formatSize(progress.bytesDone), formatSize(progress.bytesTotal));
   }
   m_detailLabel->setText(detail);
@@ -98,6 +109,10 @@ void ProgressPanel::applyProgress(const lufsus::Progress &progress)
 
 void ProgressPanel::applyFinished(bool success, const QString &message)
 {
+  m_finished = true;
+  m_finishedSuccess = success;
+  m_finishedMessage = message;
+
   m_progressBar->setValue(success ? 1000 : m_progressBar->value());
   m_speedLabel->clear();
   m_etaLabel->clear();
@@ -116,7 +131,24 @@ void ProgressPanel::updateEta(quint64 bytesDone, quint64 bytesTotal, quint64 spe
     return;
   }
   const qint64 remaining = static_cast<qint64>((bytesTotal - bytesDone) / speed * 1000.0);
-  m_etaLabel->setText(QStringLiteral("ETA: %1").arg(formatDuration(remaining)));
+  m_etaLabel->setText(tr("ETA: %1").arg(formatDuration(remaining)));
+}
+
+void ProgressPanel::retranslate()
+{
+  // Перерисовываем строку состояния целиком: надписи внутри неё переводимые.
+  if (m_finished) {
+    m_detailLabel->setText(m_finishedMessage);
+    return;
+  }
+  if (m_hasProgress) {
+    const lufsus::Progress progress = m_lastProgress;
+    m_hasProgress = false; // чтобы applyProgress не зациклился
+    applyProgress(progress);
+    m_hasProgress = true;
+    return;
+  }
+  m_detailLabel->setText(m_idleText);
 }
 
 } // namespace lufsus

@@ -5,6 +5,7 @@
 #include "core/Progress.h"
 #include "core/RawWriter.h"
 
+#include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QThread>
 
@@ -20,13 +21,13 @@ void WriteWorker::start(const WriteJob &job)
     m_job = job;
     m_cancelled = false;
 
+    //--- runIso()/runDdRaw() сами испускают finished, в том числе при ошибке.
+    //     Дублирующий emit здесь приводил к двум срабатываниям сигнала. ---
     if (job.mode == WriteMode::Iso) {
         runIso();
     } else {
         runDdRaw();
     }
-
-    emit finished(QString(), IsoWriter::Result{}, 0);
 }
 
 void WriteWorker::cancel()
@@ -37,7 +38,7 @@ void WriteWorker::cancel()
 void WriteWorker::checkCancelled()
 {
     if (m_cancelled) {
-        emitProgress({WriteStage::Cancelled, 0, 0, 0, tr("Отмена...")});
+        emitProgress({WriteStage::Cancelled, 0, 0, 0, QCoreApplication::translate("lufsus::WriteWorker", "Cancelling...")});
     }
 }
 
@@ -74,7 +75,7 @@ void WriteWorker::runDdRaw()
         return;
     }
 
-    emitProgress({WriteStage::Writing, 0, limits.imageSize, 0, tr("Запись образа...")});
+    emitProgress({WriteStage::Writing, 0, limits.imageSize, 0, tr("Writing image...")});
 
     const RawWriter::Result result = RawWriter::run(
         options,
@@ -82,18 +83,18 @@ void WriteWorker::runDdRaw()
             if (m_cancelled) return;
             const quint64 elapsed = timer.elapsed();
             const quint64 speed = (elapsed > 0) ? (done * 1000 / elapsed) : 0;
-            emitProgress({WriteStage::Writing, done, total, speed, tr("Запись образа...")});
+            emitProgress({WriteStage::Writing, done, total, speed, tr("Writing image...")});
         },
         [this]() { return m_cancelled; }
     );
 
     if (m_cancelled) {
-        emit finished(tr("Отменено пользователем"), IsoWriter::Result{}, result.bytesWritten);
+        emit finished(tr("Cancelled by user"), IsoWriter::Result{}, result.bytesWritten);
         return;
     }
 
     if (options.verify) {
-        emitProgress({WriteStage::Verifying, 0, limits.imageSize, 0, tr("Верификация...")});
+        emitProgress({WriteStage::Verifying, 0, limits.imageSize, 0, tr("Verifying...")});
     }
 
     IsoWriter::Result isoResult;
@@ -106,7 +107,7 @@ void WriteWorker::runDdRaw()
 
 void WriteWorker::runIso()
 {
-    emitProgress({WriteStage::Analysing, 0, 0, 0, tr("Анализ образа...")});
+    emitProgress({WriteStage::Analysing, 0, 0, 0, tr("Analysing image...")});
 
     QString isoError;
     const IsoImageInfo info = IsoImage::inspect(m_job.imagePath, &isoError);
@@ -117,11 +118,11 @@ void WriteWorker::runIso()
 
     const quint64 diskBytes = RawWriter::deviceSize(m_job.devicePath);
     if (diskBytes == 0) {
-        emit finished(tr("Не удалось определить размер носителя"), IsoWriter::Result{}, 0);
+        emit finished(tr("Failed to determine device size"), IsoWriter::Result{}, 0);
         return;
     }
 
-    emitProgress({WriteStage::WritingPartitionTable, 0, 0, 0, tr("Планирование разметки...")});
+    emitProgress({WriteStage::WritingPartitionTable, 0, 0, 0, tr("Planning partition layout...")});
 
     IsoLayout layout = IsoLayoutPlanner::plan(m_job.scheme, m_job.target, m_job.fileSystem,
                                                m_job.clusterSize, diskBytes,
@@ -149,7 +150,7 @@ void WriteWorker::runIso()
     );
 
     if (m_cancelled) {
-        emit finished(tr("Отменено пользователем"), IsoWriter::Result{}, 0);
+        emit finished(tr("Cancelled by user"), IsoWriter::Result{}, 0);
         return;
     }
 

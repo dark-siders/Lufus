@@ -19,7 +19,7 @@ namespace lufsus {
 LogDialog::LogDialog(QWidget *parent)
     : QDialog(parent)
 {
-  setWindowTitle(tr("Журнал — %1").arg(QLatin1String(LUFUS_DISPLAY_NAME)));
+  setWindowTitle(tr("Log - %1").arg(QLatin1String(LUFUS_DISPLAY_NAME)));
   setObjectName(QStringLiteral("logDialog"));
 
   m_view = new QPlainTextEdit(this);
@@ -29,8 +29,8 @@ LogDialog::LogDialog(QWidget *parent)
   m_view->setMinimumSize(760, 460);
 
   m_buttonBox = new QDialogButtonBox(this);
-  m_copyButton = m_buttonBox->addButton(tr("Копировать"), QDialogButtonBox::ActionRole);
-  m_saveButton = m_buttonBox->addButton(tr("Сохранить…"), QDialogButtonBox::ActionRole);
+  m_copyButton = m_buttonBox->addButton(tr("Copy"), QDialogButtonBox::ActionRole);
+  m_saveButton = m_buttonBox->addButton(tr("Save..."), QDialogButtonBox::ActionRole);
   m_buttonBox->addButton(QDialogButtonBox::Close);
 
   auto *layout = new QVBoxLayout(this);
@@ -40,18 +40,18 @@ LogDialog::LogDialog(QWidget *parent)
   connect(m_buttonBox, &QDialogButtonBox::clicked, this, [this](QAbstractButton *button) {
     if (button == m_copyButton) {
       QApplication::clipboard()->setText(m_view->toPlainText());
-      m_copyButton->setText(tr("Скопировано"));
-      QTimer::singleShot(1500, this, [this]() { m_copyButton->setText(tr("Копировать")); });
+      m_copyButton->setText(tr("Copied"));
+      QTimer::singleShot(1500, this, [this]() { m_copyButton->setText(tr("Copy")); });
     } else if (button == m_saveButton) {
       const QString fileName = QFileDialog::getSaveFileName(
-          this, tr("Сохранить журнал"), QString(),
-          tr("Текстовые файлы (*.txt);;Все файлы (*)"));
+          this, tr("Save log"), QString(),
+          tr("Text files (*.txt);;All files (*)"));
       if (fileName.isEmpty()) {
         return;
       }
       QString error;
       if (!saveToFile(fileName, &error)) {
-        QMessageBox::warning(this, tr("Сохранение не удалось"), error);
+        QMessageBox::warning(this, tr("Save failed"), error);
       }
     } else {
       accept();

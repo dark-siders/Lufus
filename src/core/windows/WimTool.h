@@ -1,0 +1,118 @@
+#pragma once
+
+#include <QByteArray>
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+#include <functional>
+
+namespace lufsus {
+
+/// Один образ внутри WIM — по данным XML-описания
+struct WimImageInfo
+{
+  int index = 0;
+  QString name;
+  QString description;
+
+  /// Название редакции из XML-ресурса образа. Именно оно показывается
+  /// в Проводнике, поэтому важнее технического name.
+  QString displayName;
+  QString displayDescription;
+
+  quint64 fileCount = 0;
+  quint64 dirCount = 0;
+  quint64 totalBytes = 0;
+
+  /// Номер сборки Windows изнутри образа. Надёжнее, чем разбор ei.cfg:
+  /// лежит в самом WIM, а не в обёртке ISO.
+  int build = 0;
+
+  /// Признак загрузочного образа (boot.wim)
+  bool boot = false;
+};
+
+/// Одна операция правки WIM на месте
+struct WimUpdate
+{
+  enum class Kind {
+    Add,     ///< добавить файл из sourcePath по пути pathInWim
+    Delete,  ///< удалить файл по пути pathInWim
+  };
+
+  Kind kind = Kind::Add;
+
+  /// Путь внутри образа, с ведущим «/», прямые слэши
+  QString pathInWim;
+
+  /// Путь на диске. Только для Kind::Add.
+  QString sourcePath;
+};
+
+/// Обёртка над wimlib-imagex.
+///
+/// Ключевой момент: образ правится НА МЕСТЕ командой `wimlib-imagex update`,
+/// которая дописывает в WIM новые блоки данных и меняет метаданные образа.
+/// Размер образа при этом растёт, но NAME/DESCRIPTION/DISPLAYNAME сохраняются —
+/// в отличие от пересборки через export + capture. Полная перезапись WIM
+/// (и гигабайтный временный файл на хосте) не требуется.
+///
+/// Ни одна операция не вызывает shell: только QProcess со списком аргументов.
+class WimTool
+{
+public:
+  /// Возвращает true, если отмена запрошена
+  using CancelFn = std::function<bool()>;
+
+  /// Утилита не найдена в PATH
+  static bool isAvailable();
+
+  /// Полный путь к wimlib-imagex либо пустая строка
+  static QString executablePath();
+
+  /// Внятное объяснение вместо ошибки, если утилиты нет
+  static QString missingReason();
+
+  /// Метаданные всех образов: `info --xml`.
+  /// Разбор XML вынесен в parseImageList и тестируется без утилиты.
+  static QList<WimImageInfo> listImages(const QString &wimPath, QString *error = nullptr);
+
+  /// Плоский список путей внутри образа: `dir`.
+  /// Корневой элемент «/» в результат не попадает.
+  static QStringList listFiles(const QString &wimPath, int image, QString *error = nullptr);
+
+  /// Извлечь один путь из образа в destDir: `extract`.
+  /// Внутри destDir структура каталогов сохраняется.
+  static bool extractPath(const QString &wimPath, int image, const QString &pathInWim,
+                          const QString &destDir, QString *error = nullptr);
+
+  /// Извлечь образ целиком: `extract WIM IMAGE --dest-dir=DIR`.
+  static bool extractAll(const QString &wimPath, int image, const QString &destDir,
+                         const CancelFn &isCancelled = {}, QString *error = nullptr);
+
+  /// Правка образа на месте: `update WIM IMAGE` с командами через stdin.
+  /// Порядок операций сохраняется: сначала Delete, затем Add.
+  static bool update(const QString &wimPath, int image, const QList<WimUpdate> &updates,
+                     const CancelFn &isCancelled = {}, QString *error = nullptr);
+
+  /// Собирает командный файл для wimlib-imagex update из списка операций.
+  /// Формат: первым идёт путь на диске, вторым — путь внутри образа,
+  /// оба в двойных кавычках. Возвращает false, если путь содержит
+  /// символы, которые ломают построчный формат.
+  static bool buildCommandFile(const QList<WimUpdate> &updates, QString *text, QString *error = nullptr);
+
+  /// Разбор XML-описания WIM (`info --xml`). Утилита не требуется.
+  /// Кодировку определяет сам XML-парсер: wimlib отдаёт UTF-16 с BOM.
+  static QList<WimImageInfo> parseImageList(const QByteArray &xml, QString *error = nullptr);
+
+  /// Проверка пути перед передачей в wimlib: ведущий «/», прямые слэши,
+  /// без «..» и без управляющих символов. Нужен потому, что пути приходят
+  /// из недоверенного WIM.
+  static bool isSafeWimPath(const QString &pathInWim, QString *error = nullptr);
+
+  /// Нормализация пути внутри образа: прямые слэши, ведущий «/»
+  static QString normalizePath(const QString &pathInWim);
+};
+
+}  // namespace lufsus

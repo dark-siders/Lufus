@@ -37,10 +37,15 @@ private:
     QProcess *m_process = nullptr;
     WriteJob m_job;
     bool m_cancelled = false;
+    /// Итог отдаётся ровно один раз: иначе успешный "done" дублировался бы
+    /// сигналом об ошибке при завершении процесса.
+    bool m_resultEmitted = false;
 
     void setupProcess();
     void sendJob();
     void readOutput();
+    void readErrorOutput();
+    void emitFinishedOnce(const QString &error, quint64 bytesWritten);
     void parseEvent(const QJsonObject &event);
     void writeStageFromJson(const QJsonObject &event);
 

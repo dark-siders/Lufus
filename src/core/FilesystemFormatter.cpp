@@ -9,12 +9,6 @@
 namespace lufsus {
 
 namespace {
-
-QString tr(const char *text)
-{
-  return QCoreApplication::translate("FilesystemFormatter", text);
-}
-
 bool isPowerOfTwo(quint32 value)
 {
   return value != 0 && (value & (value - 1)) == 0;
@@ -134,35 +128,35 @@ quint32 FilesystemFormatter::suggestedClusterSize(FileSystemKind kind, quint64 p
 QString FilesystemFormatter::validate(const Request &request)
 {
   if (request.devicePath.trimmed().isEmpty()) {
-    return tr("Не указан раздел для форматирования");
+    return QCoreApplication::translate("lufsus::FilesystemFormatter", "No partition given for formatting");
   }
   if (!request.devicePath.startsWith(QLatin1String("/dev/"))) {
-    return tr("Путь к разделу должен начинаться с /dev/: %1").arg(request.devicePath);
+    return QCoreApplication::translate("lufsus::FilesystemFormatter", "Partition path must start with /dev/: %1").arg(request.devicePath);
   }
 
   const quint32 minSize = minClusterSize(request.kind);
   const quint32 maxSize = maxClusterSize(request.kind);
 
   if (request.clusterSize < minSize || request.clusterSize > maxSize) {
-    return tr("Размер кластера %1 вне диапазона %2–%3 для %4")
+    return QCoreApplication::translate("lufsus::FilesystemFormatter", "Cluster size %1 is outside the %2-%3 range for %4")
         .arg(request.clusterSize)
         .arg(minSize)
         .arg(maxSize)
         .arg(fileSystemName(request.kind));
   }
   if (!isPowerOfTwo(request.clusterSize)) {
-    return tr("Размер кластера %1 должен быть степенью двойки для %2")
+    return QCoreApplication::translate("lufsus::FilesystemFormatter", "Cluster size %1 must be a power of two for %2")
         .arg(request.clusterSize)
         .arg(fileSystemName(request.kind));
   }
   if (request.sectorSize != 0 && (request.clusterSize % request.sectorSize) != 0) {
-    return tr("Размер кластера %1 не кратен размеру сектора %2")
+    return QCoreApplication::translate("lufsus::FilesystemFormatter", "Cluster size %1 is not a multiple of the %2 sector size")
         .arg(request.clusterSize)
         .arg(request.sectorSize);
   }
 
   if (request.kind == FileSystemKind::Fat32 && request.clusterSize < 512) {
-    return tr("FAT32 не поддерживает кластер меньше 512 байт");
+    return QCoreApplication::translate("lufsus::FilesystemFormatter", "FAT32 does not support a cluster smaller than 512 bytes");
   }
 
   return QString();
@@ -223,33 +217,33 @@ FilesystemFormatter::Result FilesystemFormatter::run(const Request &request, con
   }
 
   if (!QFileInfo::exists(request.devicePath)) {
-    result.error = tr("Раздел не найден: %1").arg(request.devicePath);
+    result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "Partition not found: %1").arg(request.devicePath);
     return result;
   }
 
   const QString resolved =
       QStandardPaths::findExecutable(command.program);
   if (resolved.isEmpty()) {
-    result.error = tr("Утилита %1 не найдена: установите %2 или dosfstools/exfatprogs/e2fsprogs")
+    result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "Utility %1 not found: install %2 or dosfstools/exfatprogs/e2fsprogs")
                        .arg(command.program, fileSystemName(request.kind));
     return result;
   }
 
   result.commandLine = QStringLiteral("%1 %2").arg(command.program, command.arguments.join(QLatin1Char(' ')));
   if (log) {
-    log(tr("Создаю %1: %2").arg(fileSystemName(request.kind), result.commandLine));
+    log(QCoreApplication::translate("lufsus::FilesystemFormatter", "Creating %1: %2").arg(fileSystemName(request.kind), result.commandLine));
   }
 
   QProcess process;
   process.start(resolved, command.arguments);
   if (!process.waitForStarted(10000)) {
-    result.error = tr("Не удалось запустить %1: %2").arg(command.program, process.errorString());
+    result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "Failed to launch %1: %2").arg(command.program, process.errorString());
     return result;
   }
   if (!process.waitForFinished(10 * 60 * 1000)) {
     process.kill();
     process.waitForFinished(2000);
-    result.error = tr("%1 не завершился за 10 минут").arg(command.program);
+    result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "%1 did not finish within 10 minutes").arg(command.program);
     return result;
   }
 
@@ -260,7 +254,7 @@ FilesystemFormatter::Result FilesystemFormatter::run(const Request &request, con
   }
 
   if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
-    result.error = tr("%1 завершился с кодом %2: %3")
+    result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "%1 exited with code %2: %3")
                        .arg(command.program)
                        .arg(process.exitCode())
                        .arg(output.trimmed());

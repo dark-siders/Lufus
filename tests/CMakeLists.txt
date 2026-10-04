@@ -148,3 +148,145 @@ if(LUFUS_LIBARCHIVE_FOUND)
 endif()
 
 add_test(NAME isomode COMMAND tst_isomode)
+
+#--- tst_windowsinfo: обнаружение установочного образа Windows ---#
+qt_add_executable(tst_windowsinfo
+  tst_windowsinfo.cpp
+  ${CMAKE_SOURCE_DIR}/src/IsoImageBuilder.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/IsoImage.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/IsoExtractor.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/Types.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsImage.cpp
+)
+
+target_include_directories(tst_windowsinfo PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+  ${CMAKE_SOURCE_DIR}
+  ${CMAKE_BINARY_DIR}/generated
+)
+
+target_link_libraries(tst_windowsinfo PRIVATE
+  Qt6::Test
+  Qt6::Core
+)
+
+if(LUFUS_LIBARCHIVE_FOUND)
+  target_compile_definitions(tst_windowsinfo PRIVATE LUFUS_HAVE_LIBARCHIVE=1)
+  target_link_libraries(tst_windowsinfo PRIVATE PkgConfig::LIBARCHIVE)
+endif()
+
+add_test(NAME windowsinfo COMMAND tst_windowsinfo)
+
+#--- tst_wimtool: обёртка над wimlib-imagex ---
+qt_add_executable(tst_wimtool
+  tst_wimtool.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/WimTool.cpp
+)
+
+target_include_directories(tst_wimtool PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+)
+
+target_link_libraries(tst_wimtool PRIVATE
+  Qt6::Test
+  Qt6::Core
+)
+
+add_test(NAME wimtool COMMAND tst_wimtool)
+
+#--- tst_windowsunattend: генератор autounattend.xml ---#
+qt_add_executable(tst_windowsunattend
+  tst_windowsunattend.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsUnattend.cpp
+)
+
+target_include_directories(tst_windowsunattend PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+)
+
+target_link_libraries(tst_windowsunattend PRIVATE
+  Qt6::Test
+  Qt6::Core
+)
+
+add_test(NAME windowsunattend COMMAND tst_windowsunattend)
+
+#--- tst_windowscustomizer: оркестратор Windows-модификаций ---#
+qt_add_executable(tst_windowscustomizer
+  tst_windowscustomizer.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsCustomizer.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsUnattend.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsImage.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/RegistryHive.cpp
+)
+
+target_include_directories(tst_windowscustomizer PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+)
+
+target_link_libraries(tst_windowscustomizer PRIVATE
+  Qt6::Test
+  Qt6::Core
+)
+
+add_test(NAME windowscustomizer COMMAND tst_windowscustomizer)
+
+#--- tst_windowsoptionspanel: UI панель Windows опций ---#
+qt_add_executable(tst_windowsoptionspanel
+  tst_windowsoptionspanel.cpp
+  ${CMAKE_SOURCE_DIR}/src/ui/WindowsOptionsPanel.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsUnattend.cpp
+)
+
+target_include_directories(tst_windowsoptionspanel PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+)
+
+target_link_libraries(tst_windowsoptionspanel PRIVATE
+  Qt6::Test
+  Qt6::Widgets
+  Qt6::Core
+)
+
+add_test(NAME windowsoptionspanel COMMAND tst_windowsoptionspanel)
+#--- Панель — виджет, поэтому тесту нужен offscreen: в сборке пакета (nix build)
+#    дисплея нет, и QApplication без платформы падает с abort ---
+set_tests_properties(windowsoptionspanel PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+#--- tst_registry: офлайн-правка реестра через reged ---#
+qt_add_executable(tst_registry
+  tst_registry.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/RegistryHive.cpp
+)
+
+target_include_directories(tst_registry PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+)
+
+target_link_libraries(tst_registry PRIVATE
+  Qt6::Test
+  Qt6::Core
+)
+target_compile_options(tst_registry PRIVATE -O0)
+
+
+add_test(NAME registry COMMAND tst_registry)
+
+#--- tst_i18n: каталоги переводов и совпадение контекстов с .ts ---
+qt_add_executable(tst_i18n
+  tst_i18n.cpp
+  ${CMAKE_SOURCE_DIR}/src/resources/lufus.qrc
+)
+
+target_include_directories(tst_i18n PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+  ${CMAKE_BINARY_DIR}/generated
+)
+
+target_link_libraries(tst_i18n PRIVATE
+  Qt6::Test
+  Qt6::Core
+  Qt6::Concurrent
+)
+
+add_test(NAME i18n COMMAND tst_i18n)

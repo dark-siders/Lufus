@@ -56,12 +56,20 @@ void putRecordingDate(QByteArray &data, int offset, const QDateTime &when)
 }
 
 /// Каталог внутри образа: своя точка экстента и список детей
+/// Файл внутри образа: имя, начало и точный размер с содержимым
+struct IsoFileEntry {
+  QString name;
+  quint32 lba = 0;
+  quint32 size = 0;
+  QByteArray content;   ///< Пусто, если содержимое не задано явно
+};
+
 struct DirNode {
   QString path;              ///< Полный путь внутри образа, у корня пусто
   QString name;              ///< Имя относительно родителя
   int parent = -1;
-  QVector<int> children;              ///< Индексы DirNode
-  QVector<QPair<QString, int>> files;  ///< Имя файла и его LBA
+  QVector<int> children;        ///< Индексы DirNode
+  QVector<IsoFileEntry> files;  ///< Файлы каталога
   quint32 lba = 0;
   quint32 sectors = 0;
 };
@@ -210,6 +218,7 @@ QByteArray IsoImageBuilder::build(const Options &options)
   struct PendingFile {
     QString dirPath;
     QString name;
+    QByteArray content;
   };
   QVector<PendingFile> files;
 
@@ -238,7 +247,12 @@ QByteArray IsoImageBuilder::build(const Options &options)
       current = childPath;
     }
 
-    files.append(PendingFile{.dirPath = current, .name = fileName});
+    //--- Явно заданное содержимое идёт по полному пути внутри образа ---
+    const QString fullPath =
+        current.isEmpty() ? fileName : current + QLatin1Char('/') + fileName;
+    files.append(PendingFile{.dirPath = current,
+                             .name = fileName,
+                             .content = options.fileContents.value(fullPath)});
   }
 
   //--- Раскладываем по носителю: каталоги, затем содержимое файлов ---
@@ -267,8 +281,15 @@ QByteArray IsoImageBuilder::build(const Options &options)
 
   quint64 neededSectors = nextLba;
   for (const PendingFile &file : files) {
-    nodes[byPath.value(file.dirPath, 0)].files.append({file.name, nextLba});
-    nextLba += (options.fileContentSize + kSectorSize - 1) / kSectorSize;
+    const quint32 contentSize =
+        file.content.isEmpty() ? options.fileContentSize : quint32(file.content.size());
+    nodes[byPath.value(file.dirPath, 0)].files.append(IsoFileEntry{
+        .name = file.name,
+        .lba = nextLba,
+        .size = contentSize,
+        .content = file.content,
+    });
+    nextLba += (contentSize + kSectorSize - 1) / kSectorSize;
     neededSectors = nextLba;
   }
 
@@ -351,12 +372,17 @@ QByteArray IsoImageBuilder::build(const Options &options)
 
   //--- Содержимое файлов: заполняем сектор образа, чтобы было видно границы ---
   for (const DirNode &node : nodes) {
-    for (const auto &file : node.files) {
-      const int sectors = int((options.fileContentSize + kSectorSize - 1) / kSectorSize);
+    for (const IsoFileEntry &file : node.files) {
+      const int sectors = int((file.size + kSectorSize - 1) / kSectorSize);
+      if (!file.content.isEmpty()) {
+        //--- Явное содержимое пишем дословно, остаток сектора остаётся нулевым ---
+        image.replace(int(file.lba) * int(kSectorSize), file.content.size(), file.content);
+        continue;
+      }
       for (int i = 0; i < sectors; ++i) {
         QByteArray data = QByteArray(int(kSectorSize), 'F');
-        data[0] = char(file.first.toUpper().toLatin1().at(0));
-        image.replace(int(file.second + quint32(i)) * int(kSectorSize), kSectorSize, data);
+        data[0] = char(file.name.toUpper().toLatin1().at(0));
+        image.replace(int(file.lba + quint32(i)) * int(kSectorSize), kSectorSize, data);
       }
     }
   }
@@ -385,9 +411,9 @@ QByteArray IsoImageBuilder::build(const Options &options)
                                    quint32(child.sectors) * kSectorSize, true, now);
     }
 
-    for (const auto &file : node.files) {
-      offset += putDirectoryRecord(directory, offset, isoIdentifier(file.first), file.second,
-                                   options.fileContentSize, false, now);
+    for (const IsoFileEntry &file : node.files) {
+      offset += putDirectoryRecord(directory, offset, isoIdentifier(file.name), file.lba,
+                                   file.size, false, now);
     }
 
     image.replace(int(node.lba) * int(kSectorSize), directory.size(), directory);

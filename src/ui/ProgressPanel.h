@@ -24,6 +24,9 @@ public:
 
   int percent() const;
 
+  /// Обновить подписи после смены языка интерфейса
+  void retranslate();
+
 private:
   void updateEta(quint64 bytesDone, quint64 bytesTotal, quint64 speed);
 
@@ -33,6 +36,13 @@ private:
   QLabel *m_detailLabel = nullptr;
 
   qint64 m_startedAt = 0;
+  /// Последняя строка состояния: нужна, чтобы перерисовать её при смене языка
+  QString m_idleText;
+  lufsus::Progress m_lastProgress;
+  bool m_hasProgress = false;
+  bool m_finished = false;
+  bool m_finishedSuccess = false;
+  QString m_finishedMessage;
 };
 
 } // namespace lufsus

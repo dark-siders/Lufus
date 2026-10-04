@@ -35,7 +35,7 @@ LogDock::LogDock(QWidget *parent)
   m_toggleButton = new QToolButton(this);
   m_toggleButton->setObjectName(QStringLiteral("logToggle"));
   m_toggleButton->setIcon(QIcon(QStringLiteral(":/icons/arrow-down.svg")));
-  m_toggleButton->setToolTip(QStringLiteral("Показать журнал"));
+  m_toggleButton->setToolTip(tr("Show log"));
   m_toggleButton->setAutoRaise(true);
   m_toggleButton->setFixedSize(24, 24);
   m_toggleButton->setFocusPolicy(Qt::NoFocus);
@@ -100,9 +100,13 @@ void LogDock::setExpanded(bool expanded)
   m_view->setVisible(expanded);
   m_toggleButton->setIcon(QIcon(QString::fromLatin1(expanded ? ":/icons/arrow-up.svg"
                                                                : ":/icons/arrow-down.svg")));
-  m_toggleButton->setToolTip(expanded ? QStringLiteral("Скрыть журнал")
-                                      : QStringLiteral("Показать журнал"));
+  m_toggleButton->setToolTip(expanded ? tr("Hide log") : tr("Show log"));
   Q_EMIT expandedChanged(expanded);
+}
+
+void LogDock::retranslate()
+{
+  setExpanded(isExpanded());
 }
 
 } // namespace lufsus

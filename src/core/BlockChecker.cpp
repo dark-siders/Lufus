@@ -21,13 +21,6 @@
 namespace lufsus {
 
 namespace {
-
-//--- В ядре нет QObject, поэтому перевод строк берём из QCoreApplication напрямую ---
-QString tr(const char *text)
-{
-  return QCoreApplication::translate("BlockChecker", text);
-}
-
 QString systemError(const QString &what)
 {
   return QStringLiteral("%1: %2").arg(what, QString::fromLocal8Bit(std::strerror(errno)));
@@ -62,19 +55,19 @@ BlockChecker::Result BlockChecker::run(const Options &options,
   result.destructive = options.destructive;
 
   if (options.devicePath.isEmpty()) {
-    result.error = tr("Носитель не выбран");
+    result.error = QCoreApplication::translate("lufsus::BlockChecker", "No device selected");
     return result;
   }
 
   result.deviceSize = options.deviceSize > 0 ? options.deviceSize : detectDeviceSize(options.devicePath);
   if (result.deviceSize == 0) {
-    result.error = tr("Не удалось определить размер носителя: %1").arg(options.devicePath);
+    result.error = QCoreApplication::translate("lufsus::BlockChecker", "Failed to determine device size: %1").arg(options.devicePath);
     return result;
   }
 
   result.blocksTotal = result.deviceSize / result.blockSize;
   if (result.blocksTotal == 0) {
-    result.error = tr("Носитель меньше одного проверяемого блока");
+    result.error = QCoreApplication::translate("lufsus::BlockChecker", "Device is smaller than a single block to check");
     return result;
   }
   result.cellBad.assign(result.columns * result.rows, false);
@@ -105,7 +98,7 @@ BlockChecker::Result BlockChecker::run(const Options &options,
       stop.store(true);
       std::lock_guard<std::mutex> guard(mutex);
       if (result.error.isEmpty()) {
-        result.error = tr("Не удалось открыть носитель: %1").arg(systemError(options.devicePath));
+        result.error = QCoreApplication::translate("lufsus::BlockChecker", "Failed to open device: %1").arg(systemError(options.devicePath));
       }
       return;
     }

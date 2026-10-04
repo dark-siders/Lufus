@@ -205,7 +205,7 @@ private Q_SLOTS:
     const DeviceAssessment assessment =
         SystemDiskFilter::assess(device, MountInfo::parse(mountInfoSample()));
     QVERIFY(assessment.isForbidden());
-    QVERIFY(assessment.reason.contains(QStringLiteral("Системный")));
+    QVERIFY(assessment.reason.contains(QStringLiteral("System device")));
   }
 
   void filter_blocksSwap()
@@ -217,7 +217,7 @@ private Q_SLOTS:
     const DeviceAssessment assessment =
         SystemDiskFilter::assess(device, MountInfo::parse(mountInfoSample()));
     QVERIFY(assessment.isForbidden());
-    QVERIFY(assessment.reason.contains(QStringLiteral("подкачки")));
+    QVERIFY(assessment.reason.contains(QStringLiteral("Swap partition")));
   }
 
   void filter_blocksVolumeManager()
@@ -227,7 +227,7 @@ private Q_SLOTS:
 
     const DeviceAssessment assessment = SystemDiskFilter::assess(device, {});
     QVERIFY(assessment.isForbidden());
-    QVERIFY(assessment.reason.contains(QStringLiteral("шифрован")));
+    QVERIFY(assessment.reason.contains(QStringLiteral("encryption")));
   }
 
   void filter_blocksReadOnly()
@@ -247,8 +247,8 @@ private Q_SLOTS:
 
     const DeviceAssessment assessment = SystemDiskFilter::assess(device, {});
     QVERIFY(assessment.requiresConfirmation());
-    QVERIFY(assessment.reason.contains(QStringLiteral("внутренний")));
-    QVERIFY(assessment.reason.contains(QStringLiteral("уничтожены")));
+    QVERIFY(assessment.reason.contains(QStringLiteral("internal disk")));
+    QVERIFY(assessment.reason.contains(QStringLiteral("destroyed")));
   }
 
   void filter_asksConfirmationForMountedPartitions()
@@ -260,7 +260,7 @@ private Q_SLOTS:
     const DeviceAssessment assessment =
         SystemDiskFilter::assess(device, MountInfo::parse(mountInfoSample()));
     QVERIFY(assessment.requiresConfirmation());
-    QVERIFY(assessment.reason.contains(QStringLiteral("размонтированы")));
+    QVERIFY(assessment.reason.contains(QStringLiteral("unmounted")));
     QVERIFY(assessment.reason.contains(QStringLiteral("/media/My Disk")));
   }
 

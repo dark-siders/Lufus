@@ -4,8 +4,16 @@
 #include <QStringList>
 
 namespace lufsus {
-namespace {
 
+namespace {
+/// Причины решения защиты показываются пользователю, поэтому переводимые.
+QString reasonText(const char *text)
+{
+  return QCoreApplication::translate("SystemDiskFilter", text);
+}
+
+} // namespace
+namespace {
 /// ФС, из-за которых носитель нельзя перезаписывать без разрушения томов
 bool isDestructiveFs(const QString &fsType)
 {
@@ -46,7 +54,8 @@ QString joinMountPoints(const QStringList &points)
   shown.sort();
   if (shown.size() > 4) {
     shown = shown.mid(0, 4)
-            << QCoreApplication::translate("SystemDiskFilter", "%1 и ещё").arg(shown.size() - 4);
+            << QCoreApplication::translate("SystemDiskFilter", "%1 and %2 more")
+                   .arg(shown.size() - 4, shown.size() - 4);
   }
   return shown.join(QStringLiteral(", "));
 }
@@ -90,17 +99,17 @@ DeviceAssessment SystemDiskFilter::assess(const DeviceInfo &device, const QList<
 
   if (device.path.isEmpty()) {
     assessment.risk = DeviceRisk::Forbidden;
-    assessment.reason = QStringLiteral("Носитель не определён");
+    assessment.reason = reasonText("Device is not identified");
     return assessment;
   }
   if (device.size == 0) {
     assessment.risk = DeviceRisk::Forbidden;
-    assessment.reason = QStringLiteral("Носитель отдаёт нулевой размер");
+    assessment.reason = reasonText("Device reports zero size");
     return assessment;
   }
   if (device.readOnly) {
     assessment.risk = DeviceRisk::Forbidden;
-    assessment.reason = QStringLiteral("Носитель защищён от записи системой");
+    assessment.reason = reasonText("Device is write-protected by the system");
     return assessment;
   }
 
@@ -135,13 +144,13 @@ DeviceAssessment SystemDiskFilter::assess(const DeviceInfo &device, const QList<
 
   if (!systemPoints.isEmpty()) {
     assessment.risk = DeviceRisk::Forbidden;
-    assessment.reason = QStringLiteral("Системный носитель: смонтировано %1")
+    assessment.reason = reasonText("System device: %1 mounted")
                             .arg(joinMountPoints(systemPoints));
     return assessment;
   }
   if (!swapPoints.isEmpty()) {
     assessment.risk = DeviceRisk::Forbidden;
-    assessment.reason = QStringLiteral("Раздел подкачки %1 используется системой")
+    assessment.reason = reasonText("Swap partition %1 is in use by the system")
                             .arg(joinMountPoints(swapPoints));
     return assessment;
   }
@@ -149,13 +158,13 @@ DeviceAssessment SystemDiskFilter::assess(const DeviceInfo &device, const QList<
     QStringList unique = volumeManagers;
     unique.sort();
     assessment.risk = DeviceRisk::Forbidden;
-    assessment.reason = QStringLiteral("Носитель занят менеджером томов или шифрованием (%1)")
+    assessment.reason = reasonText("Device is held by a volume manager or encryption layer (%1)")
                             .arg(unique.join(QStringLiteral(", ")));
     return assessment;
   }
   if (device.systemDisk) {
     assessment.risk = DeviceRisk::Forbidden;
-    assessment.reason = QStringLiteral("Системный носитель");
+    assessment.reason = reasonText("System device");
     return assessment;
   }
 
@@ -163,17 +172,17 @@ DeviceAssessment SystemDiskFilter::assess(const DeviceInfo &device, const QList<
   QStringList warnings;
 
   if (!busyPoints.isEmpty()) {
-    warnings.append(QStringLiteral("разделы заняты (%1) и будут размонтированы")
+    warnings.append(reasonText("partitions are busy (%1) and will be unmounted")
                         .arg(joinMountPoints(busyPoints)));
   }
   if (!device.removable && device.transport.compare(QLatin1String("usb"), Qt::CaseInsensitive) != 0) {
-    warnings.append(QStringLiteral("внутренний диск, а не флешка"));
+    warnings.append(reasonText("internal disk, not a removable drive"));
   }
   if (!device.partitionPaths.isEmpty()) {
-    warnings.append(QStringLiteral("на носителе есть данные — они будут уничтожены"));
+    warnings.append(reasonText("the device holds data and it will be destroyed"));
   }
   if (device.serial.isEmpty() && !device.removable) {
-    warnings.append(QStringLiteral("серийный номер не читается — проверьте, что это нужный диск"));
+    warnings.append(reasonText("serial number is unreadable, please verify this is the intended disk"));
   }
 
   if (!warnings.isEmpty()) {

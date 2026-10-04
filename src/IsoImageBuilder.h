@@ -3,6 +3,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QHash>
 #include <QString>
 #include <QStringList>
 
@@ -21,6 +22,9 @@ public:
     bool hybrid = false;                 ///< MBR с кодом загрузчика в начале образа
     QStringList files;                   ///< Пути файлов внутри образа: «efi/BOOT/BOOTX64.EFI»
     quint32 fileContentSize = 2048;
+    /// Точное содержимое отдельных файлов по пути внутри образа («ei.cfg»).
+    /// Не указанные файлы получают fileContentSize байт заполнителя.
+    QHash<QString, QByteArray> fileContents;
     quint8 elToritoPlatform = 0xEF;      ///< 0xEF — x86-64 EFI, 0x00 — без загрузки
   };
 

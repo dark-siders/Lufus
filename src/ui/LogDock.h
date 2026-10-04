@@ -22,6 +22,9 @@ public:
   QString plainText() const;
 
   bool isExpanded() const;
+
+  /// Обновить подписи после смены языка интерфейса
+  void retranslate();
   QToolButton *toggleButton() const;
 
 public Q_SLOTS:

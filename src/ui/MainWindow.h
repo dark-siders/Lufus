@@ -66,9 +66,13 @@ private:
   WriteJob currentJob() const;
   void startWrite();
   void cancelWrite();
+  void applySelectedImage(const QString &fileName, bool logIt);
   void applyTheme(Theme theme);
   void loadSettings();
   void saveSettings();
+  /// Перерисовать все надписи после смены языка интерфейса
+  void retranslateUi();
+  void changeEvent(QEvent *event) override;
 
   bool m_demoDevices = false;
   bool m_includeInternal = false;
@@ -96,6 +100,24 @@ private:
 
   QSettings m_settings;
   Theme m_currentTheme = Theme::System;
+
+  QMenu *m_themeMenu = nullptr;
+  QMenu *m_languageMenu = nullptr;
+  /// Кнопки в меню, чтобы обновлять подписи при смене языка
+  QAction *m_actBootIso = nullptr;
+  QAction *m_actBootDd = nullptr;
+  QAction *m_actThemeSystem = nullptr;
+  QAction *m_actThemeLight = nullptr;
+  QAction *m_actThemeDark = nullptr;
+  QAction *m_actLangSystem = nullptr;
+  QAction *m_actLangRu = nullptr;
+  QAction *m_actLangEn = nullptr;
+  QAction *m_actClearLog = nullptr;
+  QAction *m_actFullLog = nullptr;
+  QAction *m_actBadBlocks = nullptr;
+  QAction *m_actInternal = nullptr;
+  QLabel *m_bootCaption = nullptr;
+  QLabel *m_statusCaption = nullptr;
 };
 
 } // namespace lufsus

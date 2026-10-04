@@ -69,15 +69,15 @@ MainWindow::MainWindow(bool demoDevices, QWidget *parent, bool includeInternal)
       log(LogLevel::Warning, result.error);
     }
     m_deviceSelector->setDevices(result.devices);
-    log(LogLevel::Info, tr("Найдено накопителей: %1").arg(result.devices.size()));
-    m_progress->setIdle(tr("Готово"));
+    log(LogLevel::Info, tr("Devices found: %1").arg(result.devices.size()));
+    m_progress->setIdle(tr("Done"));
   });
 
-  log(LogLevel::Info, tr("%1 %2 — запуск")
+  log(LogLevel::Info, tr("Starting %1 %2")
                           .arg(QLatin1String(LUFUS_DISPLAY_NAME),
                                QLatin1String(LUFUS_VERSION_STRING)));
   if (m_demoDevices) {
-    log(LogLevel::Warning, tr("Демонстрационный режим: список накопителей демонстрационный (--demo-devices)"));
+    log(LogLevel::Warning, tr("Demo mode: the device list is a demonstration set (--demo-devices)"));
   }
 
   loadSettings();
@@ -104,45 +104,51 @@ void MainWindow::buildUi()
   connect(m_deviceSelector, &DeviceSelector::badBlocksRequested, this, &MainWindow::showBadBlocks);
 
   //--- Строка выбора образа ---
-  auto *bootCaption = new QLabel(tr("Boot selection:"), central);
+  m_bootCaption = new QLabel(tr("Boot selection:"), central);
   m_bootCombo = new QComboBox(central);
   m_bootCombo->setObjectName(QStringLiteral("bootCombo"));
   m_bootCombo->addItem(tr("ISO Image file"), int(BootMode::Iso));
   m_bootCombo->addItem(tr("Raw disk image (DD)"), int(BootMode::DdRaw));
-  m_bootCombo->setToolTip(tr("ISO — образ будет распакован, носитель получит таблицу "
-                              "разделов и файловую систему. DD — образ копируется байт в байт."));
+  m_bootCombo->setToolTip(tr("ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte."));
 
   m_alternativesButton = new QToolButton(central);
   m_alternativesButton->setObjectName(QStringLiteral("alternativesButton"));
   m_alternativesButton->setIcon(QIcon(QStringLiteral(":/icons/arrow-down.svg")));
   m_alternativesButton->setAutoRaise(true);
   m_alternativesButton->setFixedSize(24, 24);
-  m_alternativesButton->setToolTip(tr("Другие варианты загрузки"));
+  m_alternativesButton->setToolTip(tr("Other boot options"));
   m_alternativesButton->setPopupMode(QToolButton::InstantPopup);
 
   auto *alternativesMenu = new QMenu(m_alternativesButton);
-  alternativesMenu->addAction(tr("ISO Image file"), this,
+  m_actBootIso = alternativesMenu->addAction(tr("ISO Image file"), this,
                              [this]() { m_bootCombo->setCurrentIndex(0); });
-  alternativesMenu->addAction(tr("Raw disk image (DD)"), this,
+  m_actBootDd = alternativesMenu->addAction(tr("Raw disk image (DD)"), this,
                              [this]() { m_bootCombo->setCurrentIndex(1); });
   alternativesMenu->addSeparator();
 
   // Тема оформления
-  auto *themeMenu = alternativesMenu->addMenu(tr("Тема"));
+  auto *themeMenu = alternativesMenu->addMenu(tr("Theme"));
+  m_themeMenu = themeMenu;
+  //--- Имя объекта нужно, чтобы находить меню при восстановлении настроек:
+  //    искать по тексту нельзя, он переводится ---
+  themeMenu->setObjectName(QStringLiteral("themeMenu"));
   auto *themeGroup = new QActionGroup(themeMenu);
   themeGroup->setExclusive(true);
 
-  auto *actSystem = themeMenu->addAction(tr("Системная"));
+  auto *actSystem = themeMenu->addAction(tr("System"));
+  m_actThemeSystem = actSystem;
   actSystem->setCheckable(true);
   actSystem->setData(int(Theme::System));
   themeGroup->addAction(actSystem);
 
-  auto *actLight = themeMenu->addAction(tr("Светлая"));
+  auto *actLight = themeMenu->addAction(tr("Light"));
+  m_actThemeLight = actLight;
   actLight->setCheckable(true);
   actLight->setData(int(Theme::Light));
   themeGroup->addAction(actLight);
 
-  auto *actDark = themeMenu->addAction(tr("Тёмная"));
+  auto *actDark = themeMenu->addAction(tr("Dark"));
+  m_actThemeDark = actDark;
   actDark->setCheckable(true);
   actDark->setData(int(Theme::Dark));
   themeGroup->addAction(actDark);
@@ -152,21 +158,26 @@ void MainWindow::buildUi()
   });
 
   // Язык интерфейса
-  auto *langMenu = alternativesMenu->addMenu(tr("Язык"));
+  auto *langMenu = alternativesMenu->addMenu(tr("Language"));
+  m_languageMenu = langMenu;
+  langMenu->setObjectName(QStringLiteral("languageMenu"));
   auto *langGroup = new QActionGroup(langMenu);
   langGroup->setExclusive(true);
 
-  auto *actSysLang = langMenu->addAction(tr("Системный"));
+  auto *actSysLang = langMenu->addAction(tr("System language"));
+  m_actLangSystem = actSysLang;
   actSysLang->setCheckable(true);
   actSysLang->setData(int(TranslationManager::Language::System));
   langGroup->addAction(actSysLang);
 
-  auto *actRu = langMenu->addAction(tr("Русский"));
+  auto *actRu = langMenu->addAction(QStringLiteral("Русский"));
+  m_actLangRu = actRu;
   actRu->setCheckable(true);
   actRu->setData(int(TranslationManager::Language::Russian));
   langGroup->addAction(actRu);
 
   auto *actEn = langMenu->addAction(tr("English"));
+  m_actLangEn = actEn;
   actEn->setCheckable(true);
   actEn->setData(int(TranslationManager::Language::English));
   langGroup->addAction(actEn);
@@ -176,8 +187,8 @@ void MainWindow::buildUi()
   });
 
   alternativesMenu->addSeparator();
-  alternativesMenu->addAction(tr("Очистить журнал"), this, [this]() { m_logDock->clear(); });
-  alternativesMenu->addAction(tr("Показать журнал целиком…"), this, &MainWindow::showFullLog);
+  m_actClearLog = alternativesMenu->addAction(tr("Clear log"), this, [this]() { m_logDock->clear(); });
+  m_actFullLog = alternativesMenu->addAction(tr("Show full log..."), this, &MainWindow::showFullLog);
   m_alternativesButton->setMenu(alternativesMenu);
 
   m_selectButton = new QPushButton(tr("SELECT"), central);
@@ -192,7 +203,7 @@ void MainWindow::buildUi()
   auto *bootRow = new QHBoxLayout;
   bootRow->setContentsMargins(0, 0, 0, 0);
   bootRow->setSpacing(4);
-  bootRow->addWidget(bootCaption);
+  bootRow->addWidget(m_bootCaption);
   bootRow->addWidget(m_bootCombo, 1);
   bootRow->addWidget(m_alternativesButton);
   bootRow->addWidget(m_selectButton);
@@ -205,7 +216,7 @@ void MainWindow::buildUi()
 
   m_options = new ImageOptionsPanel(imageFrame);
 
-  auto *statusCaption = new QLabel(tr("Status:"), imageFrame);
+  m_statusCaption = new QLabel(tr("Status:"), imageFrame);
   m_progress = new ProgressPanel(imageFrame);
 
   auto *frameLayout = new QVBoxLayout(imageFrame);
@@ -215,7 +226,7 @@ void MainWindow::buildUi()
   frameLayout->addSpacing(4);
   frameLayout->addWidget(m_options);
   frameLayout->addSpacing(6);
-  frameLayout->addWidget(statusCaption);
+  frameLayout->addWidget(m_statusCaption);
   frameLayout->addWidget(m_progress);
 
   //--- Нижняя строка: журнал, размер носителя, кнопки ---
@@ -232,26 +243,28 @@ void MainWindow::buildUi()
   m_startButton->setObjectName(QStringLiteral("startButton"));
   m_startButton->setMinimumSize(140, 40);
   m_startButton->setEnabled(false);
-  m_startButton->setToolTip(tr("Запись образа появится в Фазе 2"));
+  m_startButton->setToolTip(tr("Write the image to the device"));
 
   m_extendedButton = new QToolButton(central);
   m_extendedButton->setObjectName(QStringLiteral("extendedButton"));
   m_extendedButton->setIcon(QIcon(QStringLiteral(":/icons/arrow-down.svg")));
   m_extendedButton->setAutoRaise(false);
   m_extendedButton->setFixedSize(28, 40);
-  m_extendedButton->setToolTip(tr("Дополнительные действия"));
+  m_extendedButton->setToolTip(tr("Additional actions"));
   m_extendedButton->setPopupMode(QToolButton::InstantPopup);
 
   auto *extendedMenu = new QMenu(m_extendedButton);
-  QAction *badBlocksAction = extendedMenu->addAction(tr("Проверить носитель на битые блоки…"));
+  QAction *badBlocksAction = extendedMenu->addAction(tr("Check device for bad blocks..."));
+  m_actBadBlocks = badBlocksAction;
   extendedMenu->addSeparator();
 
-  QAction *internalAction = extendedMenu->addAction(tr("Показывать внутренние диски"));
+  QAction *internalAction = extendedMenu->addAction(tr("Show internal disks"));
+  m_actInternal = internalAction;
   internalAction->setCheckable(true);
   internalAction->setChecked(m_includeInternal);
   internalAction->setToolTip(
-      tr("В списке появятся диски, установленные в корпусе компьютера.\n"
-         "Запись на них требует подтверждения."));
+      tr("Disks installed inside the computer case will appear in the list.\n"
+         "Writing to them requires confirmation."));
   connect(internalAction, &QAction::toggled, this, [this](bool checked) {
     m_includeInternal = checked;
     refreshDevices();
@@ -312,7 +325,7 @@ void MainWindow::refreshDevices()
   DeviceEnumerator::Options options;
   options.demo = m_demoDevices;
   options.includeInternal = m_includeInternal;
-  log(LogLevel::Info, tr("Поиск накопителей…"));
+  log(LogLevel::Info, tr("Looking for devices..."));
   m_deviceWatcher->setFuture(DeviceEnumerator::enumerateAsync(options));
 }
 
@@ -326,14 +339,14 @@ void MainWindow::onDeviceSelected(bool valid)
   }
 
   const DeviceInfo device = m_deviceSelector->selectedDevice();
-  log(LogLevel::Info, tr("Выбран накопитель %1 — %2").arg(device.path, device.detailText()));
+  log(LogLevel::Info, tr("Selected device %1 - %2").arg(device.path, device.detailText()));
 
   //--- Причину, по которой запись запрещена или потребует подтверждения, показываем сразу ---
   const DeviceAssessment assessment = m_deviceSelector->selectedAssessment();
   if (assessment.isForbidden()) {
-    log(LogLevel::Error, tr("Запись запрещена: %1").arg(assessment.reason));
+    log(LogLevel::Error, tr("Write forbidden: %1").arg(assessment.reason));
   } else if (assessment.requiresConfirmation()) {
-    log(LogLevel::Warning, tr("Потребуется подтверждение: %1").arg(assessment.reason));
+    log(LogLevel::Warning, tr("Confirmation will be required: %1").arg(assessment.reason));
   }
 }
 
@@ -342,25 +355,33 @@ void MainWindow::onSelectImage()
   const QString initial =
       QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
   const QString fileName = QFileDialog::getOpenFileName(
-      this, tr("Выбор образа"), initial,
-      tr("Образы дисков (*.iso *.img *.dd *.raw *.ima *.vhd *.vmdk);;Все файлы (*)"));
+      this, tr("Select image"), initial,
+      tr("Disk images (*.iso *.img *.dd *.raw *.ima *.vhd *.vmdk);;All files (*)"));
   if (fileName.isEmpty()) {
     return;
   }
 
+  applySelectedImage(fileName, /*logIt=*/true);
+}
+
+//--- Обновляет подписи, параметры и доступность кнопки START под выбранный образ.
+//--- Используется и при ручном выборе, и при восстановлении из настроек. ---
+void MainWindow::applySelectedImage(const QString &fileName, bool logIt)
+{
   const QFileInfo info(fileName);
   m_imagePath = info.absoluteFilePath();
   m_imageSize = static_cast<quint64>(info.size());
 
-  const QString baseName = info.completeBaseName();
-  m_options->setVolumeLabel(baseName);
+  m_options->setVolumeLabel(info.completeBaseName());
   m_imageSizeLabel->setText(formatSize(m_imageSize));
 
-  log(LogLevel::Info, tr("Выбран образ: %1 (%2)").arg(info.fileName(), formatSize(m_imageSize)));
-  log(LogLevel::Info, tr("Режим: %1").arg(writeModeName(currentMode())));
+  if (logIt) {
+    log(LogLevel::Info, tr("Selected image: %1 (%2)").arg(info.fileName(), formatSize(m_imageSize)));
+    log(LogLevel::Info, tr("Mode: %1").arg(writeModeName(currentMode())));
+  }
 
   m_options->setActive(true);
-  m_progress->setIdle(tr("Готово"));
+  m_progress->setIdle(tr("Done"));
   reportCompatibility();
   applyStartButtonState();
 }
@@ -372,11 +393,11 @@ void MainWindow::onBootModeChanged()
   m_modeLabel->setText(writeModeName(currentMode()));
 
   if (ddMode) {
-    log(LogLevel::Info, tr("Режим DD: образ будет скопирован на носитель без изменений, "
-                           "параметры разметки и файловой системы не применяются"));
+    log(LogLevel::Info, tr("DD mode: the image will be copied to the device unchanged; "
+                           "partition and filesystem settings are not applied"));
   } else {
-    log(LogLevel::Info, tr("Режим ISO: носитель получит таблицу разделов %1, файловую "
-                           "систему %2 и содержимое образа")
+    log(LogLevel::Info, tr("ISO mode: the device will get a %1 partition table, a %2 filesystem "
+                           "and the image contents")
                            .arg(partitionSchemeName(m_options->scheme()),
                                 fileSystemName(m_options->fileSystem())));
   }
@@ -391,11 +412,11 @@ void MainWindow::onOptionsChanged()
     return;
   }
   if (currentMode() == WriteMode::Iso) {
-    log(LogLevel::Info, tr("Параметры: %1, %2, %3, кластер %4 байт, метка «%5»")
+    log(LogLevel::Info, tr("Settings: %1, %2, %3, cluster %4 bytes, label \u00ab%5\u00bb")
                              .arg(partitionSchemeName(m_options->scheme()),
                                   m_options->target() == TargetSystem::Uefi
                                       ? tr("UEFI")
-                                      : tr("BIOS (или UEFI)"),
+                                      : tr("BIOS (or UEFI)"),
                                   fileSystemName(m_options->fileSystem()))
                              .arg(m_options->clusterSize())
                              .arg(m_options->volumeLabel()));
@@ -411,20 +432,20 @@ void MainWindow::onStartClicked()
 
   const WriteJob job = currentJob();
   if (job.imagePath.isEmpty() || job.devicePath.isEmpty()) {
-    log(LogLevel::Error, tr("Задание неполное: выберите образ и носитель"));
+    log(LogLevel::Error, tr("Job is incomplete: select an image and a device"));
     return;
   }
 
   const DeviceAssessment assessment = m_deviceSelector->selectedAssessment();
   if (assessment.isForbidden()) {
-    QMessageBox::critical(this, tr("Запись запрещена"),
-                          tr("Запись на этот носитель запрещена:\n%1").arg(assessment.reason));
+    QMessageBox::critical(this, tr("Write forbidden"),
+                          tr("Write to this device is forbidden:\n%1").arg(assessment.reason));
     return;
   }
   if (assessment.requiresConfirmation()) {
     const QMessageBox::StandardButton btn = QMessageBox::question(
-        this, tr("Подтверждение записи"),
-        tr("Для записи на этот носитель требуется подтверждение:\n%1\n\nПродолжить?")
+        this, tr("Confirm write"),
+        tr("Writing to this device requires confirmation:\n%1\n\nContinue?")
             .arg(assessment.reason),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (btn != QMessageBox::Yes) {
@@ -438,8 +459,8 @@ void MainWindow::onStartClicked()
   disconnect(m_startButton, &QPushButton::clicked, this, &MainWindow::onStartClicked);
   connect(m_startButton, &QPushButton::clicked, this, &MainWindow::cancelWrite);
 
-  m_progress->applyProgress({WriteStage::Analysing, 0, 0, 0, tr("Начинаем запись...")});
-  log(LogLevel::Info, tr("Начинаем запись: %1 → %2").arg(job.imagePath, job.devicePath));
+  m_progress->applyProgress({WriteStage::Analysing, 0, 0, 0, tr("Starting write...")});
+  log(LogLevel::Info, tr("Starting write: %1 → %2").arg(job.imagePath, job.devicePath));
 
   m_rootAuthority->start(job);
 }
@@ -450,9 +471,9 @@ void MainWindow::cancelWrite()
     return;
   }
   m_rootAuthority->cancel();
-  m_startButton->setText(tr("Отмена..."));
+  m_startButton->setText(tr("Cancelling..."));
   m_startButton->setEnabled(false);
-  log(LogLevel::Warning, tr("Отмена записи..."));
+  log(LogLevel::Warning, tr("Cancelling write..."));
 }
 
 void MainWindow::onWriteProgress(const Progress &progress)
@@ -476,11 +497,11 @@ void MainWindow::onWriteFinished(const QString &error,
   applyStartButtonState();
 
   if (!error.isEmpty()) {
-    log(LogLevel::Error, tr("Запись завершена с ошибкой: %1").arg(error));
+    log(LogLevel::Error, tr("Write failed: %1").arg(error));
     m_progress->applyFinished(false, error);
   } else {
-    log(LogLevel::Success, tr("Запись успешно завершена, записано %1").arg(formatSize(bytesWritten)));
-    m_progress->applyFinished(true, tr("Готово"));
+    log(LogLevel::Success, tr("Write completed successfully, written %1").arg(formatSize(bytesWritten)));
+    m_progress->applyFinished(true, tr("Done"));
   }
 }
 
@@ -512,9 +533,9 @@ void MainWindow::applyStartButtonState()
   m_startButton->setText(tr("READY"));
 
   if (deviceReady && imageReady) {
-    m_progress->setIdle(tr("Готово"));
+    m_progress->setIdle(tr("Done"));
   } else if (!imageReady) {
-    m_progress->setIdle(tr("Выберите образ"));
+    m_progress->setIdle(tr("Select an image"));
   }
 }
 
@@ -572,18 +593,29 @@ WriteJob MainWindow::currentJob() const
 void MainWindow::applyTheme(Theme theme)
 {
   m_currentTheme = theme;
-  QString styleSheet;
-  switch (theme) {
-    case Theme::Dark:
-      styleSheet = QString::fromUtf8(QFile(":/styles/lufus-dark.qss").readAll());
-      break;
-    case Theme::Light:
-    case Theme::System:
-    default:
-      styleSheet = QString::fromUtf8(QFile(":/styles/lufus.qss").readAll());
-      break;
+
+  //--- Режим «системная» реально смотрит на палитру Qt, а не просто берёт
+  //    светлую тему: иначе переключатель ничего не менял ---
+  bool dark = (theme == Theme::Dark);
+  if (theme == Theme::System) {
+    if (auto *app = qobject_cast<QApplication *>(QCoreApplication::instance())) {
+      const QPalette palette = app->palette();
+      dark = palette.color(QPalette::Window).lightness() < palette.color(QPalette::WindowText).lightness();
+    }
   }
-  qobject_cast<QApplication *>(QCoreApplication::instance())->setStyleSheet(styleSheet);
+
+  const QString path = dark ? QStringLiteral(":/styles/lufus-dark.qss")
+                            : QStringLiteral(":/styles/lufus.qss");
+
+  QFile file(path);
+  if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+    qWarning() << "MainWindow: не удалось открыть" << path << ":" << file.errorString();
+    return;
+  }
+
+  if (auto *app = qobject_cast<QApplication *>(QCoreApplication::instance())) {
+    app->setStyleSheet(QString::fromUtf8(file.readAll()));
+  }
 }
 
 void MainWindow::loadSettings()
@@ -596,10 +628,28 @@ void MainWindow::loadSettings()
   m_currentTheme = Theme(m_settings.value("theme", int(Theme::System)).toInt());
   applyTheme(m_currentTheme);
 
+  //--- Последний выбранный образ: восстанавливаем, только если файл на месте ---
+  const QString lastImage = m_settings.value("lastImagePath").toString();
+  if (!lastImage.isEmpty()) {
+    const QFileInfo info(lastImage);
+    if (info.exists() && info.isFile()) {
+      applySelectedImage(info.absoluteFilePath(), /*logIt=*/false);
+    }
+  }
+
+  //--- Режим записи (ISO/DD) ---
+  if (m_bootCombo) {
+    const int savedMode = m_settings.value("writeMode", int(BootMode::Iso)).toInt();
+    const int index = m_bootCombo->findData(savedMode);
+    if (index >= 0) {
+      m_bootCombo->setCurrentIndex(index);
+    }
+  }
+
   // Восстанавливаем выбор темы в меню
   if (m_alternativesButton && m_alternativesButton->menu()) {
-    auto *themeMenu = m_alternativesButton->menu()->findChild<QMenu *>();
-    if (themeMenu) {
+    if (auto *themeMenu = m_alternativesButton->menu()->findChild<QMenu *>(
+            QStringLiteral("themeMenu"))) {
       for (QAction *act : themeMenu->actions()) {
         if (act->data().toInt() == int(m_currentTheme)) {
           act->setChecked(true);
@@ -615,19 +665,14 @@ void MainWindow::loadSettings()
     const TranslationManager::Language lang = TranslationManager::Language(savedLang);
     m_translationManager->setLanguage(lang);
 
-    // Восстанавливаем выбор языка в меню
     if (m_alternativesButton && m_alternativesButton->menu()) {
-      auto *langMenu = m_alternativesButton->menu()->findChild<QMenu *>("", Qt::FindDirectChildrenOnly);
-      // Find the language submenu by checking menu actions
-      for (QAction *act : m_alternativesButton->menu()->actions()) {
-        if (act->menu() && act->text().contains(tr("Язык"), Qt::CaseInsensitive)) {
-          for (QAction *langAct : act->menu()->actions()) {
-            if (langAct->data().toInt() == savedLang) {
-              langAct->setChecked(true);
-              break;
-            }
+      if (auto *langMenu = m_alternativesButton->menu()->findChild<QMenu *>(
+              QStringLiteral("languageMenu"))) {
+        for (QAction *langAct : langMenu->actions()) {
+          if (langAct->data().toInt() == savedLang) {
+            langAct->setChecked(true);
+            break;
           }
-          break;
         }
       }
     }
@@ -642,6 +687,10 @@ void MainWindow::saveSettings()
   m_settings.setValue("windowState", saveState());
   m_settings.setValue("includeInternal", m_includeInternal);
   m_settings.setValue("theme", int(m_currentTheme));
+  m_settings.setValue("lastImagePath", m_imagePath);
+  if (m_bootCombo) {
+    m_settings.setValue("writeMode", m_bootCombo->currentData().toInt());
+  }
   if (m_translationManager) {
     m_settings.setValue("language", int(m_translationManager->currentLanguage()));
   }
@@ -662,6 +711,74 @@ void MainWindow::onLanguageChanged(TranslationManager::Language language)
     m_translationManager->setLanguage(language);
     saveSettings(); // сохраняем сразу
   }
+}
+
+void MainWindow::changeEvent(QEvent *event)
+{
+  //--- Qt присылает LanguageChange при установке/смене переводчика.
+  //     Без обработчика уже созданные виджеты остались бы на старом языке. ---
+  if (event->type() == QEvent::LanguageChange) {
+    retranslateUi();
+  }
+  QMainWindow::changeEvent(event);
+}
+
+void MainWindow::retranslateUi()
+{
+  setWindowTitle(QStringLiteral("%1 %2")
+                     .arg(QLatin1String(LUFUS_DISPLAY_NAME), QLatin1String(LUFUS_VERSION_STRING)));
+
+  m_bootCaption->setText(tr("Boot selection:"));
+  m_statusCaption->setText(tr("Status:"));
+
+  //--- Комбобоксы пересобираем с сохранением выбора по userData ---
+  const int boot = m_bootCombo->currentData().toInt();
+  m_bootCombo->blockSignals(true);
+  m_bootCombo->clear();
+  m_bootCombo->addItem(tr("ISO Image file"), int(BootMode::Iso));
+  m_bootCombo->addItem(tr("Raw disk image (DD)"), int(BootMode::DdRaw));
+  int index = m_bootCombo->findData(boot);
+  m_bootCombo->setCurrentIndex(index >= 0 ? index : 0);
+  m_bootCombo->blockSignals(false);
+
+  m_bootCombo->setToolTip(
+      tr("ISO: the image is extracted and the device gets a partition table and a filesystem. "
+         "DD: the image is copied byte for byte."));
+  m_alternativesButton->setToolTip(tr("Other boot options"));
+  m_extendedButton->setToolTip(tr("Additional actions"));
+
+  if (m_themeMenu) m_themeMenu->setTitle(tr("Theme"));
+  if (m_languageMenu) m_languageMenu->setTitle(tr("Language"));
+
+  if (m_actBootIso) m_actBootIso->setText(tr("ISO Image file"));
+  if (m_actBootDd) m_actBootDd->setText(tr("Raw disk image (DD)"));
+
+  if (m_actThemeSystem) m_actThemeSystem->setText(tr("System"));
+  if (m_actThemeLight) m_actThemeLight->setText(tr("Light"));
+  if (m_actThemeDark) m_actThemeDark->setText(tr("Dark"));
+
+  //--- Название языка оставляем на его собственном языке ---
+  if (m_actLangSystem) m_actLangSystem->setText(tr("System language"));
+  if (m_actLangRu) m_actLangRu->setText(QStringLiteral("Русский"));
+  if (m_actLangEn) m_actLangEn->setText(QStringLiteral("English"));
+
+  if (m_actClearLog) m_actClearLog->setText(tr("Clear log"));
+  if (m_actFullLog) m_actFullLog->setText(tr("Show full log..."));
+  if (m_actBadBlocks) m_actBadBlocks->setText(tr("Check device for bad blocks..."));
+  if (m_actInternal) m_actInternal->setText(tr("Show internal disks"));
+
+  if (!m_writing) {
+    m_selectButton->setText(m_imagePath.isEmpty() ? tr("SELECT") : tr("OPEN"));
+    m_startButton->setText(tr("READY"));
+  }
+
+  //--- Дочерние панели переводят свои подписи сами ---
+  if (m_deviceSelector) m_deviceSelector->retranslate();
+  if (m_options) m_options->retranslate();
+  if (m_logDock) m_logDock->retranslate();
+  if (m_progress) m_progress->retranslate();
+
+  applyStartButtonState();
 }
 
 } // namespace lufsus

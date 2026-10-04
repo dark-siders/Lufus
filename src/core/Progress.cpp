@@ -1,36 +1,48 @@
 #include "core/Progress.h"
 
+#include <QCoreApplication>
+
 namespace lufsus {
+
+namespace {
+/// Названия этапов переводимые, но функция статическая и вне QObject,
+/// поэтому перевод берём через QCoreApplication::translate.
+QString stageText(const char *text)
+{
+  return QCoreApplication::translate("WriteStage", text);
+}
+
+} // namespace
 
 QString writeStageName(WriteStage stage)
 {
   switch (stage) {
   case WriteStage::Idle:
-    return QStringLiteral("Готов");
+    return stageText("Ready");
   case WriteStage::Analysing:
-    return QStringLiteral("Анализ образа");
+    return stageText("Analysing image");
   case WriteStage::Unmounting:
-    return QStringLiteral("Размонтирование разделов");
+    return stageText("Unmounting partitions");
   case WriteStage::WritingPartitionTable:
-    return QStringLiteral("Запись таблицы разделов");
+    return stageText("Writing partition table");
   case WriteStage::WritingFilesystem:
-    return QStringLiteral("Создание файловой системы");
+    return stageText("Creating filesystem");
   case WriteStage::Mounting:
-    return QStringLiteral("Монтирование раздела");
+    return stageText("Mounting partition");
   case WriteStage::CopyingFiles:
-    return QStringLiteral("Копирование файлов");
+    return stageText("Copying files");
   case WriteStage::Writing:
-    return QStringLiteral("Запись данных");
+    return stageText("Writing data");
   case WriteStage::Verifying:
-    return QStringLiteral("Проверка записи");
+    return stageText("Verifying write");
   case WriteStage::Finalising:
-    return QStringLiteral("Завершение");
+    return stageText("Finalising");
   case WriteStage::Done:
-    return QStringLiteral("Готово");
+    return stageText("Done");
   case WriteStage::Cancelled:
-    return QStringLiteral("Отменено");
+    return stageText("Cancelled");
   case WriteStage::Failed:
-    return QStringLiteral("Ошибка");
+    return stageText("Failed");
   }
   return QString();
 }

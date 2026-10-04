@@ -5,7 +5,6 @@
 namespace lufsus {
 
 namespace {
-
 /// Таблица строится один раз: 256 значений для отражённого полинома
 const quint32 *crcTable()
 {

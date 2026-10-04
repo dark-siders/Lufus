@@ -16,7 +16,6 @@
 
 namespace lufsus {
 namespace {
-
 /// Значение lsblk может быть null, строкой или списком (несколько точек монтирования)
 QStringList stringListField(const QJsonValue &value)
 {
@@ -267,7 +266,7 @@ QByteArray DeviceEnumerator::runCommand(const QString &program, const QStringLis
 
   if (!process.waitForStarted(5000)) {
     if (error != nullptr) {
-      *error = QStringLiteral("Не удалось запустить %1: %2").arg(program, process.errorString());
+      *error = QStringLiteral("Failed to launch %1: %2").arg(program, process.errorString());
     }
     return {};
   }

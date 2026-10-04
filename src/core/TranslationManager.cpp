@@ -35,40 +35,47 @@ QString TranslationManager::languageName(Language lang)
         case Language::Russian: return QStringLiteral("Русский");
         case Language::English: return QStringLiteral("English");
         case Language::System:
-        default: return tr("Системный");
+        default: return tr("System language");
     }
 }
 
 void TranslationManager::setLanguage(Language lang)
 {
-    if (lang == m_currentLanguage) {
+    // Первый вызов должен всегда что-то загрузить: без этой проверки
+    // значение System пропускалось и переводчик не устанавливался вовсе.
+    if (m_loaded && lang == m_currentLanguage) {
+        return;
+    }
+    m_loaded = true;
+    m_currentLanguage = lang;
+
+    // Убираем прежние переводчики, иначе они накапливаются и мешают друг другу.
+    if (qApp) {
+        qApp->removeTranslator(&m_translator);
+        qApp->removeTranslator(&m_qtTranslator);
+    }
+
+    if (!qApp) {
         return;
     }
 
-    // Удаляем старый переводчик
-    qApp->removeTranslator(&m_translator);
-
+    // Системный язык конкретизируем до кода локали, иначе в путь попадёт
+    // что-то вроде "ru_RU" или "en_US".
     const QString langCode = languageCode(lang);
-    bool loaded = false;
 
-    // Пытаемся загрузить перевод приложения
-    const QString appTransPath = QString(":/translations/lufus_%1").arg(langCode);
+    // Перевод приложения лежит в ресурсах.
+    const QString appTransPath = QString(":/translations/lufus_%1.qm").arg(langCode);
     if (m_translator.load(appTransPath)) {
-        loaded = true;
-    }
-
-    // Также загружаем системные переводы Qt
-    static QTranslator qtTranslator;
-    const QString qtTransPath = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
-    if (qtTranslator.load(QLocale(langCode), "qtbase", "_", qtTransPath)) {
-        qApp->installTranslator(&qtTranslator);
-    }
-
-    if (loaded) {
         qApp->installTranslator(&m_translator);
     }
 
-    m_currentLanguage = lang;
+    // Переводы самой Qt берём из её каталога (диалоги, стандартные строки).
+    const QString qtTransPath = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
+    if (m_qtTranslator.load(QLocale(langCode), QStringLiteral("qtbase"),
+                            QStringLiteral("_"), qtTransPath)) {
+        qApp->installTranslator(&m_qtTranslator);
+    }
+
     emit languageChanged(lang);
 }
 

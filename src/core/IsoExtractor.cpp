@@ -15,12 +15,6 @@
 namespace lufsus {
 
 namespace {
-
-QString tr(const char *text)
-{
-  return QCoreApplication::translate("IsoExtractor", text);
-}
-
 /// Единица вывода libarchive: файл, каталог или симлинк
 constexpr qint64 kBlockSize = 64 * 1024;
 
@@ -31,7 +25,7 @@ IsoExtractor::Result runBsdtar(const QString &imagePath, const QString &destinat
 
   const QString program = QStandardPaths::findExecutable(QStringLiteral("bsdtar"));
   if (program.isEmpty()) {
-    result.error = tr("Не найден bsdtar: установите libarchive-tools");
+    result.error = QCoreApplication::translate("lufsus", "bsdtar not found: install libarchive-tools");
     return result;
   }
 
@@ -40,17 +34,17 @@ IsoExtractor::Result runBsdtar(const QString &imagePath, const QString &destinat
   process.start(program, {QStringLiteral("-x"), QStringLiteral("-f"), imagePath});
 
   if (!process.waitForStarted(10000)) {
-    result.error = tr("Не удалось запустить bsdtar: %1").arg(process.errorString());
+    result.error = QCoreApplication::translate("lufsus", "Failed to launch bsdtar: %1").arg(process.errorString());
     return result;
   }
   if (!process.waitForFinished(30 * 60 * 1000)) {
     process.kill();
     process.waitForFinished(2000);
-    result.error = tr("bsdtar не завершился за 30 минут");
+    result.error = QCoreApplication::translate("lufsus", "bsdtar did not finish within 30 minutes");
     return result;
   }
   if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
-    result.error = tr("bsdtar завершился с кодом %1: %2")
+    result.error = QCoreApplication::translate("lufsus", "bsdtar exited with code %1: %2")
                        .arg(process.exitCode())
                        .arg(QString::fromLocal8Bit(process.readAllStandardError()).trimmed());
     return result;
@@ -72,7 +66,7 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
 
   struct archive *source = archive_read_new();
   if (source == nullptr) {
-    result.error = tr("Не удалось создать объект libarchive");
+    result.error = QCoreApplication::translate("lufsus", "Failed to create the libarchive object");
     return result;
   }
 
@@ -82,7 +76,7 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
 
   if (archive_read_open_filename(source, QFile::encodeName(imagePath).constData(), kBlockSize)
       != ARCHIVE_OK) {
-    result.error = tr("libarchive не открыл образ: %1")
+    result.error = QCoreApplication::translate("lufsus", "libarchive could not open the image: %1")
                        .arg(QString::fromLocal8Bit(archive_error_string(source)));
     archive_read_free(source);
     return result;
@@ -90,7 +84,7 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
 
   struct archive *destination = archive_write_disk_new();
   if (destination == nullptr) {
-    result.error = tr("Не удалось создать назначение libarchive");
+    result.error = QCoreApplication::translate("lufsus", "Failed to create the libarchive destination");
     archive_read_free(source);
     return result;
   }
@@ -109,18 +103,18 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
 
     if (!IsoExtractor::isSafeEntryPath(name)) {
       if (log) {
-        log(tr("Пропущен небезопасный путь в образе: %1").arg(name));
+        log(QCoreApplication::translate("lufsus", "Skipped unsafe path in image: %1").arg(name));
       }
       archive_read_data_skip(source);
       continue;
     }
 
     if (log && result.files % 512 == 0) {
-      log(tr("Распаковано файлов: %1").arg(result.files));
+      log(QCoreApplication::translate("lufsus", "Files extracted: %1").arg(result.files));
     }
 
     if (archive_write_header(destination, entry) != ARCHIVE_OK) {
-      result.error = tr("Не удалось создать %1: %2")
+      result.error = QCoreApplication::translate("lufsus", "Failed to create %1: %2")
                          .arg(name, QString::fromLocal8Bit(archive_error_string(destination)));
       break;
     }
@@ -132,7 +126,7 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
       la_int64_t offset = 0;   // смещение блока в файле
       while ((status = archive_read_data_block(source, &block, &length, &offset)) == ARCHIVE_OK) {
         if (archive_write_data_block(destination, block, length, offset) != ARCHIVE_OK) {
-          result.error = tr("Ошибка записи %1: %2")
+          result.error = QCoreApplication::translate("lufsus", "Write error for %1: %2")
                              .arg(name, QString::fromLocal8Bit(archive_error_string(destination)));
           break;
         }
@@ -145,7 +139,7 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
 
     status = archive_write_finish_entry(destination);
     if (status != ARCHIVE_OK) {
-      result.error = tr("Не удалось завершить запись %1: %2")
+      result.error = QCoreApplication::translate("lufsus", "Failed to finalise write for %1: %2")
                          .arg(name, QString::fromLocal8Bit(archive_error_string(destination)));
       break;
     }
@@ -156,7 +150,7 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
   }
 
   if (result.error.isEmpty() && status != ARCHIVE_EOF && status != ARCHIVE_OK) {
-    result.error = tr("Чтение образа прервано: %1")
+    result.error = QCoreApplication::translate("lufsus", "Reading the image was interrupted: %1")
                        .arg(QString::fromLocal8Bit(archive_error_string(source)));
   }
 
@@ -207,20 +201,20 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
 
   const QFileInfo imageInfo(imagePath);
   if (!imageInfo.exists() || !imageInfo.isFile()) {
-    result.error = tr("Образ не найден: %1").arg(imagePath);
+    result.error = QCoreApplication::translate("lufsus::IsoExtractor", "Image not found: %1").arg(imagePath);
     return result;
   }
 
   QDir destination(destinationDir);
   if (!destination.exists() && !QDir().mkpath(destinationDir)) {
-    result.error = tr("Не удалось создать каталог назначения: %1").arg(destinationDir);
+    result.error = QCoreApplication::translate("lufsus", "Failed to create destination directory: %1").arg(destinationDir);
     return result;
   }
 
   //--- Смена каталога: libarchive пишет относительно текущего каталога ---
   const QString oldCwd = QDir::currentPath();
   if (!QDir::setCurrent(destinationDir)) {
-    result.error = tr("Не удалось сменить каталог на %1").arg(destinationDir);
+    result.error = QCoreApplication::translate("lufsus", "Failed to change directory to %1").arg(destinationDir);
     return result;
   }
 
@@ -233,7 +227,7 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
     return result;
   }
   if (log) {
-    log(tr("libarchive не справился (%1), пробую bsdtar").arg(result.error));
+    log(QCoreApplication::translate("lufsus", "libarchive failed (%1), trying bsdtar").arg(result.error));
   }
 #endif
 
@@ -243,16 +237,16 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
   Result fallback = runBsdtar(imagePath, destinationDir);
   if (!fallback.ok) {
     if (result.error.isEmpty()) {
-      fallback.error = tr("Распаковка не удалась: %1").arg(fallback.error);
+      fallback.error = QCoreApplication::translate("lufsus", "Extraction failed: %1").arg(fallback.error);
     } else {
-      fallback.error = tr("Распаковка не удалась. libarchive: %1. bsdtar: %2")
+      fallback.error = QCoreApplication::translate("lufsus", "Extraction failed. libarchive: %1. bsdtar: %2")
                            .arg(result.error, fallback.error);
     }
     return fallback;
   }
 
   if (log) {
-    log(tr("Содержимое распаковано утилитой bsdtar"));
+    log(QCoreApplication::translate("lufsus", "Contents extracted with bsdtar"));
   }
   return fallback;
 }
@@ -262,7 +256,7 @@ QString IsoExtractor::describe(const Result &result)
   if (!result.ok) {
     return result.error;
   }
-  return tr("Распаковано файлов: %1, объём: %2 Б, способ: %3")
+  return QCoreApplication::translate("lufsus", "Files extracted: %1, size: %2 bytes, method: %3")
       .arg(result.files)
       .arg(result.bytes)
       .arg(result.usedProgram);

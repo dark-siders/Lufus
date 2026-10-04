@@ -1,5 +1,7 @@
 #include "core/Job.h"
 
+#include <QCoreApplication>
+
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -7,7 +9,6 @@
 namespace lufsus {
 
 namespace {
-
 QString writeModeKey(WriteMode mode)
 {
   return mode == WriteMode::Iso ? QStringLiteral("iso") : QStringLiteral("dd");
@@ -109,7 +110,7 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
   QJsonParseError parseError{};
   const QJsonDocument document = QJsonDocument::fromJson(json.toUtf8(), &parseError);
   if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
-    return fail(QStringLiteral("Некорректный JSON задания: %1").arg(parseError.errorString()));
+    return fail(QCoreApplication::translate("Job", "Malformed job JSON: %1").arg(parseError.errorString()));
   }
 
   const QJsonObject object = document.object();
@@ -130,13 +131,13 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
   job.formatOnWrite = object.value(QStringLiteral("formatOnWrite")).toBool(true);
 
   if (!ok) {
-    return fail(QStringLiteral("В задании есть неизвестное значение"));
+    return fail(QCoreApplication::translate("Job", "Job contains an unknown value"));
   }
   if (job.devicePath.isEmpty() || !job.devicePath.startsWith(QLatin1String("/dev/"))) {
-    return fail(QStringLiteral("В задании некорректный путь к устройству"));
+    return fail(QCoreApplication::translate("Job", "Job contains an invalid device path"));
   }
   if (job.imagePath.isEmpty()) {
-    return fail(QStringLiteral("В задании не указан путь к образу"));
+    return fail(QCoreApplication::translate("Job", "Job does not specify an image path"));
   }
 
   job.volumeLabel.truncate(fileSystemOption(job.fileSystem).maxLabelLength);

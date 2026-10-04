@@ -9,6 +9,7 @@
 #include <QWidget>
 
 class QComboBox;
+class QLabel;
 class QToolButton;
 
 namespace lufsus {
@@ -29,6 +30,9 @@ public:
   DeviceAssessment selectedAssessment() const;
   void clearSelection();
 
+  /// Обновить подписи после смены языка интерфейса
+  void retranslate();
+
 Q_SIGNALS:
   void selectionChanged(bool valid);
   void refreshRequested();
@@ -39,6 +43,7 @@ private:
   void rebuildMenu();
   void selectFirstWritable();
 
+  QLabel *m_caption = nullptr;
   QComboBox *m_combo = nullptr;
   QToolButton *m_menuButton = nullptr;
   QToolButton *m_badBlocksButton = nullptr;

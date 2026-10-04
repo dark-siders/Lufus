@@ -7,12 +7,6 @@
 namespace lufsus {
 
 namespace {
-
-QString tr(const char *text)
-{
-  return QCoreApplication::translate("IsoLayout", text);
-}
-
 /// МБ, ГБ и прочее — свои единицы вместо QLocale: в журнале числа должны быть одинаковыми
 QString humanSize(quint64 bytes)
 {
@@ -42,9 +36,9 @@ quint64 IsoLayout::usedBytes() const
 QString IsoLayout::describe() const
 {
   QStringList lines;
-  lines << tr("Схема: %1, цель: %2").arg(partitionSchemeName(scheme), targetSystemName(target));
+  lines << QCoreApplication::translate("lufsus::IsoLayout", "Scheme: %1, target: %2").arg(partitionSchemeName(scheme), targetSystemName(target));
   for (const PlannedPartition &partition : partitions) {
-    lines << tr("%1: %2, смещение %3, размер %4 (%5 секторов)")
+    lines << QCoreApplication::translate("lufsus::IsoLayout", "%1: %2, offset %3, size %4 (%5 sectors)")
                  .arg(partition.name, fileSystemName(partition.kind),
                       humanSize(partition.offsetBytes), humanSize(partition.sizeBytes),
                       QString::number(partition.sectors));
@@ -117,8 +111,8 @@ IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
 
   if (needEsp) {
     //--- ESP получается больше: туда уходит только каталог EFI, но ФС нужна полноценная ---
-    addPartition(tr("ESP"), FileSystemKind::Fat32, kEspBytes, true, true, QStringLiteral("ESP"), true);
-    layout.notes << tr("Создаётся ESP (FAT32, %1) для загрузчиков UEFI").arg(humanSize(kEspBytes));
+    addPartition(QCoreApplication::translate("lufsus::IsoLayoutPlanner", "ESP"), FileSystemKind::Fat32, kEspBytes, true, true, QStringLiteral("ESP"), true);
+    layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Creating an ESP (FAT32, %1) for UEFI bootloaders").arg(humanSize(kEspBytes));
   }
 
   const quint64 mainBytes = contentPartitionBytes(isoBytes, qMax<quint64>(diskBytes, kAlignment));
@@ -129,61 +123,60 @@ IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
     //--- Места для ESP нет: продолжаем одним разделом, чтобы не потерять загрузчик молча ---
     layout.partitions.removeFirst();
     cursor = 0;
-    layout.warnings << tr("Носитель мал для ESP и раздела с содержимым: создан один раздел, "
-                          "загрузка UEFI может не заработать");
+    layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Device is too small for both an ESP and a content partition: "
+                                "created a single partition, UEFI boot may not work");
   }
 
-  addPartition(tr("Основной"), mainFs, mainBytes, !needEsp, true, QStringLiteral("LUF"));
+  addPartition(QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Main"), mainFs, mainBytes, !needEsp, true, QStringLiteral("LUF"));
   if (layout.partitions.isEmpty()) {
-    layout.warnings << tr("Носитель слишком мал для раздела с содержимым образа");
+    layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Device is too small for a partition holding the image contents");
     return layout;
   }
 
   if (mainBytes < isoBytes) {
-    layout.warnings << tr("Содержимое образа не помещается на носитель: потребуется %1, доступно %2")
+    layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Image contents do not fit on the device: %1 needed, %2 available")
                             .arg(humanSize(isoBytes), humanSize(diskBytes));
   }
 
   //--- Про BIOS: MBR и активный раздел для legacy-загрузки ---
   if (target == TargetSystem::Bios) {
     if (isoHybrid) {
-      layout.notes << tr("Записывается гибридная MBR из образа: загрузка в legacy BIOS возможна");
+      layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Writing the hybrid MBR from the image: legacy BIOS boot is possible");
       layout.biosBootGuaranteed = true;
     } else if (isoBootable) {
-      layout.notes << tr("Образ загрузочный (El Torito), но без гибридной MBR");
-      layout.warnings << tr("Образ не содержит гибридной MBR: загрузка в legacy BIOS, "
-                            "возможно, не заработает");
+      layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Image is bootable (El Torito) but has no hybrid MBR");
+      layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Image contains no hybrid MBR: legacy BIOS boot may not work");
       layout.biosBootGuaranteed = false;
     } else {
-      layout.warnings << tr("В образе нет загрузочной записи El Torito: загрузка в legacy BIOS невозможна");
+      layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Image has no El Torito boot record: legacy BIOS boot is impossible");
       layout.biosBootGuaranteed = false;
     }
 
     if (scheme != PartitionScheme::Mbr) {
-      layout.notes << tr("Схема выбрана GPT: раздел с содержимым отмечен активным в MBR "
-                         "для совместимости с legacy-загрузчиками");
+      layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "GPT scheme selected: the content partition is flagged active in the MBR "
+                             "for compatibility with legacy bootloaders");
     }
   } else {
     layout.biosBootGuaranteed = isoHybrid;
     if (!isoHybrid) {
-      layout.notes << tr("Гибридная MBR в образе не найдена: BIOS-загрузка не обеспечивается");
+      layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "No hybrid MBR found in the image: BIOS boot is not provided");
     }
   }
 
   //--- Совместимость ФС и загрузчика: предупреждаем, но не запрещаем ---
   if (mainFs != FileSystemKind::Fat32 && mainFs != FileSystemKind::Ntfs) {
-    layout.warnings << tr("ФС %1 не читается Windows: установка с носителя не получится")
+    layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Filesystem %1 is not readable by Windows: installation from this device will fail")
                          .arg(fileSystemName(mainFs));
   }
   if (target == TargetSystem::Uefi && mainFs == FileSystemKind::Ntfs) {
-    layout.warnings << tr("Загрузчик Windows ожидает на разделе NTFS или FAT32: ESP остаётся FAT32, "
-                          "основной раздел NTFS");
+    layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Windows bootloader expects an NTFS or FAT32 partition: ESP stays FAT32, "
+                            "main partition stays NTFS");
   }
   if (mainClusterSize != 0) {
-    layout.notes << tr("Размер кластера основного раздела: %1").arg(humanSize(mainClusterSize));
+    layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Main partition cluster size: %1").arg(humanSize(mainClusterSize));
   }
 
-  layout.notes << tr("Занято носителя: %1 из %2")
+  layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Device usage: %1 of %2")
                      .arg(humanSize(layout.usedBytes()), humanSize(diskBytes));
 
   return layout;

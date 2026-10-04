@@ -107,7 +107,7 @@ void TestRawWriter::limitsRejectImageBiggerThanDevice()
 
   const lufsus::RawWriter::Limits limits = lufsus::RawWriter::checkLimits(options);
   QVERIFY(!limits.error.isEmpty());
-  QVERIFY(limits.error.contains(QStringLiteral("больше")));
+  QVERIFY(limits.error.contains(QStringLiteral("larger")));
 }
 
 void TestRawWriter::limitsRejectMissingImage()
@@ -301,7 +301,7 @@ void TestRawWriter::writeRejectsShrunkDevice()
 
   const lufsus::RawWriter::Result result = lufsus::RawWriter::run(options);
   QVERIFY(!result.error.isEmpty());
-  QVERIFY2(result.error.contains(QStringLiteral("больше")), qPrintable(result.error));
+  QVERIFY2(result.error.contains(QStringLiteral("larger")), qPrintable(result.error));
 }
 
 void TestRawWriter::writeToMissingDeviceFails()

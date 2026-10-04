@@ -34,17 +34,38 @@ void RootAuthority::start(const WriteJob &job)
 {
     m_job = job;
     m_cancelled = false;
+    m_resultEmitted = false;
     setupProcess();
     sendJob();
 }
 
 void RootAuthority::cancel()
 {
-    m_cancelled = true;
-    if (m_process && m_process->state() == QProcess::Running) {
-        // Отправляем сигнал отмены через закрытие stdin или отдельный механизм
-        m_process->closeWriteChannel();
+    if (m_cancelled) {
+        return;
     }
+    m_cancelled = true;
+
+    if (m_process && m_process->state() == QProcess::Running) {
+        //--- Воркер читает первую строку как задание и дальше ждёт "cancel" ---
+        m_process->write("cancel\n");
+        m_process->waitForBytesWritten(1000);
+    }
+}
+
+void RootAuthority::emitFinishedOnce(const QString &error, quint64 written)
+{
+    if (m_resultEmitted) {
+        return;
+    }
+    m_resultEmitted = true;
+
+    IsoWriter::Result result;
+    result.ok = error.isEmpty();
+    result.error = error;
+    result.bytesWritten = written;
+
+    emit finished(error, result, written);
 }
 
 QString RootAuthority::applicationPath()
@@ -64,17 +85,37 @@ void RootAuthority::setupProcess()
         delete m_process;
     }
     m_process = new QProcess(this);
-    m_process->setProcessChannelMode(QProcess::MergedChannels);
+    //--- Каналы раздельные: pkexec и polkit пишут в stderr, и при объединении
+    //     их вывод портил бы разбор JSON-отчётов воркера ---
+    m_process->setProcessChannelMode(QProcess::SeparateChannels);
 
     connect(m_process, &QProcess::readyReadStandardOutput, this, &RootAuthority::readOutput);
-    connect(m_process, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus) {
-        if (!m_cancelled) {
-            emit finished(tr("Процесс завершён с кодом %1").arg(exitCode), IsoWriter::Result{}, 0);
+    connect(m_process, &QProcess::readyReadStandardError, this, &RootAuthority::readErrorOutput);
+
+    connect(m_process, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus status) {
+        // Если воркер уже отчитался через "done"/"error", повторно не сообщаем.
+        if (m_resultEmitted) {
+            return;
         }
+        if (m_cancelled) {
+            emitFinishedOnce(tr("Write cancelled"), 0);
+            return;
+        }
+        if (status == QProcess::CrashExit) {
+            emitFinishedOnce(tr("Privileged process crashed"), 0);
+            return;
+        }
+        emitFinishedOnce(tr("Process finished with exit code %1").arg(exitCode), 0);
     });
+
     connect(m_process, QOverload<QProcess::ProcessError>::of(&QProcess::errorOccurred),
             this, [this](QProcess::ProcessError error) {
-        emit finished(tr("Ошибка процесса: %1").arg(error), IsoWriter::Result{}, 0);
+        //--- Ошибка запуска: сообщаем один раз, дальше всё равно придёт finished ---
+        if (error == QProcess::FailedToStart) {
+            emitFinishedOnce(tr("Failed to launch pkexec: %1").arg(m_process->errorString()), 0);
+        } else {
+            emitFinishedOnce(tr("Process error: %1").arg(m_process->errorString()), 0);
+        }
     });
 
     const QString program = pkexecPath();
@@ -86,23 +127,35 @@ void RootAuthority::setupProcess()
 
     m_process->start(program, arguments);
     if (!m_process->waitForStarted(10000)) {
-        emit finished(tr("Не удалось запустить pkexec: %1").arg(m_process->errorString()),
-                      IsoWriter::Result{}, 0);
-        return;
+        emitFinishedOnce(tr("Failed to launch pkexec: %1").arg(m_process->errorString()), 0);
     }
 }
 
 void RootAuthority::sendJob()
 {
     if (!m_process || m_process->state() != QProcess::Running) {
-        emit finished(tr("Процесс не запущен"), IsoWriter::Result{}, 0);
+        emitFinishedOnce(tr("Process is not running"), 0);
         return;
     }
 
+    //--- stdin не закрываем: по нему же пойдёт команда отмены ---
     const QString json = m_job.toJson();
     m_process->write(json.toUtf8());
     m_process->write("\n");
-    m_process->closeWriteChannel(); // Задание отправлено, больше не пишем
+    m_process->waitForBytesWritten(5000);
+}
+
+void RootAuthority::readErrorOutput()
+{
+    if (!m_process) return;
+
+    //--- stderr воркера и сообщения polkit показываем в журнале как есть ---
+    const QString text = QString::fromUtf8(m_process->readAllStandardError()).trimmed();
+    if (!text.isEmpty()) {
+        for (const QString &line : text.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+            emit logMessage(line.trimmed());
+        }
+    }
 }
 
 void RootAuthority::readOutput()
@@ -119,7 +172,7 @@ void RootAuthority::readOutput()
         QJsonParseError parseError{};
         const QJsonDocument doc = QJsonDocument::fromJson(line.toUtf8(), &parseError);
         if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
-            emit logMessage(tr("Невалидный JSON от воркера: %1").arg(line));
+            emit logMessage(tr("Invalid JSON from worker: %1").arg(line));
             continue;
         }
 
@@ -139,18 +192,17 @@ void RootAuthority::parseEvent(const QJsonObject &event)
     } else if (type == QStringLiteral("done")) {
         const QString error = event.value(QStringLiteral("message")).toString();
         const quint64 written = static_cast<quint64>(event.value(QStringLiteral("written")).toDouble(0));
-        IsoWriter::Result result;
-        result.ok = true;
-        result.bytesWritten = written;
-        emit finished(error.isEmpty() ? QString() : error, IsoWriter::Result{}, written);
+        emitFinishedOnce(error, written);
     } else if (type == QStringLiteral("error")) {
         const QString error = event.value(QStringLiteral("message")).toString();
-        emit finished(error, IsoWriter::Result{}, 0);
+        emitFinishedOnce(error, 0);
     } else if (type == QStringLiteral("unsupported")) {
         const QString msg = event.value(QStringLiteral("message")).toString();
-        emit finished(msg, IsoWriter::Result{}, 0);
+        emitFinishedOnce(msg, 0);
+    } else if (type == QStringLiteral("cancelled")) {
+        emitFinishedOnce(tr("Write cancelled"), 0);
     } else {
-        emit logMessage(tr("Неизвестный тип события: %1").arg(type));
+        emit logMessage(tr("Unknown event type: %1").arg(type));
     }
 }
 

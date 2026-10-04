@@ -35,7 +35,7 @@ private Q_SLOTS:
     }
     QVERIFY2(!progressSpy.isEmpty(), "проверка не отчиталась о прогрессе");
     QVERIFY(!logSpy.isEmpty());
-    QVERIFY2(logSpy.last().at(0).toString().contains(QStringLiteral("битых блоков не найдено"), Qt::CaseInsensitive),
+    QVERIFY2(logSpy.last().at(0).toString().contains(QStringLiteral("no bad blocks,"), Qt::CaseInsensitive),
              qPrintable(logSpy.last().at(0).toString()));
   }
 };

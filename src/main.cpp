@@ -12,6 +12,8 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QCoreApplication>
+#include <QDebug>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -20,6 +22,13 @@
 #include <QJsonObject>
 #include <QTextStream>
 
+#include <unistd.h>
+
+#include <atomic>
+#include <iostream>
+#include <string>
+#include <thread>
+
 namespace {
 
 QString tr(const char *text)
@@ -27,13 +36,36 @@ QString tr(const char *text)
   return QCoreApplication::translate("main", text);
 }
 
+/// Закрывает дескриптор stdin, чтобы поток-наблюдатель отмены вышел из
+/// std::getline по EOF. У std::cin нет close(), поэтому закрываем fd напрямую.
+void closeStdinOnce()
+{
+  static bool closed = false;
+  if (closed) {
+    return;
+  }
+  closed = true;
+  ::close(STDIN_FILENO);
+}
+
 /// Режим привилегированного процесса: задание приходит по stdin, отчёт — в stdout
+///
+/// Протокол: первой строкой приходит JSON-задание, дальше вход stdin остаётся
+/// открытым — если придёт строка "cancel", запись прерывается. Отчёт идёт
+/// в stdout построчно в виде JSON, поэтому важно, чтобы в stdout не писал
+/// посторонний мусор (pkexec/polkit пишут в stderr).
 int runPrivilegedWorker()
 {
-  QTextStream input(stdin);
-  input.setEncoding(QStringConverter::Utf8);
+  std::ios::sync_with_stdio(false);
 
-  const QString payload = input.readAll().trimmed();
+  //--- Задание читаем только первой строкой: readAll() ждал бы закрытия stdin ---
+  std::string payloadLine;
+  if (!std::getline(std::cin, payloadLine)) {
+    QTextStream(stderr) << QStringLiteral("Задание не получено: пустой stdin");
+    return 2;
+  }
+
+  const QString payload = QString::fromStdString(payloadLine).trimmed();
   if (payload.isEmpty()) {
     QTextStream(stderr) << QStringLiteral("Задание не получено: пустой stdin");
     return 2;
@@ -45,6 +77,18 @@ int runPrivilegedWorker()
     QTextStream(stderr) << error;
     return 2;
   }
+
+  //--- Наблюдатель отмены: ждём строку "cancel" на том же stdin ---
+  std::atomic<bool> cancelRequested{false};
+  std::thread cancelWatcher([&cancelRequested]() {
+    std::string line;
+    while (std::getline(std::cin, line)) {
+      if (line.find("cancel") != std::string::npos) {
+        cancelRequested.store(true);
+        return;
+      }
+    }
+  });
 
   QTextStream output(stdout);
   QJsonObject event;
@@ -62,6 +106,9 @@ int runPrivilegedWorker()
       event.insert(QStringLiteral("message"), limits.error);
       event.insert(QStringLiteral("device"), job.devicePath);
       output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
+      output.flush();
+      closeStdinOnce();
+      cancelWatcher.join();
       return 3;
     }
 
@@ -78,7 +125,9 @@ int runPrivilegedWorker()
           progress.insert(QStringLiteral("speed"), double(done * 1000 / quint64(qMax<qint64>(1, timer.elapsed()))));
           progress.insert(QStringLiteral("device"), job.devicePath);
           output << QString::fromUtf8(QJsonDocument(progress).toJson(QJsonDocument::Compact)) << Qt::endl;
-        });
+          output.flush();
+        },
+        [&cancelRequested]() { return cancelRequested.load(); });
 
     event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
                                                                 : QStringLiteral("error"));
@@ -91,6 +140,9 @@ int runPrivilegedWorker()
       event.insert(QStringLiteral("message"), result.error);
     }
     output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
+    output.flush();
+    closeStdinOnce();
+    cancelWatcher.join();
 
     return result.error.isEmpty() ? 0 : 4;
   }
@@ -98,11 +150,11 @@ int runPrivilegedWorker()
   //--- Ревалидация задания в привилегированном процессе ---
   QString revalError;
   if (!QFileInfo::exists(job.imagePath)) {
-    revalError = QCoreApplication::translate("main", "Образ не найден: %1").arg(job.imagePath);
+    revalError = QCoreApplication::translate("main", "Image not found: %1").arg(job.imagePath);
   } else if (!QFileInfo::exists(job.devicePath)) {
-    revalError = QCoreApplication::translate("main", "Носитель не найден: %1").arg(job.devicePath);
+    revalError = QCoreApplication::translate("main", "Device not found: %1").arg(job.devicePath);
   } else if (!job.devicePath.startsWith(QLatin1String("/dev/"))) {
-    revalError = QCoreApplication::translate("main", "Некорректный путь к устройству: %1").arg(job.devicePath);
+    revalError = QCoreApplication::translate("main", "Invalid device path: %1").arg(job.devicePath);
   }
 
   // Проверка, что это не системный носитель
@@ -114,7 +166,7 @@ int runPrivilegedWorker()
       const lufsus::DeviceAssessment assessment =
           lufsus::SystemDiskFilter::assess(dev, mounts);
       if (assessment.isForbidden()) {
-        revalError = QCoreApplication::translate("main", "Запись запрещена: %1").arg(assessment.reason);
+        revalError = QCoreApplication::translate("main", "Write forbidden: %1").arg(assessment.reason);
         break;
       }
     }
@@ -125,6 +177,9 @@ int runPrivilegedWorker()
     event.insert(QStringLiteral("message"), revalError);
     event.insert(QStringLiteral("device"), job.devicePath);
     output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
+    output.flush();
+    closeStdinOnce();
+    cancelWatcher.join();
     return 5;
   }
 
@@ -150,12 +205,13 @@ int runPrivilegedWorker()
         progress.insert(QStringLiteral("message"), stage.message);
         progress.insert(QStringLiteral("device"), job.devicePath);
         output << QString::fromUtf8(QJsonDocument(progress).toJson(QJsonDocument::Compact)) << Qt::endl;
+        output.flush();
       },
-      []() { return false; }
+      [&cancelRequested]() { return cancelRequested.load(); }
   );
 
-event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
-                                                               : QStringLiteral("error"));
+  event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
+                                                              : QStringLiteral("error"));
   event.insert(QStringLiteral("written"), double(result.bytesWritten));
   event.insert(QStringLiteral("total"), double(result.bytesWritten));
   event.insert(QStringLiteral("verified"), false);
@@ -165,6 +221,9 @@ event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("d
     event.insert(QStringLiteral("message"), result.error);
   }
   output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
+  output.flush();
+  closeStdinOnce();
+  cancelWatcher.join();
 
   return result.error.isEmpty() ? 0 : 4;
 }
@@ -335,9 +394,11 @@ int main(int argc, char *argv[])
   }
 
   if (!parser.isSet(styleOption)) {
-    QFile styleSheet(QStringLiteral(":/styles/lufsus.qss"));
+    QFile styleSheet(QStringLiteral(":/styles/lufus.qss"));
     if (styleSheet.open(QIODevice::ReadOnly | QIODevice::Text)) {
       app.setStyleSheet(QString::fromUtf8(styleSheet.readAll()));
+    } else {
+      qWarning() << "lufus: не удалось открыть :/styles/lufus.qss:" << styleSheet.errorString();
     }
   }
 

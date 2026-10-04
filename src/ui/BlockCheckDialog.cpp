@@ -108,15 +108,15 @@ void BlockMapWidget::paintEvent(QPaintEvent *event)
 BlockCheckDialog::BlockCheckDialog(QWidget *parent)
     : QDialog(parent)
 {
-  setWindowTitle(tr("Проверка носителя на битые блоки"));
+  setWindowTitle(tr("Check device for bad blocks"));
   setObjectName(QStringLiteral("blockCheckDialog"));
 
-  m_deviceLabel = new QLabel(tr("Устройство: —"), this);
+  m_deviceLabel = new QLabel(tr("Device: —"), this);
   m_deviceLabel->setObjectName(QStringLiteral("blockCheckDevice"));
 
-  m_modeCheck = new QCheckBox(tr("Неразрушающий режим (только чтение)"), this);
-  m_modeCheck->setToolTip(tr("Без этой галочки блоки перезаписываются образцом — "
-                             "проверка полностью стирает содержимое носителя"));
+  m_modeCheck = new QCheckBox(tr("Non-destructive mode (read-only)"), this);
+  m_modeCheck->setToolTip(tr("Without this option blocks are overwritten with a test pattern; "
+                                  "the check erases all data on the device"));
   //--- По умолчанию проверка только читает носитель: полная проверка стирает данные ---
   m_modeCheck->setChecked(true);
 
@@ -126,13 +126,13 @@ BlockCheckDialog::BlockCheckDialog(QWidget *parent)
   m_progress->setRange(0, 100);
   m_progress->setValue(0);
 
-  m_summary = new QLabel(tr("Готов к проверке"), this);
+  m_summary = new QLabel(tr("Ready to check"), this);
 
   m_speedLabel = new QLabel(this);
 
   auto *buttonBox = new QDialogButtonBox(this);
-  m_startButton = buttonBox->addButton(tr("Проверить"), QDialogButtonBox::ActionRole);
-  m_stopButton = buttonBox->addButton(tr("Остановить"), QDialogButtonBox::ActionRole);
+  m_startButton = buttonBox->addButton(tr("Check"), QDialogButtonBox::ActionRole);
+  m_stopButton = buttonBox->addButton(tr("Stop"), QDialogButtonBox::ActionRole);
   m_closeButton = buttonBox->addButton(QDialogButtonBox::Close);
   m_stopButton->setEnabled(false);
 
@@ -184,7 +184,7 @@ QString BlockCheckDialog::devicePath() const
 void BlockCheckDialog::setDevicePath(const QString &path)
 {
   m_devicePath = path;
-  m_deviceLabel->setText(tr("Устройство: %1").arg(path.isEmpty() ? tr("—") : path));
+  m_deviceLabel->setText(tr("Device: %1").arg(path.isEmpty() ? tr("—") : path));
 }
 
 bool BlockCheckDialog::isNonDestructive() const
@@ -198,7 +198,7 @@ void BlockCheckDialog::start()
     return;
   }
   if (m_devicePath.isEmpty()) {
-    m_summary->setText(tr("Устройство не выбрано"));
+    m_summary->setText(tr("No device selected"));
     return;
   }
 
@@ -217,8 +217,8 @@ void BlockCheckDialog::start()
   options.rows = 16;
 
   m_summary->setText(options.destructive
-                         ? tr("Идёт разрушающая проверка: носитель будет перезаписан")
-                         : tr("Идёт проверка только на чтение"));
+                         ? tr("Destructive check in progress: device will be overwritten")
+                         : tr("Read-only check in progress"));
   Q_EMIT logMessage(m_summary->text());
 
   //--- Чтение идёт в отдельном потоке, окно остаётся отзывчивым ---
@@ -247,7 +247,7 @@ void BlockCheckDialog::stop()
   }
   m_cancelled = true;
   m_stopButton->setEnabled(false);
-  m_summary->setText(tr("Останавливаю…"));
+  m_summary->setText(tr("Stopping..."));
 }
 
 void BlockCheckDialog::reportFinished()
@@ -262,7 +262,7 @@ void BlockCheckDialog::reportFinished()
   m_stopButton->setEnabled(false);
 
   if (!result.error.isEmpty()) {
-    m_summary->setText(tr("Проверка не выполнена: %1").arg(result.error));
+    m_summary->setText(tr("Check failed: %1").arg(result.error));
     Q_EMIT logMessage(m_summary->text());
     Q_EMIT progressChanged(m_progress->value());
     return;
@@ -271,24 +271,24 @@ void BlockCheckDialog::reportFinished()
   m_map->applyResult(result.cellBad);
 
   if (result.blocksBad == 0) {
-    m_summary->setText(tr("Битых блоков не найдено: проверено блоков %1")
+    m_summary->setText(tr("No bad blocks found: %1 blocks checked")
                            .arg(result.blocksChecked));
-    Q_EMIT logMessage(tr("Проверка %1: битых блоков не найдено, проверено блоков %2")
+    Q_EMIT logMessage(tr("Check %1: no bad blocks, %2 blocks checked")
                           .arg(m_devicePath)
                           .arg(result.blocksChecked));
   } else {
     const quint64 firstOffset = result.badBlocks.first() * result.blockSize;
-    m_summary->setText(tr("Битые блоки: %1 из %2, первый на смещении %3")
+    m_summary->setText(tr("Bad blocks: %1 of %2, first at offset %3")
                            .arg(result.blocksBad)
                            .arg(result.blocksChecked)
                            .arg(formatSize(firstOffset)));
-    Q_EMIT logMessage(tr("Проверка %1: битых блоков %2, первый со смещения %3 байт")
+    Q_EMIT logMessage(tr("Check %1: bad blocks %2, first at offset %3 bytes")
                           .arg(m_devicePath)
                           .arg(result.blocksBad)
                           .arg(firstOffset));
   }
 
-  m_speedLabel->setText(tr("Скорость чтения: %1").arg(formatSpeed(result.bytesPerSecond)));
+  m_speedLabel->setText(tr("Read speed: %1").arg(formatSpeed(result.bytesPerSecond)));
   Q_EMIT progressChanged(m_progress->value());
 }
 

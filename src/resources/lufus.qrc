@@ -1,17 +1,17 @@
 <RCC>
+  <!--
+    Префикс должен быть "/": иначе путь дублируется (prefix="/styles" + "styles/x.qss"
+    даёт ":/styles/styles/x.qss"), и ресурс не находится по ожидаемому адресу.
+  -->
   <qresource prefix="/">
     <file>icons/arrow-down.svg</file>
     <file>icons/arrow-up.svg</file>
     <file>icons/info.svg</file>
     <file>icons/shield-check.svg</file>
     <file>icons/usb-drive.svg</file>
-  </qresource>
-  <qresource prefix="/styles">
     <file>styles/lufus.qss</file>
     <file>styles/lufus-dark.qss</file>
-  </qresource>
-  <qresource prefix="/translations">
-    <file>../translations/lufus_ru.qm</file>
-    <file>../translations/lufus_en.qm</file>
+    <file>translations/lufus_ru.qm</file>
+    <file>translations/lufus_en.qm</file>
   </qresource>
 </RCC>

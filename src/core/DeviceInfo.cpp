@@ -11,7 +11,7 @@ QString DeviceInfo::displayName() const
     name = vendor.trimmed();
   }
   if (name.isEmpty()) {
-    name = QStringLiteral("Носитель без модели");
+    name = QStringLiteral("Drive with no model");
   }
   if (!serial.trimmed().isEmpty()) {
     name += QStringLiteral(" (") + serial.trimmed() + QStringLiteral(")");
@@ -29,11 +29,11 @@ QString DeviceInfo::detailText() const
   }
 
   if (systemDisk) {
-    parts << QStringLiteral("системный диск — запись запрещена");
+    parts << QStringLiteral("system disk - writing is forbidden");
   } else if (readOnly) {
-    parts << QStringLiteral("только чтение");
+    parts << QStringLiteral("read-only");
   } else if (hasMountedPartitions) {
-    parts << QStringLiteral("разделы смонтированы: %1").arg(mountPoints.join(QStringLiteral(", ")));
+    parts << QStringLiteral("partitions mounted: %1").arg(mountPoints.join(QStringLiteral(", ")));
   } else if (!partitionScheme.isEmpty()) {
     parts << partitionScheme.toUpper();
   }

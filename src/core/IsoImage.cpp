@@ -12,12 +12,6 @@
 namespace lufsus {
 
 namespace {
-
-QString tr(const char *text)
-{
-  return QCoreApplication::translate("IsoImage", text);
-}
-
 constexpr int kSectorSize = 2048;
 constexpr int kPvdLba = 16;
 constexpr int kBootRecordLba = 17;
@@ -106,27 +100,27 @@ IsoImageInfo IsoImage::inspect(const QString &imagePath, QString *error)
   IsoImageInfo info;
   const QFileInfo fileInfo(imagePath);
   if (!fileInfo.exists() || !fileInfo.isFile()) {
-    return fail(tr("образ не найден: %1").arg(imagePath));
+    return fail(QCoreApplication::translate("lufsus::IsoImage", "image not found: %1").arg(imagePath));
   }
   info.fileSize = quint64(fileInfo.size());
 
   QFile file(imagePath);
   if (!file.open(QIODevice::ReadOnly)) {
-    return fail(tr("не удалось открыть образ: %1").arg(file.errorString()));
+    return fail(QCoreApplication::translate("lufsus::IsoImage", "failed to open image: %1").arg(file.errorString()));
   }
 
   if (!file.seek(kPvdLba * kSectorSize)) {
-    return fail(tr("образ меньше 32 килобайт: PVD не найден"));
+    return fail(QCoreApplication::translate("lufsus::IsoImage", "image is smaller than 32 KB: PVD not found"));
   }
   const QByteArray pvd = file.read(kSectorSize);
   if (pvd.size() != kSectorSize) {
-    return fail(tr("не удалось прочитать PVD"));
+    return fail(QCoreApplication::translate("lufsus::IsoImage", "failed to read the PVD"));
   }
   if (!hasIsoSignature(pvd) || quint8(pvd[0]) != 1) {
-    return fail(tr("в образе нет основного дескриптора тома ISO9660"));
+    return fail(QCoreApplication::translate("lufsus::IsoImage", "image has no ISO9660 primary volume descriptor"));
   }
   if (quint8(pvd[6]) != 1) {
-    return fail(tr("неподдерживаемая версия дескриптора тома: %1").arg(quint8(pvd[6])));
+    return fail(QCoreApplication::translate("lufsus::IsoImage", "unsupported volume descriptor version: %1").arg(quint8(pvd[6])));
   }
 
   info.logicalBlockSize = readBothEndian16(pvd, 128);
@@ -142,7 +136,7 @@ IsoImageInfo IsoImage::inspect(const QString &imagePath, QString *error)
   info.creationDate = parseIsoDate(pvd, 813);
 
   if (info.volumeSpaceSize == 0) {
-    return fail(tr("в PVD указано нулевое пространство тома"));
+    return fail(QCoreApplication::translate("lufsus::IsoImage", "PVD reports zero volume space size"));
   }
   info.contentSize = quint64(info.volumeSpaceSize) * info.logicalBlockSize;
 
