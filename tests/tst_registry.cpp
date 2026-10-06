@@ -496,6 +496,59 @@ private slots:
                                        [] { return true; }, &error));
     QVERIFY(!error.isEmpty());
   }
+
+  //--- Настоящий SYSTEM hive из boot.wim реального Windows ISO ---
+  // Фикстура в git не коммитится: путь задаётся переменной окружения
+  // LUFUS_TEST_SYSTEM_HIVE, без неё (или без файла) тест пропускается —
+  // CI и чужие машины не падают. Исходник копируется во временный
+  // каталог и никогда не правится.
+
+  void roundTripOnRealSystemHive()
+  {
+    if (!RegistryHive::isAvailable()) {
+      QSKIP(qPrintable(RegistryHive::missingReason()));
+    }
+
+    const QString fixture = QString::fromLocal8Bit(qgetenv("LUFUS_TEST_SYSTEM_HIVE"));
+    if (fixture.isEmpty()) {
+      QSKIP("LUFUS_TEST_SYSTEM_HIVE is not set");
+    }
+    if (!QFile::exists(fixture)) {
+      QSKIP(qPrintable(QStringLiteral("fixture not found: %1").arg(fixture)));
+    }
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString hive = dir.filePath("SYSTEM");
+    QVERIFY2(QFile::copy(fixture, hive), qPrintable(hive));
+
+    QList<RegistryDword> values;
+    for (const QString &name : RegistryHive::hardwareBypassNames()) {
+      values.append({name, 1});
+    }
+
+    QString error;
+    // LabConfig в свежем hive обычно отсутствует — reged должен создать
+    // ключ и записать значения поверх настоящей структуры реестра
+    QVERIFY2(RegistryHive::applyDwords(hive, RegistryHive::defaultPrefix(),
+                                       RegistryHive::labConfigPath(), values, {}, &error),
+             qPrintable(error));
+    QVERIFY2(RegistryHive::verifyDwords(hive, RegistryHive::defaultPrefix(),
+                                        RegistryHive::labConfigPath(),
+                                        RegistryHive::hardwareBypassNames(), 1, {}, &error),
+             qPrintable(error));
+
+    // Обратный экспорт нашёл значения — значит, они действительно в hive,
+    // а не только в выводе утилиты: ожидание 0 должно провалиться
+    QVERIFY(!RegistryHive::verifyDwords(hive, RegistryHive::defaultPrefix(),
+                                        RegistryHive::labConfigPath(),
+                                        RegistryHive::hardwareBypassNames(), 0, {}, &error));
+
+    // Повторный импорт поверх настоящего hive — идемпотентен
+    QVERIFY2(RegistryHive::applyDwords(hive, RegistryHive::defaultPrefix(),
+                                       RegistryHive::labConfigPath(), values, {}, &error),
+             qPrintable(error));
+  }
 };
 
 QTEST_MAIN(TestRegistry)
