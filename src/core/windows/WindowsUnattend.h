@@ -22,6 +22,9 @@ public:
     /// Валидация опций перед генерацией
     static bool validate(const UnattendOptions& opts, QString* error = nullptr);
 
+    /// Проверяет, содержит ли XML секцию <WindowsPE>
+    static bool hasWindowsPESection(const QByteArray& xml);
+
 private:
     static QString buildUnattendXml(const UnattendOptions& opts);
 };

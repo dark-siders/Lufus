@@ -6,6 +6,8 @@
 #include "core/MountGuard.h"
 #include "core/PartitionTable.h"
 #include "core/RawWriter.h"
+#include "core/windows/WindowsApplier.h"
+#include "core/windows/WindowsCustomizer.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -23,6 +25,7 @@
 namespace lufsus {
 
 namespace {
+
 bool writeAll(int fd, const char *data, quint64 size, quint64 offset, QString *error)
 {
   quint64 done = 0;
@@ -80,6 +83,47 @@ bool waitForPartitionNode(const QString &partitionPath, QString *error)
 }
 
 } // namespace
+
+std::vector<IsoExtractor::Transform> IsoWriter::extractorTransforms(
+    const QList<TransformAction> &actions)
+{
+  std::vector<IsoExtractor::Transform> transforms;
+  transforms.reserve(size_t(actions.size()));
+
+  for (const TransformAction &action : actions) {
+    if (action.type == TransformAction::Type::PatchRegistry) {
+      continue;
+    }
+    if (action.type == TransformAction::Type::InjectUnattend && action.injectIntoBootWim) {
+      continue;
+    }
+
+    IsoExtractor::Transform transform;
+    switch (action.type) {
+    case TransformAction::Type::InjectFile:
+    case TransformAction::Type::InjectUnattend:
+      transform.type = IsoExtractor::TransformType::Inject;
+      break;
+    case TransformAction::Type::ReplaceFile:
+      transform.type = IsoExtractor::TransformType::Replace;
+      break;
+    case TransformAction::Type::DeleteFile:
+      transform.type = IsoExtractor::TransformType::Delete;
+      break;
+    case TransformAction::Type::RenameFile:
+      transform.type = IsoExtractor::TransformType::Rename;
+      transform.newPath = action.newName;
+      break;
+    case TransformAction::Type::PatchRegistry:
+      break;
+    }
+    transform.targetPath = action.targetPath;
+    transform.content = action.content;
+    transforms.push_back(transform);
+  }
+
+  return transforms;
+}
 
 QString IsoWriter::partitionPath(const QString &devicePath, int index, QString *error)
 {
@@ -221,7 +265,8 @@ QString IsoWriter::preflight(const WriteJob &job, const IsoImageInfo *isoInfo)
     contentBytes = IsoImage::contentBytes(*isoInfo);
   }
   const quint64 needed =
-      IsoLayoutPlanner::contentPartitionBytes(contentBytes, diskBytes) + IsoLayoutPlanner::kAlignment
+      IsoLayoutPlanner::contentPartitionBytes(contentBytes, diskBytes, job.transformReserveBytes)
+      + IsoLayoutPlanner::kAlignment
       + (job.target == TargetSystem::Uefi ? IsoLayoutPlanner::kEspBytes : 0);
   if (needed >= diskBytes) {
     return QCoreApplication::translate("lufsus", "Device is too small: about %1 MB needed, %2 MB available")
@@ -279,10 +324,11 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     return result;
   }
 
-  //--- Этап 2: план разметки ---
+  //--- Этап 2: план разметки. Резерв под модификации образа входит в расчёт:
+  //    иначе раздел с содержимым может оказаться теснее, чем нужно носителю ---
   IsoLayout layout = IsoLayoutPlanner::plan(job.scheme, job.target, job.fileSystem, job.clusterSize,
                                             diskBytes, IsoImage::contentBytes(info), info.bootable,
-                                            info.hybrid);
+                                            info.hybrid, job.transformReserveBytes);
   result.layout = layout;
   for (const QString &note : layout.notes) {
     step(5, note);
@@ -389,9 +435,53 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
       return result;
     }
 
+    //--- Файловые модификации (appraiserres, unattend на носитель) выполняются
+    //    вместе с распаковкой: тот же проход, тот же префикс каталога ---
+    const std::vector<IsoExtractor::Transform> transforms = extractorTransforms(job.transforms);
+    const auto extractorLog = [&result](const QString &line) { result.log.append(line); };
     const IsoExtractor::Result extracted =
-        IsoExtractor::extract(job.imagePath, mountPoint,
-                              [&result](const QString &line) { result.log.append(line); }, prefix);
+        transforms.empty()
+            ? IsoExtractor::extract(job.imagePath, mountPoint, extractorLog, prefix)
+            : IsoExtractor::extractWithTransforms(job.imagePath, mountPoint, transforms,
+                                                  extractorLog, prefix);
+    if (!extracted.ok) {
+      result.error = extracted.error;
+      MountGuard::unmount(mountPoint, true);
+      QDir(mountPoint).rmdir(mountPoint);
+      return result;
+    }
+
+    //--- Правки внутри WIM выполняются на примонтированном носителе и до
+    //    размонтирования: hive и unattend возвращаются в образ на месте ---
+    const bool patchWim = !partition.isEsp && WindowsCustomizer::needsWimTools(job.transforms);
+    if (patchWim) {
+      if (isCancelled()) {
+        MountGuard::unmount(mountPoint, true);
+        QDir(mountPoint).rmdir(mountPoint);
+        return abort();
+      }
+      step(base + 12, QCoreApplication::translate("lufsus::IsoWriter",
+                   "Applying Windows modifications to the boot image..."));
+      const WindowsApplier::Result applied =
+          WindowsApplier::applyWimActions(job.transforms, mountPoint, extractorLog, isCancelled);
+      if (applied.cancelled) {
+        MountGuard::unmount(mountPoint, true);
+        QDir(mountPoint).rmdir(mountPoint);
+        return abort();
+      }
+      if (!applied.ok) {
+        result.error = applied.error;
+        MountGuard::unmount(mountPoint, true);
+        QDir(mountPoint).rmdir(mountPoint);
+        return result;
+      }
+      for (const QString &warning : applied.warnings) {
+        result.warnings << warning;
+      }
+      step(base + 18, QCoreApplication::translate("lufsus::IsoWriter",
+                   "Windows modifications applied: %1 image(s) patched").arg(applied.patchedWims));
+    }
+
     const bool synced = [&]() {
       QProcess sync;
       sync.start(QStringLiteral("sync"), {QStringLiteral("-f"), mountPoint});
@@ -401,10 +491,6 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     const MountGuard::Result unmounted = MountGuard::unmount(mountPoint, true);
     QDir(mountPoint).rmdir(mountPoint);
 
-    if (!extracted.ok) {
-      result.error = extracted.error;
-      return result;
-    }
     if (!synced) {
       step(base + 5, QCoreApplication::translate("lufsus", "Warning: failed to flush partition data to the device"));
     }

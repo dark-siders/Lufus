@@ -1,5 +1,16 @@
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
+#--- Модули Windows-модификаций. Подключаются к наборам, где нужен WriteJob
+#    с планом преобразований: Job разбирает их из JSON, IsoWriter исполняет. ---
+set(LUFUS_WINDOWS_SOURCES
+  ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsImage.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/WimTool.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/RegistryHive.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsUnattend.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsCustomizer.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsApplier.cpp
+)
+
 #--- Общая часть: модули ядра, нужные всем наборам тестов ---
 set(LUFUS_CORE_SOURCES
   ${CMAKE_SOURCE_DIR}/src/core/Types.cpp
@@ -19,6 +30,7 @@ set(LUFUS_CORE_SOURCES
   ${CMAKE_SOURCE_DIR}/src/core/IsoExtractor.cpp
   ${CMAKE_SOURCE_DIR}/src/core/IsoLayout.cpp
   ${CMAKE_SOURCE_DIR}/src/core/IsoWriter.cpp
+  ${LUFUS_WINDOWS_SOURCES}
 )
 
 #--- tst_core: типы, задание, журнал ---
@@ -27,6 +39,8 @@ qt_add_executable(tst_core
   ${CMAKE_SOURCE_DIR}/src/core/Types.cpp
   ${CMAKE_SOURCE_DIR}/src/core/Progress.cpp
   ${CMAKE_SOURCE_DIR}/src/core/Job.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/IsoExtractor.cpp
+  ${LUFUS_WINDOWS_SOURCES}
 )
 
 target_include_directories(tst_core PRIVATE

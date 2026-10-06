@@ -1,12 +1,14 @@
 //--- Запись ISO в режиме ISO: размонтирование, разметка, ФС, распаковка, ESP ---
 #pragma once
 
+#include "core/IsoExtractor.h"
 #include "core/IsoImage.h"
 #include "core/IsoLayout.h"
 #include "core/Job.h"
 
 #include <QString>
 #include <functional>
+#include <vector>
 
 namespace lufsus {
 
@@ -33,6 +35,12 @@ public:
 
   /// Полный цикл записи ISO: носитель очищается от разметки, получает разделы и содержимое
   static Result run(const WriteJob &job, const ProgressFn &progress = {}, const CancelFn &cancelled = {});
+
+  /// Перевод плана преобразований в форму, понятную распаковщику.
+  ///
+  /// Правки WIM (SYSTEM в boot.wim, Autounattend.xml внутри образа) сюда не
+  /// попадают: их выполняет WindowsApplier уже на примонтированном разделе.
+  static std::vector<IsoExtractor::Transform> extractorTransforms(const QList<TransformAction> &actions);
 
   /// Путь раздела по индексу: учитывает суффикс p для nvme и mmcblk
   static QString partitionPath(const QString &devicePath, int index, QString *error = nullptr);

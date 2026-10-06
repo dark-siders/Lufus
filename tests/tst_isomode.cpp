@@ -5,6 +5,9 @@
 #include "core/IsoImage.h"
 #include "core/IsoWriter.h"
 #include "core/PartitionTable.h"
+#include "core/windows/UnattendOptions.h"
+#include "core/windows/WindowsCustomizer.h"
+#include "core/windows/WindowsImage.h"
 #include "src/IsoImageBuilder.h"
 
 #include <QDir>
@@ -15,6 +18,19 @@
 #include <QtTest>
 
 using namespace lufsus;
+
+namespace {
+
+/// Прочитать файл целиком; ошибка открытия возвращает пустой QByteArray
+QByteArray readWholeFile(const QString &path)
+{
+  QFile file(path);
+  if (!file.open(QIODevice::ReadOnly))
+    return QByteArray();
+  return file.readAll();
+}
+
+} // namespace
 
 
 
@@ -40,6 +56,17 @@ private slots:
   void isoExtractorRejectsUnsafePaths();
   void isoExtractorUnpacksNestedDirectories();
   void isoExtractorFiltersByPrefix();
+
+  void extractTransformsInjectCreatesOnlyIfMissing();
+  void extractTransformsReplaceOverwrites();
+  void extractTransformsDeleteTarget();
+  void extractTransformsRenameMovesFile();
+  void extractTransformsAppraiserOrderRenamesBeforeInject();
+  void extractTransformsPrefixSkipsOutOfScope();
+  void extractTransformsUnsafePathsRejected();
+  void extractTransformsPantherUnattendMediaPath();
+  void extractorTransformsMappingKeepsOnlyFileActions();
+  void extractWindowsPlanEndToEnd();
 
   void formatCommandsMatchFileSystem();
   void clusterValidationPerFileSystem();
@@ -383,6 +410,412 @@ void TestIsoMode::isoExtractorFiltersByPrefix()
   QCOMPARE(result.files, quint64(1));
   QVERIFY(QFileInfo::exists(target + QStringLiteral("/EFI/BOOT/BOOTX64.EFI")));
   QVERIFY(!QFileInfo::exists(target + QStringLiteral("/README.TXT")));
+}
+
+//--- Трансформации при извлечении (9.7): инъекция, замена, удаление, переименование ---
+
+void TestIsoMode::extractTransformsInjectCreatesOnlyIfMissing()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString image = dir.filePath(QStringLiteral("inject.iso"));
+  QVERIFY(IsoImageBuilder::write(image, IsoImageBuilder::Options{
+                                            .volumeLabel = QStringLiteral("INJ"),
+                                            .volumeSpaceSectors = 200,
+                                            .files = {QStringLiteral("README.TXT")},
+                                        }));
+
+  const QString target = dir.filePath(QStringLiteral("out"));
+  QVERIFY(QDir(target).mkpath(QStringLiteral(".")));
+
+  //--- Инъекция файла, которого в образе нет, — штатный случай ---
+  std::vector<IsoExtractor::Transform> transforms;
+  transforms.push_back({IsoExtractor::TransformType::Inject, QStringLiteral("NEW.TXT"), {}, QByteArray("hello")});
+  transforms.push_back({IsoExtractor::TransformType::Inject, QStringLiteral("README.TXT"), {}, QByteArray("over")});
+
+  QStringList log;
+  const IsoExtractor::Result result =
+      IsoExtractor::extractWithTransforms(image, target, transforms, [&log](const QString &line) { log.append(line); });
+  QVERIFY2(result.ok, qPrintable(result.error));
+
+  QFileInfo created(target + QStringLiteral("/NEW.TXT"));
+  QVERIFY(created.exists());
+  QCOMPARE(readWholeFile(target + QStringLiteral("/NEW.TXT")), QByteArray("hello"));
+
+  //--- Уже существующий файл не затирается: «Kept existing file» ---
+  QCOMPARE(QFileInfo(target + QStringLiteral("/README.TXT")).size(), qint64(2048));
+  QVERIFY(std::any_of(log.cbegin(), log.cend(), [](const QString &line) { return line.contains(QLatin1String("Kept existing")); }));
+}
+
+void TestIsoMode::extractTransformsReplaceOverwrites()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString image = dir.filePath(QStringLiteral("repl.iso"));
+  QVERIFY(IsoImageBuilder::write(image, IsoImageBuilder::Options{
+                                            .volumeLabel = QStringLiteral("RPL"),
+                                            .volumeSpaceSectors = 200,
+                                        }));
+
+  const QString target = dir.filePath(QStringLiteral("out"));
+  QVERIFY(QDir(target).mkpath(QStringLiteral(".")));
+
+  //--- Целевой файл заранее создаём доступным на запись: распакованные с ISO
+  //    файлы read-only, а на примонтированной FAT32 запись разрешена всем ---
+  QFile existing(target + QStringLiteral("/README.TXT"));
+  QVERIFY(existing.open(QIODevice::WriteOnly));
+  existing.write(QByteArray("old"));
+  existing.close();
+
+  std::vector<IsoExtractor::Transform> transforms;
+  transforms.push_back({IsoExtractor::TransformType::Replace, QStringLiteral("README.TXT"), {}, QByteArray("replaced")});
+  transforms.push_back({IsoExtractor::TransformType::Replace, QStringLiteral("A/B/C.TXT"), {}, QByteArray("nested")});
+
+  const IsoExtractor::Result result = IsoExtractor::extractWithTransforms(image, target, transforms);
+  QVERIFY2(result.ok, qPrintable(result.error));
+
+  //--- Замена пишет поверх существующего и создаёт недостающие каталоги ---
+  QCOMPARE(readWholeFile(target + QStringLiteral("/README.TXT")), QByteArray("replaced"));
+  QCOMPARE(readWholeFile(target + QStringLiteral("/A/B/C.TXT")), QByteArray("nested"));
+}
+
+void TestIsoMode::extractTransformsDeleteTarget()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString image = dir.filePath(QStringLiteral("del.iso"));
+  QVERIFY(IsoImageBuilder::write(image, IsoImageBuilder::Options{
+                                            .volumeLabel = QStringLiteral("DEL"),
+                                            .volumeSpaceSectors = 200,
+                                            .files = {QStringLiteral("README.TXT")},
+                                        }));
+
+  const QString target = dir.filePath(QStringLiteral("out"));
+  QVERIFY(QDir(target).mkpath(QStringLiteral(".")));
+
+  std::vector<IsoExtractor::Transform> transforms;
+  transforms.push_back({IsoExtractor::TransformType::Delete, QStringLiteral("README.TXT"), {}, {}});
+  transforms.push_back({IsoExtractor::TransformType::Delete, QStringLiteral("NO-SUCH.TXT"), {}, {}});
+
+  QStringList log;
+  const IsoExtractor::Result result =
+      IsoExtractor::extractWithTransforms(image, target, transforms, [&log](const QString &line) { log.append(line); });
+  QVERIFY2(result.ok, qPrintable(result.error));
+
+  QVERIFY(!QFileInfo::exists(target + QStringLiteral("/README.TXT")));
+  //--- Удаление несуществующего файла — не ошибка, а безмолвная проверка ---
+  QVERIFY(std::any_of(log.cbegin(), log.cend(), [](const QString &line) { return line.contains(QLatin1String("Nothing to delete")); }));
+}
+
+void TestIsoMode::extractTransformsRenameMovesFile()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString image = dir.filePath(QStringLiteral("ren.iso"));
+  QVERIFY(IsoImageBuilder::write(image, IsoImageBuilder::Options{
+                                            .volumeLabel = QStringLiteral("REN"),
+                                            .volumeSpaceSectors = 200,
+                                            .files = {QStringLiteral("READ.ME"), QStringLiteral("OTHER.TXT")},
+                                        }));
+
+  const QString target = dir.filePath(QStringLiteral("out"));
+  QVERIFY(QDir(target).mkpath(QStringLiteral(".")));
+
+  std::vector<IsoExtractor::Transform> transforms;
+  transforms.push_back({IsoExtractor::TransformType::Rename, QStringLiteral("READ.ME"), QStringLiteral("RENAMED.BIN"), {}});
+  transforms.push_back({IsoExtractor::TransformType::Rename, QStringLiteral("NO-SUCH.TXT"), QStringLiteral("GHOST.TXT"), {}});
+
+  QStringList log;
+  const IsoExtractor::Result result =
+      IsoExtractor::extractWithTransforms(image, target, transforms, [&log](const QString &line) { log.append(line); });
+  QVERIFY2(result.ok, qPrintable(result.error));
+
+  QVERIFY(!QFileInfo::exists(target + QStringLiteral("/READ.ME")));
+  QCOMPARE(QFileInfo(target + QStringLiteral("/RENAMED.BIN")).size(), qint64(2048));
+  QVERIFY(QFileInfo::exists(target + QStringLiteral("/OTHER.TXT")));
+  QVERIFY(std::any_of(log.cbegin(), log.cend(), [](const QString &line) { return line.contains(QLatin1String("Nothing to rename")); }));
+}
+
+void TestIsoMode::extractTransformsAppraiserOrderRenamesBeforeInject()
+{
+  //--- Критичный для Фазы 9 порядок: appraiserres.dll сначала переименовывается
+  //    в .bak, и только потом инжектируется пустой файл. Если инжект наступит
+  //    раньше, «Kept existing file» оставит оригинал, и обход не сработает. ---
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString image = dir.filePath(QStringLiteral("app.iso"));
+  QVERIFY(IsoImageBuilder::write(image, IsoImageBuilder::Options{
+                                            .volumeLabel = QStringLiteral("APP"),
+                                            .volumeSpaceSectors = 400,
+                                            .files = {QStringLiteral("sources/appraiserres.dll")},
+                                            .fileContents = {{
+                                                QStringLiteral("sources/appraiserres.dll"),
+                                                QByteArray("ORIGINAL-DLL"),
+                                            }},
+                                        }));
+
+  const QString target = dir.filePath(QStringLiteral("out"));
+  QVERIFY(QDir(target).mkpath(QStringLiteral(".")));
+
+  std::vector<IsoExtractor::Transform> transforms;
+  transforms.push_back({IsoExtractor::TransformType::Rename, QStringLiteral("SOURCES/APPRAISERRES.DLL"),
+                        QStringLiteral("SOURCES/APPRAISERRES.BAK"), {}});
+  transforms.push_back({IsoExtractor::TransformType::Inject, QStringLiteral("SOURCES/APPRAISERRES.DLL"), {}, QByteArray()});
+
+  const IsoExtractor::Result result = IsoExtractor::extractWithTransforms(image, target, transforms);
+  QVERIFY2(result.ok, qPrintable(result.error));
+
+  //--- Оригинал сохранился под .bak, на месте — пустой файл. Имена в каталоге
+  //    синтетического ISO9660 хранятся в верхнем регистре, как и на носителе ---
+  QCOMPARE(readWholeFile(target + QStringLiteral("/SOURCES/APPRAISERRES.BAK")),
+           QByteArray("ORIGINAL-DLL"));
+  QCOMPARE(QFileInfo(target + QStringLiteral("/SOURCES/APPRAISERRES.DLL")).size(), qint64(0));
+}
+
+void TestIsoMode::extractTransformsPrefixSkipsOutOfScope()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString image = dir.filePath(QStringLiteral("pfx.iso"));
+  QVERIFY(IsoImageBuilder::write(image, IsoImageBuilder::Options{
+                                            .volumeLabel = QStringLiteral("PFX"),
+                                            .volumeSpaceSectors = 400,
+                                            .files = {QStringLiteral("EFI/BOOT/BOOTX64.EFI")},
+                                            .fileContents = {{
+                                                QStringLiteral("EFI/BOOT/BOOTX64.EFI"),
+                                                QByteArray("bootloader"),
+                                            }},
+                                        }));
+
+  const QString target = dir.filePath(QStringLiteral("out"));
+  QVERIFY(QDir(target).mkpath(QStringLiteral(".")));
+
+  //--- Файл в области префикса создаём доступным на запись заранее: распакованные
+  //    с ISO файлы read-only, а на примонтированной FAT32 запись разрешена всем ---
+  QFile partitioned(target + QStringLiteral("/EFI/NEW.TXT"));
+  QVERIFY(QDir(target + QStringLiteral("/EFI")).mkpath(QStringLiteral(".")));
+  QVERIFY(partitioned.open(QIODevice::WriteOnly));
+  partitioned.write(QByteArray("old"));
+  partitioned.close();
+
+  //--- ESP берёт только каталог EFI: трансформации вне префикса не применяются ---
+  std::vector<IsoExtractor::Transform> transforms;
+  transforms.push_back({IsoExtractor::TransformType::Replace, QStringLiteral("EFI/NEW.TXT"), {}, QByteArray("patched")});
+  transforms.push_back({IsoExtractor::TransformType::Delete, QStringLiteral("sources/appraiserres.dll"), {}, {}});
+  transforms.push_back({IsoExtractor::TransformType::Inject, QStringLiteral("sources/appraiserres.dll"), {}, QByteArray("emptyhere")});
+
+  const IsoExtractor::Result result =
+      IsoExtractor::extractWithTransforms(image, target, transforms, {}, QStringLiteral("EFI"));
+  QVERIFY2(result.ok, qPrintable(result.error));
+
+  QVERIFY(QFileInfo::exists(target + QStringLiteral("/EFI/BOOT/BOOTX64.EFI")));
+  QCOMPARE(readWholeFile(target + QStringLiteral("/EFI/NEW.TXT")), QByteArray("patched"));
+  QVERIFY(!QFileInfo::exists(target + QStringLiteral("/sources/appraiserres.dll")));
+}
+
+void TestIsoMode::extractTransformsUnsafePathsRejected()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString image = dir.filePath(QStringLiteral("unsafe.iso"));
+  QVERIFY(IsoImageBuilder::write(image, IsoImageBuilder::Options{
+                                            .volumeLabel = QStringLiteral("BAD"),
+                                            .volumeSpaceSectors = 200,
+                                            .files = {QStringLiteral("README.TXT")},
+                                        }));
+
+  const QString target = dir.filePath(QStringLiteral("out"));
+  QVERIFY(QDir(target).mkpath(QStringLiteral(".")));
+
+  //--- Компонент «..» и дисковые пути запрещены и в трансформациях; веб-воркер
+  //    отвергает также ведущий «/» на этапе проверки JSON (isSafeEntryPath) ---
+  for (const QString &bad : {QStringLiteral("../escape.TXT"),
+                             QStringLiteral("a/../../b"),
+                             QStringLiteral("C:/windows")}) {
+    std::vector<IsoExtractor::Transform> transforms;
+    transforms.push_back({IsoExtractor::TransformType::Inject, bad, {}, QByteArray("x")});
+    const IsoExtractor::Result result = IsoExtractor::extractWithTransforms(image, target, transforms);
+    QVERIFY(!result.ok);
+    QVERIFY(result.error.contains(QStringLiteral("Unsafe transformation path")));
+  }
+
+  //--- Целевой путь переименования проверяется так же ---
+  std::vector<IsoExtractor::Transform> transforms;
+  transforms.push_back({IsoExtractor::TransformType::Rename, QStringLiteral("README.TXT"),
+                        QStringLiteral("../escape.TXT"), {}});
+  const IsoExtractor::Result result = IsoExtractor::extractWithTransforms(image, target, transforms);
+  QVERIFY(!result.ok);
+  QVERIFY(result.error.contains(QStringLiteral("Unsafe rename target")));
+}
+
+void TestIsoMode::extractTransformsPantherUnattendMediaPath()
+{
+  //--- unattend без секции WindowsPE ложится на носитель по пути $OEM$; знак «$»
+  //    в пути законен, каталоги создаются автоматически ---
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString image = dir.filePath(QStringLiteral("oem.iso"));
+  QVERIFY(IsoImageBuilder::write(image, IsoImageBuilder::Options{
+                                            .volumeLabel = QStringLiteral("OEM"),
+                                            .volumeSpaceSectors = 400,
+                                        }));
+
+  const QString target = dir.filePath(QStringLiteral("out"));
+  QVERIFY(QDir(target).mkpath(QStringLiteral(".")));
+
+  std::vector<IsoExtractor::Transform> transforms;
+  transforms.push_back({IsoExtractor::TransformType::Inject,
+                        QStringLiteral("sources/$OEM$/$$/Panther/unattend.xml"),
+                        {}, QByteArray("<unattend/>")});
+
+  const IsoExtractor::Result result = IsoExtractor::extractWithTransforms(image, target, transforms);
+  QVERIFY2(result.ok, qPrintable(result.error));
+
+  const QString cfgPath = target + QStringLiteral("/sources/$OEM$/$$/Panther/unattend.xml");
+  QCOMPARE(readWholeFile(cfgPath), QByteArray("<unattend/>"));
+}
+
+void TestIsoMode::extractorTransformsMappingKeepsOnlyFileActions()
+{
+  //--- Производственная перекладка плана в трансформации распаковщика: WIM-правки
+  //    (PatchRegistry, unattend в boot.wim) сюда не попадают, их делает воркер ---
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString image = dir.filePath(QStringLiteral("win.iso"));
+  QVERIFY(IsoImageBuilder::write(image, IsoImageBuilder::Options{
+                                            .volumeLabel = QStringLiteral("WIN"),
+                                            .volumeSpaceSectors = 4000,
+                                            .files = {QStringLiteral("sources/install.wim"),
+                                                      QStringLiteral("sources/boot.wim"),
+                                                      QStringLiteral("sources/appraiserres.dll")},
+                                            .fileContents = {{
+                                                QStringLiteral("sources/install.wim"),
+                                                QByteArray("install"),
+                                            }, {
+                                                QStringLiteral("sources/boot.wim"),
+                                                QByteArray("boot"),
+                                            }, {
+                                                QStringLiteral("sources/appraiserres.dll"),
+                                                QByteArray("ORIGINAL-DLL"),
+                                            }},
+                                        }));
+
+  QString error;
+  const WindowsImageInfo info = WindowsImage::inspectIso(image, &error);
+  QVERIFY2(info.valid, qPrintable(error));
+  QVERIFY(info.isWindows);
+  QVERIFY(info.hasBootWim);
+
+  UnattendOptions opts;
+  opts.bypassHardwareChecks = true;
+  opts.bypassOnlineAccount = true;   // даёт секцию WindowsPE → unattend уходит в boot.wim
+  opts.localUsername = QStringLiteral("test");
+  opts.localPassword = QStringLiteral("secret");
+
+  WindowsCustomizer::Input input;
+  input.unattendOpts = opts;
+  input.imageInfo = info;
+  input.isoSize = 4000 * 2048;
+  input.targetMediaSize = 8ll * 1024 * 1024 * 1024;
+
+  const TransformPlan plan = WindowsCustomizer::buildPlan(input, &error);
+  QVERIFY2(error.isEmpty(), qPrintable(error));
+
+  //--- В плане есть и WIM-правка, и файловые действия ---
+  QVERIFY(std::any_of(plan.actions.cbegin(), plan.actions.cend(),
+                      [](const TransformAction &a) { return a.type == TransformAction::Type::PatchRegistry; }));
+  QVERIFY(std::any_of(plan.actions.cbegin(), plan.actions.cend(),
+                      [](const TransformAction &a) { return a.type == TransformAction::Type::RenameFile; }));
+
+  const std::vector<IsoExtractor::Transform> transforms = IsoWriter::extractorTransforms(plan.actions);
+
+  //--- Из плана остаются только два файловых действия: Rename и пустой Inject ---
+  QCOMPARE(int(transforms.size()), 2);
+  QCOMPARE(transforms.at(0).type, IsoExtractor::TransformType::Rename);
+  QCOMPARE(transforms.at(0).targetPath, QStringLiteral("sources/appraiserres.dll"));
+  QCOMPARE(transforms.at(0).newPath, QStringLiteral("sources/appraiserres.bak"));
+  QCOMPARE(transforms.at(1).type, IsoExtractor::TransformType::Inject);
+  QCOMPARE(transforms.at(1).targetPath, QStringLiteral("sources/appraiserres.dll"));
+  QVERIFY(transforms.at(1).content.isEmpty());
+}
+
+void TestIsoMode::extractWindowsPlanEndToEnd()
+{
+  //--- Весь поток: синтетический Windows ISO → план WindowsCustomizer →
+  //    перекладка через IsoWriter::extractorTransforms → распаковка с трансформами ---
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString image = dir.filePath(QStringLiteral("win.iso"));
+  QVERIFY(IsoImageBuilder::write(image, IsoImageBuilder::Options{
+                                            .volumeLabel = QStringLiteral("WIN"),
+                                            .volumeSpaceSectors = 4000,
+                                            .files = {QStringLiteral("sources/install.wim"),
+                                                      QStringLiteral("sources/boot.wim"),
+                                                      QStringLiteral("sources/appraiserres.dll")},
+                                            .fileContents = {{
+                                                QStringLiteral("sources/install.wim"),
+                                                QByteArray("install"),
+                                            }, {
+                                                QStringLiteral("sources/boot.wim"),
+                                                QByteArray("boot"),
+                                            }, {
+                                                QStringLiteral("sources/appraiserres.dll"),
+                                                QByteArray("ORIGINAL-DLL"),
+                                            }},
+                                        }));
+
+  QString error;
+  const WindowsImageInfo info = WindowsImage::inspectIso(image, &error);
+  QVERIFY2(info.valid, qPrintable(error));
+  QVERIFY(info.isWindows);
+
+  UnattendOptions opts;
+  opts.bypassHardwareChecks = true;
+  opts.bypassOnlineAccount = true;   // даёт секцию WindowsPE → unattend уходит в boot.wim
+  opts.localUsername = QStringLiteral("test");
+  opts.localPassword = QStringLiteral("secret");
+
+  WindowsCustomizer::Input input;
+  input.unattendOpts = opts;
+  input.imageInfo = info;
+  input.isoSize = 4000 * 2048;
+  input.targetMediaSize = 8ll * 1024 * 1024 * 1024;
+
+  const TransformPlan plan = WindowsCustomizer::buildPlan(input, &error);
+  QVERIFY2(error.isEmpty(), qPrintable(error));
+  QVERIFY(!plan.actions.isEmpty());
+
+  const QString target = dir.filePath(QStringLiteral("out"));
+  QVERIFY(QDir(target).mkpath(QStringLiteral(".")));
+
+  //--- Синтетический ISO9660 хранит имена в верхнем регистре, а план строит
+  //    нижним регистром (как у Joliet на реальных образах Windows). Чтобы
+  //    протестировать настоящую перекладку, файл раздела на том же пути, что
+  //    планировщик, создаём доступным на запись до распаковки ---
+  QVERIFY(QDir(target + QStringLiteral("/sources")).mkpath(QStringLiteral(".")));
+  QFile appraiser(target + QStringLiteral("/sources/appraiserres.dll"));
+  QVERIFY(appraiser.open(QIODevice::WriteOnly));
+  appraiser.write(QByteArray("ORIGINAL-DLL"));
+  appraiser.close();
+
+  const IsoExtractor::Result result = IsoExtractor::extractWithTransforms(
+      image, target, IsoWriter::extractorTransforms(plan.actions));
+  QVERIFY2(result.ok, qPrintable(result.error));
+
+  //--- appraiserres: оригинал ушёл в .bak, на месте пустой файл ---
+  QCOMPARE(readWholeFile(target + QStringLiteral("/sources/appraiserres.bak")),
+           QByteArray("ORIGINAL-DLL"));
+  QCOMPARE(QFileInfo(target + QStringLiteral("/sources/appraiserres.dll")).size(), qint64(0));
+
+  //--- install.wim и boot.wim распаковались из образа и не тронуты - имена в
+  //    каталоге ISO9660 верхним регистром ---
+  QVERIFY(QFileInfo::exists(target + QStringLiteral("/SOURCES/INSTALL.WIM")));
+  QVERIFY(QFileInfo::exists(target + QStringLiteral("/SOURCES/BOOT.WIM")));
+
+  //--- unattend с секцией WindowsPE уходит внутрь boot.wim, поэтому в дереве
+  //    распакованного раздела его быть не должно ---
+  QVERIFY(!QFileInfo::exists(target + QStringLiteral("/Autounattend.xml")));
+  QVERIFY(!QFileInfo::exists(target + QStringLiteral("/sources/$OEM$/$$/Panther/unattend.xml")));
 }
 
 //--- Форматирование ---

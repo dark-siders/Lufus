@@ -1,5 +1,7 @@
 #include "ui/LogDock.h"
 
+#include "core/ErrorLog.h"
+
 #include <QDateTime>
 #include <QHBoxLayout>
 #include <QPlainTextEdit>
@@ -57,6 +59,11 @@ LogDock::LogDock(QWidget *parent)
 
 void LogDock::append(LogLevel level, const QString &message)
 {
+  //--- Панель — единственный funnel сообщений в окне, поэтому файловый журнал
+  //     получает каждую строку отсюда. В тестах и до initialize() вызов
+  //     ничего не делает: файл не создаётся там, где его никто не просил ---
+  ErrorLog::write(level, message);
+
   const QString stamp = QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss"));
   const QString text =
       QStringLiteral("%1&nbsp;&nbsp;<span style=\"color:%2;\">%3</span>&nbsp;&nbsp;%4")

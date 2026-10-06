@@ -2,22 +2,23 @@
 
 ## Overview
 
-lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB drives. Architecture separates privileged operations (block device writes) from the UI via `pkexec` + JSON IPC.
+lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB drives. The architecture separates privileged operations (block device writes) from the user interface via `pkexec` + JSON IPC.
 
 ---
 
 ## Components
 
-### 1. User Layer (UI) — `src/ui/`
+### 1. UI Layer — `src/ui/`
 
 | Class | Purpose |
 |-------|---------|
 | `MainWindow` | Main window, coordination, starts write via `RootAuthority` |
 | `DeviceSelector` | Device list, selection, risk assessment (`SystemDiskFilter`) |
-| `ImageOptionsPanel` | ISO params: scheme, target, FS, cluster, label |
+| `ImageOptionsPanel` | ISO parameters: scheme, target, FS, cluster, label |
 | `ProgressPanel` | Progress bar, speed, ETA, stage messages |
 | `LogDock` / `LogDialog` | Operation log (Info/Warning/Error/Success levels) |
-| `AboutDialog` / `BlockCheckDialog` | About / bad block check dialogs |
+| `AboutDialog` / `BlockCheckDialog` | About / bad block check |
+| `WindowsOptionsPanel` | "Customize Windows installation?" dialog — WUE options |
 
 ---
 
@@ -27,49 +28,82 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 |--------|---------|
 | `DeviceEnumerator` | `lsblk --json` + sysfs + mountinfo → device list with metadata |
 | `SystemDiskFilter` | System disk protection (/, /boot, LVM/RAID/LUKS, swap) + internal disk warning |
-| `MountInfo` | Parses `/proc/self/mountinfo` (mount points, ro/rw, btrfs, swap) |
-| `RawWriter` | DD mode: byte copy, read-back verify, cancel, byte limit |
+| `MountInfo` | Parse `/proc/self/mountinfo` (mount points, ro/rw, btrfs, swap) |
+| `RawWriter` | DD mode: byte-for-byte write, read-back verification, cancel, byte limit |
 | `BlockChecker` | Parallel block read (up to 32 threads), bad sector map, destructive mode |
-| `PartitionTable` | MBR (4 primary), GPT (primary + backup), CRC32, mixed-endian GUIDs, hybrid MBR |
-| `IsoImage` | ISO9660 PVD parse, El Torito boot catalog, hybrid MBR, content size |
-| `IsoLayout` / `IsoWriter` | UEFI (ESP + main) / BIOS planning, GPT/MBR/hybrid write, ESP extract, backup GPT |
-| `FilesystemFormatter` | `mkfs.vfat/ntfs/ext4/exfat`, cluster validation, label, process exec |
-| `MountGuard` | Safe unmount/mount, protected paths, temp dirs |
+| `PartitionTable` | MBR (4 primary), GPT (primary + backup), CRC32, mixed-endian GUID, hybrid MBR |
+| `IsoImage` | ISO9660 PVD, El Torito boot catalog, hybrid MBR, content size estimation |
+| `IsoLayout` / `IsoWriter` | UEFI (ESP + main) / BIOS layout planning, GPT/MBR/hybrid write, ESP extraction, backup GPT |
+| `FilesystemFormatter` | `mkfs.vfat/ntfs/ext4/exfat`, cluster validation, label, process execution |
+| `MountGuard` | Safe unmount/mount, protected mount points, temp directories |
 | `IsoExtractor` | libarchive (ISO9660) + bsdtar fallback, EFI prefix filter, path safety |
 | `IsoImageBuilder` | Synthetic ISO9660 for tests (path tables, nested dirs, both-endian) |
 
 ---
 
-### 2. Privileged Worker — `src/main.cpp` + `RootAuthority` / `WriteWorker`
+### 3. Windows Modifications (Phase 9) — `src/core/windows/`
+
+| Module | Purpose |
+|--------|---------|
+| `WindowsImage` | Windows ISO detection: `sources/install.wim|esd`, `sources/boot.wim`, `ei.cfg`, build number, Win11 22H2+ flag |
+| `WindowsUnattend` | Generate `autounattend.xml`: `LocalAccounts`, `ProtectYourPC=3`, locale, `RunSynchronousCommand` for LabConfig, `HideOnlineAccountScreens` |
+| `RegistryHive` | Offline `SYSTEM` hive patch from `boot.wim` via `reged` (chntpw): extract → `.reg` import → verify |
+| `WimTool` | `wimlib-imagex` wrapper: `info --xml`, `dir`, `extract`, `update` (in-place), path safety, timeouts, cancel |
+| `WindowsCustomizer` | Orchestrator: input options → `TransformAction` plan (LabConfig, appraiserres rename, unattend in boot.wim or Panther), size increase estimation, target media size check |
+| `WindowsApplier` | Execute WIM modifications on mounted partition: group by WIM, extract hive/unattend to temp dir, `RegistryHive::applyDwords`, `WimTool::update` once per image, cancel, verify |
+| `UnattendOptions` | Persist/load Windows options (without password) in `QSettings` |
+
+**Transformation Plan (`TransformAction`)** is serialized into `WriteJob`, passed to the privileged worker via JSON stdin, and executed there:
+
+- **InjectFile / ReplaceFile / DeleteFile / RenameFile** → via `IsoExtractor` during extraction (appraiserres, unattend on media)
+- **InjectUnattend** (`injectIntoBootWim=true`) → `wimlib-imagex update` into `sources/boot.wim` at `/Autounattend.xml`
+- **PatchRegistry** → extract `Windows/System32/config/SYSTEM` from `boot.wim` (index 1), import `.reg` via `reged`, `wimlib-imagex update` back
+
+**Unattend injection** (matching Rufus 4.15):
+- if `boot.wim` exists and unattend has `<WindowsPE>` section → file placed in `boot.wim` as `/Autounattend.xml`
+- otherwise → on media at `sources/$OEM$/$$/Panther/unattend.xml`
+- `install.wim` is **never modified** (read-only)
+
+**appraiserres.dll** — always: renamed to `appraiserres.bak`, empty file created in its place (disables appraiser entirely).
+
+**LabConfig** (bypass TPM/Secure Boot/RAM): three DWORDs in `HKLM\SYSTEM\Setup\LabConfig` — `BypassTPMCheck`, `BypassSecureBootCheck`, `BypassRAMCheck` = 1.
+
+**Offline account bypass**: `LocalAccounts` in unattend + `HideOnlineAccountScreens=1` (documented Microsoft) + legacy `BypassNRO=1`.
+
+---
+
+### 4. Privileged Worker — `src/main.cpp` + `RootAuthority` / `WriteWorker`
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                      MainWindow (UI)                        │
-│  - assembles WriteJob                                       │
+│  - builds WriteJob (including transforms + reserve)         │
+│  - prepareWindowsCustomization() → dialog, plan             │
 │  - RootAuthority.start(job)                                 │
 └──────────────────────┬──────────────────────────────────────┘
                        │ pkexec + JSON stdin/stdout
                        ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                    runPrivilegedWorker()                    │
-│  - Revalidation: image path, device, SystemDiskFilter      │
-│  - ISO:  IsoWriter::run(job, progress_cb, cancel_cb)       │
-│  - DD:   RawWriter::run(opts, progress_cb, cancel_cb)      │
-│  - JSON events: progress (stage, done/total/speed/msg)     │
+│  - Revalidation: image path, device, SystemDiskFilter       │
+│  - ISO:  IsoWriter::run(job, progress_cb, cancel_cb)        │
+│  - DD:   RawWriter::run(opts, progress_cb, cancel_cb)       │
+│  - JSON events: progress (stage, done/total/speed/msg)      │
 │    done / error                                             │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-**JSON protocol (stdout):**
+**JSON Protocol (stdout):**
 ```json
 {"event":"progress","stage":"analysing","done":0,"total":100,"speed":0,"message":"Reading image...","device":"/dev/sdb"}
+{"event":"progress","stage":"writing_wim","done":50,"total":100,"speed":0,"message":"Applying Windows modifications to the boot image..."}
 {"event":"done","written":123456789,"total":123456789,"verified":true,"device":"/dev/sdb"}
 {"event":"error","message":"...","device":"/dev/sdb"}
 ```
 
 ---
 
-### 4. Tests — `tests/`
+### 5. Tests — `tests/`
 
 | File | Coverage |
 |------|----------|
@@ -79,16 +113,26 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 | `tst_rawwriter.cpp` | DD: limits, write/read-back, verify, cancel, block check |
 | `tst_blockcheck.cpp` | BlockChecker: map, destructive, progress, cancel |
 | `tst_isomode.cpp` | ISO: PVD/El Torito/hybrid parse, GPT round-trip, layout UEFI/BIOS, extractor + prefix, FS validation |
+| `tst_windowsinfo.cpp` | Windows ISO detection (WIM/ESD, ei.cfg formats, build number) |
+| `tst_wimtool.cpp` | wimlib: info/dir/extract/update round-trip on synthetic WIM |
+| `tst_registry.cpp` | reged import/export round-trip on synthetic REGF hive |
+| `tst_windowsunattend.cpp` | XML structure, escaping, well-formedness, PE section detection |
+| `tst_windowscustomizer.cpp` | Action plan, reserve, warnings, needsWimTools |
+| `tst_windowsoptionspanel.cpp` | UI validation, save/load, password only in memory |
+| `tst_i18n.cpp` | Translation catalogs, contexts, resources |
 
 ---
 
-## Data Flow (ISO write)
+## Data Flow (ISO Write)
 
 ```
 User selects ISO + USB
         │
         ▼
 MainWindow.currentJob() → WriteJob
+        │
+        ▼
+prepareWindowsCustomization()  ── Windows ISO? ── dialog → plan (transforms, reserve)
         │
         ▼
 RootAuthority.start(job) → pkexec lufus --privileged-worker
@@ -101,15 +145,16 @@ runPrivilegedWorker()
 IsoWriter::run(job, progress, cancel)
         │
         ├─ IsoImage::inspect() → PVD, El Torito, hybrid, content size
-        ├─ IsoLayoutPlanner::plan() → partitions (ESP + main / single)
+        ├─ IsoLayoutPlanner::plan() → partitions (ESP + main / single) + reserve
         ├─ buildTables() → GPT/MBR + hybrid MBR + backup GPT
         ├─ writeAt(0, tables) → partition table
         ├─ For each partition:
         │    partitionPath() → /dev/sdXN
         │    waitForPartitionNode()
         │    mkfs.* (Fat32/NTFS/exFAT/ext4)
-        │    mount → IsoExtractor::extract(prefix="EFI" for ESP)
+        │    mount → IsoExtractor::extract/extractWithTransforms(prefix="EFI" for ESP)
         │    sync → umount
+        │    **WIM patch** (if needsWimTools): WindowsApplier::applyWimActions()
         ▼
 Result {ok, bytesWritten, log, warnings}
         │
@@ -126,22 +171,28 @@ RootAuthority parses → MainWindow signals (progress, log, finished)
 | **Privileges** | `pkexec` + JSON IPC; privileged process holds no UI |
 | **GPT GUID** | Mixed-endian (Data1/2/3 LE, Data4 BE), always 16 bytes |
 | **Both-endian ISO9660** | LE-first (offset), BE-second (offset+4/2) — fixed for libarchive |
-| **GPT Backup** | 33 sectors at disk end (entries + header), same Disk GUID |
+| **GPT Backup** | 33 sectors at end of disk (entries + header), same Disk GUID |
 | **Hybrid MBR** | Merge 440 bytes bootstrap + partition entries for BIOS boot |
-| **ESP extraction** | Separate FAT32 partition (512 MiB), prefix="EFI" |
-| **DD verify** | Chunked read-back compare, first mismatch offset |
-| **Block check** | Parallel `pread` (32 threads), destructive overwrite mode |
-| **Path safety** | libarchive `ARCHIVE_EXTRACT_SECURE_*`, prefix filter, `AE_IFREG` only |
-| **Theme** | QSS + runtime dark/light/system switching (planned) |
+| **ESP Extraction** | Separate FAT32 partition (512 MiB), prefix="EFI" |
+| **DD Verify** | Read-back chunked compare, first mismatch offset |
+| **Block Check** | Parallel `pread` (32 threads), destructive overwrite mode |
+| **Path Safety** | libarchive `ARCHIVE_EXTRACT_SECURE_*`, prefix filter, `AE_IFREG` only |
+| **WIM Update** | In-place (`wimlib-imagex update`), metadata preserved, no full rewrite |
+| **SYSTEM Hive** | Extracted from boot.wim, patched via reged, put back — no host temp WIM file |
+| **unattend** | Single XML with all options; path (boot.wim vs Panther) by PE-section presence |
+| **appraiserres** | Rename + zero-file — like Rufus |
+| **Theme** | QSS + runtime dark/light/system switching, QSettings persistence |
+| **i18n** | lupdate + lrelease, English = source, Russian in `.ts`, runtime switch |
 
 ---
 
 ## Build & Dependencies
 
 ```
-CMake 3.21+, Qt 6.2+ (Core, Gui, Widgets, Concurrent)
+CMake 3.21+, Qt 6.2+ (Core, Gui, Widgets, Concurrent, Test)
 libarchive, Threads
 util-linux, gptfdisk, dosfstools, ntfs3g, exfatprogs, e2fsprogs, udisks, polkit
+wimlib (wimlib-imagex), chntpw (reged) — for Windows modifications
 ```
 
 **Nix:** `flake.nix` + `default.nix` (stable nixos-26.05, no unstable)
@@ -157,7 +208,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-All 6 test suites, 27 tests — green.
+All 13 test suites green.
 
 ---
 
@@ -166,14 +217,15 @@ All 6 test suites, 27 tests — green.
 Script `scripts/build-appimage.sh`:
 - Builds via `cmake --install DESTDIR=AppDir`
 - Excludelist: glibc, libstdc++, libgcc, libpthread, librt, libdl, libm, ld-linux
+- **Bundles wimlib-imagex and reged** into `usr/bin` + their private libs into `usr/lib` (name-prefixed to avoid Qt conflicts)
 - `appimagetool deploy --exclude-file` (Docker fallback)
-- Output: `lufus-<version>-x86_64.AppImage`
+- Result: `lufus-<version>-x86_64.AppImage`
 
 ---
 
-## Future Work (Phase 8)
+## Future Work
 
-- i18n (ru/en), runtime theme switching
-- QSettings (window state, device list)
 - Error log file + crash dump
 - Real hardware testing (UEFI, BIOS, blank media)
+- CLI/JSON API documentation
+- Translation update (lupdate + manual .ts editing)

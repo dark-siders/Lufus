@@ -1,9 +1,11 @@
 #include "ui/LogDialog.h"
 
+#include "core/ErrorLog.h"
 #include "lufus/LufusVersion.h"
 
 #include <QApplication>
 #include <QClipboard>
+#include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QFile>
 #include <QFileDialog>
@@ -12,6 +14,7 @@
 #include <QPushButton>
 #include <QTextStream>
 #include <QTimer>
+#include <QUrl>
 #include <QVBoxLayout>
 
 namespace lufsus {
@@ -31,6 +34,12 @@ LogDialog::LogDialog(QWidget *parent)
   m_buttonBox = new QDialogButtonBox(this);
   m_copyButton = m_buttonBox->addButton(tr("Copy"), QDialogButtonBox::ActionRole);
   m_saveButton = m_buttonBox->addButton(tr("Save..."), QDialogButtonBox::ActionRole);
+  //--- Кнопка показывается только когда журнал действительно пишется в файл,
+  //     а то открылся бы пустой каталог без единого лога ---
+  if (ErrorLog::isEnabled()) {
+    m_openFolderButton = m_buttonBox->addButton(tr("Open folder"), QDialogButtonBox::ActionRole);
+    m_openFolderButton->setToolTip(ErrorLog::logFilePath());
+  }
   m_buttonBox->addButton(QDialogButtonBox::Close);
 
   auto *layout = new QVBoxLayout(this);
@@ -53,6 +62,10 @@ LogDialog::LogDialog(QWidget *parent)
       if (!saveToFile(fileName, &error)) {
         QMessageBox::warning(this, tr("Save failed"), error);
       }
+    } else if (button == m_openFolderButton) {
+      //--- Открывается каталог, а не файл: в нём может быть несколько суток
+      //     журналов и аварийные дампы ---
+      QDesktopServices::openUrl(QUrl::fromLocalFile(ErrorLog::logDirectory()));
     } else {
       accept();
     }

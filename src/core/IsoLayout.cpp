@@ -48,15 +48,29 @@ QString IsoLayout::describe() const
 
 quint64 IsoLayoutPlanner::contentPartitionBytes(quint64 isoBytes, quint64 diskBytes)
 {
+  return contentPartitionBytes(isoBytes, diskBytes, 0);
+}
+
+quint64 IsoLayoutPlanner::contentPartitionBytes(quint64 isoBytes, quint64 diskBytes, quint64 extraReserveBytes)
+{
   //--- Распакованное содержимое занимает примерно объём образа ---
   const quint64 base = isoBytes;
 
   //--- Запас 10 % и минимум 64 МиБ: FAT32 и NTFS теряют место на служебные структуры ---
-  const quint64 needed = base + base / 10 + 64ull * 1024ull * 1024ull;
+  quint64 reserve = base / 10 + 64ull * 1024ull * 1024ull;
+  if (extraReserveBytes > 0) {
+    //--- Резерв под инъекции и замены: дельта × 1,2, но не меньше минимума.
+    //    WIM при update растёт целыми блоками, unattend и appraiserres занимают
+    //    clusters по 32 КиБ, поэтому «ровно по размеру файла» не хватит. ---
+    reserve += qMax(quint64(qreal(extraReserveBytes) * 1.2), kMinTransformReserveBytes);
+  }
 
   //--- Не забираем больше 95 % носителя: хвост оставляем для служебных вещей разделов ---
   const quint64 limit = quint64(double(diskBytes) * 0.95);
-  return qMin(needed, limit);
+  if (base > limit || reserve > limit - qMin(base, limit)) {
+    return limit;
+  }
+  return qMin(base + reserve, limit);
 }
 
 IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
@@ -67,6 +81,19 @@ IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
                                  const quint64 isoBytes,
                                  const bool isoBootable,
                                  const bool isoHybrid)
+{
+  return plan(scheme, target, mainFs, mainClusterSize, diskBytes, isoBytes, isoBootable, isoHybrid, 0);
+}
+
+IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
+                                 const TargetSystem target,
+                                 const FileSystemKind mainFs,
+                                 const quint32 mainClusterSize,
+                                 const quint64 diskBytes,
+                                 const quint64 isoBytes,
+                                 const bool isoBootable,
+                                 const bool isoHybrid,
+                                 const quint64 extraReserveBytes)
 {
   IsoLayout layout;
   layout.scheme = scheme;
@@ -115,7 +142,7 @@ IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
     layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Creating an ESP (FAT32, %1) for UEFI bootloaders").arg(humanSize(kEspBytes));
   }
 
-  const quint64 mainBytes = contentPartitionBytes(isoBytes, qMax<quint64>(diskBytes, kAlignment));
+  const quint64 mainBytes = contentPartitionBytes(isoBytes, qMax<quint64>(diskBytes, kAlignment), extraReserveBytes);
   const quint64 reserved =
       PartitionTable::alignUp(needEsp ? 0 : 1 * alignmentSectors, alignmentSectors);
   const bool fits = cursor + reserved + mainBytes / sectorSize <= layout.diskSectors;

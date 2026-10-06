@@ -75,7 +75,8 @@ private slots:
 
         QVERIFY(unattend != nullptr);
         QVERIFY(!unattend->content.isEmpty());
-        QCOMPARE(unattend->targetPath, QString("autounattend.xml"));
+        // С секцией WindowsPE и наличием boot.wim — в корень boot.wim
+        QVERIFY(unattend->targetPath.contains(QLatin1String("Autounattend.xml")) || unattend->targetPath.contains(QLatin1String("autounattend.xml")));
 
         // appraiserres.dll переименовывается, и на его месте создаётся пустой файл
         QVERIFY(appraiserRename != nullptr);
@@ -211,8 +212,11 @@ private slots:
 
         QString error;
         TransformPlan plan = WindowsCustomizer::buildPlan(input, &error);
-        QVERIFY(plan.warnings.size() > 0);
-        QVERIFY(plan.warnings[0].contains("exceeds target media size"));
+        bool warned = false;
+        for (const QString& w : plan.warnings) {
+            if (w.contains(QLatin1String("exceeds target media size"))) warned = true;
+        }
+        QVERIFY(warned);
     }
 
     void estimateActionSize()

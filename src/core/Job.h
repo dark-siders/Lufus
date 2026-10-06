@@ -2,7 +2,9 @@
 #pragma once
 
 #include "core/Types.h"
+#include "core/windows/WindowsCustomizer.h"
 
+#include <QList>
 #include <QString>
 
 namespace lufsus {
@@ -22,6 +24,13 @@ struct WriteJob {
 
   bool verifyAfterWrite = true;         ///< Обратное чтение после записи
   bool formatOnWrite = true;            ///< Переформатировать носитель перед записью
+
+  /// План преобразований образа (Windows-модификации). Пустой список — обычная
+  /// запись ISO без модификаций. Содержимое файлов едет в привилегированный
+  /// процесс по stdin, поэтому в журнал задание целиком не попадает.
+  QList<TransformAction> transforms;
+  /// Оценка прироста содержимого от преобразований — резерв в разметке носителя
+  quint64 transformReserveBytes = 0;
 
   QString toJson() const;
   /// Разбор задания в привилегированном процессе; пустая строка — ошибка

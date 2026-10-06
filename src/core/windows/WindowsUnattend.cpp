@@ -261,4 +261,15 @@ QString WindowsUnattend::buildUnattendXml(const UnattendOptions& opts)
     return QStringLiteral("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n") + xml;
 }
 
+
+bool WindowsUnattend::hasWindowsPESection(const QByteArray& xml)
+{
+    if (xml.isEmpty()) return false;
+    const QByteArray lower = xml.toLower();
+    if (lower.contains("<windowspe>") || lower.contains("pass=\"windowspe\"") || lower.contains("pass='windowspe'")) {
+        return true;
+    }
+    return false;
+}
+
 } // namespace lufsus

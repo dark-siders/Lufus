@@ -38,7 +38,12 @@ struct UnattendOptions
             && systemUILanguage == other.systemUILanguage;
     }
 
+    /// Прочитать опции из настроек приложения. Пароль не сохраняется и
+    /// не читается — после перезапуска его придётся ввести заново.
     static UnattendOptions loadSettings();
+
+    /// Сохранить опции в настройках приложения. Пароль не пишется.
+    void saveSettings() const;
 };
 
 } // namespace lufsus

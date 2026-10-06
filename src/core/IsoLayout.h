@@ -54,12 +54,26 @@ public:
                         bool isoBootable,
                         bool isoHybrid);
 
+  static IsoLayout plan(const PartitionScheme scheme,
+                        const TargetSystem target,
+                        const FileSystemKind mainFs,
+                        quint32 mainClusterSize,
+                        quint64 diskBytes,
+                        quint64 isoBytes,
+                        bool isoBootable,
+                        bool isoHybrid,
+                        quint64 extraReserveBytes);
+
   /// Сколько байт отдать разделу с содержимым: содержимое плюс запас
   /// Объём раздела с содержимым образа: сам образ, запас под ФС и хвост носителя
   static quint64 contentPartitionBytes(quint64 isoBytes, quint64 diskBytes);
+  static quint64 contentPartitionBytes(quint64 isoBytes, quint64 diskBytes, quint64 extraReserveBytes);
 
   /// Размер ESP под загрузчики: как в Rufus, 512 МиБ с округлением вниз
   static constexpr quint64 kEspBytes = 512ull * 1024ull * 1024ull;
+
+  /// Минимальный резерв под Windows-трансформации (appraiserres + unattend + hive)
+  static constexpr quint64 kMinTransformReserveBytes = 256ull * 1024ull * 1024ull;
 
   /// Выравнивание начала раздела под 1 МиБ
   static constexpr quint64 kAlignment = 1024ull * 1024ull;

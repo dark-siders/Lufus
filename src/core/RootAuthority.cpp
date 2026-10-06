@@ -1,6 +1,7 @@
 //--- Привилегированный процесс: pkexec + JSON через stdin/stdout ---
 #include "core/RootAuthority.h"
 
+#include "core/ErrorLog.h"
 #include "core/IsoWriter.h"
 #include "core/Job.h"
 #include "core/Progress.h"
@@ -119,11 +120,19 @@ void RootAuthority::setupProcess()
     });
 
     const QString program = pkexecPath();
-    const QStringList arguments = {
+    QStringList arguments = {
         QStringLiteral("--disable-internal-agent"),
         applicationPath(),
         QStringLiteral("--privileged-worker")
     };
+
+    //--- pkexec чистит окружение, поэтому каталог журнала передаём явным
+    //     аргументом: без него воркер под root писал бы в /root/.local/share,
+    //     куда пользователь доступ не имеет и откуда дамп прочитать нельзя ---
+    const QString logDirectory = ErrorLog::logDirectory();
+    if (!logDirectory.isEmpty()) {
+        arguments << QStringLiteral("--log-dir") << logDirectory;
+    }
 
     m_process->start(program, arguments);
     if (!m_process->waitForStarted(10000)) {

@@ -4,7 +4,7 @@
 <context>
     <name>DeviceSelector</name>
     <message>
-        <location filename="../ui/DeviceSelector.cpp" line="+25"/>
+        <location filename="../../ui/DeviceSelector.cpp" line="+25"/>
         <source>confirmation required: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12,12 +12,37 @@
 <context>
     <name>Job</name>
     <message>
-        <location filename="../core/Job.cpp" line="+114"/>
+        <location filename="../../core/Job.cpp" line="+185"/>
+        <source>Job contains an unknown transformation type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Job contains malformed transformation content</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Job contains a registry value without a name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Job contains an unsafe transformation path</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+49"/>
         <source>Malformed job JSON: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+23"/>
+        <source>Job contains a malformed transformation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Job contains an unknown value</source>
         <translation type="unfinished"></translation>
     </message>
@@ -31,11 +56,21 @@
         <source>Job does not specify an image path</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location line="+5"/>
+        <source>Image transformations are not supported in DD mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Job reserves space for transformations but has none</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>SystemDiskFilter</name>
     <message>
-        <location filename="../core/SystemDiskFilter.cpp" line="+59"/>
+        <location filename="../../core/SystemDiskFilter.cpp" line="+57"/>
         <source>%1 and %2 more</source>
         <translation type="unfinished"></translation>
     </message>
@@ -43,12 +78,12 @@
 <context>
     <name>lufsus</name>
     <message>
-        <location filename="../core/IsoExtractor.cpp" line="+30"/>
+        <location filename="../../core/IsoExtractor.cpp" line="+31"/>
         <source>bsdtar not found: install libarchive-tools</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+22"/>
         <source>Failed to launch bsdtar: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -133,17 +168,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Contents extracted with bsdtar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+2"/>
+        <source>Contents extracted with bsdtar (prefix %1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>Files extracted: %1, size: %2 bytes, method: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../core/MountGuard.cpp" line="+27"/>
+        <location filename="../../core/MountGuard.cpp" line="+25"/>
         <source>Utility %1 not found</source>
         <translation type="unfinished"></translation>
     </message>
@@ -203,7 +243,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../core/IsoWriter.cpp" line="+44"/>
+        <location filename="../../core/IsoWriter.cpp" line="+89"/>
         <source>device returned 0 bytes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -248,7 +288,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Device is too small: about %1 MB needed, %2 MB available</source>
         <translation type="unfinished"></translation>
     </message>
@@ -288,7 +328,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Warning: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -313,7 +353,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+84"/>
+        <location line="+124"/>
         <source>Warning: failed to flush partition data to the device</source>
         <translation type="unfinished"></translation>
     </message>
@@ -346,7 +386,7 @@
 <context>
     <name>lufsus::AboutDialog</name>
     <message>
-        <location filename="../ui/AboutDialog.cpp" line="+15"/>
+        <location filename="../../ui/AboutDialog.cpp" line="+15"/>
         <source>About</source>
         <translation type="unfinished"></translation>
     </message>
@@ -384,7 +424,7 @@
 <context>
     <name>lufsus::BlockCheckDialog</name>
     <message>
-        <location filename="../ui/BlockCheckDialog.cpp" line="+111"/>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="+111"/>
         <source>Check device for bad blocks</source>
         <translation type="unfinished"></translation>
     </message>
@@ -482,7 +522,7 @@
 <context>
     <name>lufsus::BlockChecker</name>
     <message>
-        <location filename="../core/BlockChecker.cpp" line="+60"/>
+        <location filename="../../core/BlockChecker.cpp" line="+58"/>
         <source>No device selected</source>
         <translation type="unfinished"></translation>
     </message>
@@ -505,7 +545,7 @@
 <context>
     <name>lufsus::DeviceSelector</name>
     <message>
-        <location filename="../ui/DeviceSelector.cpp" line="+11"/>
+        <location filename="../../ui/DeviceSelector.cpp" line="+11"/>
         <location line="+182"/>
         <source>Device:</source>
         <translation type="unfinished"></translation>
@@ -555,9 +595,22 @@
     </message>
 </context>
 <context>
+    <name>lufsus::ErrorLog</name>
+    <message>
+        <location filename="../../core/ErrorLog.cpp" line="+238"/>
+        <source>Crash dump file is not available: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>File log started: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>lufsus::FilesystemFormatter</name>
     <message>
-        <location filename="../core/FilesystemFormatter.cpp" line="+133"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="+131"/>
         <source>No partition given for formatting</source>
         <translation type="unfinished"></translation>
     </message>
@@ -620,7 +673,7 @@
 <context>
     <name>lufsus::ImageOptionsPanel</name>
     <message>
-        <location filename="../ui/ImageOptionsPanel.cpp" line="+36"/>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="+36"/>
         <location line="+207"/>
         <source>Image options:</source>
         <translation type="unfinished"></translation>
@@ -744,15 +797,82 @@
 <context>
     <name>lufsus::IsoExtractor</name>
     <message>
-        <location filename="../core/IsoExtractor.cpp" line="-55"/>
+        <location filename="../../core/IsoExtractor.cpp" line="-59"/>
         <source>Image not found: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+101"/>
+        <location line="+109"/>
+        <source>Failed to create directory %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-100"/>
+        <source>Failed to read %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <location line="+5"/>
+        <source>Failed to write %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Unsafe transformation path: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Kept existing file, injection skipped: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Nothing to delete: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Failed to delete %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Deleted %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Unsafe rename target: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Nothing to rename: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Failed to rename %1 to %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Renamed %1 to %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Wrote %1 (%2 bytes)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>lufsus::IsoImage</name>
     <message>
-        <location filename="../core/IsoImage.cpp" line="+105"/>
+        <location filename="../../core/IsoImage.cpp" line="+103"/>
         <source>image not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -790,7 +910,7 @@
 <context>
     <name>lufsus::IsoLayout</name>
     <message>
-        <location filename="../core/IsoLayout.cpp" line="+41"/>
+        <location filename="../../core/IsoLayout.cpp" line="+39"/>
         <source>Scheme: %1, target: %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -803,7 +923,7 @@
 <context>
     <name>lufsus::IsoLayoutPlanner</name>
     <message>
-        <location line="+73"/>
+        <location line="+100"/>
         <source>ESP</source>
         <translation type="unfinished"></translation>
     </message>
@@ -886,7 +1006,7 @@
 <context>
     <name>lufsus::IsoWriter</name>
     <message>
-        <location filename="../core/IsoWriter.cpp" line="-346"/>
+        <location filename="../../core/IsoWriter.cpp" line="-388"/>
         <location line="+120"/>
         <source>Invalid device path: %1</source>
         <translation type="unfinished"></translation>
@@ -897,31 +1017,46 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+219"/>
+        <location line="+221"/>
         <source>Partition %1/%2: %3 (%4)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+73"/>
+        <source>Applying Windows modifications to the boot image...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Windows modifications applied: %1 image(s) patched</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>lufsus::LogDialog</name>
     <message>
-        <location filename="../ui/LogDialog.cpp" line="+22"/>
+        <location filename="../../ui/LogDialog.cpp" line="+25"/>
         <source>Log - %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+12"/>
+        <location line="+18"/>
         <source>Copy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-11"/>
+        <location line="-17"/>
         <source>Save...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+4"/>
+        <source>Open folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Copied</source>
         <translation type="unfinished"></translation>
     </message>
@@ -944,8 +1079,8 @@
 <context>
     <name>lufsus::LogDock</name>
     <message>
-        <location filename="../ui/LogDock.cpp" line="+38"/>
-        <location line="+65"/>
+        <location filename="../../ui/LogDock.cpp" line="+40"/>
+        <location line="+70"/>
         <source>Show log</source>
         <translation type="unfinished"></translation>
     </message>
@@ -958,20 +1093,20 @@
 <context>
     <name>lufsus::MainWindow</name>
     <message>
-        <location filename="../ui/MainWindow.cpp" line="+72"/>
+        <location filename="../../ui/MainWindow.cpp" line="+79"/>
         <source>Devices found: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+303"/>
-        <location line="+120"/>
+        <location line="+311"/>
+        <location line="+225"/>
         <location line="+32"/>
         <source>Done</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-452"/>
+        <location line="-565"/>
         <source>Starting %1 %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -982,136 +1117,136 @@
     </message>
     <message>
         <location line="+27"/>
-        <location line="+594"/>
+        <location line="+729"/>
         <source>Boot selection:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-591"/>
+        <location line="-726"/>
         <location line="+13"/>
-        <location line="+585"/>
+        <location line="+720"/>
         <location line="+15"/>
         <source>ISO Image file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-612"/>
+        <location line="-747"/>
         <location line="+14"/>
-        <location line="+584"/>
+        <location line="+719"/>
         <location line="+15"/>
         <source>Raw disk image (DD)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-612"/>
-        <location line="+603"/>
+        <location line="-747"/>
+        <location line="+738"/>
         <source>ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-596"/>
-        <location line="+598"/>
+        <location line="-731"/>
+        <location line="+733"/>
         <source>Other boot options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-587"/>
-        <location line="+590"/>
+        <location line="-722"/>
+        <location line="+725"/>
         <source>Theme</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-582"/>
-        <location line="+588"/>
+        <location line="-717"/>
+        <location line="+723"/>
         <source>System</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-582"/>
-        <location line="+583"/>
+        <location line="-717"/>
+        <location line="+718"/>
         <source>Light</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-577"/>
-        <location line="+578"/>
+        <location line="-712"/>
+        <location line="+713"/>
         <source>Dark</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-567"/>
-        <location line="+560"/>
+        <location line="-702"/>
+        <location line="+695"/>
         <source>Language</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-554"/>
-        <location line="+564"/>
+        <location line="-689"/>
+        <location line="+699"/>
         <source>System language</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-552"/>
+        <location line="-687"/>
         <source>English</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+11"/>
-        <location line="+545"/>
+        <location line="+680"/>
         <source>Clear log</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-544"/>
-        <location line="+545"/>
+        <location line="-679"/>
+        <location line="+680"/>
         <source>Show full log...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-542"/>
-        <location line="+547"/>
+        <location line="-677"/>
+        <location line="+682"/>
         <source>SELECT</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-522"/>
-        <location line="+483"/>
+        <location line="-657"/>
+        <location line="+618"/>
         <source>Status:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-460"/>
-        <location line="+246"/>
+        <location line="-595"/>
+        <location line="+359"/>
         <location line="+37"/>
-        <location line="+217"/>
+        <location line="+239"/>
         <source>READY</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-496"/>
+        <location line="-631"/>
         <source>Write the image to the device</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+465"/>
+        <location line="+600"/>
         <source>Additional actions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-461"/>
-        <location line="+480"/>
+        <location line="-596"/>
+        <location line="+615"/>
         <source>Check device for bad blocks...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-476"/>
-        <location line="+477"/>
+        <location line="-611"/>
+        <location line="+612"/>
         <source>Show internal disks</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-472"/>
+        <location line="-607"/>
         <source>Disks installed inside the computer case will appear in the list.
 Writing to them requires confirmation.</source>
         <translation type="unfinished"></translation>
@@ -1152,7 +1287,7 @@ Writing to them requires confirmation.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+20"/>
         <source>Selected image: %1 (%2)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1162,7 +1297,7 @@ Writing to them requires confirmation.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>DD mode: the image will be copied to the device unchanged; partition and filesystem settings are not applied</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1187,7 +1322,73 @@ Writing to them requires confirmation.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="+22"/>
+        <source>Could not inspect the image for Windows modifications: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Windows image detected: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Windows options are not available in DD mode: the image will be copied unchanged</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Windows options unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Windows modifications are disabled:
+%1
+
+The image will be written without changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Windows modifications disabled: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Device is too small</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The contents of this image may not fit on the selected device (about %1 needed, %2 available).
+
+Windows Setup will not be able to install Windows. Continue anyway?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Windows customization cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+16"/>
+        <source>Windows options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Failed to prepare Windows modifications:
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Windows modifications: %1 action(s), about %2 reserved on the device</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
         <source>Job is incomplete: select an image and a device</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1216,7 +1417,7 @@ Continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+15"/>
         <source>CANCEL</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1256,7 +1457,7 @@ Continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+211"/>
+        <location line="+233"/>
         <source>OPEN</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1264,7 +1465,7 @@ Continue?</source>
 <context>
     <name>lufsus::MountGuard</name>
     <message>
-        <location filename="../core/MountGuard.cpp" line="-127"/>
+        <location filename="../../core/MountGuard.cpp" line="-127"/>
         <source>Empty mount point</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1272,7 +1473,7 @@ Continue?</source>
 <context>
     <name>lufsus::PartitionTable</name>
     <message>
-        <location filename="../core/PartitionTable.cpp" line="+365"/>
+        <location filename="../../core/PartitionTable.cpp" line="+363"/>
         <source>image is smaller than the GPT metadata area</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1366,7 +1567,7 @@ Continue?</source>
 <context>
     <name>lufsus::ProgressPanel</name>
     <message>
-        <location filename="../ui/ProgressPanel.cpp" line="+94"/>
+        <location filename="../../ui/ProgressPanel.cpp" line="+94"/>
         <source>Speed: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1384,7 +1585,7 @@ Continue?</source>
 <context>
     <name>lufsus::RawWriter</name>
     <message>
-        <location filename="../core/RawWriter.cpp" line="+60"/>
+        <location filename="../../core/RawWriter.cpp" line="+58"/>
         <source>No image selected for writing</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1495,15 +1696,96 @@ Continue?</source>
     </message>
 </context>
 <context>
+    <name>lufsus::RegistryHive</name>
+    <message>
+        <location filename="../../core/windows/RegistryHive.cpp" line="+50"/>
+        <source>Failed to launch %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+16"/>
+        <source>Cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-9"/>
+        <source>%1 did not finish in time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>%1 crashed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+64"/>
+        <source>Registry tool %1 not found in PATH. Needed to disable the TPM, Secure Boot and RAM checks. Install the &apos;chntpw&apos; package.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Registry key specification contains a character that breaks the .reg format</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Registry key prefix is empty</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+70"/>
+        <source>No registry values to write</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Registry hive not found: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <location line="+54"/>
+        <source>Cannot create temporary directory: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-45"/>
+        <location line="+7"/>
+        <source>Cannot write %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Registry import failed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+38"/>
+        <source>Cannot read %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Registry key %1%2 has %3 of %4 expected values</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Registry value is 0x%1, expected 0x%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>lufsus::RootAuthority</name>
     <message>
-        <location filename="../core/RootAuthority.cpp" line="+101"/>
-        <location line="+102"/>
+        <location filename="../../core/RootAuthority.cpp" line="+102"/>
+        <location line="+110"/>
         <source>Write cancelled</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-98"/>
+        <location line="-106"/>
         <source>Privileged process crashed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1514,17 +1796,17 @@ Continue?</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+15"/>
+        <location line="+23"/>
         <source>Failed to launch pkexec: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-13"/>
+        <location line="-21"/>
         <source>Process error: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+28"/>
         <source>Process is not running</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1542,15 +1824,371 @@ Continue?</source>
 <context>
     <name>lufsus::TranslationManager</name>
     <message>
-        <location filename="../core/TranslationManager.cpp" line="+38"/>
+        <location filename="../../core/TranslationManager.cpp" line="+38"/>
         <source>System language</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::WimTool</name>
+    <message>
+        <location filename="../../core/windows/WimTool.cpp" line="+55"/>
+        <source>Failed to launch %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <location line="+18"/>
+        <source>Cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <source>%1 did not finish in time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>%1 crashed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>%1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+51"/>
+        <source>wimlib-imagex not found: Windows modifications are unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+77"/>
+        <source>Malformed WIM description: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Not a WIM description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The WIM contains no images</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+22"/>
+        <location line="+87"/>
+        <location line="+29"/>
+        <location line="+54"/>
+        <source>WIM file not found: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-178"/>
+        <source>Failed to read the WIM description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+54"/>
+        <source>Empty path inside the image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Invalid character in a path: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Invalid path inside the image: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Path leaves the image directory: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <location line="+29"/>
+        <source>Failed to create directory: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Source file is not set for %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::WindowsApplier</name>
+    <message>
+        <location filename="../../core/windows/WindowsApplier.cpp" line="+25"/>
+        <source>Failed to create directory %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <location line="+7"/>
+        <source>Failed to write %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+69"/>
+        <location line="+7"/>
+        <source>Cannot modify the Windows image: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Windows modifications require a mounted partition</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Transformation does not specify a WIM file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Failed to create a temporary directory: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>WIM file not found on the media: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Unsafe registry key in job: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Failed to extract %1 from %2: %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Extracted %1 from %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Failed to patch %1 in %2: %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Registry key %1 patched in %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Failed to update %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Updated %1 (%2 change(s))</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::WindowsCustomizer</name>
+    <message>
+        <location filename="../../core/windows/WindowsCustomizer.cpp" line="+37"/>
+        <source>boot.wim not found: TPM/Secure Boot/RAM requirements cannot be bypassed offline</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Estimated size (%1 bytes) exceeds target media size (%2 bytes)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+55"/>
+        <source>Cannot generate autounattend.xml: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>autounattend.xml has no &lt;WindowsPE&gt; section: placing in Panther folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>boot.wim not found: autounattend.xml will be placed on the media as sources/$OEM$/$$/Panther/unattend.xml</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::WindowsImage</name>
+    <message>
+        <location filename="../../core/windows/WindowsImage.cpp" line="+113"/>
+        <source>sources/boot.wim not found: the hardware requirements bypass will not work</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>the install image is larger than 4 GB: an NTFS partition is required</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+113"/>
+        <source>image not found: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>failed to read the image: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Windows detection requires libarchive: rebuild with LUFUS_WITH_LIBARCHIVE</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+65"/>
+        <source>not a Windows installation image</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::WindowsOptionsPanel</name>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="+17"/>
+        <source>Customize Windows installation?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Remove requirements</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Remove TPM / Secure Boot / RAM requirements</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Remove TPM 2.0 check</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Remove Secure Boot check</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Remove 4GB+ RAM requirement</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Create local account</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Skip online account requirement (OOBE)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Username:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Username</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Password:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Password (optional)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Privacy &amp; Telemetry</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Disable data collection (ProtectYourPC=3)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Secure Boot policy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Apply SkuSiPolicy.p7b at first logon (KB5042562)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>OK</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+107"/>
+        <source>Username cannot be empty</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Username may contain only letters, digits, spaces, hyphen and underscore</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Invalid input</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Invalid options</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::WindowsUnattend</name>
+    <message>
+        <location filename="../../core/windows/WindowsUnattend.cpp" line="+13"/>
+        <source>Local username cannot be empty when bypassOnlineAccount is enabled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Local username contains forbidden character: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>lufsus::WriteWorker</name>
     <message>
-        <location filename="../core/WriteWorker.cpp" line="+40"/>
+        <location filename="../../core/WriteWorker.cpp" line="+41"/>
         <source>Cancelling...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1590,7 +2228,7 @@ Continue?</source>
 <context>
     <name>main</name>
     <message>
-        <location filename="../main.cpp" line="+152"/>
+        <location filename="../../main.cpp" line="+158"/>
         <source>Image not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1607,6 +2245,11 @@ Continue?</source>
     <message>
         <location line="+12"/>
         <source>Write forbidden: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+171"/>
+        <source>Найдено битых блоков: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

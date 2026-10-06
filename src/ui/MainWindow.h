@@ -8,6 +8,7 @@
 #include "core/RootAuthority.h"
 #include "core/TranslationManager.h"
 #include "core/Types.h"
+#include "core/windows/UnattendOptions.h"
 
 #include <QFutureWatcher>
 #include <QMainWindow>
@@ -64,6 +65,9 @@ private:
   void log(LogLevel level, const QString &message);
   void reportCompatibility();
   WriteJob currentJob() const;
+  /// Диалог Windows-модификаций и план преобразований в задание.
+  /// false — запись не начинается: пользователь отказался или план не построен.
+  bool prepareWindowsCustomization(WriteJob *job);
   void startWrite();
   void cancelWrite();
   void applySelectedImage(const QString &fileName, bool logIt);
@@ -100,6 +104,10 @@ private:
 
   QSettings m_settings;
   Theme m_currentTheme = Theme::System;
+
+  /// Опции Windows-модификаций для следующего диалога. Пароль живёт только
+  /// в памяти: в настройки он не пишется.
+  UnattendOptions m_windowsOptions;
 
   QMenu *m_themeMenu = nullptr;
   QMenu *m_languageMenu = nullptr;

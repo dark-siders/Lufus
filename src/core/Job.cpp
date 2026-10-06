@@ -1,10 +1,15 @@
 #include "core/Job.h"
 
+#include "core/IsoExtractor.h"
+
 #include <QCoreApplication>
 
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
+
+#include <QStringList>
 
 namespace lufsus {
 
@@ -77,6 +82,156 @@ FileSystemKind fileSystemFromKey(const QString &key, bool *ok)
   return FileSystemKind::Fat32;
 }
 
+//--- Преобразования образа: ключи и разбор. Неизвестный тип считаем ошибкой,
+//    иначе в привилегированном процессе молча пропал бы целый пункт OOBE ---
+
+QString transformTypeKey(TransformAction::Type type)
+{
+  switch (type) {
+  case TransformAction::Type::InjectFile:
+    return QStringLiteral("inject");
+  case TransformAction::Type::ReplaceFile:
+    return QStringLiteral("replace");
+  case TransformAction::Type::DeleteFile:
+    return QStringLiteral("delete");
+  case TransformAction::Type::RenameFile:
+    return QStringLiteral("rename");
+  case TransformAction::Type::InjectUnattend:
+    return QStringLiteral("unattend");
+  case TransformAction::Type::PatchRegistry:
+    return QStringLiteral("registry");
+  }
+  return QString();
+}
+
+TransformAction::Type transformTypeFromKey(const QString &key, bool *ok)
+{
+  if (key == QLatin1String("inject")) {
+    return TransformAction::Type::InjectFile;
+  }
+  if (key == QLatin1String("replace")) {
+    return TransformAction::Type::ReplaceFile;
+  }
+  if (key == QLatin1String("delete")) {
+    return TransformAction::Type::DeleteFile;
+  }
+  if (key == QLatin1String("rename")) {
+    return TransformAction::Type::RenameFile;
+  }
+  if (key == QLatin1String("unattend")) {
+    return TransformAction::Type::InjectUnattend;
+  }
+  if (key == QLatin1String("registry")) {
+    return TransformAction::Type::PatchRegistry;
+  }
+  *ok = false;
+  return TransformAction::Type::InjectFile;
+}
+
+QJsonObject transformToJson(const TransformAction &action)
+{
+  QJsonObject object;
+  object.insert(QStringLiteral("type"), transformTypeKey(action.type));
+  object.insert(QStringLiteral("targetPath"), action.targetPath);
+  if (!action.newName.isEmpty()) {
+    object.insert(QStringLiteral("newName"), action.newName);
+  }
+  //--- Содержимое unattend и appraiserres едет base64: в JSON нельзя raw-байты,
+  //    а перекодирование в UTF-8 испортило бы XML с декларацией в UTF-16 ---
+  if (!action.content.isEmpty()) {
+    object.insert(QStringLiteral("content"),
+                  QString::fromLatin1(action.content.toBase64()));
+  }
+  if (!action.wimPath.isEmpty()) {
+    object.insert(QStringLiteral("wimPath"), action.wimPath);
+  }
+  if (!action.hivePath.isEmpty()) {
+    object.insert(QStringLiteral("hivePath"), action.hivePath);
+  }
+  if (!action.hivePrefix.isEmpty()) {
+    object.insert(QStringLiteral("hivePrefix"), action.hivePrefix);
+  }
+  if (!action.hiveKeyPath.isEmpty()) {
+    object.insert(QStringLiteral("hiveKeyPath"), action.hiveKeyPath);
+  }
+  if (action.injectIntoBootWim) {
+    object.insert(QStringLiteral("injectIntoBootWim"), true);
+  }
+  if (!action.values.isEmpty()) {
+    QJsonArray values;
+    for (const RegistryDword &value : action.values) {
+      QJsonObject item;
+      item.insert(QStringLiteral("name"), value.name);
+      item.insert(QStringLiteral("value"), static_cast<double>(value.value));
+      values.append(item);
+    }
+    object.insert(QStringLiteral("values"), values);
+  }
+  return object;
+}
+
+bool transformFromJson(const QJsonObject &object, TransformAction *action, QString *error)
+{
+  const auto fail = [error](const QString &message) {
+    if (error != nullptr) {
+      *error = message;
+    }
+    return false;
+  };
+
+  bool ok = true;
+  action->type = transformTypeFromKey(object.value(QStringLiteral("type")).toString(), &ok);
+  if (!ok) {
+    return fail(QCoreApplication::translate("Job", "Job contains an unknown transformation type"));
+  }
+
+  action->targetPath = object.value(QStringLiteral("targetPath")).toString();
+  action->newName = object.value(QStringLiteral("newName")).toString();
+  action->wimPath = object.value(QStringLiteral("wimPath")).toString();
+  action->hivePath = object.value(QStringLiteral("hivePath")).toString();
+  action->hivePrefix = object.value(QStringLiteral("hivePrefix")).toString();
+  action->hiveKeyPath = object.value(QStringLiteral("hiveKeyPath")).toString();
+  action->injectIntoBootWim = object.value(QStringLiteral("injectIntoBootWim")).toBool(false);
+
+  const QString encoded = object.value(QStringLiteral("content")).toString();
+  if (!encoded.isEmpty()) {
+    //--- base64 не декодируем «по частям»: частичная декодировка дала бы
+    //    обрезанный unattend, который выглядел бы как успешная запись ---
+    const QByteArray::FromBase64Result decoded =
+        QByteArray::fromBase64Encoding(encoded.toLatin1());
+    if (!decoded) {
+      return fail(QCoreApplication::translate("Job", "Job contains malformed transformation content"));
+    }
+    action->content = *decoded;
+  }
+
+  const QJsonArray values = object.value(QStringLiteral("values")).toArray();
+  for (const QJsonValue &value : values) {
+    const QJsonObject item = value.toObject();
+    RegistryDword dword;
+    dword.name = item.value(QStringLiteral("name")).toString();
+    dword.value = static_cast<quint32>(item.value(QStringLiteral("value")).toDouble());
+    if (dword.name.isEmpty()) {
+      return fail(QCoreApplication::translate("Job", "Job contains a registry value without a name"));
+    }
+    action->values.append(dword);
+  }
+
+  //--- Пути разрешаются на смонтированном разделе, поэтому «..» и абсолютные
+  //    пути здесь недопустимы: план приходит по каналу, доступный пользователю ---
+  const QStringList paths{action->targetPath, action->newName, action->wimPath, action->hivePath};
+  for (const QString &path : paths) {
+    if (path.isEmpty()) {
+      continue;
+    }
+    if (!IsoExtractor::isSafeEntryPath(path)) {
+      return fail(QCoreApplication::translate("Job", "Job contains an unsafe transformation path"));
+    }
+  }
+
+  return true;
+}
+
 } // namespace
 
 QString WriteJob::toJson() const
@@ -94,6 +249,15 @@ QString WriteJob::toJson() const
   object.insert(QStringLiteral("volumeLabel"), volumeLabel);
   object.insert(QStringLiteral("verifyAfterWrite"), verifyAfterWrite);
   object.insert(QStringLiteral("formatOnWrite"), formatOnWrite);
+
+  if (!transforms.isEmpty()) {
+    QJsonArray items;
+    for (const TransformAction &action : transforms) {
+      items.append(transformToJson(action));
+    }
+    object.insert(QStringLiteral("transforms"), items);
+    object.insert(QStringLiteral("transformReserveBytes"), static_cast<double>(transformReserveBytes));
+  }
 
   return QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact));
 }
@@ -130,6 +294,20 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
   job.verifyAfterWrite = object.value(QStringLiteral("verifyAfterWrite")).toBool(true);
   job.formatOnWrite = object.value(QStringLiteral("formatOnWrite")).toBool(true);
 
+  const QJsonArray transforms = object.value(QStringLiteral("transforms")).toArray();
+  for (const QJsonValue &value : transforms) {
+    if (!value.isObject()) {
+      return fail(QCoreApplication::translate("Job", "Job contains a malformed transformation"));
+    }
+    TransformAction action;
+    if (!transformFromJson(value.toObject(), &action, error)) {
+      return WriteJob{};
+    }
+    job.transforms.append(action);
+  }
+  job.transformReserveBytes =
+      static_cast<quint64>(object.value(QStringLiteral("transformReserveBytes")).toDouble());
+
   if (!ok) {
     return fail(QCoreApplication::translate("Job", "Job contains an unknown value"));
   }
@@ -138,6 +316,21 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
   }
   if (job.imagePath.isEmpty()) {
     return fail(QCoreApplication::translate("Job", "Job does not specify an image path"));
+  }
+  if (job.mode != WriteMode::Iso && !job.transforms.isEmpty()) {
+    //--- В режиме DD образ копируется побайтово: файлы в нём не разбираются,
+    //    и модификации были бы не выполненной работой, а тихим no-op ---
+    return fail(QCoreApplication::translate("Job",
+                   "Image transformations are not supported in DD mode"));
+  }
+  if (job.transforms.isEmpty() && job.transformReserveBytes > 0) {
+    return fail(QCoreApplication::translate("Job",
+                   "Job reserves space for transformations but has none"));
+  }
+  if (!job.transforms.isEmpty() && job.transformReserveBytes == 0) {
+    //--- Резерв считает отправитель: без него разметка не узнает о модификациях
+    //    и носитель может оказаться теснее, чем нужно содержимому ---
+    job.transformReserveBytes = WindowsCustomizer::reserveBytesFor(job.transforms);
   }
 
   job.volumeLabel.truncate(fileSystemOption(job.fileSystem).maxLabelLength);

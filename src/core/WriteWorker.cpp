@@ -127,7 +127,7 @@ void WriteWorker::runIso()
     IsoLayout layout = IsoLayoutPlanner::plan(m_job.scheme, m_job.target, m_job.fileSystem,
                                                m_job.clusterSize, diskBytes,
                                                IsoImage::contentBytes(info), info.bootable,
-                                               info.hybrid);
+                                               info.hybrid, m_job.transformReserveBytes);
 
     if (!layout.ok()) {
         emit finished(layout.warnings.join(" "), IsoWriter::Result{}, 0);

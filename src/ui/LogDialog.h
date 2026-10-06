@@ -24,6 +24,7 @@ private:
   QPlainTextEdit *m_view = nullptr;
   QPushButton *m_copyButton = nullptr;
   QPushButton *m_saveButton = nullptr;
+  QPushButton *m_openFolderButton = nullptr;
   QDialogButtonBox *m_buttonBox = nullptr;
 };
 

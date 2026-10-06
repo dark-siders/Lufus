@@ -12,12 +12,37 @@
 <context>
     <name>Job</name>
     <message>
-        <location filename="../../core/Job.cpp" line="+113"/>
+        <location filename="../../core/Job.cpp" line="+185"/>
+        <source>Job contains an unknown transformation type</source>
+        <translation>Задание содержит неизвестный тип преобразования</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Job contains malformed transformation content</source>
+        <translation>Задание содержит испорченное содержимое преобразования</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Job contains a registry value without a name</source>
+        <translation>Задание содержит значение реестра без имени</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Job contains an unsafe transformation path</source>
+        <translation>Задание содержит небезопасный путь преобразования</translation>
+    </message>
+    <message>
+        <location line="+49"/>
         <source>Malformed job JSON: %1</source>
         <translation>Некорректный JSON задания: %1</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+23"/>
+        <source>Job contains a malformed transformation</source>
+        <translation>Задание содержит испорченное преобразование</translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Job contains an unknown value</source>
         <translation>Задание содержит неизвестное значение</translation>
     </message>
@@ -31,6 +56,16 @@
         <source>Job does not specify an image path</source>
         <translation>Задание не задаёт путь образа</translation>
     </message>
+    <message>
+        <location line="+5"/>
+        <source>Image transformations are not supported in DD mode</source>
+        <translation>Модификация образа не поддерживается в режиме DD</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Job reserves space for transformations but has none</source>
+        <translation>Задание резервирует место под преобразования, но их не содержит</translation>
+    </message>
 </context>
 <context>
     <name>SystemDiskFilter</name>
@@ -43,12 +78,12 @@
 <context>
     <name>lufsus</name>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="+28"/>
+        <location filename="../../core/IsoExtractor.cpp" line="+31"/>
         <source>bsdtar not found: install libarchive-tools</source>
         <translation>bsdtar не найден: установите libarchive-tools</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+22"/>
         <source>Failed to launch bsdtar: %1</source>
         <translation>Не удалось запустить bsdtar: %1</translation>
     </message>
@@ -133,12 +168,17 @@
         <translation>Извлечение не удалось. libarchive: %1. bsdtar: %2</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Contents extracted with bsdtar</source>
         <translation>Содержимое извлечено через bsdtar</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+2"/>
+        <source>Contents extracted with bsdtar (prefix %1)</source>
+        <translation>Содержимое распаковано через bsdtar (префикс %1)</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>Files extracted: %1, size: %2 bytes, method: %3</source>
         <translation>Извлечено файлов: %1, размер: %2 байт, метод: %3</translation>
     </message>
@@ -203,7 +243,7 @@
         <translation>Не удалось создать временный каталог монтирования в %1</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="+42"/>
+        <location filename="../../core/IsoWriter.cpp" line="+89"/>
         <source>device returned 0 bytes</source>
         <translation>устройство вернуло 0 байт</translation>
     </message>
@@ -248,7 +288,7 @@
         <translation>Не удалось определить размер носителя: %1</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Device is too small: about %1 MB needed, %2 MB available</source>
         <translation>Носитель слишком мал: нужно около %1 МБ, доступно %2 МБ</translation>
     </message>
@@ -288,7 +328,7 @@
         <translation>Не удалось определить размер носителя</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Warning: %1</source>
         <translation>Предупреждение: %1</translation>
     </message>
@@ -313,7 +353,7 @@
         <translation>MBR</translation>
     </message>
     <message>
-        <location line="+84"/>
+        <location line="+124"/>
         <source>Warning: failed to flush partition data to the device</source>
         <translation>Предупреждение: не удалось сбросить данные раздела на носитель</translation>
     </message>
@@ -555,6 +595,19 @@
     </message>
 </context>
 <context>
+    <name>lufsus::ErrorLog</name>
+    <message>
+        <location filename="../../core/ErrorLog.cpp" line="+238"/>
+        <source>Crash dump file is not available: %1</source>
+        <translation>Файл аварийного дампа недоступен: %1</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>File log started: %1</source>
+        <translation>Файловый журнал начат: %1</translation>
+    </message>
+</context>
+<context>
     <name>lufsus::FilesystemFormatter</name>
     <message>
         <location filename="../../core/FilesystemFormatter.cpp" line="+131"/>
@@ -744,9 +797,76 @@
 <context>
     <name>lufsus::IsoExtractor</name>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="-55"/>
+        <location filename="../../core/IsoExtractor.cpp" line="-59"/>
         <source>Image not found: %1</source>
         <translation>Образ не найден: %1</translation>
+    </message>
+    <message>
+        <location line="+101"/>
+        <location line="+109"/>
+        <source>Failed to create directory %1</source>
+        <translation>Не удалось создать каталог %1</translation>
+    </message>
+    <message>
+        <location line="-100"/>
+        <source>Failed to read %1: %2</source>
+        <translation>Не удалось прочитать %1: %2</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <location line="+5"/>
+        <source>Failed to write %1: %2</source>
+        <translation>Не удалось записать %1: %2</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Unsafe transformation path: %1</source>
+        <translation>Небезопасный путь преобразования: %1</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Kept existing file, injection skipped: %1</source>
+        <translation>Файл уже есть, инъекция пропущена: %1</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Nothing to delete: %1</source>
+        <translation>Нечего удалять: %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Failed to delete %1</source>
+        <translation>Не удалось удалить %1</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Deleted %1</source>
+        <translation>Удалено: %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Unsafe rename target: %1</source>
+        <translation>Небезопасное новое имя: %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Nothing to rename: %1</source>
+        <translation>Нечего переименовывать: %1</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Failed to rename %1 to %2</source>
+        <translation>Не удалось переименовать %1 в %2</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Renamed %1 to %2</source>
+        <translation>Переименовано: %1 → %2</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Wrote %1 (%2 bytes)</source>
+        <translation>Записано: %1 (%2 байт)</translation>
     </message>
 </context>
 <context>
@@ -803,7 +923,7 @@
 <context>
     <name>lufsus::IsoLayoutPlanner</name>
     <message>
-        <location line="+73"/>
+        <location line="+100"/>
         <source>ESP</source>
         <translation>ESP</translation>
     </message>
@@ -886,7 +1006,7 @@
 <context>
     <name>lufsus::IsoWriter</name>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="-346"/>
+        <location filename="../../core/IsoWriter.cpp" line="-388"/>
         <location line="+120"/>
         <source>Invalid device path: %1</source>
         <translation>Некорректный путь носителя: %1</translation>
@@ -897,31 +1017,46 @@
         <translation>Не удалось записать таблицу разделов в %1: %2</translation>
     </message>
     <message>
-        <location line="+219"/>
+        <location line="+221"/>
         <source>Partition %1/%2: %3 (%4)</source>
         <translation>Раздел %1/%2: %3 (%4)</translation>
+    </message>
+    <message>
+        <location line="+73"/>
+        <source>Applying Windows modifications to the boot image...</source>
+        <translation>Применение модификаций Windows к загрузочному образу...</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Windows modifications applied: %1 image(s) patched</source>
+        <translation>Модификации Windows применены: изменено образов — %1</translation>
     </message>
 </context>
 <context>
     <name>lufsus::LogDialog</name>
     <message>
-        <location filename="../../ui/LogDialog.cpp" line="+22"/>
+        <location filename="../../ui/LogDialog.cpp" line="+25"/>
         <source>Log - %1</source>
         <translation>Журнал — %1</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+12"/>
+        <location line="+18"/>
         <source>Copy</source>
         <translation>Копировать</translation>
     </message>
     <message>
-        <location line="-11"/>
+        <location line="-17"/>
         <source>Save...</source>
         <translation>Сохранить...</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+4"/>
+        <source>Open folder</source>
+        <translation>Открыть папку</translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Copied</source>
         <translation>Скопировано</translation>
     </message>
@@ -944,8 +1079,8 @@
 <context>
     <name>lufsus::LogDock</name>
     <message>
-        <location filename="../../ui/LogDock.cpp" line="+38"/>
-        <location line="+65"/>
+        <location filename="../../ui/LogDock.cpp" line="+40"/>
+        <location line="+70"/>
         <source>Show log</source>
         <translation>Показать журнал</translation>
     </message>
@@ -958,20 +1093,20 @@
 <context>
     <name>lufsus::MainWindow</name>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="+72"/>
+        <location filename="../../ui/MainWindow.cpp" line="+79"/>
         <source>Devices found: %1</source>
         <translation>Найдено носителей: %1</translation>
     </message>
     <message>
         <location line="+1"/>
         <location line="+311"/>
-        <location line="+120"/>
+        <location line="+225"/>
         <location line="+32"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
     <message>
-        <location line="-460"/>
+        <location line="-565"/>
         <source>Starting %1 %2</source>
         <translation>Запуск %1 %2</translation>
     </message>
@@ -982,136 +1117,136 @@
     </message>
     <message>
         <location line="+27"/>
-        <location line="+624"/>
+        <location line="+729"/>
         <source>Boot selection:</source>
         <translation>Выбор загрузки:</translation>
     </message>
     <message>
-        <location line="-621"/>
+        <location line="-726"/>
         <location line="+13"/>
-        <location line="+615"/>
+        <location line="+720"/>
         <location line="+15"/>
         <source>ISO Image file</source>
         <translation>Образ ISO</translation>
     </message>
     <message>
-        <location line="-642"/>
+        <location line="-747"/>
         <location line="+14"/>
-        <location line="+614"/>
+        <location line="+719"/>
         <location line="+15"/>
         <source>Raw disk image (DD)</source>
         <translation>Образ диска DD (побайтово)</translation>
     </message>
     <message>
-        <location line="-642"/>
-        <location line="+633"/>
+        <location line="-747"/>
+        <location line="+738"/>
         <source>ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte.</source>
         <translation>ISO: образ распаковывается, носитель получает таблицу разделов и файловую систему. DD: образ копируется байт в байт.</translation>
     </message>
     <message>
-        <location line="-626"/>
-        <location line="+628"/>
+        <location line="-731"/>
+        <location line="+733"/>
         <source>Other boot options</source>
         <translation>Другие параметры загрузки</translation>
     </message>
     <message>
-        <location line="-617"/>
-        <location line="+620"/>
+        <location line="-722"/>
+        <location line="+725"/>
         <source>Theme</source>
         <translation>Тема</translation>
     </message>
     <message>
-        <location line="-612"/>
-        <location line="+618"/>
+        <location line="-717"/>
+        <location line="+723"/>
         <source>System</source>
         <translation>Системная</translation>
     </message>
     <message>
-        <location line="-612"/>
-        <location line="+613"/>
+        <location line="-717"/>
+        <location line="+718"/>
         <source>Light</source>
         <translation>Светлая</translation>
     </message>
     <message>
-        <location line="-607"/>
-        <location line="+608"/>
+        <location line="-712"/>
+        <location line="+713"/>
         <source>Dark</source>
         <translation>Тёмная</translation>
     </message>
     <message>
-        <location line="-597"/>
-        <location line="+590"/>
+        <location line="-702"/>
+        <location line="+695"/>
         <source>Language</source>
         <translation>Язык</translation>
     </message>
     <message>
-        <location line="-584"/>
-        <location line="+594"/>
+        <location line="-689"/>
+        <location line="+699"/>
         <source>System language</source>
         <translation>Системный</translation>
     </message>
     <message>
-        <location line="-582"/>
+        <location line="-687"/>
         <source>English</source>
         <translation>English</translation>
     </message>
     <message>
         <location line="+11"/>
-        <location line="+575"/>
+        <location line="+680"/>
         <source>Clear log</source>
         <translation>Очистить журнал</translation>
     </message>
     <message>
-        <location line="-574"/>
-        <location line="+575"/>
+        <location line="-679"/>
+        <location line="+680"/>
         <source>Show full log...</source>
         <translation>Показать журнал целиком...</translation>
     </message>
     <message>
-        <location line="-572"/>
-        <location line="+577"/>
+        <location line="-677"/>
+        <location line="+682"/>
         <source>SELECT</source>
         <translation>ОБРАЗ</translation>
     </message>
     <message>
-        <location line="-552"/>
-        <location line="+513"/>
+        <location line="-657"/>
+        <location line="+618"/>
         <source>Status:</source>
         <translation>Состояние:</translation>
     </message>
     <message>
-        <location line="-490"/>
-        <location line="+254"/>
+        <location line="-595"/>
+        <location line="+359"/>
         <location line="+37"/>
         <location line="+239"/>
         <source>READY</source>
         <translation>ГОТОВО</translation>
     </message>
     <message>
-        <location line="-526"/>
+        <location line="-631"/>
         <source>Write the image to the device</source>
         <translation>Записать образ на носитель</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+495"/>
+        <location line="+600"/>
         <source>Additional actions</source>
         <translation>Дополнительные действия</translation>
     </message>
     <message>
-        <location line="-491"/>
-        <location line="+510"/>
+        <location line="-596"/>
+        <location line="+615"/>
         <source>Check device for bad blocks...</source>
         <translation>Проверить носитель на битые блоки...</translation>
     </message>
     <message>
-        <location line="-506"/>
-        <location line="+507"/>
+        <location line="-611"/>
+        <location line="+612"/>
         <source>Show internal disks</source>
         <translation>Показывать внутренние диски</translation>
     </message>
     <message>
-        <location line="-502"/>
+        <location line="-607"/>
         <source>Disks installed inside the computer case will appear in the list.
 Writing to them requires confirmation.</source>
         <translation>В списке появятся диски, установленные внутри корпуса.
@@ -1188,7 +1323,79 @@ Writing to them requires confirmation.</source>
         <translation>BIOS (или UEFI)</translation>
     </message>
     <message>
+        <location line="+22"/>
+        <source>Could not inspect the image for Windows modifications: %1</source>
+        <translation>Не удалось разобрать образ для модификаций Windows: %1</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Windows image detected: %1</source>
+        <translation>Обнаружен образ Windows: %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Windows options are not available in DD mode: the image will be copied unchanged</source>
+        <translation>В режиме DD опции Windows недоступны: образ будет скопирован без изменений</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Windows options unavailable</source>
+        <translation>Опции Windows недоступны</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Windows modifications are disabled:
+%1
+
+The image will be written without changes.</source>
+        <translation>Модификации Windows отключены:
+%1
+
+Образ будет записан без изменений.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Windows modifications disabled: %1</source>
+        <translation>Модификации Windows отключены: %1</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Device is too small</source>
+        <translation>Носитель слишком мал</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The contents of this image may not fit on the selected device (about %1 needed, %2 available).
+
+Windows Setup will not be able to install Windows. Continue anyway?</source>
+        <translation>Содержимое образа может не поместиться на выбранный носитель (нужно около %1, доступно %2).
+
+Установка Windows станет невозможной. Всё равно продолжить?</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Windows customization cancelled</source>
+        <translation>Настройка установки Windows отменена</translation>
+    </message>
+    <message>
         <location line="+16"/>
+        <source>Windows options</source>
+        <translation>Опции Windows</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Failed to prepare Windows modifications:
+%1</source>
+        <translation>Не удалось подготовить модификации Windows:
+%1</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Windows modifications: %1 action(s), about %2 reserved on the device</source>
+        <translation>Модификации Windows: действий — %1, зарезервировано около %2</translation>
+    </message>
+    <message>
+        <location line="+14"/>
         <source>Job is incomplete: select an image and a device</source>
         <translation>Задание неполное: выберите образ и носитель</translation>
     </message>
@@ -1221,7 +1428,7 @@ Continue?</source>
 Продолжить?</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+15"/>
         <source>CANCEL</source>
         <translation>ОТМЕНА</translation>
     </message>
@@ -1500,15 +1707,96 @@ Continue?</source>
     </message>
 </context>
 <context>
+    <name>lufsus::RegistryHive</name>
+    <message>
+        <location filename="../../core/windows/RegistryHive.cpp" line="+50"/>
+        <source>Failed to launch %1: %2</source>
+        <translation>Не удалось запустить %1: %2</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+16"/>
+        <source>Cancelled</source>
+        <translation>Отменено</translation>
+    </message>
+    <message>
+        <location line="-9"/>
+        <source>%1 did not finish in time</source>
+        <translation>%1 не завершился вовремя</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>%1 crashed</source>
+        <translation>%1 завершился аварийно</translation>
+    </message>
+    <message>
+        <location line="+64"/>
+        <source>Registry tool %1 not found in PATH. Needed to disable the TPM, Secure Boot and RAM checks. Install the &apos;chntpw&apos; package.</source>
+        <translation>Утилита реестра %1 не найдена в PATH. Нужна, чтобы отключить проверки TPM, Secure Boot и объёма ОЗУ. Установите пакет «chntpw».</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Registry key specification contains a character that breaks the .reg format</source>
+        <translation>В описании ключа реестра есть символ, ломающий формат .reg</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Registry key prefix is empty</source>
+        <translation>Путь к корню реестра пуст</translation>
+    </message>
+    <message>
+        <location line="+70"/>
+        <source>No registry values to write</source>
+        <translation>Нет значений реестра для записи</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Registry hive not found: %1</source>
+        <translation>Hive реестра не найден: %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <location line="+54"/>
+        <source>Cannot create temporary directory: %1</source>
+        <translation>Не удалось создать временный каталог: %1</translation>
+    </message>
+    <message>
+        <location line="-45"/>
+        <location line="+7"/>
+        <source>Cannot write %1: %2</source>
+        <translation>Не удалось записать %1: %2</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Registry import failed: %1</source>
+        <translation>Импорт в реестр не удался: %1</translation>
+    </message>
+    <message>
+        <location line="+38"/>
+        <source>Cannot read %1: %2</source>
+        <translation>Не удалось прочитать %1: %2</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Registry key %1%2 has %3 of %4 expected values</source>
+        <translation>Ключ реестра %1%2 содержит %3 из %4 ожидаемых значений</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Registry value is 0x%1, expected 0x%2</source>
+        <translation>Значение реестра 0x%1, ожидалось 0x%2</translation>
+    </message>
+</context>
+<context>
     <name>lufsus::RootAuthority</name>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="+101"/>
-        <location line="+102"/>
+        <location filename="../../core/RootAuthority.cpp" line="+102"/>
+        <location line="+110"/>
         <source>Write cancelled</source>
         <translation>Запись отменена</translation>
     </message>
     <message>
-        <location line="-98"/>
+        <location line="-106"/>
         <source>Privileged process crashed</source>
         <translation>Привилегированный процесс аварийно завершился</translation>
     </message>
@@ -1519,17 +1807,17 @@ Continue?</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+15"/>
+        <location line="+23"/>
         <source>Failed to launch pkexec: %1</source>
         <translation>Не удалось запустить pkexec: %1</translation>
     </message>
     <message>
-        <location line="-13"/>
+        <location line="-21"/>
         <source>Process error: %1</source>
         <translation>Ошибка процесса: %1</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+28"/>
         <source>Process is not running</source>
         <translation>Процесс не запущен</translation>
     </message>
@@ -1647,6 +1935,109 @@ Continue?</source>
     </message>
 </context>
 <context>
+    <name>lufsus::WindowsApplier</name>
+    <message>
+        <location filename="../../core/windows/WindowsApplier.cpp" line="+25"/>
+        <source>Failed to create directory %1</source>
+        <translation>Не удалось создать каталог %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <location line="+7"/>
+        <source>Failed to write %1: %2</source>
+        <translation>Не удалось записать %1: %2</translation>
+    </message>
+    <message>
+        <location line="+69"/>
+        <location line="+7"/>
+        <source>Cannot modify the Windows image: %1</source>
+        <translation>Не удалось изменить образ Windows: %1</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Windows modifications require a mounted partition</source>
+        <translation>Модификации Windows требуют примонтированного раздела</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Transformation does not specify a WIM file</source>
+        <translation>Преобразование не указывает файл WIM</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Failed to create a temporary directory: %1</source>
+        <translation>Не удалось создать временный каталог: %1</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>WIM file not found on the media: %1</source>
+        <translation>Файл WIM не найден на носителе: %1</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Unsafe registry key in job: %1</source>
+        <translation>Небезопасный ключ реестра в задании: %1</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Failed to extract %1 from %2: %3</source>
+        <translation>Не удалось извлечь %1 из %2: %3</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Extracted %1 from %2</source>
+        <translation>Извлечено %1 из %2</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Failed to patch %1 in %2: %3</source>
+        <translation>Не удалось изменить %1 в %2: %3</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Registry key %1 patched in %2</source>
+        <translation>Ключ реестра %1 изменён в %2</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Failed to update %1: %2</source>
+        <translation>Не удалось обновить %1: %2</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Updated %1 (%2 change(s))</source>
+        <translation>Обновлён %1 (изменений: %2)</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::WindowsCustomizer</name>
+    <message>
+        <location filename="../../core/windows/WindowsCustomizer.cpp" line="+37"/>
+        <source>boot.wim not found: TPM/Secure Boot/RAM requirements cannot be bypassed offline</source>
+        <translation>boot.wim не найден: требования TPM/Secure Boot/ОЗУ нельзя обойти офлайн</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Estimated size (%1 bytes) exceeds target media size (%2 bytes)</source>
+        <translation>Расчётный объём (%1 байт) больше объёма носителя (%2 байт)</translation>
+    </message>
+    <message>
+        <location line="+55"/>
+        <source>Cannot generate autounattend.xml: %1</source>
+        <translation>Не удалось собрать autounattend.xml: %1</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>autounattend.xml has no &lt;WindowsPE&gt; section: placing in Panther folder</source>
+        <translation>В autounattend.xml нет секции &lt;WindowsPE&gt;: файл кладётся в папку Panther</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>boot.wim not found: autounattend.xml will be placed on the media as sources/$OEM$/$$/Panther/unattend.xml</source>
+        <translation>boot.wim не найден: autounattend.xml будет помещён на носитель как sources/$OEM$/$$/Panther/unattend.xml</translation>
+    </message>
+</context>
+<context>
     <name>lufsus::WindowsImage</name>
     <message>
         <location filename="../../core/windows/WindowsImage.cpp" line="+113"/>
@@ -1677,6 +2068,132 @@ Continue?</source>
         <location line="+65"/>
         <source>not a Windows installation image</source>
         <translation>это не установочный образ Windows</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::WindowsOptionsPanel</name>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="+17"/>
+        <source>Customize Windows installation?</source>
+        <translation>Настроить установку Windows?</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Remove requirements</source>
+        <translation>Снять требования</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Remove TPM / Secure Boot / RAM requirements</source>
+        <translation>Снять требования TPM / Secure Boot / ОЗУ</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Remove TPM 2.0 check</source>
+        <translation>Снять проверку TPM 2.0</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Remove Secure Boot check</source>
+        <translation>Снять проверку Secure Boot</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Remove 4GB+ RAM requirement</source>
+        <translation>Снять требование 4 ГБ+ ОЗУ</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Create local account</source>
+        <translation>Создать локальную учётную запись</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Skip online account requirement (OOBE)</source>
+        <translation>Пропустить требование учётной записи Microsoft (OOBE)</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Username:</source>
+        <translation>Имя пользователя:</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Username</source>
+        <translation>Имя пользователя</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Password:</source>
+        <translation>Пароль:</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Password (optional)</source>
+        <translation>Пароль (необязательно)</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Privacy &amp; Telemetry</source>
+        <translation>Приватность и телеметрия</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Disable data collection (ProtectYourPC=3)</source>
+        <translation>Отключить сбор данных (ProtectYourPC=3)</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Secure Boot policy</source>
+        <translation>Политика Secure Boot</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Apply SkuSiPolicy.p7b at first logon (KB5042562)</source>
+        <translation>Применить SkuSiPolicy.p7b при первом входе (KB5042562)</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <location line="+107"/>
+        <source>Username cannot be empty</source>
+        <translation>Имя пользователя не может быть пустым</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Username may contain only letters, digits, spaces, hyphen and underscore</source>
+        <translation>Имя пользователя может содержать только буквы, цифры, пробел, дефис и подчёркивание</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Invalid input</source>
+        <translation>Неверный ввод</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Invalid options</source>
+        <translation>Неверные опции</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::WindowsUnattend</name>
+    <message>
+        <location filename="../../core/windows/WindowsUnattend.cpp" line="+13"/>
+        <source>Local username cannot be empty when bypassOnlineAccount is enabled</source>
+        <translation>Имя локального пользователя не может быть пустым, если включён обход онлайн-учётной записи</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Local username contains forbidden character: %1</source>
+        <translation>Имя локального пользователя содержит запрещённый символ: %1</translation>
     </message>
 </context>
 <context>
@@ -1722,7 +2239,7 @@ Continue?</source>
 <context>
     <name>main</name>
     <message>
-        <location filename="../../main.cpp" line="+153"/>
+        <location filename="../../main.cpp" line="+158"/>
         <source>Image not found: %1</source>
         <translation>Образ не найден: %1</translation>
     </message>
@@ -1740,6 +2257,11 @@ Continue?</source>
         <location line="+12"/>
         <source>Write forbidden: %1</source>
         <translation>Запись запрещена: %1</translation>
+    </message>
+    <message>
+        <location line="+171"/>
+        <source>Найдено битых блоков: %1</source>
+        <translation>Найдено битых блоков: %1</translation>
     </message>
 </context>
 </TS>

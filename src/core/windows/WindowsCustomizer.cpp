@@ -119,19 +119,28 @@ void WindowsCustomizer::addUnattendInjectionActions(TransformPlan& plan,
     TransformAction action;
     action.type = TransformAction::Type::InjectUnattend;
 
-    //--- Путь выбирает вызывающий код (9.7): boot.wim требует наличия секции
-    //    WindowsPE, иначе unattend кладётся на носитель как
-    //    sources/$OEM$/$$/Panther/unattend.xml. Здесь фиксируем каноническое
-    //    имя файла, а куда оно попадёт — решает IsoExtractor. ---
-    action.targetPath = QStringLiteral("autounattend.xml");
-    action.content = unattendXml;
-
-    if (!info.hasBootWim) {
-        plan.warnings.append(
-            QCoreApplication::translate("lufsus::WindowsCustomizer",
-                "boot.wim not found: autounattend.xml will be placed on the media as "
-                "sources/$OEM$/$$/Panther/unattend.xml"));
+    const bool hasPe = WindowsUnattend::hasWindowsPESection(unattendXml);
+    if (info.hasBootWim && hasPe) {
+        action.injectIntoBootWim = true;
+        action.targetPath = QStringLiteral("Autounattend.xml"); // в корень boot.wim
+        //--- Путь к WIM обязателен: unattend кладётся внутрь образа, и правку
+        //    выполняет привилегированный воркер уже после распаковки ---
+        action.wimPath = QStringLiteral("sources/boot.wim");
+    } else {
+        action.injectIntoBootWim = false;
+        action.targetPath = QStringLiteral("sources/$OEM$/$$/Panther/unattend.xml");
+        if (!hasPe) {
+            plan.warnings.append(
+                QCoreApplication::translate("lufsus::WindowsCustomizer",
+                    "autounattend.xml has no <WindowsPE> section: placing in Panther folder"));
+        } else if (!info.hasBootWim) {
+            plan.warnings.append(
+                QCoreApplication::translate("lufsus::WindowsCustomizer",
+                    "boot.wim not found: autounattend.xml will be placed on the media as "
+                    "sources/$OEM$/$$/Panther/unattend.xml"));
+        }
     }
+    action.content = unattendXml;
 
     plan.actions.append(action);
 }
@@ -153,6 +162,31 @@ qint64 WindowsCustomizer::estimateActionSize(const TransformAction& action)
         return 64 * 1024;
     }
     return 0;
+}
+
+quint64 WindowsCustomizer::reserveBytesFor(const QList<TransformAction>& actions)
+{
+    qint64 increase = 0;
+    for (const TransformAction& action : actions) {
+        increase += estimateActionSize(action);
+    }
+    if (increase <= 0) {
+        return 0;
+    }
+    return static_cast<quint64>(increase);
+}
+
+bool WindowsCustomizer::needsWimTools(const QList<TransformAction>& actions)
+{
+    for (const TransformAction& action : actions) {
+        if (action.type == TransformAction::Type::PatchRegistry) {
+            return true;
+        }
+        if (action.type == TransformAction::Type::InjectUnattend && action.injectIntoBootWim) {
+            return true;
+        }
+    }
+    return false;
 }
 
 } // namespace lufsus

@@ -38,6 +38,10 @@ struct TransformAction
     QString hivePrefix;      // виртуальный корень для reged
     QString hiveKeyPath;     // ключ внутри hive
     QList<RegistryDword> values;
+
+    // Для InjectUnattend: куда класть — true = в boot.wim (Autounattend.xml в корне),
+    // false = на носитель как sources/$OEM$/$$/Panther/unattend.xml
+    bool injectIntoBootWim = false;
 };
 
 /// План преобразований для конкретного ISO
@@ -70,6 +74,18 @@ public:
 
 public:
     static qint64 estimateActionSize(const TransformAction& action);
+
+    /// Сколько примерно добавят к образу преобразования плана.
+    ///
+    /// Это оценка прироста, а не размер раздела: запас под ФС, раскладку разделов
+    /// и «подушку» посчитает IsoLayoutPlanner по этому числу. Удаление файлов
+    /// место не высвобождает для нас — при расчёте берётся максимум с нулём.
+    static quint64 reserveBytesFor(const QList<TransformAction>& actions);
+
+    /// Есть ли в плане действия, которые выполняются правкой WIM
+    /// (офлайн-правка SYSTEM, autounattend.xml внутри boot.wim).
+    /// Для них обязательны wimlib-imagex и reged.
+    static bool needsWimTools(const QList<TransformAction>& actions);
 
 private:
     static void addLabConfigActions(TransformPlan& plan);

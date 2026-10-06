@@ -55,6 +55,35 @@ if(LUFUS_WITH_LIBARCHIVE)
   endif()
 endif()
 
+#--- Обратное трассирование для crash dump: glibc отдаёт backtrace в libc,
+#    на musl/FreeBSD нужен libexecinfo, без него дамп пишется без трассировки.
+#    Проверка на C++: проект включает только этот язык, а check_include_file
+#    собирал бы C-файл и падал с "Unknown extension" ---#
+include(CheckCXXSourceCompiles)
+set(LUFUS_HAVE_EXECINFO OFF)
+set(LUFUS_EXECINFO_EXTRA_LIB "")
+set(LUFUS_EXECINFO_SNIPPET
+    "#include <execinfo.h>
+int main() { void *frames[4]; return backtrace(frames, 4); }")
+set(CMAKE_REQUIRED_LIBRARIES "")
+check_cxx_source_compiles("${LUFUS_EXECINFO_SNIPPET}" LUFUS_EXECINFO_IN_LIBC)
+if(LUFUS_EXECINFO_IN_LIBC)
+  set(LUFUS_HAVE_EXECINFO ON)
+else()
+  set(CMAKE_REQUIRED_LIBRARIES execinfo)
+  check_cxx_source_compiles("${LUFUS_EXECINFO_SNIPPET}" LUFUS_EXECINFO_IN_LIB)
+  unset(CMAKE_REQUIRED_LIBRARIES)
+  if(LUFUS_EXECINFO_IN_LIB)
+    set(LUFUS_HAVE_EXECINFO ON)
+    set(LUFUS_EXECINFO_EXTRA_LIB execinfo)
+  endif()
+endif()
+if(LUFUS_HAVE_EXECINFO)
+  message(STATUS "execinfo найден — crash dump будет содержать backtrace")
+else()
+  message(STATUS "execinfo не найден — crash dump будет без трассировки")
+endif()
+
 #--- Сгенерированный заголовок с версией ---#
 configure_file(
   ${CMAKE_CURRENT_SOURCE_DIR}/cmake/LufusVersion.h.in
@@ -85,10 +114,15 @@ set(LUFUS_SOURCES
   src/core/WriteWorker.cpp
   src/core/RootAuthority.cpp
   src/core/TranslationManager.cpp
+  src/core/ErrorLog.cpp
 
   src/core/windows/WindowsImage.cpp
   src/core/windows/WimTool.cpp
   src/core/windows/RegistryHive.cpp
+  src/core/windows/WindowsCustomizer.cpp
+  src/core/windows/WindowsUnattend.cpp
+  src/core/windows/WindowsApplier.cpp
+  src/core/windows/UnattendOptions.cpp
 
   src/ui/MainWindow.cpp
   src/ui/DeviceSelector.cpp
@@ -128,8 +162,8 @@ set(LUFUS_HEADERS
   src/core/windows/WindowsImage.h
   src/core/windows/WindowsUnattend.h
   src/core/windows/WindowsCustomizer.h
-  src/core/windows/WindowsCustomizer.cpp
-  src/core/windows/WindowsUnattend.cpp
+  src/core/windows/WindowsApplier.h
+  src/core/windows/UnattendOptions.h
   src/core/windows/WimTool.h
   src/core/windows/RegistryHive.h
 
@@ -187,6 +221,13 @@ target_link_libraries(${LUFUS_APP_NAME} PRIVATE
 if(LUFUS_LIBARCHIVE_FOUND)
   target_link_libraries(${LUFUS_APP_NAME} PRIVATE PkgConfig::LIBARCHIVE)
   target_compile_definitions(${LUFUS_APP_NAME} PRIVATE LUFUS_HAVE_LIBARCHIVE=1)
+endif()
+
+if(LUFUS_HAVE_EXECINFO)
+  target_compile_definitions(${LUFUS_APP_NAME} PRIVATE LUFUS_HAVE_EXECINFO=1)
+  if(LUFUS_EXECINFO_EXTRA_LIB)
+    target_link_libraries(${LUFUS_APP_NAME} PRIVATE ${LUFUS_EXECINFO_EXTRA_LIB})
+  endif()
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

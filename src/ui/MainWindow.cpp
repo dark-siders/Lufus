@@ -4,6 +4,9 @@
 #include "core/IsoWriter.h"
 #include "core/Job.h"
 #include "core/RootAuthority.h"
+#include "core/windows/WindowsApplier.h"
+#include "core/windows/WindowsCustomizer.h"
+#include "core/windows/WindowsImage.h"
 #include "lufus/LufusVersion.h"
 #include "ui/AboutDialog.h"
 #include "ui/BlockCheckDialog.h"
@@ -12,6 +15,7 @@
 #include "ui/LogDialog.h"
 #include "ui/LogDock.h"
 #include "ui/ProgressPanel.h"
+#include "ui/WindowsOptionsPanel.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -53,6 +57,9 @@ MainWindow::MainWindow(bool demoDevices, QWidget *parent, bool includeInternal)
   setWindowTitle(QStringLiteral("%1 %2")
                      .arg(QLatin1String(LUFUS_DISPLAY_NAME), QLatin1String(LUFUS_VERSION_STRING)));
   buildUi();
+
+  //--- Опции Windows-модификаций читаем до диалога: сам панель их не хранит ---
+  m_windowsOptions = UnattendOptions::loadSettings();
 
   m_translationManager = new TranslationManager(this);
   connect(m_translationManager, &TranslationManager::languageChanged, this, &MainWindow::onLanguageChanged);
@@ -424,6 +431,107 @@ void MainWindow::onOptionsChanged()
   reportCompatibility();
 }
 
+bool MainWindow::prepareWindowsCustomization(WriteJob *job)
+{
+  if (job == nullptr || job->imagePath.isEmpty()) {
+    return true;
+  }
+
+  //--- В режиме DD образ копируется побайтово: файлы в нём не разбираются,
+  //    и модификации были бы молчаливым пустым делом. Rufus в DD-режиме
+  //    такой диалог вообще не показывает. Проверка стоит ДО детекта образа:
+  //    иначе каждый .img лишний раз сканируется как ISO, а в журнал попадает
+  //    ложное предупреждение о том, что образ не разобрался. ---
+  if (job->mode != WriteMode::Iso) {
+    log(LogLevel::Info, tr("Windows options are not available in DD mode: the image will be "
+                           "copied unchanged"));
+    return true;
+  }
+
+  //--- Определение образа читает заголовки ISO, а не содержимое файлов,
+  //    но всё же делает работу с диском: показываем ожидание ---
+  QApplication::setOverrideCursor(Qt::WaitCursor);
+  QString error;
+  const WindowsImageInfo info = WindowsImage::inspectIso(job->imagePath, &error);
+  QApplication::restoreOverrideCursor();
+
+  if (!info.valid) {
+    log(LogLevel::Warning, tr("Could not inspect the image for Windows modifications: %1").arg(error));
+    return true;
+  }
+  if (!info.isWindows) {
+    return true;
+  }
+
+  log(LogLevel::Info, tr("Windows image detected: %1").arg(WindowsImage::describe(info)));
+
+  //--- Без wimlib-imagex и reged половина пунктов (обход TPM/Secure Boot/RAM)
+  //    невыполнима. Молча пропускать их нельзя, поэтому пишем образ без
+  //    модификаций и говорим об этом прямо. ---
+  const QString missingTools = WindowsApplier::missingReason();
+  if (!missingTools.isEmpty()) {
+    QMessageBox::warning(this, tr("Windows options unavailable"),
+                          tr("Windows modifications are disabled:\n%1\n\n"
+                             "The image will be written without changes.").arg(missingTools));
+    log(LogLevel::Warning, tr("Windows modifications disabled: %1").arg(missingTools));
+    return true;
+  }
+
+  const quint64 deviceBytes = m_deviceSelector->hasSelection()
+                                  ? m_deviceSelector->selectedDevice().size
+                                  : 0;
+  if (deviceBytes > 0 && !WindowsImage::fitsDevice(info, deviceBytes)) {
+    const QMessageBox::StandardButton btn = QMessageBox::warning(
+        this, tr("Device is too small"),
+        tr("The contents of this image may not fit on the selected device "
+           "(about %1 needed, %2 available).\n\nWindows Setup will not be able to install "
+           "Windows. Continue anyway?").arg(formatSize(info.contentSize), formatSize(deviceBytes)),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (btn != QMessageBox::Yes) {
+      return false;
+    }
+  }
+
+  WindowsOptionsPanel panel(m_windowsOptions, this);
+  if (panel.exec() != QDialog::Accepted) {
+    log(LogLevel::Info, tr("Windows customization cancelled"));
+    return false;
+  }
+
+  m_windowsOptions = panel.options();
+  m_windowsOptions.saveSettings();
+
+  WindowsCustomizer::Input input;
+  input.unattendOpts = m_windowsOptions;
+  input.imageInfo = info;
+  input.isoSize = static_cast<qint64>(job->imageSize);
+  input.targetMediaSize = static_cast<qint64>(deviceBytes);
+
+  QString planError;
+  const TransformPlan plan = WindowsCustomizer::buildPlan(input, &planError);
+  if (!planError.isEmpty()) {
+    QMessageBox::critical(this, tr("Windows options"),
+                          tr("Failed to prepare Windows modifications:\n%1").arg(planError));
+    return false;
+  }
+
+  for (const QString &warning : plan.warnings) {
+    log(LogLevel::Warning, warning);
+  }
+
+  job->transforms = plan.actions;
+  job->transformReserveBytes = WindowsCustomizer::reserveBytesFor(plan.actions);
+
+  if (job->transforms.isEmpty()) {
+    return true;
+  }
+
+  log(LogLevel::Info, tr("Windows modifications: %1 action(s), about %2 reserved on the device")
+                          .arg(job->transforms.size())
+                          .arg(formatSize(job->transformReserveBytes)));
+  return true;
+}
+
 void MainWindow::onStartClicked()
 {
   if (m_writing) {
@@ -453,6 +561,12 @@ void MainWindow::onStartClicked()
     }
   }
 
+  //--- Диалог Windows-модификаций: без него образ пишется как есть ---
+  WriteJob prepared = currentJob();
+  if (!prepareWindowsCustomization(&prepared)) {
+    return;
+  }
+
   m_writing = true;
   m_startButton->setText(tr("CANCEL"));
   m_startButton->setEnabled(true);
@@ -460,9 +574,9 @@ void MainWindow::onStartClicked()
   connect(m_startButton, &QPushButton::clicked, this, &MainWindow::cancelWrite);
 
   m_progress->applyProgress({WriteStage::Analysing, 0, 0, 0, tr("Starting write...")});
-  log(LogLevel::Info, tr("Starting write: %1 → %2").arg(job.imagePath, job.devicePath));
+  log(LogLevel::Info, tr("Starting write: %1 → %2").arg(prepared.imagePath, prepared.devicePath));
 
-  m_rootAuthority->start(job);
+  m_rootAuthority->start(prepared);
 }
 
 void MainWindow::cancelWrite()

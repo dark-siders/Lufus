@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QStringList>
 
 #if defined(LUFUS_HAVE_LIBARCHIVE)
 #include <archive.h>
@@ -18,7 +19,9 @@ namespace {
 /// Единица вывода libarchive: файл, каталог или симлинк
 constexpr qint64 kBlockSize = 64 * 1024;
 
-IsoExtractor::Result runBsdtar(const QString &imagePath, const QString &destinationDir)
+IsoExtractor::Result runBsdtar(const QString &imagePath,
+                              const QString &destinationDir,
+                              const QString &prefix)
 {
   IsoExtractor::Result result;
   result.usedProgram = QStringLiteral("bsdtar");
@@ -29,9 +32,22 @@ IsoExtractor::Result runBsdtar(const QString &imagePath, const QString &destinat
     return result;
   }
 
+  //--- Аргументы префикса. Шаблоны bsdtar регистрозависимы, а пути в ISO
+  //    приходят как от ISO9660 (верхний регистр), так и от Joliet (как в
+  //    образе), поэтому перебираем все три варианта написания. Без этого
+  //    фильтр молча отбрасывал бы EFI-каталог и ESP оставался бы пустым. ---
+  QStringList arguments{QStringLiteral("-x"), QStringLiteral("-f"), imagePath};
+  if (!prefix.isEmpty()) {
+    QStringList variants{prefix, prefix.toLower(), prefix.toUpper()};
+    for (const QString &variant : variants) {
+      arguments << QStringLiteral("--include") << variant;
+      arguments << QStringLiteral("--include") << variant + QStringLiteral("/*");
+    }
+  }
+
   QProcess process;
   process.setWorkingDirectory(destinationDir);
-  process.start(program, {QStringLiteral("-x"), QStringLiteral("-f"), imagePath});
+  process.start(program, arguments);
 
   if (!process.waitForStarted(10000)) {
     result.error = QCoreApplication::translate("lufsus", "Failed to launch bsdtar: %1").arg(process.errorString());
@@ -234,7 +250,7 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
   //--- Восстановление каталога перед fallback ---
   QDir::setCurrent(oldCwd);
 
-  Result fallback = runBsdtar(imagePath, destinationDir);
+  Result fallback = runBsdtar(imagePath, destinationDir, prefix);
   if (!fallback.ok) {
     if (result.error.isEmpty()) {
       fallback.error = QCoreApplication::translate("lufsus", "Extraction failed: %1").arg(fallback.error);
@@ -246,7 +262,11 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
   }
 
   if (log) {
-    log(QCoreApplication::translate("lufsus", "Contents extracted with bsdtar"));
+    if (prefix.isEmpty()) {
+      log(QCoreApplication::translate("lufsus", "Contents extracted with bsdtar"));
+    } else {
+      log(QCoreApplication::translate("lufsus", "Contents extracted with bsdtar (prefix %1)").arg(prefix));
+    }
   }
   return fallback;
 }
@@ -260,6 +280,203 @@ QString IsoExtractor::describe(const Result &result)
       .arg(result.files)
       .arg(result.bytes)
       .arg(result.usedProgram);
+}
+
+namespace {
+
+/// Нормализация пути внутри образа: прямые слэши, без ведущего и хвостового «/»
+QString normalizeTransformPath(const QString &path)
+{
+  QString normalized = path;
+  normalized.replace(QLatin1Char('\\'), QLatin1Char('/'));
+  while (normalized.startsWith(QLatin1Char('/'))) {
+    normalized.remove(0, 1);
+  }
+  while (normalized.endsWith(QLatin1Char('/')) && normalized.size() > 1) {
+    normalized.chop(1);
+  }
+  return normalized;
+}
+
+/// Попадает ли путь внутрь каталога-префикса. Префикс «EFI» пропускает «EFI/…»,
+/// но не «EFImod/…» — иначе в ESP попало бы чужое содержимое.
+bool pathInsidePrefix(const QString &path, const QString &prefix)
+{
+  if (prefix.isEmpty()) {
+    return true;
+  }
+  if (!path.startsWith(prefix, Qt::CaseInsensitive)) {
+    return false;
+  }
+  return path.size() == prefix.size() || path.at(prefix.size()) == QLatin1Char('/');
+}
+
+/// Запись содержимого трансформации в распакованное дерево.
+/// Пустой content — осмысленное значение: appraiserres.dll заменяется пустым файлом,
+/// поэтому файл создаётся в любом случае.
+bool writeTransformFile(const QString &fullPath, const IsoExtractor::Transform &transform, QString *error)
+{
+  const QDir dir = QFileInfo(fullPath).dir();
+  if (!dir.exists() && !QDir().mkpath(dir.absolutePath())) {
+    *error = QCoreApplication::translate("lufsus::IsoExtractor",
+                    "Failed to create directory %1").arg(dir.absolutePath());
+    return false;
+  }
+
+  QByteArray data = transform.content;
+  if (data.isEmpty() && !transform.sourcePath.isEmpty()) {
+    QFile source(transform.sourcePath);
+    if (!source.open(QIODevice::ReadOnly)) {
+      *error = QCoreApplication::translate("lufsus::IsoExtractor",
+                      "Failed to read %1: %2").arg(transform.sourcePath, source.errorString());
+      return false;
+    }
+    data = source.readAll();
+  }
+
+  QFile file(fullPath);
+  if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    *error = QCoreApplication::translate("lufsus::IsoExtractor",
+                    "Failed to write %1: %2").arg(fullPath, file.errorString());
+    return false;
+  }
+  if (!data.isEmpty() && file.write(data) != data.size()) {
+    *error = QCoreApplication::translate("lufsus::IsoExtractor",
+                    "Failed to write %1: %2").arg(fullPath, file.errorString());
+    return false;
+  }
+  file.close();
+  return true;
+}
+
+/// Применение трансформаций к распакованному дереву раздела.
+///
+/// Сделано после распаковки, а не по ходу чтения архива: так трансформации
+/// одинаково работают на обоих путях (libarchive и bsdtar) и не зависят от того,
+/// встретился ли путь в образе. Инъекция файла, которого в образе нет, — обычный
+/// случай, а не повод для тихого пропуска.
+QString applyTransforms(const QString &destinationDir,
+                        const std::vector<IsoExtractor::Transform> &transforms,
+                        const IsoExtractor::LogFn &log,
+                        const QString &prefix)
+{
+  const QString normalizedPrefix = normalizeTransformPath(prefix);
+  const auto join = [&destinationDir](const QString &relative) {
+    return destinationDir + QLatin1Char('/') + relative;
+  };
+
+  for (const IsoExtractor::Transform &transform : transforms) {
+    const QString target = normalizeTransformPath(transform.targetPath);
+    const QString newPath = normalizeTransformPath(transform.newPath);
+
+    if (target.isEmpty() || !IsoExtractor::isSafeEntryPath(target)) {
+      return QCoreApplication::translate("lufsus::IsoExtractor",
+                     "Unsafe transformation path: %1").arg(transform.targetPath);
+    }
+    if (!pathInsidePrefix(target, normalizedPrefix)) {
+      continue;   //--- преобразование относится к другому разделу (например, к основному) ---
+    }
+    if (transform.type == IsoExtractor::TransformType::Rename
+        && !newPath.isEmpty() && !pathInsidePrefix(newPath, normalizedPrefix)) {
+      continue;
+    }
+
+    const QString fullPath = join(target);
+    const QFileInfo existing(fullPath);
+
+    switch (transform.type) {
+    case IsoExtractor::TransformType::Inject:
+      if (existing.exists()) {
+        if (log) {
+          log(QCoreApplication::translate("lufsus::IsoExtractor",
+                   "Kept existing file, injection skipped: %1").arg(target));
+        }
+        continue;
+      }
+      break;
+
+    case IsoExtractor::TransformType::Delete:
+      if (!existing.exists()) {
+        if (log) {
+          log(QCoreApplication::translate("lufsus::IsoExtractor",
+                   "Nothing to delete: %1").arg(target));
+        }
+        continue;
+      }
+      if (!QFile::remove(fullPath)) {
+        return QCoreApplication::translate("lufsus::IsoExtractor",
+                       "Failed to delete %1").arg(target);
+      }
+      if (log) {
+        log(QCoreApplication::translate("lufsus::IsoExtractor", "Deleted %1").arg(target));
+      }
+      continue;
+
+    case IsoExtractor::TransformType::Rename: {
+      if (newPath.isEmpty() || !IsoExtractor::isSafeEntryPath(newPath)) {
+        return QCoreApplication::translate("lufsus::IsoExtractor",
+                       "Unsafe rename target: %1").arg(transform.newPath);
+      }
+      if (!existing.exists()) {
+        if (log) {
+          log(QCoreApplication::translate("lufsus::IsoExtractor",
+                   "Nothing to rename: %1").arg(target));
+        }
+        continue;
+      }
+      const QString renamed = join(newPath);
+      const QDir dir = QFileInfo(renamed).dir();
+      if (!dir.exists() && !QDir().mkpath(dir.absolutePath())) {
+        return QCoreApplication::translate("lufsus::IsoExtractor",
+                       "Failed to create directory %1").arg(dir.absolutePath());
+      }
+      if (!QFile::rename(fullPath, renamed)) {
+        return QCoreApplication::translate("lufsus::IsoExtractor",
+                       "Failed to rename %1 to %2").arg(target, newPath);
+      }
+      if (log) {
+        log(QCoreApplication::translate("lufsus::IsoExtractor", "Renamed %1 to %2").arg(target, newPath));
+      }
+      continue;
+    }
+
+    case IsoExtractor::TransformType::Replace:
+      break;
+    }
+
+    QString error;
+    if (!writeTransformFile(fullPath, transform, &error)) {
+      return error;
+    }
+    if (log) {
+      log(QCoreApplication::translate("lufsus::IsoExtractor",
+               "Wrote %1 (%2 bytes)").arg(target).arg(transform.content.size()));
+    }
+  }
+
+  return QString();
+}
+
+} // namespace
+
+IsoExtractor::Result IsoExtractor::extractWithTransforms(const QString &imagePath,
+                                                         const QString &destinationDir,
+                                                         const std::vector<Transform> &transforms,
+                                                         const LogFn &log,
+                                                         const QString &prefix)
+{
+  Result result = extract(imagePath, destinationDir, log, prefix);
+  if (!result.ok) {
+    return result;
+  }
+
+  const QString error = applyTransforms(destinationDir, transforms, log, prefix);
+  if (!error.isEmpty()) {
+    result.ok = false;
+    result.error = error;
+    return result;
+  }
+  return result;
 }
 
 } // namespace lufsus

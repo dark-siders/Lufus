@@ -18,6 +18,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `ProgressPanel` | Прогресс-бар, скорость, ETA, сообщения этапов |
 | `LogDock` / `LogDialog` | Журнал операций (уровни Info/Warning/Error/Success) |
 | `AboutDialog` / `BlockCheckDialog` | О программе / проверка битых блоков |
+| `WindowsOptionsPanel` | Диалог «Настроить установку Windows?» — параметры WUE |
 
 ---
 
@@ -37,16 +38,47 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `MountGuard` | Безопасное размонтирование/монтирование, защищённые точки, временные каталоги |
 | `IsoExtractor` | libarchive (ISO9660) + bsdtar fallback, EFI prefix filter, path safety |
 | `IsoImageBuilder` | Синтетический ISO9660 для тестов (path tables, nested dirs, both-endian) |
-| `MountGuard` | Безопасное размонтирование/монтирование, защищённые точки, временные каталоги |
 
 ---
 
-### 3. Привилегированный воркер — `src/main.cpp` + `RootAuthority` / `WriteWorker`
+### 3. Windows-модификации (Phase 9) — `src/core/windows/`
+
+| Модуль | Назначение |
+|--------|------------|
+| `WindowsImage` | Детект Windows ISO: `sources/install.wim|esd`, `sources/boot.wim`, `ei.cfg`, номер сборки, признак Win11 22H2+ |
+| `WindowsUnattend` | Генерация `autounattend.xml`: `LocalAccounts`, `ProtectYourPC=3`, locale, `RunSynchronousCommand` для LabConfig, `HideOnlineAccountScreens` |
+| `RegistryHive` | Офлайн-правка `SYSTEM` из `boot.wim` через `reged` (chntpw): извлечение → `.reg` import → верификация |
+| `WimTool` | Обёртка над `wimlib-imagex`: `info --xml`, `dir`, `extract`, `update` (на месте), безопасность путей, таймауты, отмена |
+| `WindowsCustomizer` | Оркестратор: входные опции → план `TransformAction` (LabConfig, appraiserres rename, unattend в boot.wim или Panther), оценка прироста, проверка размера носителя |
+| `WindowsApplier` | Исполнение WIM-правок на примонтированном разделе: группировка по WIM, извлечение hive/ unattend во временный каталог, `RegistryHive::applyDwords`, `WimTool::update` одной командой на образ, отмена, верификация |
+| `UnattendOptions` | Сохранение/загрузка опций Windows (без пароля) в `QSettings` |
+
+**План преобразований (`TransformAction`)** сериализуется в `WriteJob`, передаётся в привилегированный воркер через JSON stdin, и там исполняется:
+
+- **InjectFile / ReplaceFile / DeleteFile / RenameFile** → через `IsoExtractor` при распаковке (appraiserres, unattend на носитель)
+- **InjectUnattend** (`injectIntoBootWim=true`) → `wimlib-imagex update` в `sources/boot.wim` под корнем `/Autounattend.xml`
+- **PatchRegistry** → извлечь `Windows/System32/config/SYSTEM` из `boot.wim` (index 1), импорт `.reg` через `reged`, `wimlib-imagex update` обратно
+
+**Инъекция unattend** (как в Rufus 4.15):
+- если `boot.wim` есть и unattend содержит секцию `<WindowsPE>` → файл кладётся в `boot.wim` как `/Autounattend.xml`
+- иначе → на носитель по пути `sources/$OEM$/$$/Panther/unattend.xml`
+- `install.wim` **не трогается** (только чтение)
+
+**appraiserres.dll** — всегда: переименовывается в `appraiserres.bak`, на месте создаётся пустой файл (отключает аппрейзер полностью).
+
+**LabConfig** (обход TPM/Secure Boot/RAM): три DWORD в `HKLM\SYSTEM\Setup\LabConfig` — `BypassTPMCheck`, `BypassSecureBootCheck`, `BypassRAMCheck` = 1.
+
+**Офлайн-учётка**: `LocalAccounts` в unattend + `HideOnlineAccountScreens=1` (документированный Microsoft) + legacy `BypassNRO=1`.
+
+---
+
+### 4. Привилегированный воркер — `src/main.cpp` + `RootAuthority` / `WriteWorker`
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                      MainWindow (UI)                        │
-│  - собирает WriteJob                                        │
+│  - собирает WriteJob (в т.ч. transforms + reserve)          │
+│  - prepareWindowsCustomization() → диалог, план             │
 │  - RootAuthority.start(job)                                 │
 └──────────────────────┬──────────────────────────────────────┘
                        │ pkexec + JSON stdin/stdout
@@ -64,13 +96,14 @@ lufus — кроссплатформенное Qt 6 приложение для 
 **JSON протокол (stdout):**
 ```json
 {"event":"progress","stage":"analysing","done":0,"total":100,"speed":0,"message":"Читаю образ...","device":"/dev/sdb"}
+{"event":"progress","stage":"writing_wim","done":50,"total":100,"speed":0,"message":"Применение модификаций Windows к загрузочному образу..."}
 {"event":"done","written":123456789,"total":123456789,"verified":true,"device":"/dev/sdb"}
 {"event":"error","message":"...","device":"/dev/sdb"}
 ```
 
 ---
 
-### 4. Тесты — `tests/`
+### 5. Тесты — `tests/`
 
 | Файл | Покрытие |
 |------|----------|
@@ -80,6 +113,13 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `tst_rawwriter.cpp` | DD: limits, write/read-back, verify, cancel, block check |
 | `tst_blockcheck.cpp` | BlockChecker: map, destructive, progress, cancel |
 | `tst_isomode.cpp` | ISO: PVD/El Torito/hybrid parse, GPT round-trip, layout UEFI/BIOS, extractor + prefix, FS validation |
+| `tst_windowsinfo.cpp` | Детект Windows ISO (WIM/ESD, ei.cfg форматы, build number) |
+| `tst_wimtool.cpp` | wimlib: info/dir/extract/update round-trip на синтетическом WIM |
+| `tst_registry.cpp` | reged import/export round-trip на синтетическом REGF hive |
+| `tst_windowsunattend.cpp` | XML structure, escaping, well-formedness, PE section detection |
+| `tst_windowscustomizer.cpp` | План действий, reserve, warnings, needsWimTools |
+| `tst_windowsoptionspanel.cpp` | UI валидация, сохранение/загрузка, пароль только в памяти |
+| `tst_i18n.cpp` | Каталоги переводов, контексты, ресурсы |
 
 ---
 
@@ -92,6 +132,9 @@ User selects ISO + USB
 MainWindow.currentJob() → WriteJob
         │
         ▼
+prepareWindowsCustomization()  ── Windows ISO? ── диалог → план (transforms, reserve)
+        │
+        ▼
 RootAuthority.start(job) → pkexec lufus --privileged-worker
         │
         ▼ stdin: JSON WriteJob
@@ -102,15 +145,16 @@ runPrivilegedWorker()
 IsoWriter::run(job, progress, cancel)
         │
         ├─ IsoImage::inspect() → PVD, El Torito, hybrid, content size
-        ├─ IsoLayoutPlanner::plan() → partitions (ESP + main / single)
+        ├─ IsoLayoutPlanner::plan() → partitions (ESP + main / single) + reserve
         ├─ buildTables() → GPT/MBR + hybrid MBR + backup GPT
         ├─ writeAt(0, tables) → partition table
         ├─ For each partition:
         │    partitionPath() → /dev/sdXN
         │    waitForPartitionNode()
         │    mkfs.* (Fat32/NTFS/exFAT/ext4)
-        │    mount → IsoExtractor::extract(prefix="EFI" for ESP)
+        │    mount → IsoExtractor::extract/extractWithTransforms(prefix="EFI" for ESP)
         │    sync → umount
+        │    **WIM patch** (если needsWimTools): WindowsApplier::applyWimActions()
         ▼
 Result {ok, bytesWritten, log, warnings}
         │
@@ -133,16 +177,22 @@ RootAuthority parses → MainWindow signals (progress, log, finished)
 | **DD verify** | Read-back chunked compare, first mismatch offset |
 | **Block check** | Parallel `pread` (32 threads), destructive overwrite mode |
 | **Path safety** | libarchive `ARCHIVE_EXTRACT_SECURE_*`, prefix filter, `AE_IFREG` only |
-| **Theme** | QSS + runtime dark/light/system switching (planned) |
+| **WIM update** | На месте (`wimlib-imagex update`), метаданные сохраняются, перезаписи нет |
+| **SYSTEM hive** | Извлекается из boot.wim, патчится reged, возвращается — никакого temp-файла WIM на хосте |
+| **unattend** | Один XML со всеми пунктами; путь (boot.wim vs Panther) — по наличию PE-секции |
+| **appraiserres** | Rename + zero-file — как у Rufus |
+| **Theme** | QSS + runtime dark/light/system switching, QSettings persistence |
+| **i18n** | lupdate + lrelease, английский = source, русский в `.ts`, runtime switch |
 
 ---
 
 ## Сборка и зависимости
 
 ```
-CMake 3.21+, Qt 6.2+ (Core, Gui, Widgets, Concurrent)
+CMake 3.21+, Qt 6.2+ (Core, Gui, Widgets, Concurrent, Test)
 libarchive, Threads
 util-linux, gptfdisk, dosfstools, ntfs3g, exfatprogs, e2fsprogs, udisks, polkit
+wimlib (wimlib-imagex), chntpw (reged) — для Windows-модификаций
 ```
 
 **Nix:** `flake.nix` + `default.nix` (stable nixos-26.05, без unstable)
@@ -158,7 +208,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Все 6 тестовых наборов, 27 тестов — зелёные.
+Все 13 тестовых наборов — зелёные.
 
 ---
 
@@ -167,14 +217,15 @@ ctest --test-dir build --output-on-failure
 Скрипт `scripts/build-appimage.sh`:
 - Собирает через `cmake --install DESTDIR=AppDir`
 - Excludelist: glibc, libstdc++, libgcc, libpthread, librt, libdl, libm, ld-linux
+- **Bundles wimlib-imagex и reged** в `usr/bin` + их приватные библиотеки в `usr/lib` (префикс имени, чтобы не конфликтовать с Qt)
 - `appimagetool deploy --exclude-file` (Docker fallback)
 - Результат: `lufus-<version>-x86_64.AppImage`
 
 ---
 
-## Дальнейшее развитие (Phase 8)
+## Дальнейшее развитие
 
-- i18n (ru/en), runtime theme switching
-- QSettings (window state, device list)
 - Error log file + crash dump
 - Real hardware testing (UEFI, BIOS, blank media)
+- Документация CLI/JSON API
+- Переводы новых строк (проверка lupdate + ручная правка .ts)

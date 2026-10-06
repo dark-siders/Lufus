@@ -1,5 +1,6 @@
 //--- Точка входа: разбор аргументов, запуск окна или привилегированного воркера ---
 #include "core/DeviceEnumerator.h"
+#include "core/ErrorLog.h"
 #include "core/Job.h"
 #include "core/BlockChecker.h"
 #include "core/MountInfo.h"
@@ -31,11 +32,6 @@
 
 namespace {
 
-QString tr(const char *text)
-{
-  return QCoreApplication::translate("main", text);
-}
-
 /// Закрывает дескриптор stdin, чтобы поток-наблюдатель отмены вышел из
 /// std::getline по EOF. У std::cin нет close(), поэтому закрываем fd напрямую.
 void closeStdinOnce()
@@ -62,12 +58,16 @@ int runPrivilegedWorker()
   std::string payloadLine;
   if (!std::getline(std::cin, payloadLine)) {
     QTextStream(stderr) << QStringLiteral("Задание не получено: пустой stdin");
+    lufsus::ErrorLog::write(lufsus::LogLevel::Error,
+                            QStringLiteral("Задание не получено: пустой stdin"));
     return 2;
   }
 
   const QString payload = QString::fromStdString(payloadLine).trimmed();
   if (payload.isEmpty()) {
     QTextStream(stderr) << QStringLiteral("Задание не получено: пустой stdin");
+    lufsus::ErrorLog::write(lufsus::LogLevel::Error,
+                            QStringLiteral("Задание не получено: пустой stdin"));
     return 2;
   }
 
@@ -75,6 +75,7 @@ int runPrivilegedWorker()
   const lufsus::WriteJob job = lufsus::WriteJob::fromJson(payload, &error);
   if (!error.isEmpty()) {
     QTextStream(stderr) << error;
+    lufsus::ErrorLog::write(lufsus::LogLevel::Error, error);
     return 2;
   }
 
@@ -102,6 +103,7 @@ int runPrivilegedWorker()
 
     const lufsus::RawWriter::Limits limits = lufsus::RawWriter::checkLimits(options);
     if (!limits.error.isEmpty()) {
+      lufsus::ErrorLog::write(lufsus::LogLevel::Error, limits.error);
       event.insert(QStringLiteral("event"), QStringLiteral("error"));
       event.insert(QStringLiteral("message"), limits.error);
       event.insert(QStringLiteral("device"), job.devicePath);
@@ -144,6 +146,9 @@ int runPrivilegedWorker()
     closeStdinOnce();
     cancelWatcher.join();
 
+    if (!result.error.isEmpty()) {
+      lufsus::ErrorLog::write(lufsus::LogLevel::Error, result.error);
+    }
     return result.error.isEmpty() ? 0 : 4;
   }
 
@@ -173,6 +178,7 @@ int runPrivilegedWorker()
   }
 
   if (!revalError.isEmpty()) {
+    lufsus::ErrorLog::write(lufsus::LogLevel::Error, revalError);
     event.insert(QStringLiteral("event"), QStringLiteral("error"));
     event.insert(QStringLiteral("message"), revalError);
     event.insert(QStringLiteral("device"), job.devicePath);
@@ -225,6 +231,9 @@ int runPrivilegedWorker()
   closeStdinOnce();
   cancelWatcher.join();
 
+  if (!result.error.isEmpty()) {
+    lufsus::ErrorLog::write(lufsus::LogLevel::Error, result.error);
+  }
   return result.error.isEmpty() ? 0 : 4;
 }
 
@@ -329,6 +338,14 @@ int runBlockCheck(const QString &devicePath, bool destructive)
            << Qt::endl;
   }
 
+  if (result.blocksBad > 0) {
+    //--- Явный контекст через QCoreApplication::translate, как во всём ядре:
+    //     локальный tr() lupdate не связывает с контекстом и пропускает ---
+    lufsus::ErrorLog::write(lufsus::LogLevel::Warning,
+                            QCoreApplication::translate("main", "Найдено битых блоков: %1")
+                                .arg(result.blocksBad));
+  }
+
   return result.blocksBad == 0 ? 0 : 5;
 }
 
@@ -372,6 +389,11 @@ int main(int argc, char *argv[])
       QStringLiteral("no-stylesheet"),
       QStringLiteral("Не применять собственный стиль оформления."));
 
+  const QCommandLineOption logDirOption(
+      QStringLiteral("log-dir"),
+      QStringLiteral("Каталог для файлов журнала (GUI передаёт его воркеру под root)."),
+      QStringLiteral("dir"));
+
   parser.addOption(demoOption);
   parser.addOption(workerOption);
   parser.addOption(listOption);
@@ -379,7 +401,17 @@ int main(int argc, char *argv[])
   parser.addOption(checkOption);
   parser.addOption(checkWriteOption);
   parser.addOption(styleOption);
+  parser.addOption(logDirOption);
   parser.process(app);
+
+  //--- Файловый журнал и обработчики аварий: до разветвления режимов, чтобы
+  //     и воркер, и утилиты диагностики, и окно писали в файл. Каталог явно
+  //     берём из --log-dir: pkexec чистит окружение, и под root стандартный
+  //     путь превратился бы в /root/.local/share, недоступный пользователю ---
+  lufsus::ErrorLog::Options logOptions;
+  logOptions.directoryOverride = parser.value(logDirOption);
+  logOptions.privilegedProcess = parser.isSet(workerOption);
+  lufsus::ErrorLog::initialize(logOptions);
 
   if (parser.isSet(workerOption)) {
     return runPrivilegedWorker();
@@ -398,7 +430,10 @@ int main(int argc, char *argv[])
     if (styleSheet.open(QIODevice::ReadOnly | QIODevice::Text)) {
       app.setStyleSheet(QString::fromUtf8(styleSheet.readAll()));
     } else {
-      qWarning() << "lufus: не удалось открыть :/styles/lufus.qss:" << styleSheet.errorString();
+      const QString message =
+          QStringLiteral("не удалось открыть :/styles/lufus.qss: ") + styleSheet.errorString();
+      qWarning() << "lufus:" << message;
+      lufsus::ErrorLog::write(lufsus::LogLevel::Warning, message);
     }
   }
 

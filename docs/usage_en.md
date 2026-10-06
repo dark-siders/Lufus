@@ -2,20 +2,20 @@
 
 ## Quick Start
 
-1. **Download image** (`.iso`, `.img`, `.dd`, `.raw`, `.vhd`, `.vmdk`)
-2. **Insert USB drive** (min 2 GB for most images)
+1. **Download an image** (`.iso`, `.img`, `.dd`, `.raw`, `.vhd`, `.vmdk`)
+2. **Insert a USB stick** (at least 2 GB for most images)
 3. **Launch lufus**
-4. **Click `SELECT`** → choose image file
-5. **Select USB drive** in device list (system disks protected)
-6. **Configure options** (ISO mode):
-   - **Partition scheme:** MBR (legacy) / GPT (modern)
+4. **Click `SELECT`** → choose the image file
+5. **Select the USB stick** in the device list (system disks are protected)
+6. **Configure parameters** (if ISO mode):
+   - **Partition scheme:** MBR (legacy hardware) / GPT (modern)
    - **Target system:** BIOS (legacy) / UEFI (modern)
-   - **Filesystem:** FAT32 (universal) / NTFS (Windows) / exFAT (>4 GB) / ext4 (Linux)
+   - **File system:** FAT32 (all) / NTFS (Windows) / exFAT (>4 GB) / ext4 (Linux)
    - **Cluster size:** auto / manual
-   - **Volume label:** up to 11 chars
-6. **Click `READY`** → enter password (pkexec)
-7. **Wait for completion** (progress, speed, log)
-7. **Done!** Drive is bootable
+   - **Volume label:** up to 11 characters
+7. **Click `READY`** → enter password (pkexec)
+8. **Wait for completion** (progress, speed, log)
+9. **Done!** USB is ready to boot
 
 ---
 
@@ -24,8 +24,8 @@
 ### ISO Mode (default)
 Parses ISO9660/El Torito, creates partition table, formats filesystem, extracts files.
 
-| Target | Recommendation |
-|--------|----------------|
+| Parameter | Recommendation |
+|-----------|----------------|
 | **Windows 10/11** | GPT + UEFI + NTFS / FAT32 |
 | **Linux (UEFI)** | GPT + UEFI + FAT32 (ESP) + ext4 |
 | **Linux (BIOS)** | MBR + BIOS + ext4 / FAT32 |
@@ -37,43 +37,64 @@ Parses ISO9660/El Torito, creates partition table, formats filesystem, extracts 
 ---
 
 ### DD Mode (Raw)
-Bit-for-bit image copy. Use for:
-- Pre-partitioned disk images (`.img`, `.dd`, `.raw`, `.vhd`, `.vmdk`)
-- Non-standard partition layouts
+Byte-for-byte copy of image to media. Use for:
+- Pre-made disk images (`.img`, `.dd`, `.raw`, `.vhd`, `.vmdk`)
+- Images with non-standard partitioning
 - Disk-to-disk cloning
 
-> **Dangerous:** DD overwrites EVERYTHING on target without structure validation.
+> **Dangerous:** DD overwrites EVERYTHING on the media without structure validation.
 
 ---
 
-## Safety Features
+## Windows Modifications (Windows 10/11)
 
-| Protection | Action |
-|------------|--------|
+When a Windows 10/11 ISO is selected (ISO with `sources/install.wim|esd` and `sources/boot.wim`), a **Customize Windows installation?** dialog appears before writing (like Rufus WUE). All modifications are applied **offline** to the image on the media — the source ISO is untouched.
+
+| Option | Effect | Mechanism |
+|--------|--------|-----------|
+| **Remove TPM / Secure Boot / RAM requirements** | Bypasses Windows 11 checks (TPM 2.0, Secure Boot, 4 GB+ RAM) | Offline patch `HKLM\SYSTEM\Setup\LabConfig` in `boot.wim` + `appraiserres.dll` → `appraiserres.bak` + empty file |
+| **Skip online account requirement (OOBE)** | Allows creating a local account without internet | `LocalAccounts` in `autounattend.xml` + `HideOnlineAccountScreens=1` |
+| **Create a local account** | Username + optional password; password **only in memory**, never saved | `LocalAccounts` in unattend |
+| **Disable data collection (ProtectYourPC=3)** | Maximum privacy level during setup | `ProtectYourPC=3` in unattend |
+| **Apply SkuSiPolicy.p7b at first logon** | KB5042562: copies Secure Boot policy from installed system to ESP | `RunSynchronousCommand` in unattend (file taken from installed system, not host) |
+
+> **Important:**
+> - Modifications require **wimlib-imagex** (`wimlib` package) and **reged** (`chntpw` package). If missing, a warning is shown and the image is written unchanged.
+> - In **DD mode** modifications are unavailable (byte-for-byte copy).
+> - **Windows edition selection** and **ESD→WIM conversion** are not implemented — Setup offers the choice. Media size is checked against full `install.wim`; a warning appears if the stick is too small.
+> - **OneDrive and Outlook are not removed** (same as Rufus).
+> - `BypassNRO` (legacy) is kept but Microsoft removed `bypassnro.cmd` in builds 26200+; the primary path is `LocalAccounts` + `HideOnlineAccountScreens`.
+> - WIM digital signature is **not broken**: `wimlib-imagex update` is used (like Rufus), edition metadata is preserved.
+
+---
+
+## Error Protection
+
+| Protection | What it does |
+|------------|--------------|
 | **System disks** | Root `/`, `/boot`, EFI — permanently blocked |
 | **LVM / RAID / LUKS** | Auto-detected and blocked |
-| **Active swap** | Disk with swap not selectable |
-| **Internal disks** | Visible (option «Show internal»), but require confirmation |
-| **Confirmation** | Internal disks → modal «Are you sure?» dialog |
+| **Active swap** | Disk with swap cannot be selected |
+| **Internal disks** | Visible in list (option "Show internal"), but require confirmation |
+| **Confirmation** | For internal disks — modal "Are you sure?" dialog |
 
 ---
 
 ## Media Check
 
-**Menu → Additional → Check for bad blocks**
+**Menu → Additional actions → Check for bad blocks**
 
 | Mode | Description |
 |------|-------------|
-| **Read-only** | Safe, verifies all blocks readable |
+| **Read-only** | Safe, verifies readability of all blocks |
 | **Destructive** | Read → write pattern → read back (destroys data!) |
 
-Result: bad sector map with offsets. If bad blocks > 0 → drive unstable.
+Result: bad sector map with offsets. If bad blocks > 0 — the stick is unreliable.
 
 ---
 
 ## Themes
 
-*(in development — Phase 8)*
 - **System** — follows GTK/Qt theme
 - **Dark** — forced dark
 - **Light** — forced light
@@ -82,7 +103,7 @@ Switch: Menu → Settings → Theme (saved in QSettings).
 
 ---
 
-## Hotkeys
+## Keyboard Shortcuts
 
 | Key | Action |
 |-----|--------|
@@ -94,20 +115,21 @@ Switch: Menu → Settings → Theme (saved in QSettings).
 
 ---
 
-## Troubleshooting
+## Common Issues
 
-| Issue | Fix |
-|-------|-----|
-| «Image not found» | Check path, file must be local (not network) |
-| «Media too small» | Drive smaller than image + 10% FS overhead |
-| «Write forbidden» | System disk or active swap selected |
-| «pkexec not found» | Install `polkit` + `polkit-kde-agent` / `polkit-gnome` |
-| «appimagetool not found» | Use `--docker` or install `appimagetool` |
-| DD verify failed | Drive may have bad blocks → run «Check bad blocks» |
+| Problem | Solution |
+|---------|----------|
+| "Image not found" | Check path, file must not be on network drive |
+| "Media too small" | Stick smaller than image size + 10% FS overhead + modification reserve |
+| "Write forbidden" | System disk or disk with active swap selected |
+| "pkexec not found" | Install `polkit` + `polkit-kde-agent` / `polkit-gnome` |
+| "appimagetool not found" | Use `--docker` or install `appimagetool` |
+| DD verification error | Stick may have bad blocks → run "Check for bad blocks" |
+| "Windows options unavailable" | Missing `wimlib-imagex` or `reged` — install packages or use Nix/AppImage |
 
 ---
 
-## CLI (automation)
+## CLI (for Automation)
 
 ```bash
 # List devices
@@ -120,7 +142,7 @@ lufus --list-devices --all-devices
 echo '{"mode":"dd","imagePath":"/path/image.img","devicePath":"/dev/sdX","verifyAfterWrite":true}' | pkexec lufus --privileged-worker
 
 # Block check
-lufus --block-check /dev/sdX          # read-only
+lufus --block-check /dev/sdX        # read-only
 lufus --block-check /dev/sdX --block-check-write  # destructive
 
 # Demo mode (no real devices)
@@ -138,17 +160,17 @@ lufus --demo-devices
 # Via Docker (appimagetool in container)
 ./scripts/build-appimage.sh --docker
 
-# No clean
+# Without clean
 ./scripts/build-appimage.sh --no-clean
 ```
 
-Output: `build-appimage/lufus-<version>-x86_64.AppImage`
+Result: `build-appimage/lufus-<version>-x86_64.AppImage`
 
 ---
 
-## Logs & Debug
+## Logs & Debugging
 
-- **Built-in log:** bottom panel (Info/Warning/Error/Success)
+- **Built-in log:** bottom panel (levels: Info/Warning/Error/Success)
 - **Full log:** Menu → Show full log
 - **CLI:** pkexec worker JSON output (progress/done/error events)
 
