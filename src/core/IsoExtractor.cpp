@@ -38,7 +38,7 @@ IsoExtractor::Result runBsdtar(const QString &imagePath,
   //    образе), поэтому перебираем все три варианта написания. Без этого
   //    фильтр молча отбрасывал бы EFI-каталог и ESP оставался бы пустым. ---
   QStringList arguments{QStringLiteral("-x"), QStringLiteral("-f"), imagePath};
-  if (!prefix.isEmpty() && prefix.compare(QStringLiteral("EFI"), Qt::CaseInsensitive) != 0) {
+  if (!prefix.isEmpty()) {
     QStringList variants{prefix, prefix.toLower(), prefix.toUpper()};
     for (const QString &variant : variants) {
       arguments << QStringLiteral("--include") << variant;
@@ -68,6 +68,16 @@ IsoExtractor::Result runBsdtar(const QString &imagePath,
   }
 
   result.ok = true;
+
+  //--- Считаем, что реально попало в каталог: без подсчёта штатный результат
+  //    с нулём файлов неотличим от провала, и вызывающий код без нужды
+  //    отправит работу в 7z (или объявит ошибку при его отсутствии) ---
+  QDirIterator it(destinationDir, QDir::Files, QDirIterator::Subdirectories);
+  while (it.hasNext()) {
+    it.next();
+    result.files += 1;
+    result.bytes += it.fileInfo().size();
+  }
   return result;
 }
 
@@ -185,6 +195,32 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
 
 } // namespace
 
+#if defined(LUFUS_HAVE_LIBARCHIVE)
+namespace {
+
+/// Есть ли в образе дескриптор UDF («NSR02»/«NSR03» в VRS после ISO9660).
+///
+/// nixpkgs-libarchive собран без UDF и видит UDF-образы Windows пустыми:
+/// без этой проверки пустой результат принимался бы за честную пустоту
+/// (например, в синтетических тестовых образах без файлов), и запись
+/// молча продолжилась бы с пустым разделом.
+bool imageHasUdf(const QString &imagePath)
+{
+  QFile file(imagePath);
+  if (!file.open(QIODevice::ReadOnly)) {
+    return false;
+  }
+  //--- VRS начинается с сектора 16 (0x8000), дескрипторы идут через 2048 байт ---
+  if (!file.seek(0x8000)) {
+    return false;
+  }
+  const QByteArray head = file.read(64 * 2048);
+  return head.contains("NSR02") || head.contains("NSR03");
+}
+
+} // namespace
+#endif
+
 bool IsoExtractor::libarchiveAvailable()
 {
 #if defined(LUFUS_HAVE_LIBARCHIVE)
@@ -240,13 +276,19 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
 #if defined(LUFUS_HAVE_LIBARCHIVE)
   result = runLibarchive(imagePath, destinationDir, log, prefix);
 
-  //--- Если искали только часть образа (ESP), а libarchive ничего не нашёл,
-  //    не принимаем пустой результат как успешный — пробуем bsdtar с
-  //    перебором вариантов регистра. ISO9660/Joliet могут давать разные
-  //    регистры имён, и фильтр по startsWith иногда не совпадает. ---
-  if (result.ok && result.files == 0 && result.bytes == 0 && !prefix.isEmpty()) {
+  //--- Если libarchive ничего не извлёк, пустой результат не принимаем как
+  //    успешный, но только когда это не честная пустота образа:
+  //    * с префиксом — ISO9660/Joliet отдают разный регистр имён и фильтр
+  //      по startsWith может не совпасть, пробуем bsdtar с перебором;
+  //    * без префикса — так бывает на UDF-образах Windows, где libarchive
+  //      собран без UDF и видит только пустой ISO9660-корень (imageHasUdf).
+  //    Синтетический образ без файлов при этом принимается как успешный. ---
+  if (result.ok && result.files == 0 && result.bytes == 0
+      && (!prefix.isEmpty() || imageHasUdf(imagePath))) {
     if (log) {
-      log(QCoreApplication::translate("lufsus", "libarchive extracted 0 files for prefix %1, trying bsdtar").arg(prefix));
+      log(QCoreApplication::translate("lufsus",
+                                       "libarchive extracted 0 files (prefix %1), trying bsdtar")
+              .arg(prefix.isEmpty() ? QStringLiteral("-") : prefix));
     }
     result.ok = false;
   }

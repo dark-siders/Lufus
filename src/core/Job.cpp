@@ -249,6 +249,7 @@ QString WriteJob::toJson() const
   object.insert(QStringLiteral("volumeLabel"), volumeLabel);
   object.insert(QStringLiteral("verifyAfterWrite"), verifyAfterWrite);
   object.insert(QStringLiteral("formatOnWrite"), formatOnWrite);
+  object.insert(QStringLiteral("isWindows"), isWindows);
 
   if (!transforms.isEmpty()) {
     QJsonArray items;
@@ -293,6 +294,7 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
   job.volumeLabel = object.value(QStringLiteral("volumeLabel")).toString();
   job.verifyAfterWrite = object.value(QStringLiteral("verifyAfterWrite")).toBool(true);
   job.formatOnWrite = object.value(QStringLiteral("formatOnWrite")).toBool(true);
+  job.isWindows = object.value(QStringLiteral("isWindows")).toBool(false);
 
   const QJsonArray transforms = object.value(QStringLiteral("transforms")).toArray();
   for (const QJsonValue &value : transforms) {

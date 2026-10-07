@@ -7,6 +7,7 @@
 , libarchive
 , wimlib
 , chntpw
+, p7zip
 , makeWrapper
 }:
 
@@ -50,10 +51,12 @@ stdenv.mkDerivation (finalAttrs: {
   ];
 
   postFixup = ''
-    #--- wimlib-imagex и reged нужны воркеру в момент записи, а не только на
-    #    этапе сборки: без PATH они находятся, но не запускаются ---
+    #--- wimlib-imagex, reged, bsdtar и 7z нужны воркеру в момент записи, а не
+    #    только на этапе сборки: без PATH они не находятся, а pkexec чистит
+    #    окружение. 7z к тому же — единственная читалка UDF-образов Windows
+    #    (libarchive в nixpkgs собран без UDF) ---
     wrapProgram $out/bin/lufus \
-      --prefix PATH : ${lib.makeBinPath [ wimlib chntpw libarchive ]}
+      --prefix PATH : ${lib.makeBinPath [ wimlib chntpw libarchive p7zip ]}
   '';
 
   cmakeFlags = [

@@ -55,6 +55,7 @@ bool isHeadlessInvocation(int argc, char *argv[])
       QStringLiteral("--version"),           QStringLiteral("-v"),
   };
   const QStringList valueFlags = {QStringLiteral("--log-dir"),
+                                  QStringLiteral("--worker-path"),
                                   QStringLiteral("--block-check")};
 
   for (int i = 1; i < argc; ++i) {
@@ -62,12 +63,16 @@ bool isHeadlessInvocation(int argc, char *argv[])
     if (arg == QLatin1String("--")) {
       break;
     }
+    //--- Сначала флаги: --block-check одновременно есть и в списках флагов,
+    //     и в опциях со значением, и пропуск значения не должен мешать
+    //     распознать режим (иначе --block-check без дисплея падал бы на
+    //     создании QApplication) ---
+    if (headlessFlags.contains(arg)) {
+      return true;
+    }
     if (valueFlags.contains(arg)) {
       ++i;   // значение опции — это не опция
       continue;
-    }
-    if (headlessFlags.contains(arg)) {
-      return true;
     }
   }
   return false;
@@ -502,6 +507,12 @@ int main(int argc, char *argv[])
       QStringLiteral("Каталог для файлов журнала (GUI передаёт его воркеру под root)."),
       QStringLiteral("dir"));
 
+  const QCommandLineOption workerPathOption(
+      QStringLiteral("worker-path"),
+      QStringLiteral("PATH привилегированного воркера: pkexec чистит окружение, "
+                     "GUI передаёт его явно (утилиты обёртки: bsdtar, 7z, wimlib, reged)."),
+      QStringLiteral("path"));
+
   parser.addOption(demoOption);
   parser.addOption(workerOption);
   parser.addOption(listOption);
@@ -510,7 +521,19 @@ int main(int argc, char *argv[])
   parser.addOption(checkWriteOption);
   parser.addOption(styleOption);
   parser.addOption(logDirOption);
+  parser.addOption(workerPathOption);
   parser.process(*app);
+
+  //--- pkexec чистит окружение, поэтому PATH приклеиваем перед тем, что
+  //     остался от pkexec: утилиты обёртки (bsdtar, 7z, wimlib-imagex, reged)
+  //     находятся только там, а системные команды (umount, mkfs, lsblk)
+  //     должны остаться доступны воркеру как есть ---
+  if (parser.isSet(workerPathOption)) {
+    const QByteArray injected = parser.value(workerPathOption).toLocal8Bit();
+    QByteArray path = qgetenv("PATH");
+    path = path.isEmpty() ? injected : injected + ":" + path;
+    qputenv("PATH", path);
+  }
 
   //--- Файловый журнал и обработчики аварий: до разветвления режимов, чтобы
   //     и воркер, и утилиты диагностики, и окно писали в файл. Каталог явно

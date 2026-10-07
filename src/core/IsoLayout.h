@@ -19,6 +19,7 @@ struct PlannedPartition {
   quint64 sizeBytes = 0;
   bool bootable = false;        ///< Активный раздел в MBR
   bool isEsp = false;           ///< Раздел с загрузчиками UEFI
+  bool wholeContent = false;    ///< Раздел несёт весь образ (Windows один том) и помечен ESP
   bool extractContent = true;   ///< Сюда распаковывается содержимое образа
   QString label;
 
@@ -62,7 +63,9 @@ public:
                         quint64 isoBytes,
                         bool isoBootable,
                         bool isoHybrid,
-                        quint64 extraReserveBytes);
+                        quint64 extraReserveBytes,
+                        const QString &volumeLabel = QString(),
+                        bool windowsIso = false);
 
   /// Сколько байт отдать разделу с содержимым: содержимое плюс запас
   /// Объём раздела с содержимым образа: сам образ, запас под ФС и хвост носителя

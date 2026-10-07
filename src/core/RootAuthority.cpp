@@ -134,6 +134,14 @@ void RootAuthority::setupProcess()
         arguments << QStringLiteral("--log-dir") << logDirectory;
     }
 
+    //--- PATH тоже передаём явно: воркеру нужны утилиты из окружения GUI
+    //     (bsdtar, 7z, wimlib-imagex, reged), а pkexec запускает процесс
+    //     с собственным чистым PATH, где их нет ---
+    const QByteArray workerPath = qgetenv("PATH");
+    if (!workerPath.isEmpty()) {
+        arguments << QStringLiteral("--worker-path") << QString::fromLocal8Bit(workerPath);
+    }
+
     m_process->start(program, arguments);
     if (!m_process->waitForStarted(10000)) {
         emitFinishedOnce(tr("Failed to launch pkexec: %1").arg(m_process->errorString()), 0);

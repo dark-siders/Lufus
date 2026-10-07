@@ -4,7 +4,9 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QStringList>
 
 #if defined(LUFUS_HAVE_LIBARCHIVE)
@@ -121,6 +123,128 @@ void finalize(WindowsImageInfo &info)
   }
 }
 
+/// Цепочка признаков файлов sources/*: общая для libarchive-обхода и 7z-фолбэка
+void noteSources(WindowsImageInfo &info, const QString &path, quint64 size, bool regular)
+{
+  if (!regular || !path.startsWith(QLatin1String("sources/"))) {
+    return;
+  }
+  if (path == QLatin1String("sources/install.wim")) {
+    info.hasInstallWim = true;
+    info.installImageSize = size;
+    info.installImagePath = QStringLiteral("sources/install.wim");
+  } else if (path == QLatin1String("sources/install.esd")) {
+    info.hasInstallEsd = true;
+    //--- WIM предпочтительнее: если встретится позже, он перезапишет путь ---
+    if (!info.hasInstallWim) {
+      info.installImageSize = size;
+      info.installImagePath = QStringLiteral("sources/install.esd");
+    }
+  } else if (path == QLatin1String("sources/boot.wim")) {
+    info.hasBootWim = true;
+    info.bootImagePath = QStringLiteral("sources/boot.wim");
+  } else if (path == QLatin1String("sources/winre.wim")) {
+    info.hasRecoveryWim = true;
+    info.recoveryImagePath = QStringLiteral("sources/winre.wim");
+  } else if (path == QLatin1String("sources/appraiserres.dll")) {
+    info.hasAppraiserRes = true;
+  } else if (path == QLatin1String("sources/skusipolicy.p7b")) {
+    info.hasSkuSiPolicy = true;
+  }
+}
+
+/// Чтение ei.cfg через 7z: x -so пишет содержимое файла в stdout
+QByteArray readEiCfgVia7z(const QString &program, const QString &imagePath)
+{
+  const QStringList names{QStringLiteral("ei.cfg"), QStringLiteral("EI.CFG")};
+  for (const QString &name : names) {
+    QProcess process;
+    process.start(program, {QStringLiteral("x"), QStringLiteral("-so"), imagePath, name});
+    if (!process.waitForStarted(10000) || !process.waitForFinished(60 * 1000)
+        || process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+      continue;
+    }
+    QByteArray data = process.readAllStandardOutput();
+    if (data.isEmpty()) {
+      continue;
+    }
+    if (data.size() > kEiCfgLimit) {
+      data.truncate(kEiCfgLimit);
+    }
+    return data;
+  }
+  return {};
+}
+
+/// Обход содержимого через 7z (листинг -slt).
+///
+/// Нужен для UDF-образов Windows: в nixpkgs libarchive собран без поддержки
+/// UDF, а ISO9660-часть таких образов пуста — libarchive видит только корень.
+/// 7z читает UDF нормально. Возвращает false, если 7z недоступен.
+bool scanVia7z(const QString &imagePath, WindowsImageInfo &info, QByteArray &eiCfg)
+{
+  const QString program = QStandardPaths::findExecutable(QStringLiteral("7z"));
+  if (program.isEmpty()) {
+    return false;
+  }
+
+  QProcess list;
+  list.start(program, {QStringLiteral("l"), QStringLiteral("-slt"), imagePath});
+  if (!list.waitForStarted(10000) || !list.waitForFinished(5 * 60 * 1000)
+      || list.exitStatus() != QProcess::NormalExit || list.exitCode() != 0) {
+    return false;
+  }
+
+  //--- -slt выдаёт блоки полей, разделённые пустыми строками, после
+  //    разделителя «----------» (до него — сведения об архиве целиком) ---
+  QString path;
+  bool folder = false;
+  quint64 size = 0;
+  const auto flush = [&]() {
+    if (path.isEmpty()) {
+      return;
+    }
+    const QString normalized = normalizePath(path);
+    const bool regular = !folder;
+    if (regular) {
+      info.contentSize += size;
+      if (normalized == QLatin1String("ei.cfg") && eiCfg.isEmpty()) {
+        eiCfg = readEiCfgVia7z(program, imagePath);
+      }
+    }
+    noteSources(info, normalized, size, regular);
+    path.clear();
+    folder = false;
+    size = 0;
+  };
+
+  const QString output = QString::fromLocal8Bit(list.readAllStandardOutput());
+  const QStringList lines = output.split(QLatin1Char('\n'));
+  bool inEntries = false;
+  for (const QString &rawLine : lines) {
+    const QString line = rawLine.trimmed();
+    if (line == QLatin1String("----------")) {
+      flush();
+      inEntries = true;
+      continue;
+    }
+    if (!inEntries) {
+      continue;
+    }
+    if (line.isEmpty()) {
+      flush();
+    } else if (line.startsWith(QLatin1String("Path = "))) {
+      path = line.mid(7);
+    } else if (line.startsWith(QLatin1String("Folder = "))) {
+      folder = line.mid(9) == QLatin1String("+");
+    } else if (line.startsWith(QLatin1String("Size = "))) {
+      size = line.mid(7).toULongLong();
+    }
+  }
+  flush();
+  return true;
+}
+
 #if defined(LUFUS_HAVE_LIBARCHIVE)
 
 /// Чтение не более limit байт текущей записи архива
@@ -174,30 +298,7 @@ bool scanIso(const QString &imagePath, WindowsImageInfo &info, QByteArray &eiCfg
       continue;
     }
 
-    if (regular && path.startsWith(QLatin1String("sources/"))) {
-      if (path == QLatin1String("sources/install.wim")) {
-        info.hasInstallWim = true;
-        info.installImageSize = size;
-        info.installImagePath = QStringLiteral("sources/install.wim");
-      } else if (path == QLatin1String("sources/install.esd")) {
-        info.hasInstallEsd = true;
-        //--- WIM предпочтительнее: если встретится позже, он перезапишет путь ---
-        if (!info.hasInstallWim) {
-          info.installImageSize = size;
-          info.installImagePath = QStringLiteral("sources/install.esd");
-        }
-      } else if (path == QLatin1String("sources/boot.wim")) {
-        info.hasBootWim = true;
-        info.bootImagePath = QStringLiteral("sources/boot.wim");
-      } else if (path == QLatin1String("sources/winre.wim")) {
-        info.hasRecoveryWim = true;
-        info.recoveryImagePath = QStringLiteral("sources/winre.wim");
-      } else if (path == QLatin1String("sources/appraiserres.dll")) {
-        info.hasAppraiserRes = true;
-      } else if (path == QLatin1String("sources/skusipolicy.p7b")) {
-        info.hasSkuSiPolicy = true;
-      }
-    }
+    noteSources(info, path, size, regular);
 
     archive_read_data_skip(source);
   }
@@ -238,6 +339,12 @@ WindowsImageInfo WindowsImage::inspectIso(const QString &imagePath, QString *err
   if (!scanIso(imagePath, info, eiCfg)) {
     return fail(QCoreApplication::translate("lufsus::WindowsImage", "failed to read the image: %1")
                     .arg(imagePath));
+  }
+  if (info.contentSize == 0) {
+    //--- libarchive без UDF видит UDF-образы Windows пустыми (ISO9660-часть
+    //     без файлов) — обходим через 7z. Если и его нет, остаётся пустой
+    //     результат, и образ не будет распознан как Windows ---
+    scanVia7z(imagePath, info, eiCfg);
   }
   parseEiCfg(eiCfg, info);
   finalize(info);

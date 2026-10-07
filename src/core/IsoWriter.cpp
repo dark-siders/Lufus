@@ -367,7 +367,8 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
   //    иначе раздел с содержимым может оказаться теснее, чем нужно носителю ---
   IsoLayout layout = IsoLayoutPlanner::plan(job.scheme, job.target, job.fileSystem, job.clusterSize,
                                             diskBytes, IsoImage::contentBytes(info), info.bootable,
-                                            info.hybrid, job.transformReserveBytes);
+                                            info.hybrid, job.transformReserveBytes, job.volumeLabel,
+                                            job.isWindows);
   result.layout = layout;
   for (const QString &note : layout.notes) {
     step(5, note);
@@ -439,11 +440,16 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
       return result;
     }
 
-    //--- Раздел мог быть автоматически примонтирован udev/udisks после reread ---
+    //--- Раздел мог быть автоматически примонтирован udev/udisks после reread.
+    //    Форматирование примонтированного раздела недопустимо (ядро продолжит
+    //    работать со старой ФС) — поэтому неудача размонтирования фатальна ---
     const MountGuard::Result unmountPart = MountGuard::unmountAll(job.devicePath, [&result](const QString &line) {
       result.log.append(line);
     });
-    Q_UNUSED(unmountPart);
+    if (!unmountPart.ok) {
+      result.error = unmountPart.error;
+      return result;
+    }
 
     FilesystemFormatter::Request format;
     format.devicePath = partition.devicePath;
@@ -465,8 +471,10 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
       continue;
     }
 
-    //--- ESP берёт только каталог EFI: целиком образ туда не помещается ---
-    const QString prefix = partition.isEsp ? QStringLiteral("EFI") : QString();
+    //--- ESP берёт только каталог EFI: целиком образ туда не помещается.
+    //    Исключение — Windows-единый том (wholeContent): он сам помечен как ESP,
+    //    но несёт весь образ, поэтому префикс пустой ---
+    const QString prefix = partition.isEsp && !partition.wholeContent ? QStringLiteral("EFI") : QString();
 
     QString mountError;
     const QString mountPoint = MountGuard::createTempDir(QStringLiteral("lufsus-mnt-"), &mountError);
@@ -501,8 +509,11 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     }
 
     //--- Правки внутри WIM выполняются на примонтированном носителе и до
-    //    размонтирования: hive и unattend возвращаются в образ на месте ---
-    const bool patchWim = !partition.isEsp && WindowsCustomizer::needsWimTools(job.transforms);
+    //    размонтирования: hive и unattend возвращаются в образ на месте.
+    //    Для Windows-единого тома (isEsp + wholeContent) правки нужны, поэтому
+    //    исключаем только чистый ESP, куда уходит лишь каталог EFI ---
+    const bool patchWim = !(partition.isEsp && !partition.wholeContent)
+                          && WindowsCustomizer::needsWimTools(job.transforms);
     if (patchWim) {
       if (isCancelled()) {
         MountGuard::unmount(mountPoint, true);

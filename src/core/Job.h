@@ -22,6 +22,12 @@ struct WriteJob {
   quint32 clusterSize = 4096;           ///< В байтах
   QString volumeLabel;
 
+  /// Образ является Windows-носителем (install.wim/esd + boot.wim). Влияет на
+  /// разметку UEFI: Boot Manager ищет sources\boot.wim на том же томе, что
+  /// bootmgr/BCD, поэтому Windows-IMG раскладывается в один FAT32-раздел
+  /// (как Rufus), а не в ESP + контент-раздел.
+  bool isWindows = false;
+
   bool verifyAfterWrite = true;         ///< Обратное чтение после записи
   bool formatOnWrite = true;            ///< Переформатировать носитель перед записью
 

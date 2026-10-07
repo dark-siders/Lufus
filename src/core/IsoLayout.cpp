@@ -93,7 +93,9 @@ IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
                                  const quint64 isoBytes,
                                  const bool isoBootable,
                                  const bool isoHybrid,
-                                 const quint64 extraReserveBytes)
+                                 const quint64 extraReserveBytes,
+                                 const QString &volumeLabel,
+                                 const bool windowsIso)
 {
   IsoLayout layout;
   layout.scheme = scheme;
@@ -110,7 +112,7 @@ IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
   const auto addPartition = [&layout, &cursor, alignmentSectors, sectorSize](
                                 const QString &name, FileSystemKind kind, quint64 sizeBytes,
                                 bool bootable, bool extractContent, const QString &label,
-                                bool isEsp = false) {
+                                bool isEsp = false, bool wholeContent = false) {
     if (sizeBytes < kAlignment) {
       return;
     }
@@ -128,6 +130,7 @@ IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
     partition.sizeBytes = sizeBytes;
     partition.bootable = bootable;
     partition.isEsp = isEsp;
+    partition.wholeContent = wholeContent;
     partition.extractContent = extractContent;
     partition.label = label.isEmpty() ? QStringLiteral("LUF") : label.left(11);
 
@@ -136,9 +139,16 @@ IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
     layout.partitions.append(partition);
   };
 
-  const bool needEsp = target == TargetSystem::Uefi;
+const bool needEsp = target == TargetSystem::Uefi;
 
-  if (needEsp) {
+  //--- Windows Setup ищет sources\\boot.wim через RAMDISK на том же томе, где
+  //    лежат bootmgr и BCD. Поэтому Windows-образ в UEFI раскладывается в ОДИН
+  //    FAT32-раздел (как это делает Rufus), а не в ESP + отдельный контент-том:
+  //    при двух разделах Boot Manager не находит boot.wim и выдаёт
+  //    «Your PC needs to be repaired». ---
+  const bool windowsOneVolume = needEsp && windowsIso;
+
+  if (needEsp && !windowsOneVolume) {
     //--- ESP получается больше: туда уходит только каталог EFI, но ФС нужна полноценная ---
     addPartition(QCoreApplication::translate("lufsus::IsoLayoutPlanner", "ESP"), FileSystemKind::Fat32, kEspBytes, true, true, QStringLiteral("ESP"), true);
     layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Creating an ESP (FAT32, %1) for UEFI bootloaders").arg(humanSize(kEspBytes));
@@ -156,13 +166,31 @@ IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
     layout.partitions.removeFirst();
     cursor = alignmentSectors;
     layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Device is too small for both an ESP and a content partition: "
-                                "created a single partition, UEFI boot may not work");
+                            "created a single partition, UEFI boot may not work");
   }
 
-  addPartition(QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Main"), mainFs, mainBytes, !needEsp, true, QStringLiteral("LUF"));
+  //--- Метка тома из настроек пользователя; пустая заменяется на «LUF» внутри addPartition ---
+  //    Windows-УЕFI: один том, помеченный как ESP (фирмваре находит EFI/BOOT/BOOTX64.EFI),
+  //    но несущий весь образ, включая sources\\boot.wim рядом с bootmgr/BCD ---
+  addPartition(QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Main"),
+               windowsOneVolume ? FileSystemKind::Fat32 : mainFs,
+               mainBytes, !needEsp || windowsOneVolume, true, volumeLabel,
+               windowsOneVolume, windowsOneVolume);
   if (layout.partitions.isEmpty()) {
     layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Device is too small for a partition holding the image contents");
     return layout;
+  }
+
+  //--- Windows Setup должен помещаться в один FAT32-том: FAT32 не хранит
+  //    файлы крупнее 4 ГиБ, а Boot Manager читает только FAT32 ---
+  if (windowsOneVolume) {
+    layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner",
+                     "Windows image: using a single FAT32 partition so that the boot "
+                     "manager and the boot image share the same volume");
+    if (mainFs != FileSystemKind::Fat32) {
+      layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner",
+                       "Windows boot files require FAT32: the whole image is written to a FAT32 partition");
+    }
   }
 
   if (mainBytes < isoBytes) {
@@ -196,13 +224,17 @@ IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
   }
 
   //--- Совместимость ФС и загрузчика: предупреждаем, но не запрещаем ---
-  if (mainFs != FileSystemKind::Fat32 && mainFs != FileSystemKind::Ntfs) {
-    layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Filesystem %1 is not readable by Windows: installation from this device will fail")
-                         .arg(fileSystemName(mainFs));
-  }
-  if (target == TargetSystem::Uefi && mainFs == FileSystemKind::Ntfs) {
-    layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Windows bootloader expects an NTFS or FAT32 partition: ESP stays FAT32, "
-                            "main partition stays NTFS");
+  //    Для Windows-образа в UEFI ФС принудительно FAT32 (см. windowsOneVolume),
+  //    поэтому проверки по mainFs здесь не применимы ---
+  if (!windowsOneVolume) {
+    if (mainFs != FileSystemKind::Fat32 && mainFs != FileSystemKind::Ntfs) {
+      layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Filesystem %1 is not readable by Windows: installation from this device will fail")
+                           .arg(fileSystemName(mainFs));
+    }
+    if (target == TargetSystem::Uefi && mainFs == FileSystemKind::Ntfs) {
+      layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Windows bootloader expects an NTFS or FAT32 partition: ESP stays FAT32, "
+                              "main partition stays NTFS");
+    }
   }
   if (mainClusterSize != 0) {
     layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Main partition cluster size: %1").arg(humanSize(mainClusterSize));

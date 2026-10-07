@@ -32,12 +32,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+50"/>
         <source>Malformed job JSON: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+24"/>
         <source>Job contains a malformed transformation</source>
         <translation type="unfinished"></translation>
     </message>
@@ -78,7 +78,7 @@
 <context>
     <name>lufsus</name>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="+31"/>
+        <location filename="../../core/IsoExtractor.cpp" line="+32"/>
         <source>bsdtar not found: install libarchive-tools</source>
         <translation type="unfinished"></translation>
     </message>
@@ -98,12 +98,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+32"/>
         <source>Failed to create the libarchive object</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+12"/>
         <source>libarchive could not open the image: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -143,7 +143,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+83"/>
         <source>Failed to create destination directory: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -153,12 +153,32 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="+17"/>
+        <source>libarchive extracted 0 files (prefix %1), trying bsdtar</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+13"/>
         <source>libarchive failed (%1), trying bsdtar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
+        <source>bsdtar extracted 0 files for prefix %1, trying p7zip</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>Contents extracted with 7z</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Extraction failed. libarchive: %1. bsdtar: %2. 7z: %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>Extraction failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -328,7 +348,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Warning: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -353,7 +373,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+124"/>
+        <location line="+140"/>
         <source>Warning: failed to flush partition data to the device</source>
         <translation type="unfinished"></translation>
     </message>
@@ -797,12 +817,12 @@
 <context>
     <name>lufsus::IsoExtractor</name>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="-59"/>
+        <location filename="../../core/IsoExtractor.cpp" line="-122"/>
         <source>Image not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+101"/>
+        <location line="+164"/>
         <location line="+109"/>
         <source>Failed to create directory %1</source>
         <translation type="unfinished"></translation>
@@ -923,7 +943,7 @@
 <context>
     <name>lufsus::IsoLayoutPlanner</name>
     <message>
-        <location line="+102"/>
+        <location line="+112"/>
         <source>ESP</source>
         <translation type="unfinished"></translation>
     </message>
@@ -938,17 +958,27 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+7"/>
         <source>Main</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+5"/>
         <source>Device is too small for a partition holding the image contents</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+7"/>
+        <source>Windows image: using a single FAT32 partition so that the boot manager and the boot image share the same volume</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Windows boot files require FAT32: the whole image is written to a FAT32 partition</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>Image contents do not fit on the device: %1 needed, %2 available</source>
         <translation type="unfinished"></translation>
     </message>
@@ -983,7 +1013,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+9"/>
         <source>Filesystem %1 is not readable by Windows: installation from this device will fail</source>
         <translation type="unfinished"></translation>
     </message>
@@ -993,7 +1023,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Main partition cluster size: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1006,7 +1036,7 @@
 <context>
     <name>lufsus::IsoWriter</name>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="-468"/>
+        <location filename="../../core/IsoWriter.cpp" line="-485"/>
         <location line="+23"/>
         <source>Failed to reread the partition table of %1: %2</source>
         <translation type="unfinished"></translation>
@@ -1023,12 +1053,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+225"/>
+        <location line="+226"/>
         <source>Partition %1/%2: %3 (%4)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+73"/>
+        <location line="+89"/>
         <source>Applying Windows modifications to the boot image...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1106,13 +1136,13 @@
     <message>
         <location line="+1"/>
         <location line="+311"/>
-        <location line="+227"/>
+        <location line="+233"/>
         <location line="+32"/>
         <source>Done</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-567"/>
+        <location line="-573"/>
         <source>Starting %1 %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1123,136 +1153,136 @@
     </message>
     <message>
         <location line="+27"/>
-        <location line="+731"/>
+        <location line="+737"/>
         <source>Boot selection:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-728"/>
+        <location line="-734"/>
         <location line="+13"/>
-        <location line="+722"/>
+        <location line="+728"/>
         <location line="+15"/>
         <source>ISO Image file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-749"/>
+        <location line="-755"/>
         <location line="+14"/>
-        <location line="+721"/>
+        <location line="+727"/>
         <location line="+15"/>
         <source>Raw disk image (DD)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-749"/>
-        <location line="+740"/>
+        <location line="-755"/>
+        <location line="+746"/>
         <source>ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-733"/>
-        <location line="+735"/>
+        <location line="-739"/>
+        <location line="+741"/>
         <source>Other boot options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-724"/>
-        <location line="+727"/>
+        <location line="-730"/>
+        <location line="+733"/>
         <source>Theme</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-719"/>
-        <location line="+725"/>
+        <location line="-725"/>
+        <location line="+731"/>
         <source>System</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-719"/>
-        <location line="+720"/>
+        <location line="-725"/>
+        <location line="+726"/>
         <source>Light</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-714"/>
-        <location line="+715"/>
+        <location line="-720"/>
+        <location line="+721"/>
         <source>Dark</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-704"/>
-        <location line="+697"/>
+        <location line="-710"/>
+        <location line="+703"/>
         <source>Language</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-691"/>
-        <location line="+701"/>
+        <location line="-697"/>
+        <location line="+707"/>
         <source>System language</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-689"/>
+        <location line="-695"/>
         <source>English</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+11"/>
-        <location line="+682"/>
+        <location line="+688"/>
         <source>Clear log</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-681"/>
-        <location line="+682"/>
+        <location line="-687"/>
+        <location line="+688"/>
         <source>Show full log...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-679"/>
-        <location line="+684"/>
+        <location line="-685"/>
+        <location line="+690"/>
         <source>SELECT</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-659"/>
-        <location line="+620"/>
+        <location line="-665"/>
+        <location line="+626"/>
         <source>Status:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-597"/>
-        <location line="+361"/>
+        <location line="-603"/>
+        <location line="+367"/>
         <location line="+37"/>
         <location line="+239"/>
         <source>READY</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-633"/>
+        <location line="-639"/>
         <source>Write the image to the device</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+602"/>
+        <location line="+608"/>
         <source>Additional actions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-598"/>
-        <location line="+617"/>
+        <location line="-604"/>
+        <location line="+623"/>
         <source>Check device for bad blocks...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-613"/>
-        <location line="+614"/>
+        <location line="-619"/>
+        <location line="+620"/>
         <source>Show internal disks</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-609"/>
+        <location line="-615"/>
         <source>Disks installed inside the computer case will appear in the list.
 Writing to them requires confirmation.</source>
         <translation type="unfinished"></translation>
@@ -1343,7 +1373,7 @@ Writing to them requires confirmation.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+33"/>
         <source>Windows options unavailable</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1787,12 +1817,12 @@ Continue?</source>
     <name>lufsus::RootAuthority</name>
     <message>
         <location filename="../../core/RootAuthority.cpp" line="+102"/>
-        <location line="+110"/>
+        <location line="+118"/>
         <source>Write cancelled</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-106"/>
+        <location line="-114"/>
         <source>Privileged process crashed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1803,17 +1833,17 @@ Continue?</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+23"/>
+        <location line="+31"/>
         <source>Failed to launch pkexec: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-21"/>
+        <location line="-29"/>
         <source>Process error: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+36"/>
         <source>Process is not running</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2036,7 +2066,7 @@ Continue?</source>
 <context>
     <name>lufsus::WindowsImage</name>
     <message>
-        <location filename="../../core/windows/WindowsImage.cpp" line="+113"/>
+        <location filename="../../core/windows/WindowsImage.cpp" line="+115"/>
         <source>sources/boot.wim not found: the hardware requirements bypass will not work</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2046,7 +2076,7 @@ Continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+113"/>
+        <location line="+212"/>
         <source>image not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2056,7 +2086,7 @@ Continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+16"/>
         <source>Windows detection requires libarchive: rebuild with LUFUS_WITH_LIBARCHIVE</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2207,12 +2237,12 @@ Continue?</source>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+61"/>
+        <location line="+62"/>
         <source>Cancelled by user</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-56"/>
+        <location line="-57"/>
         <source>Verifying...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2235,7 +2265,7 @@ Continue?</source>
 <context>
     <name>main</name>
     <message>
-        <location filename="../../main.cpp" line="+198"/>
+        <location filename="../../main.cpp" line="+256"/>
         <source>Image not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2255,7 +2285,7 @@ Continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+171"/>
+        <location line="+174"/>
         <source>Найдено битых блоков: %1</source>
         <translation type="unfinished"></translation>
     </message>

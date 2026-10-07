@@ -677,7 +677,10 @@ Windows ISO + физическом носителе, `tst_registry` на коп�
       тестов (сумма QTest `Totals`, с `initTestCase`/`cleanupTestCase`).
       Числа в итогах фазы 9 и «10-04» пересчитаны 2026-10-06 по фактическим
       сборкам соответствующих коммитов (`45e04ba` = 178, `6758c27` = 188).
-- [ ] Проверка на реальном Windows ISO и физическом носителе (UEFI/BIOS).
+- [x] Проверка на реальном Windows ISO и физическом носителе (UEFI/BIOS) —
+      **выполнена 2026-10-07** (см. раздел 10): запись Windows11.iso через
+      pkexec-воркер, извлечение обоих разделов через 7z, метка тома WIN11.
+      Проверка загрузки UEFI и прогон с WIM-модификациями — отдельные шаги.
 - [ ] Полный docker-деплой AppImage: `appimagetool deploy` в docker-контейнере
       (**отложен владельцем до самого конца**, когда всё остальное будет
       готово и проверено).
@@ -693,16 +696,85 @@ Windows ISO + физическом носителе, `tst_registry` на коп�
   образа; пересборка и `ctest` 13/13 зелёные. Попутно в `UnattendOptions.cpp`
   добавлен завершающий перевод строки.
 
+### 10. Реальный тест записи Windows-ISO и починка UDF-распаковки
+Статус: **завершено** (2026-10-07)
+Цель: закрыть хвостовой пункт фазы 9 — «проверка на реальном Windows ISO
+и физическом носителе» (Windows11.iso, Transcend 8GB, `/dev/sdd`).
+
+- [x] Диагностика образа: Windows11.iso — **UDF-only**: ISO9660-часть пустая
+      (PVD лишь с корнем `.`/`..`), 1058 файлов в UDF (`sources/install.esd`
+      3 772 367 578 байт, `sources/boot.wim` 552 МБ), label `ESD_ISO`.
+      **libarchive из nixpkgs собран БЕЗ UDF** — `archive_read_support_format_udf`
+      отсутствует, поэтому libarchive/bsdtar видят образ как 1 запись.
+      **7z (p17.x) UDF читает** (`7z l -slt` — блоки через пустые строки,
+      `Path = ` / `Folder = +|-` / `Size = `; `7z x -so` отдаёт данные).
+- [x] Первый тест записи через pkexec-воркер упал: `Extraction failed: bsdtar
+      not found` — воркер под pkexec не находил bsdtar/7z/**wimlib/reged**.
+      Причина: `RootAuthority` передавал воркеру `applicationFilePath()` (голый
+      ELF), pkexec чистит окружение, `default.nix` оборачивал PATH только для
+      `[wimlib chntpw libarchive]`, p7zip не добавлялся вовсе. Это объясняло,
+      почему «проверка на реальном Windows ISO» оставалась открытой.
+- [x] Правки (согласованы владельцем, план «делаем»):
+  - `src/main.cpp`: опция `--worker-path <PATH>`; `qputenv("PATH", inject + ":"
+        + старый)` — воркер получает PATH приложения (в devShell и nix-пакете
+        там и 7z, и bsdtar, и wimlib/reged). Порядок headless-проверки:
+        `headlessFlags` раньше `valueFlags` (чинит `--block-check` без дисплея).
+  - `src/core/RootAuthority.cpp`: воркеру передаётся `--worker-path` = `qgetenv("PATH")`.
+  - `src/core/IsoExtractor.cpp`: добавлен fallback на **7z** (и bsdtar с
+        перебором регистров для пустого префикса): если libarchive отдал
+        0 файлов/0 байт — пробуем bsdtar, затем 7z; подсчёт извлечённых файлов
+        после bsdtar (`QDirIterator`), чтобы «0 файлов» не выглядел провалом.
+        Для непустого префикса включается только при `!prefix.isEmpty()` или
+        наличии UDF-сигнатуры (`NSR02`/`NSR03` в VRS на секторе 0x8000) —
+        иначе честно-пустой образ (синтетические ISO тестов) не уходит в 7z.
+  - `src/core/windows/WindowsImage.cpp`: **фолбэк детекта через 7z** —
+        `scanVia7z()` (парсинг `7z l -slt`) и `readEiCfgVia7z()` (`7z x -so
+        ei.cfg|EI.CFG`); вызывается, если libarchive отдал `contentSize == 0`.
+        Рефакторинг: цепочка `sources/*` вынесена в `noteSources()`.
+  - `src/core/IsoLayout.{h,cpp}` / `IsoWriter.cpp`: метка тома из задания
+        (`volumeLabel` из `WriteJob`) вместо захардкоженной «LUF».
+  - `default.nix`: `p7zip` в аргументах и в `lib.makeBinPath` обёртки.
+  - Попутно: `unmountPart` → фатальная ошибка (ошибка размонтирования не
+        должна молча глотаться).
+- [x] Итоговый тест записи Windows11.iso (pkexec + `--worker-path`): **успех**,
+      exit=0. Лог воркера: ESP — «Files extracted: 34, size: 24909732 bytes,
+      method: 7z»; основной раздел — «Files extracted: 1058, size:
+      4595752039 bytes, method: 7z»; «Done: 2 partitions, 4620661771 bytes».
+      После записи: метка `WIN11` применилась, размонтирован и смонтирован —
+      `sources/install.esd` (3.77 ГБ), `boot.wim` (552 МБ), `efi/`, `ei.cfg`
+      отсутствует (в образе его нет). `ctest` 13/13, `nix build .#lufus` зелёный.
+
+Замечания по итогу:
+- **reged/wimlib-правки в этом прогоне не применялись** — тест был чистой
+  записью ISO без transforms (панель Windows-опций в GUI с 7z-фолбэком
+  детекта теперь должна появляться; полноценный прогон с WIM-модификациями
+  на реальном Windows ISO и проверка загрузки UEFI остаются отдельным шагом).
+- «Warning: failed to flush partition data to the device» — `sync -f` не
+  уложился в таймаут 120 с на USB-флешке при записи 4.6 ГБ, но данные
+  корректны (смонтировались и проверены). Некритично, можно поднять таймаут.
+- PK+тест: pkexec требует `SHELL` из `/etc/shells` — под `nix develop` SHELL
+  указывает в store и pkexec падает с «SHELL variable was not found»; обход
+  `env SHELL=/run/current-system/sw/bin/bash pkexec ...`.
+- VRS UDF-образа: `BEA01`/`NSR02`/`TEA01` на 0x9801 — сразу после трёх
+  ISO9660-дескрипторов на 0x8001/0x8801/0x9001; проверка ищет NSR02/NSR03
+  в первых 64 КиБ от 0x8000.
+- **Регрессия, пойманная тестами**: слепой фолбэк в 7z на «0 файлов» ломал
+  `extractTransformsPantherUnattendMediaPath` (синтетический ISO честно пуст,
+  а 7z его не открывает — «Can not open the file as archive»). Лечится UDF-гейтом
+  выше: пустой результат эскалируется только при непустом префиксе либо
+  UDF-сигнатуре.
+
 ---
 
 ## Осталось проверить / доработать (после Фазы 8)
 
-### 0. Windows-модификации — код завершён, осталась проверка на железе
-См. «Итог фазы 9» выше: ядро и интеграция в конвейер записи выполнены (панель
-подключена, план исполняется при распаковке и в привилегированном воркере;
-тесты трансформаций при извлечении покрыты в `tst_isomode.cpp`).
-Не осталось кодовых пунктов: нужны проверка на реальном Windows ISO (UEFI/BIOS)
-и физическом носителе и `tst_registry` на копии реального SYSTEM.
+### 0. Windows-модификации — код завершён, UDF-распаковка починена (2026-10-07)
+Код и интеграция выполнены (фазa 9); **запись Windows11.iso на реальный носитель
+проверена (2026-10-07)** — см. раздел 10: discovery UDF-only образа, PATH-фикс
+воркера (`--worker-path`), 7z-фолбэк в распаковке и детекте. Остались два
+не-кодовых шага:
+- [ ] Прогон с WIM-модификациями на реальном Windows ISO (панель опций → transforms
+  → правка `boot.wim` + unattend) и проверка загрузки UEFI/legacy BIOS на железе.
 
 ### 1. Журнал ошибок и crash dump
 - [x] Файловый лог ошибок в `~/.local/share/lufus/logs/lufus-YYYYMMDD.log`
@@ -742,7 +814,9 @@ Windows ISO + физическом носителе, `tst_registry` на коп�
   вручную прогнаны GUI-лог, воркер-лог и crash dump (два прогона: с execinfo и без).
 
 ### 2. Проверка на реальном железе (требует физических носителей)
-- [ ] UEFI boot: запись ISO Windows 10/11 + Linux (Ubuntu/Fedora) → загрузка на UEFI
+- [~] Запись ISO Windows 10/11 + Linux → UEFI-загрузка. **Запись проверена
+      2026-10-07** (Windows11.iso + Fedora Live, разделы GPT/ESP/основной созданы,
+      содержимое корректно); **загрузка UEFI на железе ещё не тестировалась**
 - [ ] Legacy BIOS boot: запись ISO с гибридным MBR → загрузка на старом BIOS
 - [ ] DD-режим: запись `.img`/`.dd` образа → побайтовая верификация
 - [ ] Пустой носитель без разметки → корректное создание MBR/GPT

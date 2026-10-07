@@ -465,6 +465,12 @@ bool MainWindow::prepareWindowsCustomization(WriteJob *job)
 
   log(LogLevel::Info, tr("Windows image detected: %1").arg(WindowsImage::describe(info)));
 
+  //--- Разметка UEFI для Windows-носителя должна быть один том (а не ESP +
+  //    контент-раздел): иначе Boot Manager не находит sources\boot.wim. Флаг
+  //    ставится сразу после детекта — он влияет на разметку независимо от
+  //    того, решает ли пользователь что-либо менять в образе. ---
+  job->isWindows = true;
+
   //--- Без wimlib-imagex и reged половина пунктов (обход TPM/Secure Boot/RAM)
   //    невыполнима. Молча пропускать их нельзя, поэтому пишем образ без
   //    модификаций и говорим об этом прямо. ---
