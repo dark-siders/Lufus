@@ -104,7 +104,9 @@ IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
   constexpr quint64 sectorSize = GptLayout::kSectorSize;
   const quint64 alignmentSectors = kAlignment / sectorSize;
 
-  quint64 cursor = 0;
+  //--- Первый раздел никогда не начинается с нулевого сектора: LBA0 — это сам MBR
+  //    (для GPT данные доступны с kFirstUsableLba). Начинаем с выравнивания 1 МиБ. ---
+  quint64 cursor = alignmentSectors;
   const auto addPartition = [&layout, &cursor, alignmentSectors, sectorSize](
                                 const QString &name, FileSystemKind kind, quint64 sizeBytes,
                                 bool bootable, bool extractContent, const QString &label,
@@ -143,13 +145,16 @@ IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
   }
 
   const quint64 mainBytes = contentPartitionBytes(isoBytes, qMax<quint64>(diskBytes, kAlignment), extraReserveBytes);
-  const quint64 reserved =
-      PartitionTable::alignUp(needEsp ? 0 : 1 * alignmentSectors, alignmentSectors);
+  //--- Хвостовой резерв: у GPT последние секторы заняты резервной копией,
+  //    для MBR оставляем мегабайт запаса в конце носителя ---
+  const quint64 reserved = scheme == PartitionScheme::Gpt
+                               ? GptLayout::kBackupSectors
+                               : alignmentSectors;
   const bool fits = cursor + reserved + mainBytes / sectorSize <= layout.diskSectors;
   if (!fits && layout.partitions.size() > 1) {
     //--- Места для ESP нет: продолжаем одним разделом, чтобы не потерять загрузчик молча ---
     layout.partitions.removeFirst();
-    cursor = 0;
+    cursor = alignmentSectors;
     layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Device is too small for both an ESP and a content partition: "
                                 "created a single partition, UEFI boot may not work");
   }

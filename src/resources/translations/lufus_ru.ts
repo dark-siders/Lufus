@@ -243,7 +243,7 @@
         <translation>Не удалось создать временный каталог монтирования в %1</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="+89"/>
+        <location filename="../../core/IsoWriter.cpp" line="+47"/>
         <source>device returned 0 bytes</source>
         <translation>устройство вернуло 0 байт</translation>
     </message>
@@ -253,7 +253,7 @@
         <translation>раздел не появился в системе: %1</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+95"/>
         <source>Invalid partition index: %1</source>
         <translation>Некорректный индекс раздела: %1</translation>
     </message>
@@ -338,7 +338,7 @@
         <translation>Размонтирование носителя %1</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+26"/>
         <source>Partition table written (%1, %2 bytes)</source>
         <translation>Таблица разделов записана (%1, %2 байт)</translation>
     </message>
@@ -923,7 +923,7 @@
 <context>
     <name>lufsus::IsoLayoutPlanner</name>
     <message>
-        <location line="+100"/>
+        <location line="+102"/>
         <source>ESP</source>
         <translation>ESP</translation>
     </message>
@@ -933,7 +933,7 @@
         <translation>Создание ESP (FAT32, %1) для загрузчиков UEFI</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+14"/>
         <source>Device is too small for both an ESP and a content partition: created a single partition, UEFI boot may not work</source>
         <translation>Носитель слишком мал для ESP и раздела с содержимым: создан один раздел, загрузка UEFI может не работать</translation>
     </message>
@@ -1006,7 +1006,13 @@
 <context>
     <name>lufsus::IsoWriter</name>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="-388"/>
+        <location filename="../../core/IsoWriter.cpp" line="-468"/>
+        <location line="+23"/>
+        <source>Failed to reread the partition table of %1: %2</source>
+        <translation>Не удалось перечитать таблицу разделов %1: %2</translation>
+    </message>
+    <message>
+        <location line="+53"/>
         <location line="+120"/>
         <source>Invalid device path: %1</source>
         <translation>Некорректный путь носителя: %1</translation>
@@ -1017,7 +1023,7 @@
         <translation>Не удалось записать таблицу разделов в %1: %2</translation>
     </message>
     <message>
-        <location line="+221"/>
+        <location line="+225"/>
         <source>Partition %1/%2: %3 (%4)</source>
         <translation>Раздел %1/%2: %3 (%4)</translation>
     </message>
@@ -1100,13 +1106,13 @@
     <message>
         <location line="+1"/>
         <location line="+311"/>
-        <location line="+225"/>
+        <location line="+227"/>
         <location line="+32"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
     <message>
-        <location line="-565"/>
+        <location line="-567"/>
         <source>Starting %1 %2</source>
         <translation>Запуск %1 %2</translation>
     </message>
@@ -1117,136 +1123,136 @@
     </message>
     <message>
         <location line="+27"/>
-        <location line="+729"/>
+        <location line="+731"/>
         <source>Boot selection:</source>
         <translation>Выбор загрузки:</translation>
     </message>
     <message>
-        <location line="-726"/>
+        <location line="-728"/>
         <location line="+13"/>
-        <location line="+720"/>
+        <location line="+722"/>
         <location line="+15"/>
         <source>ISO Image file</source>
         <translation>Образ ISO</translation>
     </message>
     <message>
-        <location line="-747"/>
+        <location line="-749"/>
         <location line="+14"/>
-        <location line="+719"/>
+        <location line="+721"/>
         <location line="+15"/>
         <source>Raw disk image (DD)</source>
         <translation>Образ диска DD (побайтово)</translation>
     </message>
     <message>
-        <location line="-747"/>
-        <location line="+738"/>
+        <location line="-749"/>
+        <location line="+740"/>
         <source>ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte.</source>
         <translation>ISO: образ распаковывается, носитель получает таблицу разделов и файловую систему. DD: образ копируется байт в байт.</translation>
     </message>
     <message>
-        <location line="-731"/>
-        <location line="+733"/>
+        <location line="-733"/>
+        <location line="+735"/>
         <source>Other boot options</source>
         <translation>Другие параметры загрузки</translation>
     </message>
     <message>
-        <location line="-722"/>
-        <location line="+725"/>
+        <location line="-724"/>
+        <location line="+727"/>
         <source>Theme</source>
         <translation>Тема</translation>
     </message>
     <message>
-        <location line="-717"/>
-        <location line="+723"/>
+        <location line="-719"/>
+        <location line="+725"/>
         <source>System</source>
         <translation>Системная</translation>
     </message>
     <message>
-        <location line="-717"/>
-        <location line="+718"/>
+        <location line="-719"/>
+        <location line="+720"/>
         <source>Light</source>
         <translation>Светлая</translation>
     </message>
     <message>
-        <location line="-712"/>
-        <location line="+713"/>
+        <location line="-714"/>
+        <location line="+715"/>
         <source>Dark</source>
         <translation>Тёмная</translation>
     </message>
     <message>
-        <location line="-702"/>
-        <location line="+695"/>
+        <location line="-704"/>
+        <location line="+697"/>
         <source>Language</source>
         <translation>Язык</translation>
     </message>
     <message>
-        <location line="-689"/>
-        <location line="+699"/>
+        <location line="-691"/>
+        <location line="+701"/>
         <source>System language</source>
         <translation>Системный</translation>
     </message>
     <message>
-        <location line="-687"/>
+        <location line="-689"/>
         <source>English</source>
         <translation>English</translation>
     </message>
     <message>
         <location line="+11"/>
-        <location line="+680"/>
+        <location line="+682"/>
         <source>Clear log</source>
         <translation>Очистить журнал</translation>
     </message>
     <message>
-        <location line="-679"/>
-        <location line="+680"/>
+        <location line="-681"/>
+        <location line="+682"/>
         <source>Show full log...</source>
         <translation>Показать журнал целиком...</translation>
     </message>
     <message>
-        <location line="-677"/>
-        <location line="+682"/>
+        <location line="-679"/>
+        <location line="+684"/>
         <source>SELECT</source>
         <translation>ОБРАЗ</translation>
     </message>
     <message>
-        <location line="-657"/>
-        <location line="+618"/>
+        <location line="-659"/>
+        <location line="+620"/>
         <source>Status:</source>
         <translation>Состояние:</translation>
     </message>
     <message>
-        <location line="-595"/>
-        <location line="+359"/>
+        <location line="-597"/>
+        <location line="+361"/>
         <location line="+37"/>
         <location line="+239"/>
         <source>READY</source>
         <translation>ГОТОВО</translation>
     </message>
     <message>
-        <location line="-631"/>
+        <location line="-633"/>
         <source>Write the image to the device</source>
         <translation>Записать образ на носитель</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+600"/>
+        <location line="+602"/>
         <source>Additional actions</source>
         <translation>Дополнительные действия</translation>
     </message>
     <message>
-        <location line="-596"/>
-        <location line="+615"/>
+        <location line="-598"/>
+        <location line="+617"/>
         <source>Check device for bad blocks...</source>
         <translation>Проверить носитель на битые блоки...</translation>
     </message>
     <message>
-        <location line="-611"/>
-        <location line="+612"/>
+        <location line="-613"/>
+        <location line="+614"/>
         <source>Show internal disks</source>
         <translation>Показывать внутренние диски</translation>
     </message>
     <message>
-        <location line="-607"/>
+        <location line="-609"/>
         <source>Disks installed inside the computer case will appear in the list.
 Writing to them requires confirmation.</source>
         <translation>В списке появятся диски, установленные внутри корпуса.
@@ -1323,7 +1329,7 @@ Writing to them requires confirmation.</source>
         <translation>BIOS (или UEFI)</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+33"/>
         <source>Could not inspect the image for Windows modifications: %1</source>
         <translation>Не удалось разобрать образ для модификаций Windows: %1</translation>
     </message>
@@ -1333,12 +1339,12 @@ Writing to them requires confirmation.</source>
         <translation>Обнаружен образ Windows: %1</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="-20"/>
         <source>Windows options are not available in DD mode: the image will be copied unchanged</source>
         <translation>В режиме DD опции Windows недоступны: образ будет скопирован без изменений</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+27"/>
         <source>Windows options unavailable</source>
         <translation>Опции Windows недоступны</translation>
     </message>
@@ -1484,7 +1490,7 @@ Continue?</source>
 <context>
     <name>lufsus::PartitionTable</name>
     <message>
-        <location filename="../../core/PartitionTable.cpp" line="+363"/>
+        <location filename="../../core/PartitionTable.cpp" line="+364"/>
         <source>image is smaller than the GPT metadata area</source>
         <translation>образ меньше области метаданных GPT</translation>
     </message>
@@ -1495,11 +1501,12 @@ Continue?</source>
     </message>
     <message>
         <location line="+3"/>
+        <location line="+48"/>
         <source>unexpected GPT header size</source>
         <translation>неожиданный размер заголовка GPT</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="-12"/>
         <source>GPT backup size does not match the expected value</source>
         <translation>размер резервной копии GPT не совпадает с ожидаемым</translation>
     </message>
@@ -1519,7 +1526,7 @@ Continue?</source>
         <translation>CRC заголовка GPT не сходится</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+43"/>
         <source>GPT backup entry array CRC mismatch</source>
         <translation>CRC массива записей резервной копии GPT не сходится</translation>
     </message>
@@ -2239,7 +2246,7 @@ Continue?</source>
 <context>
     <name>main</name>
     <message>
-        <location filename="../../main.cpp" line="+158"/>
+        <location filename="../../main.cpp" line="+198"/>
         <source>Image not found: %1</source>
         <translation>Образ не найден: %1</translation>
     </message>

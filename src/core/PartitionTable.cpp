@@ -147,7 +147,7 @@ QByteArray gptHeaderBytes(quint32 entriesCrc, quint64 diskSectors, const QByteAr
   QByteArray header(kSectorSize, '\0');
   header.replace(0, 8, QByteArrayLiteral("EFI PART"));
   put32(header, 8, 0x00010000u);            // версия 1.0
-  put32(header, 12, 92);                    // размер заголовка
+  put32(header, 12, GptLayout::kHeaderSize);// размер заголовка (92 байта)
   put32(header, 16, 0);                     // CRC считается при нулевом поле
   put32(header, 20, 0);                     // зарезервировано
   put64(header, 24, headerLba);             // LBA этого заголовка
@@ -156,11 +156,12 @@ QByteArray gptHeaderBytes(quint32 entriesCrc, quint64 diskSectors, const QByteAr
   put64(header, 48, GptLayout::lastUsableLba(diskSectors));
   header.replace(56, 16, diskGuid.size() == 16 ? diskGuid : PartitionTable::uuidV4());
   put64(header, 72, entriesLba);            // массив записей
-  put64(header, 80, GptLayout::kEntryCount);
+  put32(header, 80, quint32(GptLayout::kEntryCount));  // число записей (UINT32)
   put32(header, 84, quint32(GptLayout::kEntrySize));
   put32(header, 88, entriesCrc);
 
-  put32(header, 16, crc32WithZeroedField(header, 16, 4));
+  //--- CRC по спецификации считается только по HeaderSize байтам, а не по сектору целиком ---
+  put32(header, 16, crc32WithZeroedField(header.left(int(GptLayout::kHeaderSize)), 16, 4));
   return header;
 }
 
@@ -367,7 +368,7 @@ bool PartitionTable::parseGpt(const QByteArray &image,
   if (header.left(8) != QByteArrayLiteral("EFI PART")) {
     return fail(QCoreApplication::translate("lufsus::PartitionTable", "no GPT signature"));
   }
-  if (quint32(quint8(header[12])) != 92) {
+  if (quint32(quint8(header[12])) != GptLayout::kHeaderSize) {
     return fail(QCoreApplication::translate("lufsus::PartitionTable", "unexpected GPT header size"));
   }
 
@@ -375,7 +376,7 @@ bool PartitionTable::parseGpt(const QByteArray &image,
   if (crc32(entries) != get32(header, 88)) {
     return fail(QCoreApplication::translate("lufsus::PartitionTable", "GPT entry array CRC mismatch"));
   }
-  if (crc32WithZeroedField(header, 16, 4) != get32(header, 16)) {
+  if (crc32WithZeroedField(header.left(int(GptLayout::kHeaderSize)), 16, 4) != get32(header, 16)) {
     return fail(QCoreApplication::translate("lufsus::PartitionTable", "GPT header CRC mismatch"));
   }
 
@@ -383,7 +384,7 @@ bool PartitionTable::parseGpt(const QByteArray &image,
     *diskSectors = get64(header, 32) + 1;
   }
 
-  readGptEntries(entries, get64(header, 80), get32(header, 84), parts);
+  readGptEntries(entries, get32(header, 80), get32(header, 84), parts);
 
   if (error != nullptr) {
     error->clear();
@@ -415,10 +416,13 @@ bool PartitionTable::parseGptBackup(const QByteArray &image,
   if (header.left(8) != QByteArrayLiteral("EFI PART")) {
     return fail(QCoreApplication::translate("lufsus::PartitionTable", "no GPT signature in the backup header"));
   }
+  if (quint32(quint8(header[12])) != GptLayout::kHeaderSize) {
+    return fail(QCoreApplication::translate("lufsus::PartitionTable", "unexpected GPT header size"));
+  }
   if (crc32(entries) != get32(header, 88)) {
     return fail(QCoreApplication::translate("lufsus::PartitionTable", "GPT backup entry array CRC mismatch"));
   }
-  if (crc32WithZeroedField(header, 16, 4) != get32(header, 16)) {
+  if (crc32WithZeroedField(header.left(int(GptLayout::kHeaderSize)), 16, 4) != get32(header, 16)) {
     return fail(QCoreApplication::translate("lufsus::PartitionTable", "GPT backup header CRC mismatch"));
   }
   if (get64(header, 24) != expectedDiskSectors - 1) {
@@ -432,7 +436,7 @@ bool PartitionTable::parseGptBackup(const QByteArray &image,
     return fail(QCoreApplication::translate("lufsus::PartitionTable", "GPT backup partition bounds do not match the primary header"));
   }
 
-  readGptEntries(entries, get64(header, 80), get32(header, 84), parts);
+  readGptEntries(entries, get32(header, 80), get32(header, 84), parts);
 
   if (error != nullptr) {
     error->clear();

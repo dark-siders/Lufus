@@ -53,7 +53,7 @@ stdenv.mkDerivation (finalAttrs: {
     #--- wimlib-imagex и reged нужны воркеру в момент записи, а не только на
     #    этапе сборки: без PATH они находятся, но не запускаются ---
     wrapProgram $out/bin/lufus \
-      --prefix PATH : ${lib.makeBinPath [ wimlib chntpw ]}
+      --prefix PATH : ${lib.makeBinPath [ wimlib chntpw libarchive ]}
   '';
 
   cmakeFlags = [

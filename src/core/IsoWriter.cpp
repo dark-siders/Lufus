@@ -20,6 +20,8 @@
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
+#include <linux/fs.h>
+#include <sys/ioctl.h>
 #include <unistd.h>
 
 namespace lufsus {
@@ -80,6 +82,43 @@ bool waitForPartitionNode(const QString &partitionPath, QString *error)
     *error = QCoreApplication::translate("lufsus", "partition did not appear in the system: %1").arg(partitionPath);
   }
   return false;
+}
+
+/// Ядро не перечитывает таблицу разделов само: байты записаны, а старая разметка
+/// остаётся в памяти до явного BLKRRPART. Без этого узлы разделов не появятся
+/// и следующий шаг уйдёт в ошибку «partition did not appear».
+bool rereadPartitionTable(const QString &devicePath, QString *error)
+{
+  const int fd = ::open(QFile::encodeName(devicePath).constData(), O_RDONLY | O_CLOEXEC);
+  if (fd < 0) {
+    if (error != nullptr) {
+      *error = QCoreApplication::translate("lufsus::IsoWriter", "Failed to reread the partition table of %1: %2")
+                   .arg(devicePath, QString::fromLocal8Bit(strerror(errno)));
+    }
+    return false;
+  }
+
+  //--- EBUSY/EAGAIN бывают, пока udisks или udev держат старые разделы: даём им отпустить ---
+  int savedErrno = 0;
+  bool ok = false;
+  for (int attempt = 0; attempt < 10; ++attempt) {
+    if (::ioctl(fd, BLKRRPART, 0) == 0) {
+      ok = true;
+      break;
+    }
+    savedErrno = errno;
+    if (savedErrno != EBUSY && savedErrno != EAGAIN && savedErrno != EINTR) {
+      break;
+    }
+    QThread::msleep(300);
+  }
+  ::close(fd);
+
+  if (!ok && error != nullptr) {
+    *error = QCoreApplication::translate("lufsus::IsoWriter", "Failed to reread the partition table of %1: %2")
+                 .arg(devicePath, QString::fromLocal8Bit(strerror(savedErrno)));
+  }
+  return ok;
 }
 
 } // namespace
@@ -367,6 +406,10 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
   if (!tables.backup.isEmpty() && !writeAt(job.devicePath, tables.backupOffset, tables.backup, &result.error)) {
     return result;
   }
+  //--- Таблица записана байтами: просим ядро перечитать её, иначе разделы не появятся ---
+  if (!rereadPartitionTable(job.devicePath, &result.error)) {
+    return result;
+  }
   step(20, QCoreApplication::translate("lufsus", "Partition table written (%1, %2 bytes)")
              .arg(job.scheme == PartitionScheme::Gpt ? QCoreApplication::translate("lufsus", "GPT") : QCoreApplication::translate("lufsus", "MBR"))
              .arg(tables.primary.size()));
@@ -395,6 +438,12 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     if (!waitForPartitionNode(partition.devicePath, &result.error)) {
       return result;
     }
+
+    //--- Раздел мог быть автоматически примонтирован udev/udisks после reread ---
+    const MountGuard::Result unmountPart = MountGuard::unmountAll(job.devicePath, [&result](const QString &line) {
+      result.log.append(line);
+    });
+    Q_UNUSED(unmountPart);
 
     FilesystemFormatter::Request format;
     format.devicePath = partition.devicePath;

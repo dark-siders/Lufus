@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
@@ -37,7 +38,7 @@ IsoExtractor::Result runBsdtar(const QString &imagePath,
   //    образе), поэтому перебираем все три варианта написания. Без этого
   //    фильтр молча отбрасывал бы EFI-каталог и ESP оставался бы пустым. ---
   QStringList arguments{QStringLiteral("-x"), QStringLiteral("-f"), imagePath};
-  if (!prefix.isEmpty()) {
+  if (!prefix.isEmpty() && prefix.compare(QStringLiteral("EFI"), Qt::CaseInsensitive) != 0) {
     QStringList variants{prefix, prefix.toLower(), prefix.toUpper()};
     for (const QString &variant : variants) {
       arguments << QStringLiteral("--include") << variant;
@@ -87,7 +88,9 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
   }
 
   archive_read_support_format_iso9660(source);
-  //--- UDF-содержимое читаем по ISO9660-части: образы Windows двухуровневые ---
+#if defined(ARCHIVE_FORMAT_UDF)
+  archive_read_support_format_udf(source);
+#endif
   archive_read_support_filter_none(source);
 
   if (archive_read_open_filename(source, QFile::encodeName(imagePath).constData(), kBlockSize)
@@ -237,6 +240,17 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
 #if defined(LUFUS_HAVE_LIBARCHIVE)
   result = runLibarchive(imagePath, destinationDir, log, prefix);
 
+  //--- Если искали только часть образа (ESP), а libarchive ничего не нашёл,
+  //    не принимаем пустой результат как успешный — пробуем bsdtar с
+  //    перебором вариантов регистра. ISO9660/Joliet могут давать разные
+  //    регистры имён, и фильтр по startsWith иногда не совпадает. ---
+  if (result.ok && result.files == 0 && result.bytes == 0 && !prefix.isEmpty()) {
+    if (log) {
+      log(QCoreApplication::translate("lufsus", "libarchive extracted 0 files for prefix %1, trying bsdtar").arg(prefix));
+    }
+    result.ok = false;
+  }
+
   //--- Восстановление каталога ---
   QDir::setCurrent(oldCwd);
   if (result.ok) {
@@ -251,7 +265,53 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
   QDir::setCurrent(oldCwd);
 
   Result fallback = runBsdtar(imagePath, destinationDir, prefix);
-  if (!fallback.ok) {
+  if (!fallback.ok || fallback.files == 0) {
+    if (fallback.ok) {
+      if (log) {
+        log(QCoreApplication::translate("lufsus", "bsdtar extracted 0 files for prefix %1, trying p7zip").arg(prefix));
+      }
+      fallback.ok = false;
+    }
+    // попробуем 7z
+    const QString p7z = QStandardPaths::findExecutable(QStringLiteral("7z"));
+    if (!p7z.isEmpty()) {
+      Result r7;
+      r7.usedProgram = QStringLiteral("7z");
+      QProcess proc;
+      proc.setWorkingDirectory(destinationDir);
+      QStringList args{QStringLiteral("x"), QStringLiteral("-y"), QStringLiteral("-o") + destinationDir, imagePath};
+      if (!prefix.isEmpty()) {
+        const QStringList variants{prefix, prefix.toLower(), prefix.toUpper()};
+        for (const QString &v : variants) {
+          args << v << v + QStringLiteral("/*");
+        }
+      }
+      proc.start(p7z, args);
+      if (proc.waitForStarted(10000) && proc.waitForFinished(30*60*1000) &&
+          proc.exitStatus()==QProcess::NormalExit && proc.exitCode()==0) {
+        // подсчитаем файлы грубо
+        QDirIterator it(destinationDir, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+          it.next();
+          r7.files++;
+          r7.bytes += it.fileInfo().size();
+        }
+        if (!prefix.isEmpty()) {
+          // можно оставить как есть (применим трансформации по префиксу)
+        }
+        r7.ok = true;
+        if (log) log(QCoreApplication::translate("lufsus", "Contents extracted with 7z"));
+        return r7;
+      } else if (!proc.errorString().isEmpty() || proc.exitCode()!=0) {
+        r7.error = QString::fromLocal8Bit(proc.readAllStandardError()).trimmed();
+        if (r7.error.isEmpty()) r7.error = proc.errorString();
+      }
+      if (!r7.ok) {
+        if (result.error.isEmpty()) fallback.error = r7.error;
+        else fallback.error = QCoreApplication::translate("lufsus","Extraction failed. libarchive: %1. bsdtar: %2. 7z: %3").arg(result.error,fallback.error,r7.error);
+        return fallback;
+      }
+    }
     if (result.error.isEmpty()) {
       fallback.error = QCoreApplication::translate("lufsus", "Extraction failed: %1").arg(fallback.error);
     } else {

@@ -21,27 +21,88 @@
 #include <QIcon>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QStringList>
 #include <QTextStream>
 
 #include <unistd.h>
 
 #include <atomic>
-#include <iostream>
+#include <cerrno>
+#include <memory>
+#include <poll.h>
 #include <string>
 #include <thread>
 
 namespace {
 
-/// Закрывает дескриптор stdin, чтобы поток-наблюдатель отмены вышел из
-/// std::getline по EOF. У std::cin нет close(), поэтому закрываем fd напрямую.
-void closeStdinOnce()
+/// Грубый просмотр argv ДО создания объекта приложения.
+///
+/// Привилегированный воркер запускается через pkexec, который чистит окружение:
+/// дисплея и XDG_RUNTIME_DIR нет, и QApplication упал бы ещё до разбора
+/// аргументов («Could not load the Qt platform plugin»), даже не дойдя до
+/// режима воркера. Поэтому форму приложения — QApplication или headless
+/// QCoreApplication — выбираем по аргументам командной строки заранее.
+///
+/// Значения опций при просмотре пропускаются, чтобы не принять их за флаги,
+/// а просмотр останавливается на «--»: всё после него — позиционные аргументы.
+bool isHeadlessInvocation(int argc, char *argv[])
 {
-  static bool closed = false;
-  if (closed) {
-    return;
+  const QStringList headlessFlags = {
+      QStringLiteral("--privileged-worker"), QStringLiteral("-w"),
+      QStringLiteral("--list-devices"),
+      QStringLiteral("--block-check"),       QStringLiteral("--block-check-write"),
+      QStringLiteral("--help"),              QStringLiteral("-h"),
+      QStringLiteral("--version"),           QStringLiteral("-v"),
+  };
+  const QStringList valueFlags = {QStringLiteral("--log-dir"),
+                                  QStringLiteral("--block-check")};
+
+  for (int i = 1; i < argc; ++i) {
+    const QString arg = QString::fromLocal8Bit(argv[i]);
+    if (arg == QLatin1String("--")) {
+      break;
+    }
+    if (valueFlags.contains(arg)) {
+      ++i;   // значение опции — это не опция
+      continue;
+    }
+    if (headlessFlags.contains(arg)) {
+      return true;
+    }
   }
-  closed = true;
-  ::close(STDIN_FILENO);
+  return false;
+}
+
+/// Читает одну строку из stdin напрямую, без буфера std::cin.
+///
+/// Воркер читает fd 0 дважды: сначала JSON-задание, потом — команду отмены в
+/// отдельном потоке. Если строку задания брать через std::cin, его внутренний
+/// буфер может заодно «съесть» короткий cancel, пришедший сразу за заданием,
+/// и отмена молча потеряется. Чтение по одному байту ничего лишнего не берёт.
+/// Возвращает false на EOF или ошибке; строка возвращается без '\n'.
+bool readStdinLine(std::string *line)
+{
+  line->clear();
+  char character = '\0';
+  while (true) {
+    const ssize_t got = ::read(STDIN_FILENO, &character, 1);
+    if (got < 0) {
+      if (errno == EINTR) {
+        continue;
+      }
+      return false;
+    }
+    if (got == 0) {
+      return !line->empty();   //--- EOF: незаконченная строка тоже пригодна ---
+    }
+    if (character == '\n') {
+      return true;
+    }
+    line->push_back(character);
+    if (line->size() > 1024 * 1024) {
+      return false;            //--- защита от мусора вместо задания ---
+    }
+  }
 }
 
 /// Режим привилегированного процесса: задание приходит по stdin, отчёт — в stdout
@@ -52,11 +113,9 @@ void closeStdinOnce()
 /// посторонний мусор (pkexec/polkit пишут в stderr).
 int runPrivilegedWorker()
 {
-  std::ios::sync_with_stdio(false);
-
   //--- Задание читаем только первой строкой: readAll() ждал бы закрытия stdin ---
   std::string payloadLine;
-  if (!std::getline(std::cin, payloadLine)) {
+  if (!readStdinLine(&payloadLine)) {
     QTextStream(stderr) << QStringLiteral("Задание не получено: пустой stdin");
     lufsus::ErrorLog::write(lufsus::LogLevel::Error,
                             QStringLiteral("Задание не получено: пустой stdin"));
@@ -79,14 +138,45 @@ int runPrivilegedWorker()
     return 2;
   }
 
-  //--- Наблюдатель отмены: ждём строку "cancel" на том же stdin ---
+  //--- Наблюдатель отмены: ждём строку "cancel" на том же stdin.
+  //    Читаем через poll с паузой и останавливаем по флагу: зависший read()
+  //    не разблокируется закрытием дескриптора из другого потока — владение fd
+  //    между потоками по POSIX неопределённо, а воркер после отчёта обязан
+  //    дописать ошибку в журнал и завершиться, не дожидаясь закрытия stdin. ---
   std::atomic<bool> cancelRequested{false};
-  std::thread cancelWatcher([&cancelRequested]() {
-    std::string line;
-    while (std::getline(std::cin, line)) {
-      if (line.find("cancel") != std::string::npos) {
+  std::atomic<bool> watcherStop{false};
+  std::thread cancelWatcher([&cancelRequested, &watcherStop]() {
+    std::string pending;
+    while (!watcherStop.load()) {
+      struct pollfd descriptor { STDIN_FILENO, POLLIN, 0 };
+      const int ready = ::poll(&descriptor, 1, 200);
+      if (ready < 0) {
+        if (errno == EINTR) {
+          continue;
+        }
+        break;
+      }
+      if (ready == 0) {
+        continue;   //--- таймаут: просто проверяем флаг остановки ---
+      }
+      if ((descriptor.revents & (POLLHUP | POLLERR | POLLNVAL)) != 0) {
+        break;      //--- родитель закрыл свой конец трубы ---
+      }
+      if ((descriptor.revents & POLLIN) == 0) {
+        continue;
+      }
+      char buffer[256];
+      const ssize_t got = ::read(STDIN_FILENO, buffer, sizeof(buffer));
+      if (got <= 0) {
+        break;      //--- EOF или ошибка чтения ---
+      }
+      pending.append(buffer, size_t(got));
+      if (pending.find("cancel") != std::string::npos) {
         cancelRequested.store(true);
         return;
+      }
+      if (pending.size() > 4096) {
+        pending.erase(0, pending.size() - 64);   //--- хвоста хватает для «cancel» ---
       }
     }
   });
@@ -109,7 +199,7 @@ int runPrivilegedWorker()
       event.insert(QStringLiteral("device"), job.devicePath);
       output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
       output.flush();
-      closeStdinOnce();
+      watcherStop.store(true);
       cancelWatcher.join();
       return 3;
     }
@@ -131,6 +221,12 @@ int runPrivilegedWorker()
         },
         [&cancelRequested]() { return cancelRequested.load(); });
 
+    //--- Ошибку пишем в журнал сразу, до отчёта: если воркера в этот момент
+    //    убьют (GUI закрылся, pkexec оборвал канал), причина всё равно останется ---
+    if (!result.error.isEmpty()) {
+      lufsus::ErrorLog::write(lufsus::LogLevel::Error, result.error);
+    }
+
     event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
                                                                 : QStringLiteral("error"));
     event.insert(QStringLiteral("written"), double(result.bytesWritten));
@@ -143,12 +239,9 @@ int runPrivilegedWorker()
     }
     output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
     output.flush();
-    closeStdinOnce();
+    watcherStop.store(true);
     cancelWatcher.join();
 
-    if (!result.error.isEmpty()) {
-      lufsus::ErrorLog::write(lufsus::LogLevel::Error, result.error);
-    }
     return result.error.isEmpty() ? 0 : 4;
   }
 
@@ -184,7 +277,7 @@ int runPrivilegedWorker()
     event.insert(QStringLiteral("device"), job.devicePath);
     output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
     output.flush();
-    closeStdinOnce();
+    watcherStop.store(true);
     cancelWatcher.join();
     return 5;
   }
@@ -216,6 +309,12 @@ int runPrivilegedWorker()
       [&cancelRequested]() { return cancelRequested.load(); }
   );
 
+  //--- Ошибку пишем в журнал сразу, до отчёта: если воркера в этот момент
+  //    убьют (GUI закрылся, pkexec оборвал канал), причина всё равно останется ---
+  if (!result.error.isEmpty()) {
+    lufsus::ErrorLog::write(lufsus::LogLevel::Error, result.error);
+  }
+
   event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
                                                               : QStringLiteral("error"));
   event.insert(QStringLiteral("written"), double(result.bytesWritten));
@@ -228,12 +327,9 @@ int runPrivilegedWorker()
   }
   output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
   output.flush();
-  closeStdinOnce();
+  watcherStop.store(true);
   cancelWatcher.join();
 
-  if (!result.error.isEmpty()) {
-    lufsus::ErrorLog::write(lufsus::LogLevel::Error, result.error);
-  }
   return result.error.isEmpty() ? 0 : 4;
 }
 
@@ -353,11 +449,23 @@ int runBlockCheck(const QString &devicePath, bool destructive)
 
 int main(int argc, char *argv[])
 {
-  QApplication app(argc, argv);
+  //--- Форму приложения выбираем до его создания: воркер под pkexec и
+  //     консольные режимы не должны трогать графическую платформу Qt ---
+  const bool headless = isHeadlessInvocation(argc, argv);
+
+  std::unique_ptr<QCoreApplication> app;
+  QApplication *gui = nullptr;
+  if (headless) {
+    app = std::make_unique<QCoreApplication>(argc, argv);
+  } else {
+    gui = new QApplication(argc, argv);
+    gui->setWindowIcon(QIcon(QStringLiteral(":/icons/usb-drive.svg")));
+    app.reset(gui);
+  }
+
   QCoreApplication::setOrganizationName(QStringLiteral("lufsus"));
   QCoreApplication::setApplicationName(QStringLiteral(LUFUS_APP_NAME));
   QCoreApplication::setApplicationVersion(QStringLiteral(LUFUS_VERSION_STRING));
-  QApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/usb-drive.svg")));
 
   QCommandLineParser parser;
   parser.setApplicationDescription(
@@ -402,7 +510,7 @@ int main(int argc, char *argv[])
   parser.addOption(checkWriteOption);
   parser.addOption(styleOption);
   parser.addOption(logDirOption);
-  parser.process(app);
+  parser.process(*app);
 
   //--- Файловый журнал и обработчики аварий: до разветвления режимов, чтобы
   //     и воркер, и утилиты диагностики, и окно писали в файл. Каталог явно
@@ -425,10 +533,19 @@ int main(int argc, char *argv[])
     return runBlockCheck(parser.value(checkOption), parser.isSet(checkWriteOption));
   }
 
+  //--- Сюда попадают только режимы, которым нужно окно. Если приложение
+  //     собрано как headless (см. isHeadlessInvocation), окна не будет ---
+  if (gui == nullptr) {
+    QTextStream(stderr)
+        << QStringLiteral("lufus: без графического окружения доступны только режимы "
+                          "--privileged-worker, --list-devices и --block-check\n");
+    return 1;
+  }
+
   if (!parser.isSet(styleOption)) {
     QFile styleSheet(QStringLiteral(":/styles/lufus.qss"));
     if (styleSheet.open(QIODevice::ReadOnly | QIODevice::Text)) {
-      app.setStyleSheet(QString::fromUtf8(styleSheet.readAll()));
+      gui->setStyleSheet(QString::fromUtf8(styleSheet.readAll()));
     } else {
       const QString message =
           QStringLiteral("не удалось открыть :/styles/lufus.qss: ") + styleSheet.errorString();
@@ -440,5 +557,5 @@ int main(int argc, char *argv[])
   lufsus::MainWindow window(parser.isSet(demoOption), nullptr, parser.isSet(allOption));
   window.show();
 
-  return app.exec();
+  return QCoreApplication::exec();
 }

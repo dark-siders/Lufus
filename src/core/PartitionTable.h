@@ -35,6 +35,10 @@ struct GptLayout {
   static constexpr quint64 kFirstUsableLba = 34;   ///< 1 MBR + 1 заголовок + 32 сектора массива
   static constexpr quint64 kSectorSize = 512;
 
+  /// Размер заголовка GPT по спецификации (UEFI 2.10, поля 0..91).
+  /// CRC заголовка считается именно по этим байтам, а не по всему сектору.
+  static constexpr quint32 kHeaderSize = 92;
+
   static constexpr quint64 kEntryArraySectors = kEntryCount * kEntrySize / kSectorSize;
   static constexpr quint64 kBackupSectors = kEntryArraySectors + 1;  ///< Массив записей и заголовок
 
@@ -43,11 +47,14 @@ struct GptLayout {
   static constexpr quint64 totalBytes() { return kFirstUsableLba * kSectorSize; }
   static constexpr quint64 backupBytes() { return kBackupSectors * kSectorSize; }
 
-  /// Последний сектор, отданный под данные: хвост занят резервной копией GPT
+  /// Последний сектор, отданный под данные.
+  /// Резервная копия занимает секторы [diskSectors - kBackupSectors .. diskSectors - 1],
+  /// поэтому последний используемый — на сектор раньше начала этого диапазона.
   static constexpr quint64 lastUsableLba(quint64 diskSectors)
   {
-    return diskSectors > kFirstUsableLba + kBackupSectors ? diskSectors - kBackupSectors
-                                                          : kFirstUsableLba;
+    return diskSectors > kFirstUsableLba + kBackupSectors
+               ? diskSectors - kBackupSectors - 1
+               : kFirstUsableLba;
   }
 };
 

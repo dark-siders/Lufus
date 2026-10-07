@@ -30,6 +30,59 @@ QByteArray readWholeFile(const QString &path)
   return file.readAll();
 }
 
+/// Независимая реализация CRC-32 (бита в бит, без таблицы): ей мы проверяем
+/// спецификацию GPT, а не собственный код расчёта CRC
+quint32 referenceCrc32(const char *data, qsizetype length)
+{
+  quint32 crc = 0xFFFFFFFFu;
+  for (qsizetype i = 0; i < length; ++i) {
+    crc ^= quint8(data[i]);
+    for (int bit = 0; bit < 8; ++bit) {
+      crc = (crc & 1u) ? (0xEDB88320u ^ (crc >> 1)) : (crc >> 1);
+    }
+  }
+  return ~crc;
+}
+
+/// Поле CRC (LE, 4 байта) из заголовка GPT
+quint32 gptHeaderCrc(const QByteArray &header)
+{
+  quint32 value = 0;
+  for (int i = 0; i < 4; ++i) {
+    value |= quint32(quint8(header[16 + i])) << (8 * i);
+  }
+  return value;
+}
+
+/// Little-endian поле из буфера (LE — порядок байтов GPT)
+quint32 le32(const QByteArray &data, int offset)
+{
+  quint32 value = 0;
+  for (int i = 0; i < 4; ++i) {
+    value |= quint32(quint8(data[offset + i])) << (8 * i);
+  }
+  return value;
+}
+
+quint64 le64(const QByteArray &data, int offset)
+{
+  quint64 value = 0;
+  for (int i = 0; i < 8; ++i) {
+    value |= quint64(quint8(data[offset + i])) << (8 * i);
+  }
+  return value;
+}
+
+/// Копия заголовка длиной HeaderSize с обнулённым полем CRC — как того требует спецификация
+QByteArray gptHeaderSpecRegion(const QByteArray &header)
+{
+  QByteArray region = header.left(int(GptLayout::kHeaderSize));
+  for (int i = 16; i < 20; ++i) {
+    region[i] = '\0';
+  }
+  return region;
+}
+
 } // namespace
 
 
@@ -43,6 +96,8 @@ private slots:
   void crc32WithZeroedFieldMasksOnlyField();
 
   void gptHasProtectiveMbrAndValidCrc();
+  void gptHeaderCrcCoversHeaderSizeOnly();
+  void gptHeaderFieldsFollowSpec();
   void gptRoundTripKeepsPartitions();
   void gptCrcBreaksOnSingleBit();
   void mbrActivePartitionAndTypes();
@@ -75,6 +130,7 @@ private slots:
   void isoContentBytesFitPlan();
   void planUefiCreatesEspAndMain();
   void planBiosWithoutHybridWarns();
+  void planStartsFirstPartitionAfterReservedArea();
   void planRejectsTinyDisk();
   void planExt4WarnsAboutWindows();
   void partitionPathUsesPForNvme();
@@ -154,6 +210,77 @@ void TestIsoMode::gptHasProtectiveMbrAndValidCrc()
            qPrintable(QStringLiteral("parseGpt: %1").arg(error)));
   QCOMPARE(parsedSectors, sectors);
   QVERIFY(parts.isEmpty());
+}
+
+//--- Регрессия: CRC заголовка GPT считается по HeaderSize (92) байтам, а не по сектору.
+//    Ошибка ломала чтение разметки ядром: GPT отвергался и носитель виделся с PMBR. ---
+void TestIsoMode::gptHeaderCrcCoversHeaderSizeOnly()
+{
+  const quint64 sectors = 64 * 1024 * 1024 / 512;
+  const QByteArray image =
+      PartitionTable::buildGpt({}, sectors, QByteArray::fromHex("00112233445566778899aabbccddeeff"));
+  const QByteArray header = image.mid(int(GptLayout::kSectorSize), int(GptLayout::kSectorSize));
+
+  const quint32 stored = gptHeaderCrc(header);
+  const quint32 bySpec = referenceCrc32(gptHeaderSpecRegion(header).constData(),
+                                        int(GptLayout::kHeaderSize));
+  QCOMPARE(stored, bySpec);
+
+  //--- Целый сектор (старый способ расчёта) даёт другое значение ---
+  QByteArray wholeSector = header;
+  wholeSector.replace(16, 4, QByteArray(4, '\0'));
+  QVERIFY(referenceCrc32(wholeSector.constData(), wholeSector.size()) != stored);
+
+  //--- То же правило для резервной копии ---
+  const QByteArray backup = PartitionTable::buildGptBackup({}, sectors);
+  QCOMPARE(backup.size(), int(GptLayout::backupBytes()));
+  const QByteArray backupHeader =
+      backup.mid(int(GptLayout::entriesBytes()), int(GptLayout::kSectorSize));
+  const quint32 backupStored = gptHeaderCrc(backupHeader);
+  QCOMPARE(backupStored, referenceCrc32(gptHeaderSpecRegion(backupHeader).constData(),
+                                        int(GptLayout::kHeaderSize)));
+}
+
+//--- Поля заголовка GPT на своих местах: числа записей — UINT32, границы данных
+//    не наезжают на резервную копию в хвосте ---
+void TestIsoMode::gptHeaderFieldsFollowSpec()
+{
+  const quint64 sectors = 8ull * 1024 * 1024 * 1024 / 512;
+  GptPartition data;
+  data.typeGuid = PartitionTable::basicDataGuid();
+  data.uniqueGuid = PartitionTable::fromString(QStringLiteral("66666666-7777-8888-9999-aaaaaaaaaaaa"));
+  data.firstLba = 2048;
+  data.lastLba = GptLayout::lastUsableLba(sectors);       // последний используемый сектор
+  data.name = QStringLiteral("Main");
+
+  const QByteArray image = PartitionTable::buildGpt({data}, sectors);
+  const QByteArray header = image.mid(int(GptLayout::kSectorSize), int(GptLayout::kSectorSize));
+
+  QCOMPARE(le32(header, 8), 0x00010000u);                 // версия 1.0
+  QCOMPARE(le32(header, 12), GptLayout::kHeaderSize);     // размер заголовка
+  QCOMPARE(le32(header, 20), 0u);                         // зарезервировано
+  QCOMPARE(le32(header, 80), quint32(GptLayout::kEntryCount));  // число записей (UINT32)
+  QCOMPARE(le32(header, 84), quint32(GptLayout::kEntrySize));   // размер записи
+  QCOMPARE(le64(header, 48), GptLayout::lastUsableLba(sectors));
+  QCOMPARE(le64(header, 72), quint64(2));                 // массив первичных записей в LBA 2
+
+  //--- Хвост: данные заканчиваются там, где начинается массив резервной копии ---
+  QCOMPARE(GptLayout::lastUsableLba(sectors) + 1, sectors - GptLayout::kBackupSectors);
+  QVERIFY(data.lastLba < sectors - GptLayout::kBackupSectors);
+
+  const QByteArray backup = PartitionTable::buildGptBackup({data}, sectors);
+  const QByteArray backupHeader =
+      backup.mid(int(GptLayout::entriesBytes()), int(GptLayout::kSectorSize));
+  QCOMPARE(le64(backupHeader, 72), sectors - GptLayout::kBackupSectors);
+  QCOMPARE(le64(backupHeader, 24), sectors - 1);          // LBA резервного заголовка
+
+  QString error;
+  QVERIFY2(PartitionTable::parseGpt(image, nullptr, nullptr, &error), qPrintable(error));
+  QVector<GptPartition> parts;
+  QVERIFY2(PartitionTable::parseGpt(image, nullptr, &parts, &error), qPrintable(error));
+  QCOMPARE(parts.size(), 1);
+  QCOMPARE(parts.first().firstLba, data.firstLba);
+  QCOMPARE(parts.first().lastLba, data.lastLba);
 }
 
 void TestIsoMode::gptRoundTripKeepsPartitions()
@@ -966,6 +1093,35 @@ void TestIsoMode::planBiosWithoutHybridWarns()
   QVERIFY(hybrid.warnings.isEmpty());
 }
 
+//--- Регрессия: первый раздел не начинается с нулевого сектора (там MBR и служебная
+//    зона GPT), и последний сектор данных не заходит в хвост резервной копии GPT ---
+void TestIsoMode::planStartsFirstPartitionAfterReservedArea()
+{
+  const quint64 disk = 16ull * 1024 * 1024 * 1024;
+  const quint64 iso = 4ull * 1024 * 1024 * 1024;
+  const quint64 firstUsableBytes = GptLayout::kFirstUsableLba * GptLayout::kSectorSize;
+  const quint64 alignment = IsoLayoutPlanner::kAlignment;
+
+  const IsoLayout mbr = IsoLayoutPlanner::plan(PartitionScheme::Mbr, TargetSystem::Bios,
+                                               FileSystemKind::Ntfs, 4096, disk, iso, true, true);
+  QVERIFY(mbr.ok());
+  const PlannedPartition &mbrFirst = mbr.partitions.first();
+  QVERIFY(mbrFirst.firstLba * GptLayout::kSectorSize >= firstUsableBytes);
+  QVERIFY(mbrFirst.offsetBytes >= alignment);
+  QCOMPARE(mbrFirst.offsetBytes % alignment, quint64(0));
+
+  const IsoLayout gpt = IsoLayoutPlanner::plan(PartitionScheme::Gpt, TargetSystem::Uefi,
+                                               FileSystemKind::Ntfs, 4096, disk, iso, true, true);
+  QVERIFY(gpt.ok());
+  const PlannedPartition &gptFirst = gpt.partitions.first();
+  QVERIFY(gptFirst.firstLba >= GptLayout::kFirstUsableLba);
+  QVERIFY(gptFirst.offsetBytes >= alignment);
+
+  //--- Хвост: данные не доходят до массива записей резервной копии GPT ---
+  const PlannedPartition &gptLast = gpt.partitions.last();
+  QVERIFY(gptLast.firstLba + gptLast.sectors - 1 <= GptLayout::lastUsableLba(gpt.diskSectors));
+}
+
 void TestIsoMode::planRejectsTinyDisk()
 {
   const IsoLayout layout =
@@ -1016,6 +1172,7 @@ void TestIsoMode::tablesRoundTripForBothSchemes()
   QCOMPARE(mbrTable.size(), 512);
   QCOMPARE(quint8(mbrTable[446]), 0x80);        // активный раздел
   QCOMPARE(quint8(mbrTable[450]), 0x07);        // NTFS/exFAT
+  QVERIFY(le32(mbrTable, 454) >= 2048);        // первый раздел не с нулевого сектора
   QVERIFY(mbrTables.backup.isEmpty());         // у MBR резервной копии нет
   QVERIFY(error.isEmpty());
   QVERIFY(mbrTable.left(440) != QByteArray(440, '\0'));  // код загрузчика из образа
