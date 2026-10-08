@@ -78,6 +78,78 @@ bool isHeadlessInvocation(int argc, char *argv[])
   return false;
 }
 
+/// Строка синтаксиса одной опции: «-d, --demo-devices», «--block-check <path>».
+QString optionUsage(const QCommandLineOption &option)
+{
+  QStringList names;
+  for (const QString &name : option.names()) {
+    names << (name.size() == 1 ? QStringLiteral("-") + name : QStringLiteral("--") + name);
+  }
+  QString usage = names.join(QStringLiteral(", "));
+  if (!option.valueName().isEmpty()) {
+    usage += QStringLiteral(" <") + option.valueName() + QStringLiteral(">");
+  }
+  return usage;
+}
+
+/// Полная справка: синтаксис, все опции с описаниями, примеры.
+///
+/// Описания берутся из самих QCommandLineOption — справка не расходится
+/// с опциями. Стандартный helpText QCommandLineParser не умеет секцию
+/// примеров, поэтому текст собирается здесь.
+QString buildHelpText(const QList<QCommandLineOption> &options)
+{
+  QString text;
+  QTextStream out(&text);
+
+  out << QStringLiteral("lufus ")
+      << QStringLiteral(LUFUS_VERSION_STRING)
+      << QStringLiteral(" — нативная утилита записи ISO/IMG-образов на USB-накопители\n\n");
+  out << QStringLiteral("Синтаксис:\n  lufus [опции]\n\n");
+
+  //--- Колонка опций выравнивается по самой длинной ---
+  int width = 0;
+  for (const QCommandLineOption &option : options) {
+    width = qMax(width, optionUsage(option).size());
+  }
+  width = qMax(width, QStringLiteral("-w, --privileged-worker").size());
+
+  out << QStringLiteral("Опции:\n");
+  out << QStringLiteral("  ") << QString(QStringLiteral("-h, --help")).leftJustified(width)
+      << QStringLiteral("  Показать эту справку и выйти\n");
+  out << QStringLiteral("  ") << QString(QStringLiteral("-v, --version")).leftJustified(width)
+      << QStringLiteral("  Показать версию и выйти\n");
+  for (const QCommandLineOption &option : options) {
+    out << QStringLiteral("  ") << optionUsage(option).leftJustified(width)
+        << QStringLiteral("  ") << option.description() << QStringLiteral("\n");
+  }
+
+  out << QStringLiteral(R"(
+Примеры:
+  lufus
+      Открыть графическое окно
+  lufus --demo-devices
+      Окно с демонстрационным списком накопителей (без опроса системы)
+  lufus --list-devices
+      Напечатать накопители и решение защиты, окно не запускать
+  lufus --list-devices --all-devices
+      То же и внутренние диски
+  lufus --block-check /dev/sdX
+      Проверить носитель на битые блоки (только чтение)
+  lufus --block-check /dev/sdX --block-check-write
+      Разрушающая проверка: содержимое носителя будет перезаписано
+  echo '{"mode":"dd","imagePath":"/path/image.img","devicePath":"/dev/sdX"}' \
+    | pkexec lufus --privileged-worker
+      Запись извне без GUI (для автоматизации, формат описан в docs/usage.md)
+
+Файлы журнала: ~/.local/share/lufus/logs/
+Документация:  man lufus, docs/usage.md в репозитории
+)");
+
+  out.flush();
+  return text;
+}
+
 /// Читает одну строку из stdin напрямую, без буфера std::cin.
 ///
 /// Воркер читает fd 0 дважды: сначала JSON-задание, потом — команду отмены в
@@ -475,8 +547,8 @@ int main(int argc, char *argv[])
   QCommandLineParser parser;
   parser.setApplicationDescription(
       QStringLiteral("Нативная утилита записи ISO и IMG-образов на USB-накопители."));
-  parser.addHelpOption();
-  parser.addVersionOption();
+  const QCommandLineOption helpOption = parser.addHelpOption();
+  const QCommandLineOption versionOption = parser.addVersionOption();
 
   const QCommandLineOption demoOption(
       {QStringLiteral("d"), QStringLiteral("demo-devices")},
@@ -522,7 +594,28 @@ int main(int argc, char *argv[])
   parser.addOption(styleOption);
   parser.addOption(logDirOption);
   parser.addOption(workerPathOption);
-  parser.process(*app);
+
+  //--- Собственная справка вместо стандартного helpText QCommandLineParser:
+  //    нужна секция примеров. Описания берутся из самих опций, поэтому
+  //    справка не расходится с parser.process()-стилем. parse() вместо
+  //    process(), чтобы перехватить --help и ошибки разбора ---
+  const QList<QCommandLineOption> cliOptions{demoOption, workerOption, listOption,
+                                             allOption,  checkOption, checkWriteOption,
+                                             styleOption, logDirOption, workerPathOption};
+  if (!parser.parse(app->arguments())) {
+    QTextStream(stderr) << QStringLiteral("lufus: ") << parser.errorText()
+                        << QStringLiteral("\n\n") << buildHelpText(cliOptions);
+    return 1;
+  }
+  if (parser.isSet(helpOption)) {
+    QTextStream(stdout) << buildHelpText(cliOptions);
+    return 0;
+  }
+  if (parser.isSet(versionOption)) {
+    QTextStream(stdout) << QStringLiteral("lufus ")
+                        << QStringLiteral(LUFUS_VERSION_STRING) << QStringLiteral("\n");
+    return 0;
+  }
 
   //--- pkexec чистит окружение, поэтому PATH приклеиваем перед тем, что
   //     остался от pkexec: утилиты обёртки (bsdtar, 7z, wimlib-imagex, reged)

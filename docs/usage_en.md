@@ -132,6 +132,12 @@ Switch: Menu → Settings → Theme (saved in QSettings).
 ## CLI (for Automation)
 
 ```bash
+# Full option reference with examples
+lufus --help
+
+# Man page (after installation)
+man lufus
+
 # List devices
 lufus --list-devices
 
