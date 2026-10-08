@@ -283,7 +283,7 @@
         <translation>Не удалось открыть носитель для записи: %1</translation>
     </message>
     <message>
-        <location line="+74"/>
+        <location line="+78"/>
         <source>Failed to build the partition table</source>
         <translation>Не удалось собрать таблицу разделов</translation>
     </message>
@@ -958,7 +958,7 @@
         <translation>Носитель слишком мал для ESP и раздела с содержимым: создан один раздел, загрузка UEFI может не работать</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Main</source>
         <translation>Основной</translation>
     </message>
@@ -1036,24 +1036,24 @@
 <context>
     <name>lufsus::IsoWriter</name>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="-485"/>
+        <location filename="../../core/IsoWriter.cpp" line="-489"/>
         <location line="+23"/>
         <source>Failed to reread the partition table of %1: %2</source>
         <translation>Не удалось перечитать таблицу разделов %1: %2</translation>
     </message>
     <message>
         <location line="+53"/>
-        <location line="+120"/>
+        <location line="+124"/>
         <source>Invalid device path: %1</source>
         <translation>Некорректный путь носителя: %1</translation>
     </message>
     <message>
-        <location line="-83"/>
+        <location line="-87"/>
         <source>Failed to write partition table to %1: %2</source>
         <translation>Не удалось записать таблицу разделов в %1: %2</translation>
     </message>
     <message>
-        <location line="+226"/>
+        <location line="+230"/>
         <source>Partition %1/%2: %3 (%4)</source>
         <translation>Раздел %1/%2: %3 (%4)</translation>
     </message>
@@ -1520,7 +1520,7 @@ Continue?</source>
 <context>
     <name>lufsus::PartitionTable</name>
     <message>
-        <location filename="../../core/PartitionTable.cpp" line="+364"/>
+        <location filename="../../core/PartitionTable.cpp" line="+371"/>
         <source>image is smaller than the GPT metadata area</source>
         <translation>образ меньше области метаданных GPT</translation>
     </message>
@@ -1880,7 +1880,7 @@ Continue?</source>
 <context>
     <name>lufsus::WimTool</name>
     <message>
-        <location filename="../../core/windows/WimTool.cpp" line="+55"/>
+        <location filename="../../core/windows/WimTool.cpp" line="+56"/>
         <source>Failed to launch %1: %2</source>
         <translation>не удалось запустить %1: %2</translation>
     </message>
@@ -1926,8 +1926,14 @@ Continue?</source>
         <translation>в WIM нет ни одного образа</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+19"/>
+        <source>Boot Index field not found in the WIM header</source>
+        <translation>Поле Boot Index не найдено в заголовке WIM</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <location line="+22"/>
+        <location line="+23"/>
         <location line="+87"/>
         <location line="+29"/>
         <location line="+54"/>
@@ -1935,12 +1941,12 @@ Continue?</source>
         <translation>файл WIM не найден: %1</translation>
     </message>
     <message>
-        <location line="-178"/>
+        <location line="-201"/>
         <source>Failed to read the WIM description</source>
         <translation>не удалось прочитать описание WIM</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+77"/>
         <source>Empty path inside the image</source>
         <translation>пустой путь внутри образа</translation>
     </message>
@@ -2011,7 +2017,17 @@ Continue?</source>
         <translation>Файл WIM не найден на носителе: %1</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+12"/>
+        <source>Cannot read the boot image index of %1: %2</source>
+        <translation>Не удалось прочитать индекс загрузочного образа %1: %2</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Boot image index of %1: %2</source>
+        <translation>Индекс загрузочного образа %1: %2</translation>
+    </message>
+    <message>
+        <location line="+18"/>
         <source>Unsafe registry key in job: %1</source>
         <translation>Небезопасный ключ реестра в задании: %1</translation>
     </message>

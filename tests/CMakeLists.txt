@@ -191,10 +191,12 @@ endif()
 
 add_test(NAME windowsinfo COMMAND tst_windowsinfo)
 
-#--- tst_wimtool: обёртка над wimlib-imagex ---
+#--- tst_wimtool: обёртка над wimlib-imagex и применение WIM-правок ---
 qt_add_executable(tst_wimtool
   tst_wimtool.cpp
   ${CMAKE_SOURCE_DIR}/src/core/windows/WimTool.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsApplier.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/RegistryHive.cpp
 )
 
 target_include_directories(tst_wimtool PRIVATE

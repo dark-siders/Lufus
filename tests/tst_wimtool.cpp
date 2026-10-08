@@ -7,6 +7,7 @@
 #include <QXmlStreamWriter>
 
 #include "core/windows/WimTool.h"
+#include "core/windows/WindowsApplier.h"
 
 using namespace lufsus;
 
@@ -71,6 +72,51 @@ bool makeWim(const QString &relativePath, const QString &imageName, const QStrin
   return true;
 }
 
+/// Прописывает dwBootIndex в заголовке WIM (смещение 0x78, MS-WIM).
+/// Через CLI wimlib загрузочный образ не настраивается, поэтому для теста
+/// поля руками: без этого проверить «правим грузимый образ» невозможно.
+/// Валиден только при image_count ≥ номера — иначе wimlib отбрасывает поле
+/// с предупреждением «Ignoring invalid boot index».
+bool setBootIndex(const QString &wimPath, quint32 value)
+{
+  QFile file(wimPath);
+  if (!file.open(QIODevice::ReadWrite) || !file.seek(120)) {
+    return false;
+  }
+  const char bytes[4] = {char(value & 0xFF), char((value >> 8) & 0xFF), char(0), char(0)};
+  return file.write(bytes, 4) == 4;
+}
+
+/// Дописывает в WIM второй образ — чтобы Boot Index = 2 стал валидным
+bool appendSecondImage(const QString &wimPath)
+{
+  const QString root = g_tempDir->filePath(QStringLiteral("src2"));
+  QDir(root).removeRecursively();
+  if (!QDir().mkpath(root)) {
+    return false;
+  }
+  QFile file(root + QStringLiteral("/second.txt"));
+  if (!file.open(QIODevice::WriteOnly)) {
+    return false;
+  }
+  file.write("second");
+  file.close();
+
+  QProcess append;
+  append.start(WimTool::executablePath(),
+               {QStringLiteral("append"), root, wimPath, QStringLiteral("Second image"),
+                QStringLiteral("Second image description")});
+  if (!append.waitForFinished(60000)) {
+    append.kill();
+    return false;
+  }
+  if (append.exitCode() != 0) {
+    qWarning().noquote() << "append" << QString::fromLocal8Bit(append.readAllStandardError()).trimmed();
+    return false;
+  }
+  return true;
+}
+
 QByteArray wimXml(const QString &imageName, const QString &description)
 {
   QString xml;
@@ -121,6 +167,11 @@ private slots:
 
   //--- Нормализация путей ---
   void normalizesPaths();
+
+  //--- Загрузочный индекс WIM: разбор без утилиты и реальная утилита ---
+  void parsesBootIndex();
+  void readsBootIndexFromWim();
+  void applierTargetsBootImage();
 
   //--- Реальная работа утилиты ---
   void listsImagesAndFiles();
@@ -440,6 +491,112 @@ void TestWimTool::reportsCancellation()
   cancelAnswer = false;
 
   QVERIFY2(!ok, "отменённая операция не должна считаться успешной");
+  QVERIFY(!error.isEmpty());
+}
+
+void TestWimTool::parsesBootIndex()
+{
+  int index = -1;
+  QString error;
+
+  //--- Формат info --header ---
+  QVERIFY(WimTool::parseBootIndex("Header Size                 = 208\n"
+                                  "Image Count                 = 2\n"
+                                  "Boot Index                  = 2\n"
+                                  "Integrity Size              = 0\n",
+                                  &index, &error));
+  QCOMPARE(index, 2);
+  QVERIFY(error.isEmpty());
+
+  //--- Формат обычного info: два пробела после двоеточия, значение 0 ---
+  QVERIFY(WimTool::parseBootIndex("WIM Information:\nBoot Index:     0\n", &index, &error));
+  QCOMPARE(index, 0);
+
+  //--- Поля нет вовсе — ошибка, а не угадывание ---
+  error.clear();
+  QVERIFY(!WimTool::parseBootIndex("Image Count = 2\n", &index, &error));
+  QCOMPARE(index, 0);
+  QVERIFY(!error.isEmpty());
+}
+
+void TestWimTool::readsBootIndexFromWim()
+{
+  if (!WimTool::isAvailable()) {
+    QSKIP(qPrintable(WimTool::missingReason()));
+  }
+  QVERIFY(makeWim(QStringLiteral("bootidx.wim"), QStringLiteral("Windows 11 Pro"),
+                  QStringLiteral("Pro edition")));
+  const QString wim = g_tempDir->filePath(QStringLiteral("bootidx.wim"));
+
+  QString error;
+  //--- Свежий capture: загрузочный образ в заголовке не задан (0) ---
+  int index = WimTool::bootIndex(wim, &error);
+  QVERIFY2(error.isEmpty(), qPrintable(error));
+  QCOMPARE(index, 0);
+
+  //--- Прописываем Boot Index = 2 — ровно то, что в стандартном boot.wim.
+  //    Перед этим в WIM нужен второй образ: поле с номером больше числа
+  //    образов wimlib считает некорректным и игнорирует ---
+  QVERIFY(appendSecondImage(wim));
+  QVERIFY(setBootIndex(wim, 2));
+  index = WimTool::bootIndex(wim, &error);
+  QVERIFY2(error.isEmpty(), qPrintable(error));
+  QCOMPARE(index, 2);
+
+  //--- Несуществующий файл — внятная ошибка, а не угадывание ---
+  error.clear();
+  QCOMPARE(WimTool::bootIndex(g_tempDir->filePath(QStringLiteral("missing.wim")), &error), -1);
+  QVERIFY(!error.isEmpty());
+}
+
+void TestWimTool::applierTargetsBootImage()
+{
+  if (!WimTool::isAvailable()) {
+    QSKIP(qPrintable(WimTool::missingReason()));
+  }
+
+  //--- Носитель со стандартным состоянием: boot.wim с двумя образами,
+  //    Boot Index = 2 (Windows Setup). Именно образ 2 грузит Setup ---
+  const QString mountPoint = g_tempDir->filePath(QStringLiteral("media"));
+  QVERIFY(QDir().mkpath(mountPoint + QStringLiteral("/sources")));
+  QVERIFY(makeWim(QStringLiteral("applier.wim"), QStringLiteral("Windows 11 Pro"),
+                  QStringLiteral("Pro edition")));
+  const QString wim = mountPoint + QStringLiteral("/sources/boot.wim");
+  QVERIFY(QFile::copy(g_tempDir->filePath(QStringLiteral("applier.wim")), wim));
+  //--- Два образа + Boot Index = 2: стандартное состояние установочного boot.wim ---
+  QVERIFY(appendSecondImage(wim));
+  QVERIFY(setBootIndex(wim, 2));
+
+  TransformAction action;
+  action.type = TransformAction::Type::InjectUnattend;
+  action.injectIntoBootWim = true;
+  action.wimPath = QStringLiteral("sources/boot.wim");
+  action.content = QByteArray("<unattended/>");
+
+  QString logLines;
+  const WindowsApplier::Result result = WindowsApplier::applyWimActions(
+      {action}, mountPoint,
+      [&logLines](const QString &line) { logLines += line + QLatin1Char('\n'); });
+  QVERIFY2(result.ok, qPrintable(result.error));
+  QCOMPARE(result.patchedWims, 1);
+
+  //--- В журнале видно, какой образ выбран ---
+  QVERIFY2(logLines.contains(QStringLiteral("Boot image index of sources/boot.wim: 2")),
+           qPrintable(logLines));
+
+  //--- unattend лежит именно в грузимом образе 2 ---
+  QString error;
+  const QString dest = g_tempDir->filePath(QStringLiteral("extract-boot"));
+  QVERIFY2(WimTool::extractPath(wim, 2, QStringLiteral("/Autounattend.xml"), dest, &error),
+           qPrintable(error));
+  QFile extracted(dest + QStringLiteral("/Autounattend.xml"));
+  QVERIFY(extracted.open(QIODevice::ReadOnly));
+  QCOMPARE(extracted.readAll(), QByteArray("<unattended/>"));
+
+  //--- ...и отсутствует в образе 1, который Setup не грузит ---
+  error.clear();
+  QVERIFY(!WimTool::extractPath(wim, 1, QStringLiteral("/Autounattend.xml"),
+                                g_tempDir->filePath(QStringLiteral("extract-none")), &error));
   QVERIFY(!error.isEmpty());
 }
 

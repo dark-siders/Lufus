@@ -74,7 +74,12 @@ QString WindowsUnattend::buildUnattendXml(const UnattendOptions& opts)
         writer.writeCharacters("true");
         writer.writeEndElement(); // AcceptEula
 
+        //--- Пустой <Key /> обязателен: без ключа WinPE жалуется и показывает
+        //    окно ввода (Rufus: «WinPE will complain if we don't provide a
+        //    product key. Any product key»). ---
         writer.writeStartElement("ProductKey");
+        writer.writeStartElement("Key");
+        writer.writeEndElement(); // Key
         writer.writeStartElement("WillShowUI");
         writer.writeCharacters("Never");
         writer.writeEndElement(); // WillShowUI
@@ -160,7 +165,7 @@ QString WindowsUnattend::buildUnattendXml(const UnattendOptions& opts)
         writer.writeEndElement(); // settings
     }
 
-    // oobeSystem pass — LocalAccounts, ProtectYourPC, региональные настройки
+    // oobeSystem pass — LocalAccounts, ProtectYourPC + компонент International-Core с локалями
     if (opts.bypassOnlineAccount || opts.disableTelemetry) {
         writer.writeStartElement("settings");
         writer.writeAttribute("pass", "oobeSystem");
@@ -213,45 +218,48 @@ QString WindowsUnattend::buildUnattendXml(const UnattendOptions& opts)
             writer.writeStartElement("HideOnlineAccountScreens");
             writer.writeCharacters("true");
             writer.writeEndElement(); // HideOnlineAccountScreens
-            writer.writeStartElement("HideLocalAccountScreen");
-            writer.writeCharacters("true");
-            writer.writeEndElement(); // HideLocalAccountScreen
             writer.writeStartElement("HideWirelessSetupInOOBE");
             writer.writeCharacters("true");
             writer.writeEndElement(); // HideWirelessSetupInOOBE
         }
         writer.writeEndElement(); // OOBE
 
-        // Региональные настройки
-        writer.writeStartElement("StartPanelOff");
-        writer.writeCharacters("true");
-        writer.writeEndElement(); // StartPanelOff
-
+        // TimeZone — документированный элемент Shell-Setup, остаётся здесь
         writer.writeStartElement("TimeZone");
         writer.writeCharacters("Russian Standard Time");
         writer.writeEndElement(); // TimeZone
+
+        writer.writeEndElement(); // component (Shell-Setup)
+
+        //--- Региональные настройки живут в отдельном компоненте
+        //    Microsoft-Windows-International-Core (MS Learn, «Automate OOBE»).
+        //    Раньше SystemLocale/UserLocale/UILanguage писались в Shell-Setup,
+        //    а InputPreferences не существует в схеме вовсе — setup падал
+        //    после второй перезагрузки на проходе oobeSystem. ---
+        writer.writeStartElement("component");
+        writer.writeAttribute("name", "Microsoft-Windows-International-Core");
+        writer.writeAttribute("processorArchitecture", "amd64");
+        writer.writeAttribute("publicKeyToken", "31bf3856ad364e35");
+        writer.writeAttribute("language", "neutral");
+        writer.writeAttribute("versionScope", "nonSxS");
+
+        writer.writeStartElement("InputLocale");
+        writer.writeCharacters(opts.systemLocale);
+        writer.writeEndElement(); // InputLocale
 
         writer.writeStartElement("SystemLocale");
         writer.writeCharacters(opts.systemLocale);
         writer.writeEndElement(); // SystemLocale
 
-        writer.writeStartElement("UILanguage");
-        writer.writeCharacters(opts.systemUILanguage);
-        writer.writeEndElement(); // UILanguage
-
         writer.writeStartElement("UserLocale");
         writer.writeCharacters(opts.systemLocale);
         writer.writeEndElement(); // UserLocale
 
-        writer.writeStartElement("InputPreferences");
-        writer.writeStartElement("InputLanguage");
-        writer.writeStartElement("Language");
-        writer.writeCharacters(opts.systemLocale);
-        writer.writeEndElement(); // Language
-        writer.writeEndElement(); // InputLanguage
-        writer.writeEndElement(); // InputPreferences
+        writer.writeStartElement("UILanguage");
+        writer.writeCharacters(opts.systemUILanguage);
+        writer.writeEndElement(); // UILanguage
 
-        writer.writeEndElement(); // component
+        writer.writeEndElement(); // component (International-Core)
         writer.writeEndElement(); // settings
     }
 

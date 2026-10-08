@@ -45,9 +45,6 @@ public:
                                   const LogFn &log = {},
                                   const CancelFn &isCancelled = {});
 
-    /// Номер образа внутри boot.wim: он там один
-    static constexpr int kBootImageIndex = 1;
-
     /// Внятное объяснение вместо ошибки, если не хватает wimlib-imagex или reged
     static QString missingReason();
 };

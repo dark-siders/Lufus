@@ -153,6 +153,22 @@ WindowsApplier::Result WindowsApplier::applyWimActions(const QList<TransformActi
                      "WIM file not found on the media: %1").arg(wimPath));
     }
 
+    //--- Какой образ грузится, решает заголовок WIM (Boot Index), а не наша
+    //    догадка: в стандартном boot.wim два образа (1 — Windows PE,
+    //    2 — Windows Setup), и Boot Index обычно равен 2. Правка образа 1
+    //    молча ни к чему не приводит — Setup его не видит, и unattend, и LabConfig
+    //    теряются без единой ошибки ---
+    QString bootIndexError;
+    const int bootIndex = WimTool::bootIndex(wimFile, &bootIndexError);
+    if (bootIndex < 0) {
+      return fail(QCoreApplication::translate("lufsus::WindowsApplier",
+                     "Cannot read the boot image index of %1: %2").arg(wimPath, bootIndexError));
+    }
+    //--- Загрузочный образ не задан (0) — цель по умолчанию первый образ ---
+    const int imageIndex = bootIndex > 0 ? bootIndex : 1;
+    note(QCoreApplication::translate("lufsus::WindowsApplier", "Boot image index of %1: %2")
+             .arg(wimPath).arg(imageIndex));
+
     QList<WimUpdate> updates;
     for (const TransformAction &action : wimActions) {
       if (action.wimPath.compare(wimPath, Qt::CaseInsensitive) != 0) {
@@ -174,7 +190,7 @@ WindowsApplier::Result WindowsApplier::applyWimActions(const QList<TransformActi
 
         const QString hivePathInWim = WimTool::normalizePath(action.hivePath);
         const QString hiveDir = QDir(tempDir.path()).filePath(QStringLiteral("hive"));
-        if (!WimTool::extractPath(wimFile, kBootImageIndex, hivePathInWim, hiveDir, &error)) {
+        if (!WimTool::extractPath(wimFile, imageIndex, hivePathInWim, hiveDir, &error)) {
           return fail(QCoreApplication::translate("lufsus::WindowsApplier",
                          "Failed to extract %1 from %2: %3")
                           .arg(action.hivePath, wimPath, error));
@@ -219,7 +235,7 @@ WindowsApplier::Result WindowsApplier::applyWimActions(const QList<TransformActi
     }
 
     QString error;
-    if (!WimTool::update(wimFile, kBootImageIndex, updates, isCancelled, &error)) {
+    if (!WimTool::update(wimFile, imageIndex, updates, isCancelled, &error)) {
       if (isStop()) {
         return result;
       }

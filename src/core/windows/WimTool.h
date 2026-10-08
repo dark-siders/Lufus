@@ -106,6 +106,21 @@ public:
   /// Кодировку определяет сам XML-парсер: wimlib отдаёт UTF-16 с BOM.
   static QList<WimImageInfo> parseImageList(const QByteArray &xml, QString *error = nullptr);
 
+  /// Загрузочный индекс WIM: `info --header`, поле Boot Index.
+  /// Это тот образ, который грузит Windows Setup, — в него должны попадать
+  /// Autounattend.xml и правленый SYSTEM. В стандартном boot.wim их два
+  /// (1 — Windows PE, 2 — Windows Setup), и Boot Index обычно равен 2.
+  /// 0 означает, что загрузочный образ в заголовке не задан.
+  /// -1 при ошибке (файл не найден, утилита не смогла, поле не разобрано).
+  static int bootIndex(const QString &wimPath, QString *error = nullptr);
+
+  /// Разбор вывода `info --header`: находит строку Boot Index
+  /// (формат `Boot Index = 2`; формат обычного `info` — `Boot Index: 2`
+  /// тоже понимается). Утилита не требуется.
+  /// true — строка найдена, *index = её значение (0 допустимо);
+  /// false — строки нет, error заполнен.
+  static bool parseBootIndex(const QByteArray &headerText, int *index, QString *error = nullptr);
+
   /// Проверка пути перед передачей в wimlib: ведущий «/», прямые слэши,
   /// без «..» и без управляющих символов. Нужен потому, что пути приходят
   /// из недоверенного WIM.

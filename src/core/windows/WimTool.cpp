@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QXmlStreamReader>
 
@@ -251,6 +252,27 @@ QList<WimImageInfo> WimTool::parseImageList(const QByteArray &xml, QString *erro
   return images;
 }
 
+bool WimTool::parseBootIndex(const QByteArray &headerText, int *index, QString *error)
+{
+  //--- Поле печатается и как `Boot Index   = 2` (--header), и как
+  //    `Boot Index: 2` (обычный info) — парсим оба формата по одной регулярке ---
+  static const QRegularExpression pattern(
+      QStringLiteral("^\\s*Boot Index\\s*[=:]\\s*(\\d+)"), QRegularExpression::MultilineOption);
+  const QRegularExpressionMatch match = pattern.match(QString::fromLatin1(headerText));
+  if (!match.hasMatch()) {
+    if (index != nullptr) {
+      *index = 0;
+    }
+    return assign(error, QCoreApplication::translate("lufsus::WimTool",
+                       "Boot Index field not found in the WIM header"));
+  }
+  if (index != nullptr) {
+    *index = match.captured(1).toInt();
+  }
+  setError(error, QString());
+  return true;
+}
+
 QList<WimImageInfo> WimTool::listImages(const QString &wimPath, QString *error)
 {
   if (!QFileInfo::exists(wimPath)) {
@@ -271,6 +293,29 @@ QList<WimImageInfo> WimTool::listImages(const QString &wimPath, QString *error)
     *error = QCoreApplication::translate("lufsus::WimTool", "Failed to read the WIM description");
   }
   return images;
+}
+
+int WimTool::bootIndex(const QString &wimPath, QString *error)
+{
+  if (!QFileInfo::exists(wimPath)) {
+    assign(error, QCoreApplication::translate("lufsus::WimTool", "WIM file not found: %1").arg(wimPath));
+    return -1;
+  }
+
+  //--- Boot Index живёт только в заголовке WIM — в XML-описании его нет,
+  //    поэтому отдельный лёгкий запрос info --header вместо info --xml ---
+  const RunResult result = run(QStringList{QStringLiteral("info"), wimPath, QStringLiteral("--header")},
+                               QByteArray(), kListTimeoutMs, {});
+  if (!result.ok) {
+    assign(error, result.error.isEmpty() ? fallbackReason(result) : result.error);
+    return -1;
+  }
+
+  int index = 0;
+  if (!parseBootIndex(result.stdOut, &index, error)) {
+    return -1;
+  }
+  return index;
 }
 
 QStringList WimTool::listFiles(const QString &wimPath, int image, QString *error)

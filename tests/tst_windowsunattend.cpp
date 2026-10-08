@@ -1,5 +1,6 @@
 #include <QtTest>
 
+#include <QRegularExpression>
 #include <QXmlStreamReader>
 
 #include "core/windows/WindowsUnattend.h"
@@ -217,6 +218,61 @@ private slots:
         QVERIFY(posOobe >= 0);
         QVERIFY(posPE < posSpec);
         QVERIFY(posSpec < posOobe);
+    }
+
+    //--- Регрессия фикса oobeSystem (2026-10-08): локали обязаны жить в
+    //    отдельном компоненте Microsoft-Windows-International-Core, а не в
+    //    Shell-Setup; элементы, которых нет в схеме Win11, — не должны
+    //    встречаться вовсе; windowsPE обязан нести пустой <Key />. ---
+    void localeComponentStructure()
+    {
+        UnattendOptions opts;
+        opts.bypassHardwareChecks = true;
+        opts.bypassOnlineAccount = true;
+        opts.localUsername = "User";
+        opts.localPassword = "pass";
+        opts.disableTelemetry = true;
+        opts.systemLocale = "ru-RU";
+        opts.systemUILanguage = "ru-RU";
+
+        QString error;
+        QByteArray xml = WindowsUnattend::generate(opts, &error);
+        QVERIFY2(xml.size() > 0, qPrintable(error));
+        const QString xmlStr = QString::fromUtf8(xml);
+
+        // Отсутствуют в схеме Win11 / вне паритета с Rufus
+        QVERIFY(!xmlStr.contains("InputPreferences"));
+        QVERIFY(!xmlStr.contains("StartPanelOff"));
+        QVERIFY(!xmlStr.contains("HideLocalAccountScreen"));
+
+        // windowsPE: пустой ключ обязателен, иначе WinPE показывает окно ввода
+        QVERIFY(xmlStr.contains(QRegularExpression("<Key\\s*/>")));
+
+        // Разбираем проход oobeSystem
+        const int oobeStart = xmlStr.indexOf("oobeSystem");
+        QVERIFY(oobeStart >= 0);
+        const int oobeEnd = xmlStr.indexOf("</settings>", oobeStart);
+        QVERIFY(oobeEnd > oobeStart);
+        const QString oobe = xmlStr.mid(oobeStart, oobeEnd - oobeStart);
+
+        const int shell = oobe.indexOf("Microsoft-Windows-Shell-Setup");
+        const int intl = oobe.indexOf("Microsoft-Windows-International-Core");
+        QVERIFY(shell >= 0);
+        QVERIFY(intl > shell);
+
+        // Локалей не должно быть в пределах Shell-Setup (до International-Core)
+        const QString shellSection = oobe.mid(shell, intl - shell);
+        QVERIFY(!shellSection.contains("<InputLocale>"));
+        QVERIFY(!shellSection.contains("<SystemLocale>"));
+        QVERIFY(!shellSection.contains("<UserLocale>"));
+        QVERIFY(!shellSection.contains("<UILanguage>"));
+
+        // А в International-Core — должны быть все четыре
+        const QString intlSection = oobe.mid(intl);
+        QVERIFY(intlSection.contains("<InputLocale>ru-RU</InputLocale>"));
+        QVERIFY(intlSection.contains("<SystemLocale>ru-RU</SystemLocale>"));
+        QVERIFY(intlSection.contains("<UserLocale>ru-RU</UserLocale>"));
+        QVERIFY(intlSection.contains("<UILanguage>ru-RU</UILanguage>"));
     }
 };
 

@@ -795,9 +795,103 @@ Windows ISO + физическом носителе, `tst_registry` на коп�
 Замечания:
 - MBR-тип FAT32 остался `0x0B` (CHS): Windows перечисляет и его, отдельно не
   менялся.
+- **Secure Boot (2026-10-08):** `efi/boot/bootx64.efi` на флешке байт-в-байт
+  совпадает с ISO (подпись Microsoft Windows Production PCA 2011); флешка
+  **грузится с включённым Secure Boot** на Huawei и на втором HP той же модели
+  (SB + Fast Boot включены) — запись и разметка в порядке. На первом HP
+  загрузка с SB падала (писок, возврат в меню): пустой Key Management =
+  сбитый Platform Key на конкретной машине — проблема прошивки, не приложения
+  (лечится Restore Security settings to Factory Defaults / обновлением BIOS).
+  Fast Boot безвреден — на рабочем HP он включён.
 - `nix build` дважды падал ICE gcc (segfault в GC при компиляции `LogDialog.cpp`)
   — не связано с фиксом, лечится `--max-jobs 1 --cores 2`.
-- Правки: 5 файлов ядра/комментариев + `tst_isomode.cpp`; коммит не делан.
+- Правки: 5 файлов ядра/комментариев + `tst_isomode.cpp`; закоммичено
+  владельцем как `908a11a`.
+
+---
+
+## 12. Модификации Windows писались не в тот образ boot.wim (Boot Index)
+Статус: **код исправлен** (2026-10-08), проверка OOBE на железе — после перезаписи
+Симптом: Windows 11 установилась, но «bypass NRO не сработал» — OOBE потребовал
+сеть и учётную запись Microsoft, вместо локального пользователя из панели.
+
+- Диагностика: извлечён из ISO `sources/boot.wim` — **два образа**: 1 «Windows PE»,
+  2 «Windows Setup», заголовок `Boot Index = 2` (BCD грузит `\sources\boot.wim`,
+  прошивка настраена MS на Setup-образ). В XML-описании WIM поля Boot Index **нет** —
+  оно только в заголовке (смещение 0x78, MS-WIM).
+- Причина: `WindowsApplier` был захардкожен на индекс 1 (`kBootImageIndex = 1` —
+  с неверным комментарием «он там один»). И `Autounattend.xml`, и патч SYSTEM
+  (LabConfig) уходили в **негрузимый образ 1**: Setup из образа 2 их не видел,
+  ошибок не было — молчаливый провал, ровно тот риск, что отмечен в фазе 9.
+  Не работало вообще ничего из модификаций, а не только обход учётки.
+- Фикс (одобрен владельцем, 2026-10-08):
+  - `WimTool::bootIndex()` — `info --header`, разбор поля Boot Index;
+    `WimTool::parseBootIndex()` — без утилиты, понимает форматы `= N` (--header)
+    и `: N` (обычный `info`).
+  - `WindowsApplier`: индекс читается из заголовка каждого WIM перед правкой и
+    используется везде — и для extract/update hive, и для unattend; в журнал пишется
+    «Boot image index of sources/boot.wim: N»; 0 (поле не задано) → образ 1;
+    ошибка чтения → фатальная ошибка этапа, без молчаливого фолбэка.
+  - Константа `kBootImageIndex` удалена из `WindowsApplier.h`.
+- Тесты (`tst_wimtool`; в цель добавлены `WindowsApplier.cpp` и `RegistryHive.cpp`):
+  - `parsesBootIndex` — оба формата вывода и отсутствие поля;
+  - `readsBootIndexFromWim` — 0 у свежего capture; ручная пропись `dwBootIndex`
+    после добавления второго образа (wimlib **игнорирует** индекс больше числа
+    образов: «Ignoring invalid boot index» — поэтому хелпер `appendSecondImage`);
+  - `applierTargetsBootImage` — E2E: носитель с Boot Index=2 → unattend попадает
+    в образ 2, в образе 1 отсутствует, индекс виден в журнале.
+- Переводы: 3 новые строки (контексты `lufsus::WimTool`, `lufsus::WindowsApplier`),
+  переведены, `.qm` пересобраны. `ctest` 13/13 (wimtool: 18 тестов), `nix build .#lufus`
+  зелёный (с `--max-jobs 1 --cores 2` из-за ICE gcc).
+- Осталось: перезаписать флешку этим билдом и проверить OOBE на реальном железе
+  — пункт «Прогон с WIM-модификациями» в разделе ниже. Коммит не делан.
+
+---
+
+## 13. Установка падала после второй перезагрузки: структурные дефекты unattend (oobeSystem)
+Статус: **код исправлен** (2026-10-08), проверка на железе — после перезаписи флешки
+Симптом: после Boot-Index-фикса (раздел 12) вторая установка Windows 11 падала
+со словами «не удалось завершить процесс установки» **после второй перезагрузки**
+(первый этап ~77%, второй ~94%). Первая установка (до фикса) проходила чисто,
+но локальная учётка не создавалась — unattend вообще не применялся.
+
+Диагностика:
+- Хронология: до 13:02 записи шли с «действий — 2» (все Windows-опции OFF);
+  13:02 — появился unattend без windowsPE-секции; с 13:41 — «действий — 3» и
+  есть windowsPE → включён только `bypassOnlineAccount` (+ панель: локальная
+  учётка и пароль, `disableTelemetry`/`applySkuSiPolicy`/`bypassHardwareChecks` — OFF).
+- **Вторая перезагрузка = проход `oobeSystem`** — единственный наш пасс, где были
+  структурные нарушения относительно схемы Win11 и эталона Rufus (`src/wue.c`):
+  1. `SystemLocale`/`UserLocale`/`UILanguage` писались в `Shell-Setup`, а по
+     MS Learn («Automate OOBE») им нужен отдельный компонент
+     `Microsoft-Windows-International-Core`; `InputPreferences` **не существует
+     в схеме вовсе** (правильный элемент — плоский `InputLocale`).
+  2. `StartPanelOff` — deprecated (WSIM warning), в Rufus отсутствует.
+  3. `HideLocalAccountScreen` — документирован только для Server-изданий, вне
+     паритета (Rufus его не использует).
+  4. windowsPE `ProductKey` без пустого `<Key />` — Rufus предупреждает:
+     «WinPE will complain if we don't provide a product key» (это и было
+     показавшееся «окошко с ключом Windows»).
+- Схема-эйсди (schneegans `autounattend.xsd`) на содержимое компонентов
+  `##any/lax` — XSD-валидация бесполезна, структуру сверяли с MS Learn и
+  эталоном Rufus. Тест на well-formedность зелёный — дело было не в XML.
+
+Правки (одобрены владельцем, внесены 2026-10-08):
+- `src/core/windows/WindowsUnattend.cpp`:
+  - локали вынесены в отдельный компонент `Microsoft-Windows-International-Core`
+    внутри `settings pass="oobeSystem"` (InputLocale → SystemLocale → UserLocale
+    → UILanguage, порядок как у Rufus; `InputPreferences` удалён);
+  - удалены `StartPanelOff` и `HideLocalAccountScreen`;
+  - в windowsPE `ProductKey` добавлен пустой `<Key />` (при `WillShowUI=Never`).
+- `tests/tst_windowsunattend.cpp`: регрессионный тест `localeComponentStructure`
+  — локалей нет в Shell-Setup, все четыре есть в International-Core, удалённые
+  элементы отсутствуют, `<Key />` присутствует.
+- `.ts`/`.qm` не тронуты (правились только структура и комментарии, без
+  переводимых строк).
+- `ctest` 13/13 зелёные, `nix build .#lufus` зелёный (`--max-jobs 1 --cores 2`).
+
+Осталось: перезаписать флешку этим билдом (включив панель Windows-опций) и
+проверить установку на железе; при повторении ошибки — точный текст/фото.
 
 ---
 
@@ -810,6 +904,9 @@ Windows ISO + физическом носителе, `tst_registry` на коп�
 не-кодовых шага:
 - [ ] Прогон с WIM-модификациями на реальном Windows ISO (панель опций → transforms
   → правка `boot.wim` + unattend) и проверка загрузки UEFI/legacy BIOS на железе.
+  **Первый прогон выявил запись не в тот образ boot.wim — фикс см. раздел 12;
+  второй прогон упал после второй перезагрузки (структурные дефекты unattend
+  в oobeSystem) — фикс см. раздел 13; после перезаписи флешки прогон повторить.**
 
 ### 1. Журнал ошибок и crash dump
 - [x] Файловый лог ошибок в `~/.local/share/lufus/logs/lufus-YYYYMMDD.log`
