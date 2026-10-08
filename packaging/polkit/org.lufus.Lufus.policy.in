@@ -10,7 +10,7 @@
 
   <!--
     Действие вызывается не напрямую: окно запускает
-    «pkexec lufsus --privileged-worker» и передаёт задание по stdin.
+    «pkexec lufus --privileged-worker» и передаёт задание по stdin.
     Правило разрешает запрос только на запись образа на накопитель.
   -->
   <action id="org.lufus.Lufus.write-device">

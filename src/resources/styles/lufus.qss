@@ -1,4 +1,4 @@
-/*--- Оформление lufsus: компактная компоновка в духе Rufus ---*/
+/*--- Оформление lufus: компактная компоновка в духе Rufus ---*/
 
 QWidget#centralWidget {
   background: #f4f6f9;

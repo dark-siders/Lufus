@@ -31,7 +31,7 @@ include(GNUInstallDirs)
 # запуска через pkexec, поэтому имя фиксировано.
 set(LUFUS_APP_NAME "lufus")
 set(LUFUS_APP_ID "org.lufus.Lufus")
-set(LUFUS_DISPLAY_NAME "Lufsus")
+set(LUFUS_DISPLAY_NAME "Lufus")
 
 option(LUFUS_WITH_LIBARCHIVE "Собирать с поддержкой libarchive (распаковка ISO)" ON)
 option(LUFUS_BUILD_TESTS "Собирать модульные тесты" ON)
