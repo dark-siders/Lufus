@@ -19,7 +19,8 @@ struct PlannedPartition {
   quint64 sizeBytes = 0;
   bool bootable = false;        ///< Активный раздел в MBR
   bool isEsp = false;           ///< Раздел с загрузчиками UEFI
-  bool wholeContent = false;    ///< Раздел несёт весь образ (Windows один том) и помечен ESP
+  bool wholeContent = false;    ///< Раздел несёт весь образ (Windows один том); isEsp,
+                                ///< но в GPT — Basic Data, а не ESP
   bool extractContent = true;   ///< Сюда распаковывается содержимое образа
   QString label;
 

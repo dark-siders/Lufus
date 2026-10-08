@@ -234,11 +234,18 @@ quint8 PartitionTable::mbrTypeFor(FileSystemKind kind)
   return 0x83;
 }
 
-QByteArray PartitionTable::gptTypeGuidFor(FileSystemKind kind)
+QByteArray PartitionTable::gptTypeGuidFor(FileSystemKind kind, bool isEsp)
 {
+  //--- Тип GPT определяется ролью раздела, а не файловой системой. Windows Setup
+  //    перечисляет тома только для Microsoft Basic Data (FindFirstVolume), ESP-том
+  //    для него невидим: нет буквы → нет источника → ошибка 0x80300001 ещё до
+  //    экрана выбора языка. Rufus после своего issue #461 пришёл к тому же:
+  //    раздел носителя — Basic Data, ESP — только у настоящего ESP. ---
+  if (isEsp) {
+    return espGuid();
+  }
   switch (kind) {
   case FileSystemKind::Fat32:
-    return espGuid();
   case FileSystemKind::Ntfs:
   case FileSystemKind::Exfat:
     return basicDataGuid();

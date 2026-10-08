@@ -170,8 +170,9 @@ const bool needEsp = target == TargetSystem::Uefi;
   }
 
   //--- Метка тома из настроек пользователя; пустая заменяется на «LUF» внутри addPartition ---
-  //    Windows-УЕFI: один том, помеченный как ESP (фирмваре находит EFI/BOOT/BOOTX64.EFI),
-  //    но несущий весь образ, включая sources\\boot.wim рядом с bootmgr/BCD ---
+  //    Windows-УЕFI: один том с isEsp (фирмваре находит EFI/BOOT/BOOTX64.EFI на любом FAT),
+  //    но несущий весь образ, включая sources\\boot.wim рядом с bootmgr/BCD;
+  //    в GPT он получает тип Basic Data, а не ESP — иначе Setup его не видит ---
   addPartition(QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Main"),
                windowsOneVolume ? FileSystemKind::Fat32 : mainFs,
                mainBytes, !needEsp || windowsOneVolume, true, volumeLabel,

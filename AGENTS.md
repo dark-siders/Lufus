@@ -766,6 +766,41 @@ Windows ISO + физическом носителе, `tst_registry` на коп�
 
 ---
 
+## 11. Windows Setup 0x80300001: тип GPT-раздела носителя
+Статус: **завершено** (2026-10-08)
+Цель: диагностика «Your PC runs into a problem/отсутствует драйвер носителя
+(0x80300001)» — Setup падал сразу, ещё до экрана выбора языка, на обеих
+разметках (2-раздельной и `windowsOneVolume`) и при любой ФС.
+
+- [x] Распаковка исключена как причина: `7z t` = Ok, `cmp` `install.esd` и
+      `boot.wim` флешки с ISO — побайтово идентичны (1058 файлов, 1059 на
+      флешке = 1058 + созданный нами `appraiserres.dll`).
+- [x] **Причина**: `gptTypeGuidFor(Fat32) → ESP` — тип GPT выбирался по ФС,
+      и весь контент Windows-тома помечался `EFI System (C12A7328-…)`. Windows
+      Setup перечисляет тома только для Microsoft Basic Data (FindFirstVolume,
+      документация Microsoft), ESP-том не получает буквы → нет источника →
+      ошибка. Rufus после своего issue #461 пришёл к тому же и пишет раздел
+      носителя как `EBD0A0A2-…` (Microsoft basic data); MCT делает MBR+0x0C.
+- [x] Фикс: `PartitionTable::gptTypeGuidFor(kind, isEsp)` — ESP-тип только для
+      настоящего ESP (`isEsp && !wholeContent` в `IsoWriter.cpp`), контент
+      (FAT32/NTFS/exFAT) → basicData, ext4 → linux GUID. Прошивке тип не важен:
+      `\EFI\BOOT\BOOTX64.EFI` она ищет на любом FAT (так и загружался WinPE).
+- [x] Тест `tst_isomode::gptTypeGuidFollowsPartitionRole`: единственный
+      Windows-том = Basic Data и в primary, и в backup GPT; не-Windows ESP
+      остаётся ESP, контентный FAT32 — basicData. `ctest` 13/13,
+      `nix build .#lufus` зелёный.
+- [x] **Проверено на железе (2026-10-08, владелец)**: перезапись GPT+UEFI —
+      Windows Setup доходит, ошибка не воспроизводится.
+
+Замечания:
+- MBR-тип FAT32 остался `0x0B` (CHS): Windows перечисляет и его, отдельно не
+  менялся.
+- `nix build` дважды падал ICE gcc (segfault в GC при компиляции `LogDialog.cpp`)
+  — не связано с фиксом, лечится `--max-jobs 1 --cores 2`.
+- Правки: 5 файлов ядра/комментариев + `tst_isomode.cpp`; коммит не делан.
+
+---
+
 ## Осталось проверить / доработать (после Фазы 8)
 
 ### 0. Windows-модификации — код завершён, UDF-распаковка починена (2026-10-07)
@@ -816,7 +851,9 @@ Windows ISO + физическом носителе, `tst_registry` на коп�
 ### 2. Проверка на реальном железе (требует физических носителей)
 - [~] Запись ISO Windows 10/11 + Linux → UEFI-загрузка. **Запись проверена
       2026-10-07** (Windows11.iso + Fedora Live, разделы GPT/ESP/основной созданы,
-      содержимое корректно); **загрузка UEFI на железе ещё не тестировалась**
+      содержимое корректно); **загрузка Windows-носителя в UEFI проверена
+      2026-10-08 после фикса типа GPT-раздела (раздел 11)** — Setup доходит до
+      установки; Linux-образы (Fedora Live) на UEFI отдельно ещё не грузились
 - [ ] Legacy BIOS boot: запись ISO с гибридным MBR → загрузка на старом BIOS
 - [ ] DD-режим: запись `.img`/`.dd` образа → побайтовая верификация
 - [ ] Пустой носитель без разметки → корректное создание MBR/GPT

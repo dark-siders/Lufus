@@ -92,7 +92,9 @@ public:
   static QByteArray fromString(const QString &guid);
 
   static quint8 mbrTypeFor(FileSystemKind kind);
-  static QByteArray gptTypeGuidFor(FileSystemKind kind);
+  /// Тип GPT-раздела по роли (isEsp) и ФС. Только настоящий ESP получает
+  /// ESP-типа: Windows Setup перечисляет лишь Basic Data — см. .cpp ---
+  static QByteArray gptTypeGuidFor(FileSystemKind kind, bool isEsp = false);
 
   static QByteArray espGuid();
   static QByteArray basicDataGuid();

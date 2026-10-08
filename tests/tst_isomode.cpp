@@ -135,6 +135,7 @@ private slots:
   void planExt4WarnsAboutWindows();
   void partitionPathUsesPForNvme();
   void tablesRoundTripForBothSchemes();
+  void gptTypeGuidFollowsPartitionRole();
 };
 
 //--- CRC32 ---
@@ -1207,6 +1208,75 @@ void TestIsoMode::tablesRoundTripForBothSchemes()
     QCOMPARE(backupParts.at(i).firstLba, primaryParts.at(i).firstLba);
     QCOMPARE(backupParts.at(i).lastLba, primaryParts.at(i).lastLba);
   }
+}
+
+//--- Регрессия: тип GPT-раздела выбирается по роли, а не по ФС. Единый Windows-том
+//    (FAT32) обязан быть Microsoft Basic Data: Windows Setup перечисляет только
+//    такие тома (FindFirstVolume), иначе он не видит источник установки и выдаёт
+//    0x80300001 ещё до экрана выбора языка. Rufus после issue #461 — так же. ---
+void TestIsoMode::gptTypeGuidFollowsPartitionRole()
+{
+  QCOMPARE(PartitionTable::gptTypeGuidFor(FileSystemKind::Fat32), PartitionTable::basicDataGuid());
+  QCOMPARE(PartitionTable::gptTypeGuidFor(FileSystemKind::Ntfs), PartitionTable::basicDataGuid());
+  QCOMPARE(PartitionTable::gptTypeGuidFor(FileSystemKind::Exfat), PartitionTable::basicDataGuid());
+  QCOMPARE(PartitionTable::gptTypeGuidFor(FileSystemKind::Fat32, true), PartitionTable::espGuid());
+  QCOMPARE(PartitionTable::gptTypeGuidFor(FileSystemKind::Ext4), PartitionTable::linuxFilesystemGuid());
+
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString image = dir.filePath(QStringLiteral("t.iso"));
+  IsoImageBuilder::write(image, IsoImageBuilder::Options{
+                                    .volumeLabel = QStringLiteral("T"),
+                                    .volumeSpaceSectors = 4000,
+                                    .elTorito = true,
+                                    .hybrid = true,
+                                });
+
+  const quint64 disk = 64ull * 1024 * 1024 * 1024;
+  const quint64 iso = 4ull * 1024 * 1024 * 1024;
+  QString error;
+
+  //--- Windows + UEFI: один FAT32-том (isEsp && wholeContent), но в GPT — Basic Data ---
+  const IsoLayout windows =
+      IsoLayoutPlanner::plan(PartitionScheme::Gpt, TargetSystem::Uefi, FileSystemKind::Fat32, 4096,
+                             disk, iso, true, true, 0, QStringLiteral("WIN11"), true);
+  QVERIFY(windows.ok());
+  QCOMPARE(windows.partitions.size(), 1);
+  QVERIFY(windows.partitions.at(0).wholeContent);
+
+  const IsoWriter::TableSet tables = IsoWriter::buildTables(windows, image, &error);
+  QVERIFY2(error.isEmpty(), qPrintable(error));
+  QVector<GptPartition> windowsParts;
+  QVERIFY2(PartitionTable::parseGpt(tables.primary, nullptr, &windowsParts, &error),
+           qPrintable(error));
+  QCOMPARE(windowsParts.size(), 1);
+  QCOMPARE(windowsParts.at(0).typeGuid, PartitionTable::basicDataGuid());
+  QVERIFY(windowsParts.at(0).typeGuid != PartitionTable::espGuid());
+
+  //--- Резервная копия GPT описывает тот же тип ---
+  QVector<GptPartition> windowsBackup;
+  QVERIFY2(PartitionTable::parseGptBackup(tables.backup, windows.diskSectors, &windowsBackup, &error),
+           qPrintable(error));
+  QCOMPARE(windowsBackup.size(), 1);
+  QCOMPARE(windowsBackup.at(0).typeGuid, PartitionTable::basicDataGuid());
+
+  //--- Не-Windows: настоящий ESP остаётся ESP, контентный раздел FAT32 — Basic Data ---
+  const IsoLayout data = IsoLayoutPlanner::plan(PartitionScheme::Gpt, TargetSystem::Uefi,
+                                                FileSystemKind::Fat32, 4096, disk, iso, true, true);
+  QVERIFY(data.ok());
+  QCOMPARE(data.partitions.size(), 2);
+  QVERIFY(data.partitions.at(0).isEsp);
+  QVERIFY(!data.partitions.at(0).wholeContent);
+  QVERIFY(!data.partitions.at(1).isEsp);
+
+  const IsoWriter::TableSet dataTables = IsoWriter::buildTables(data, image, &error);
+  QVERIFY2(error.isEmpty(), qPrintable(error));
+  QVector<GptPartition> dataParts;
+  QVERIFY2(PartitionTable::parseGpt(dataTables.primary, nullptr, &dataParts, &error),
+           qPrintable(error));
+  QCOMPARE(dataParts.size(), 2);
+  QCOMPARE(dataParts.at(0).typeGuid, PartitionTable::espGuid());
+  QCOMPARE(dataParts.at(1).typeGuid, PartitionTable::basicDataGuid());
 }
 
 QTEST_MAIN(TestIsoMode)

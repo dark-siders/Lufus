@@ -242,7 +242,11 @@ IsoWriter::TableSet IsoWriter::buildTables(const IsoLayout &layout, const QStrin
     QVector<GptPartition> gptParts;
     for (const PlannedPartition &partition : layout.partitions) {
       GptPartition entry;
-      entry.typeGuid = PartitionTable::gptTypeGuidFor(partition.kind);
+      //--- Единственный Windows-том помечен isEsp, но в GPT остаётся Basic Data:
+      //    иначе Setup не назначает ему букву (см. gptTypeGuidFor) ---
+      entry.typeGuid =
+          PartitionTable::gptTypeGuidFor(partition.kind,
+                                         partition.isEsp && !partition.wholeContent);
       entry.uniqueGuid = PartitionTable::uuidV4();
       entry.firstLba = partition.firstLba;
       entry.lastLba = partition.firstLba + (partition.sectors > 0 ? partition.sectors - 1 : 0);
