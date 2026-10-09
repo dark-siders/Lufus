@@ -1,4 +1,5 @@
 #include "core/IsoWriter.h"
+#include "core/BootConfigPatcher.h"
 
 #include "core/FilesystemFormatter.h"
 #include "core/IsoExtractor.h"
@@ -345,17 +346,17 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
   step(0, QCoreApplication::translate("lufsus", "Reading image: %1").arg(job.imagePath));
 
   QString isoError;
-  const IsoImageInfo info = IsoImage::inspect(job.imagePath, &isoError);
-  if (!info.valid) {
+  const IsoImageInfo isoInfo = IsoImage::inspect(job.imagePath, &isoError);
+  if (!isoInfo.valid) {
     result.error = isoError;
     return result;
   }
   step(2, QCoreApplication::translate("lufsus", "ISO9660 image: label \u00ab%1\u00bb, size %2 bytes, bootable: %3")
-              .arg(info.volumeLabel.isEmpty() ? QCoreApplication::translate("lufsus", "no label") : info.volumeLabel)
-              .arg(IsoImage::contentBytes(info))
-              .arg(info.bootable ? QCoreApplication::translate("lufsus", "yes") : QCoreApplication::translate("lufsus", "no")));
+              .arg(isoInfo.volumeLabel.isEmpty() ? QCoreApplication::translate("lufsus", "no label") : isoInfo.volumeLabel)
+              .arg(IsoImage::contentBytes(isoInfo))
+              .arg(isoInfo.bootable ? QCoreApplication::translate("lufsus", "yes") : QCoreApplication::translate("lufsus", "no")));
 
-  const QString preflightError = preflight(job, &info);
+  const QString preflightError = preflight(job, &isoInfo);
   if (!preflightError.isEmpty()) {
     result.error = preflightError;
     return result;
@@ -370,8 +371,8 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
   //--- Этап 2: план разметки. Резерв под модификации образа входит в расчёт:
   //    иначе раздел с содержимым может оказаться теснее, чем нужно носителю ---
   IsoLayout layout = IsoLayoutPlanner::plan(job.scheme, job.target, job.fileSystem, job.clusterSize,
-                                            diskBytes, IsoImage::contentBytes(info), info.bootable,
-                                            info.hybrid, job.transformReserveBytes, job.volumeLabel,
+                                            diskBytes, IsoImage::contentBytes(isoInfo), isoInfo.bootable,
+                                            isoInfo.hybrid, job.transformReserveBytes, job.volumeLabel,
                                             job.isWindows);
   result.layout = layout;
   for (const QString &note : layout.notes) {
@@ -544,6 +545,22 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
       }
       step(base + 18, QCoreApplication::translate("lufsus::IsoWriter",
                    "Windows modifications applied: %1 image(s) patched").arg(applied.patchedWims));
+    }
+
+    // Патчим загрузочные конфиги под актуальную метку тома (Linux Live)
+    {
+      QString isoLabel = isoInfo.volumeLabel;
+      if (isoLabel.isEmpty()) {
+        isoLabel = job.volumeLabel;
+      }
+      QString mediaLabel = FilesystemFormatter::sanitizedLabel(partition.kind, partition.label);
+      BootConfigPatcher::Result patchRes = BootConfigPatcher::patch(
+          mountPoint, isoLabel, mediaLabel,
+          [&result](const QString &line) { result.log.append(line); });
+      if (patchRes.filesPatched > 0) {
+        step(base + 19, QCoreApplication::translate("lufsus::IsoWriter",
+                     "Patched boot configs: %1 file(s)").arg(patchRes.filesPatched));
+      }
     }
 
     const bool synced = [&]() {

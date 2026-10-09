@@ -111,6 +111,7 @@ set(LUFUS_SOURCES
   src/core/IsoExtractor.cpp
   src/core/IsoLayout.cpp
   src/core/IsoWriter.cpp
+  src/core/BootConfigPatcher.cpp
   src/core/WriteWorker.cpp
   src/core/RootAuthority.cpp
   src/core/TranslationManager.cpp

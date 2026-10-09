@@ -8,6 +8,7 @@ set(LUFUS_WINDOWS_SOURCES
   ${CMAKE_SOURCE_DIR}/src/core/windows/RegistryHive.cpp
   ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsUnattend.cpp
   ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsCustomizer.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/BootConfigPatcher.cpp
   ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsApplier.cpp
 )
 
@@ -195,6 +196,7 @@ add_test(NAME windowsinfo COMMAND tst_windowsinfo)
 qt_add_executable(tst_wimtool
   tst_wimtool.cpp
   ${CMAKE_SOURCE_DIR}/src/core/windows/WimTool.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/BootConfigPatcher.cpp
   ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsApplier.cpp
   ${CMAKE_SOURCE_DIR}/src/core/windows/RegistryHive.cpp
 )
