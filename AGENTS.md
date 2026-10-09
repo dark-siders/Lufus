@@ -1010,6 +1010,21 @@ Windows ISO + физическом носителе, `tst_registry` на коп�
     image…». Найдено и **исправлено 2026-10-06**: условие поднято до детекта
     образа, пересборка и `ctest` 13/13 зелёные.
 
+## 13. Linux Live: single-volume layout (2026-10-09)
+
+**Проблема**: при записи Linux Live-образов (Fedora, Ubuntu, openSUSE, Arch и др.) в ISO-режиме с разделением на ESP + Main раздел GRUB/isolinux не находили squashfs/LiveOS/casper на другом разделе, что приводило к долгому вису на логотипе материнской платы и уходу в dracut emergency mode.
+
+**Решение** (паритет с Rufus): для Linux Live в UEFI создавать **один FAT32-том** с флагами `isEsp=true`, `wholeContent=true`. Весь контент (EFI/ + LiveOS/ + squashfs + casper/ и т.д.) кладётся на один раздел. Тип раздела в GPT — Basic Data (не ESP), чтобы firmware нашёл EFI/BOOT/BOOTX64.EFI на любом FAT. ФС принудительно FAT32.
+
+**Реализация**:
+- `IsoImage::detectLinuxLive()` — сканирует образ через libarchive: ищет LiveOS/, casper/, root=live: в .cfg/.conf.
+- `IsoLayoutPlanner::plan()` — новый параметр `linuxIso`, логика `linuxOneVolume = needEsp && linuxIso`.
+- `IsoWriter` передаёт `isoInfo.isLive` в планировщик.
+
+Все тесты проходят (13/13). Запись Fedora 44 в ISO-режиме теперь должна загружаться корректно.
+
+---
+
 ## 6. Правила работы с репозиторием
 
 ### Границы работы
