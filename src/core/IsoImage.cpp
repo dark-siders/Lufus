@@ -6,6 +6,10 @@
 #include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
+
+#include <archive.h>
+#include <archive_entry.h>
 
 #include <cstring>
 
@@ -178,11 +182,88 @@ IsoImageInfo IsoImage::inspect(const QString &imagePath, QString *error)
     }
   }
 
+  //--- Детект Linux Live: сканируем образ через libarchive на наличие LiveOS/, casper/,
+  //    а также ищем root=live: в загрузочных конфигах (grub.cfg, isolinux.cfg) ---
+  info.isLive = IsoImage::detectLinuxLive(imagePath);
+
   info.valid = true;
   if (error != nullptr) {
     error->clear();
   }
   return info;
+}
+
+static bool scanForLivePatterns(struct archive *a)
+{
+  struct archive_entry *entry;
+  int r;
+  bool hasLiveOS = false;
+  bool hasCasper = false;
+  bool hasRootLive = false;
+
+  while ((r = archive_read_next_header(a, &entry)) == ARCHIVE_OK) {
+    const char *path = archive_entry_pathname(entry);
+    if (!path) {
+      continue;
+    }
+
+    // Ищем LiveOS/ (Fedora, RHEL, CentOS)
+    if (strstr(path, "LiveOS/") || strstr(path, "LIVEOS/")) {
+      hasLiveOS = true;
+    }
+    // Ищем casper/ (Ubuntu, Debian, Mint)
+    if (strstr(path, "casper/") || strstr(path, "CASPER/")) {
+      hasCasper = true;
+    }
+
+    // Ищем загрузочные конфиги и проверяем на root=live:
+    QString qpath = QString::fromUtf8(path).toLower();
+    if (qpath.endsWith(".cfg") || qpath.endsWith(".conf")) {
+      if (qpath.contains("grub") || qpath.contains("isolinux") ||
+          qpath.contains("syslinux") || qpath.contains("boot")) {
+        // Читаем содержимое небольших файлов
+        const int64_t size = archive_entry_size(entry);
+        if (size > 0 && size < 200000) { // до 200 КБ
+          QByteArray data;
+          data.resize(size);
+          ssize_t bytes = archive_read_data(a, data.data(), size);
+          if (bytes > 0) {
+            if (data.contains("root=live:") || data.contains("root=live ") ||
+                data.contains("root=live\t") || data.contains("CDLABEL")) {
+              hasRootLive = true;
+            }
+          }
+        }
+      }
+    }
+
+    // Пропускаем содержимое для следующего файла
+    archive_read_data_skip(a);
+  }
+
+  return hasLiveOS || hasCasper || hasRootLive;
+}
+
+bool IsoImage::detectLinuxLive(const QString &imagePath)
+{
+  struct archive *a = archive_read_new();
+  if (!a) {
+    return false;
+  }
+  archive_read_support_format_all(a);
+  archive_read_support_filter_all(a);
+
+  int r = archive_read_open_filename(a, imagePath.toUtf8().constData(), 10240);
+  if (r != ARCHIVE_OK) {
+    archive_read_free(a);
+    return false;
+  }
+
+  bool result = scanForLivePatterns(a);
+
+  archive_read_close(a);
+  archive_read_free(a);
+  return result;
 }
 
 quint64 IsoImage::contentBytes(const IsoImageInfo &info)

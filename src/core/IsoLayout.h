@@ -66,7 +66,8 @@ public:
                         bool isoHybrid,
                         quint64 extraReserveBytes,
                         const QString &volumeLabel = QString(),
-                        bool windowsIso = false);
+                        bool windowsIso = false,
+                        bool linuxIso = false);
 
   /// Сколько байт отдать разделу с содержимым: содержимое плюс запас
   /// Объём раздела с содержимым образа: сам образ, запас под ФС и хвост носителя

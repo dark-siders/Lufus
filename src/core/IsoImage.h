@@ -21,6 +21,7 @@ struct IsoImageInfo {
   QString publisher;
   QString applicationId;
   QString creationDate;
+  bool isLive = false;           ///< Linux Live-образ (Fedora, Ubuntu, openSUSE, Arch и др.)
 };
 
 class IsoImage {
@@ -33,6 +34,9 @@ public:
 
   /// Объём содержимого для оценки места: учитываем и PVD, и реальный размер файла
   static quint64 contentBytes(const IsoImageInfo &info);
+
+  /// Детект Linux Live-образа: LiveOS/, casper/, root=live: в конфигах
+  static bool detectLinuxLive(const QString &imagePath);
 };
 
 } // namespace lufsus

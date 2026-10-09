@@ -49,7 +49,8 @@ target_include_directories(tst_core PRIVATE
   ${CMAKE_BINARY_DIR}/generated
 )
 
-target_link_libraries(tst_core PRIVATE Qt6::Test Qt6::Core)
+target_link_libraries(tst_core PRIVATE PkgConfig::LIBARCHIVE
+   Qt6::Test Qt6::Core)
 
 add_test(NAME core COMMAND tst_core)
 
@@ -64,7 +65,8 @@ target_include_directories(tst_devices PRIVATE
   ${CMAKE_BINARY_DIR}/generated
 )
 
-target_link_libraries(tst_devices PRIVATE
+target_link_libraries(tst_devices PRIVATE PkgConfig::LIBARCHIVE
+  
   Qt6::Test
   Qt6::Core
   Qt6::Concurrent
@@ -84,7 +86,8 @@ target_include_directories(tst_deviceselector PRIVATE
   ${CMAKE_BINARY_DIR}/generated
 )
 
-target_link_libraries(tst_deviceselector PRIVATE
+target_link_libraries(tst_deviceselector PRIVATE PkgConfig::LIBARCHIVE
+  
   Qt6::Test
   Qt6::Core
   Qt6::Concurrent
@@ -105,7 +108,8 @@ target_include_directories(tst_rawwriter PRIVATE
   ${CMAKE_BINARY_DIR}/generated
 )
 
-target_link_libraries(tst_rawwriter PRIVATE
+target_link_libraries(tst_rawwriter PRIVATE PkgConfig::LIBARCHIVE
+  
   Qt6::Test
   Qt6::Core
   Qt6::Concurrent
@@ -126,7 +130,8 @@ target_include_directories(tst_blockcheck PRIVATE
   ${CMAKE_BINARY_DIR}/generated
 )
 
-target_link_libraries(tst_blockcheck PRIVATE
+target_link_libraries(tst_blockcheck PRIVATE PkgConfig::LIBARCHIVE
+  
   Qt6::Test
   Qt6::Core
   Qt6::Concurrent
@@ -205,7 +210,8 @@ target_include_directories(tst_wimtool PRIVATE
   ${CMAKE_SOURCE_DIR}/src
 )
 
-target_link_libraries(tst_wimtool PRIVATE
+target_link_libraries(tst_wimtool PRIVATE PkgConfig::LIBARCHIVE
+  
   Qt6::Test
   Qt6::Core
 )
@@ -222,7 +228,8 @@ target_include_directories(tst_windowsunattend PRIVATE
   ${CMAKE_SOURCE_DIR}/src
 )
 
-target_link_libraries(tst_windowsunattend PRIVATE
+target_link_libraries(tst_windowsunattend PRIVATE PkgConfig::LIBARCHIVE
+  
   Qt6::Test
   Qt6::Core
 )
@@ -242,7 +249,8 @@ target_include_directories(tst_windowscustomizer PRIVATE
   ${CMAKE_SOURCE_DIR}/src
 )
 
-target_link_libraries(tst_windowscustomizer PRIVATE
+target_link_libraries(tst_windowscustomizer PRIVATE PkgConfig::LIBARCHIVE
+  
   Qt6::Test
   Qt6::Core
 )
@@ -260,7 +268,8 @@ target_include_directories(tst_windowsoptionspanel PRIVATE
   ${CMAKE_SOURCE_DIR}/src
 )
 
-target_link_libraries(tst_windowsoptionspanel PRIVATE
+target_link_libraries(tst_windowsoptionspanel PRIVATE PkgConfig::LIBARCHIVE
+  
   Qt6::Test
   Qt6::Widgets
   Qt6::Core
@@ -281,7 +290,8 @@ target_include_directories(tst_registry PRIVATE
   ${CMAKE_SOURCE_DIR}/src
 )
 
-target_link_libraries(tst_registry PRIVATE
+target_link_libraries(tst_registry PRIVATE PkgConfig::LIBARCHIVE
+  
   Qt6::Test
   Qt6::Core
 )
@@ -301,7 +311,8 @@ target_include_directories(tst_i18n PRIVATE
   ${CMAKE_BINARY_DIR}/generated
 )
 
-target_link_libraries(tst_i18n PRIVATE
+target_link_libraries(tst_i18n PRIVATE PkgConfig::LIBARCHIVE
+  
   Qt6::Test
   Qt6::Core
   Qt6::Concurrent

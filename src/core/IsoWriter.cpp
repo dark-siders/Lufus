@@ -373,7 +373,7 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
   IsoLayout layout = IsoLayoutPlanner::plan(job.scheme, job.target, job.fileSystem, job.clusterSize,
                                             diskBytes, IsoImage::contentBytes(isoInfo), isoInfo.bootable,
                                             isoInfo.hybrid, job.transformReserveBytes, job.volumeLabel,
-                                            job.isWindows);
+                                            job.isWindows, isoInfo.isLive);
   result.layout = layout;
   for (const QString &note : layout.notes) {
     step(5, note);

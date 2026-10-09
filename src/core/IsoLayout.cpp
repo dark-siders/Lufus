@@ -95,7 +95,8 @@ IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
                                  const bool isoHybrid,
                                  const quint64 extraReserveBytes,
                                  const QString &volumeLabel,
-                                 const bool windowsIso)
+                                 const bool windowsIso,
+                                 const bool linuxIso)
 {
   IsoLayout layout;
   layout.scheme = scheme;
@@ -148,7 +149,14 @@ const bool needEsp = target == TargetSystem::Uefi;
   //    «Your PC needs to be repaired». ---
   const bool windowsOneVolume = needEsp && windowsIso;
 
-  if (needEsp && !windowsOneVolume) {
+  //--- Linux Live-образы (Fedora, Ubuntu, openSUSE, Arch и др.) в UEFI также
+  //    требуют ОДИН FAT32-том: GRUB/isolinux ищут squashfs/LiveOS/casper
+  //    на том же разделе, где лежит загрузчик. Split ESP+Main ломает загрузку.
+  //    Как в Rufus — один том под всё, тип раздела Basic Data (не ESP),
+  //    чтобы firmware нашёл EFI/BOOT/BOOTX64.EFI на любом FAT. ---
+  const bool linuxOneVolume = needEsp && linuxIso;
+
+  if (needEsp && !windowsOneVolume && !linuxOneVolume) {
     //--- ESP получается больше: туда уходит только каталог EFI, но ФС нужна полноценная ---
     addPartition(QCoreApplication::translate("lufsus::IsoLayoutPlanner", "ESP"), FileSystemKind::Fat32, kEspBytes, true, true, QStringLiteral("ESP"), true);
     layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Creating an ESP (FAT32, %1) for UEFI bootloaders").arg(humanSize(kEspBytes));
@@ -173,10 +181,12 @@ const bool needEsp = target == TargetSystem::Uefi;
   //    Windows-УЕFI: один том с isEsp (фирмваре находит EFI/BOOT/BOOTX64.EFI на любом FAT),
   //    но несущий весь образ, включая sources\\boot.wim рядом с bootmgr/BCD;
   //    в GPT он получает тип Basic Data, а не ESP — иначе Setup его не видит ---
+  //    Linux Live: аналогично — один FAT32 том с isEsp+wholeContent, тип Basic Data. ---
+  const bool oneVolume = windowsOneVolume || linuxOneVolume;
   addPartition(QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Main"),
-               windowsOneVolume ? FileSystemKind::Fat32 : mainFs,
-               mainBytes, !needEsp || windowsOneVolume, true, volumeLabel,
-               windowsOneVolume, windowsOneVolume);
+               oneVolume ? FileSystemKind::Fat32 : mainFs,
+               mainBytes, !needEsp || oneVolume, true, volumeLabel,
+               oneVolume, oneVolume);
   if (layout.partitions.isEmpty()) {
     layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Device is too small for a partition holding the image contents");
     return layout;
@@ -191,6 +201,18 @@ const bool needEsp = target == TargetSystem::Uefi;
     if (mainFs != FileSystemKind::Fat32) {
       layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner",
                        "Windows boot files require FAT32: the whole image is written to a FAT32 partition");
+    }
+  }
+
+  //--- Linux Live (Fedora, Ubuntu, openSUSE, Arch и др.): один FAT32 том,
+  //    чтобы GRUB/isolinux нашли LiveOS/squashfs/casper на том же разделе. ---
+  if (linuxOneVolume) {
+    layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner",
+                     "Linux Live image: using a single FAT32 partition so that the "
+                     "bootloader and live system share the same volume");
+    if (mainFs != FileSystemKind::Fat32) {
+      layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner",
+                       "Live boot requires FAT32: the whole image is written to a FAT32 partition");
     }
   }
 
