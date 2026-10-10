@@ -17,7 +17,6 @@ public:
     bool ok = false;
     bool cancelled = false;
     QString error;
-    QString filePath;
   };
 
   using LogFn = std::function<void(const QString &)>;

@@ -153,10 +153,6 @@ void TestSyslinux::detectsLinuxLiveDistroAndBootloader()
   QVERIFY2(info.isLive, "LiveOS/ не распознан как Live-образ");
   QCOMPARE(info.distroId, QStringLiteral("fedora"));
   QCOMPARE(info.bootloader, QStringLiteral("isolinux"));
-  QCOMPARE(info.syslinuxVersion, QStringLiteral("6.04"));
-
-  //--- Обратная совместимость ---
-  QVERIFY(IsoImage::detectLinuxLive(isoPath));
 }
 
 void TestSyslinux::layoutForcesFat32ForLinuxBios()

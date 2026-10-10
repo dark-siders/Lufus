@@ -19,7 +19,6 @@ public:
     QString mountPoint;               ///< Смонтированный раздел с содержимым образа
     QString partitionPath;            ///< /dev/sdb1
     QString directory;                ///< Каталог загрузчика внутри ФС, заполняет stage()
-    bool persistence = false;         ///< Зарезервировано под Stage 2
   };
 
   struct Result {

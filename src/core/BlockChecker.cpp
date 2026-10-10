@@ -70,7 +70,7 @@ BlockChecker::Result BlockChecker::run(const Options &options,
     result.error = QCoreApplication::translate("lufsus::BlockChecker", "Device is smaller than a single block to check");
     return result;
   }
-  result.cellBad.assign(result.columns * result.rows, false);
+  result.cellBad = QVector<bool>(result.columns * result.rows, false);
 
   const int threadCount =
       qBound(1, options.threads > 0 ? options.threads : 4, int(qMin<quint64>(result.blocksTotal, 32)));

@@ -90,17 +90,11 @@ log "Добавление внешних утилит в AppDir…"
 bundle_tool wimlib-imagex
 bundle_tool reged
 
-#--- 2. Сборка AppImage ---
-if [[ "${APPDIR_ONLY}" == "true" ]]; then
-    log "AppDir готов: ${APPDIR}"
-    exit 0
-fi
-
-log "Сборка AppImage через appimagetool (deploy)…"
-
-#--- Excludelist для исключения системных библиотек (glibc и др.) ---
+#--- 2. Excludelist для исключения системных библиотек (glibc и др.) ---
 #--- Всё, чего здесь нет, попадает в AppImage: в частности, библиотеки
-#    wimlib-imagex и reged, без которых отключаются Windows-модификации. ---
+#    wimlib-imagex и reged, без которых отключаются Windows-модификации.
+#    Файл пишется до ветки --appdir-only, чтобы упаковщик (в т.ч. переносимая
+#    сборка scripts/build-appimage-portable.sh) мог использовать его отдельно. ---
 EXCLUDELIST="${BUILD_DIR}/excludelist.txt"
 cat > "${EXCLUDELIST}" << 'EOF'
 libc.musl-*
@@ -114,6 +108,14 @@ libm.so.*
 ld-linux-*
 ld-musl-*
 EOF
+
+#--- 3. Сборка AppImage ---
+if [[ "${APPDIR_ONLY}" == "true" ]]; then
+    log "AppDir готов: ${APPDIR}"
+    exit 0
+fi
+
+log "Сборка AppImage через appimagetool (deploy)…"
 
 # Проверка наличия appimagetool
 if ! command -v appimagetool &> /dev/null; then
@@ -146,7 +148,7 @@ else
     fi
 fi
 
-#--- 3. Проверка ---
+#--- 4. Проверка ---
 if [[ -f "${APPIMAGE}" ]]; then
     log "AppImage собран: ${APPIMAGE}"
     ls -lh "${APPIMAGE}"

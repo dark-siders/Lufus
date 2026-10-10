@@ -1,0 +1,50 @@
+#--- Сборочный образ для ПЕРЕНОСИМОГО AppImage ---
+#
+# AppImage линкуется с glibc сборочной системы, а glibc совместима только
+# «вперёд». На NixOS 26.05 это glibc 2.42 — такой AppImage не запустится на
+# Ubuntu 22.04/24.04, Debian 12/13 и т.п. Поэтому бинарь собирается здесь, на
+# старой базе Ubuntu 22.04 (glibc 2.35) — это минимальная практичная цель
+# (Ubuntu 22.04+, Debian 12+, Mint 21+).
+#
+# Это ИМЕННО образ СБОРКИ (компилятор/Qt/утилиты), а не упаковки: упаковку
+# делает отдельный образ appimagecrafters/appimagetool (см.
+# scripts/build-appimage-portable.sh).
+#
+# Проверено: этот файл задаёт окружение, сборку запускает
+# scripts/build-appimage-portable.sh (нужен доступ к docker).
+
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+#--- Инструменты сборки и зависимости проекта ---
+#   qt6-base-dev        — Qt 6.2.4 (Core/Gui/Widgets/Concurrent/Test), moc/uic/rcc
+#   libgl-dev /         — Qt6Gui требует WrapOpenGL; qt6-base-dev НЕ тянет
+#   libopengl-dev /       OpenGL-dev, без них find_package(Qt6 Gui) падает
+#   libglx-dev
+#   qt6-l10n-tools      — lrelease/lupdate (пересборка .qm; в репе .qm уже лежат)
+#   libarchive-dev      — распаковка ISO (IsoExtractor)
+#   wimtools            — wimlib-imagex (Windows-модификации)
+#   chntpw              — reged (офлайн-правка реестра)
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        cmake \
+        ninja-build \
+        pkg-config \
+        qt6-base-dev \
+        qt6-l10n-tools \
+        libgl-dev \
+        libopengl-dev \
+        libglx-dev \
+        libarchive-dev \
+        wimtools \
+        chntpw \
+        file \
+        ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+#--- lrelease/lupdate лежат в /usr/lib/qt6/bin и не всегда в PATH ---
+ENV PATH="/usr/lib/qt6/bin:${PATH}"
+
+WORKDIR /src

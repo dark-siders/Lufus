@@ -59,7 +59,6 @@ private Q_SLOTS:
 
 private:
   void buildUi();
-  void buildThemeMenu();
   void applyStartButtonState();
   void updateDriveSizeLabel();
   WriteMode currentMode() const;
@@ -73,7 +72,6 @@ private:
   void updatePersistenceSupport();
   /// Предел размера persistence по свободному месту на выбранном носителе
   void updatePersistenceLimits();
-  void startWrite();
   void cancelWrite();
   void applySelectedImage(const QString &fileName, bool logIt);
   void applyTheme(Theme theme);

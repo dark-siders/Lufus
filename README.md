@@ -106,9 +106,14 @@ cmake --build build
 
 # Без очистки кэша
 ./scripts/build-appimage.sh --no-clean
+
+# Переносимая сборка (Ubuntu 22.04, glibc 2.35 + упаковка в Docker)
+./scripts/build-appimage-portable.sh
 ```
 
 Скрипт создаёт `build-appimage/lufus-<version>-x86_64.AppImage` с excludelist для системных библиотек.
+
+Ограничения переносимости (glibc, FUSE, роль docker) — в [docs/appimage.md](docs/appimage.md).
 
 ---
 
@@ -137,8 +142,8 @@ src/
   ui/            # Qt Widgets: главное окно, селектор устройств, панель прогресса, лог
   resources/     # Иконки, стили (QSS), ресурсы Qt
 tests/           # Qt Test: CRC32, GPT/MBR, ISO9660, ФС, фильтры, DD, проверка блоков
-packaging/       # .desktop, metainfo, polkit policy, иконка, AppRun
-scripts/         # build-appimage.sh
+packaging/       # .desktop, metainfo, polkit policy, иконка, AppRun, Dockerfile сборки AppImage
+scripts/         # build-appimage*.sh
 docs/            # Документация (ru/en)
 ```
 

@@ -103,7 +103,6 @@ Persistence::Result Persistence::createStore(const QString &mountPoint, quint64 
   }
 
   result.ok = true;
-  result.filePath = filePath;
   return result;
 }
 

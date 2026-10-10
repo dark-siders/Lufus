@@ -41,7 +41,6 @@ private:
   lufsus::Progress m_lastProgress;
   bool m_hasProgress = false;
   bool m_finished = false;
-  bool m_finishedSuccess = false;
   QString m_finishedMessage;
 };
 

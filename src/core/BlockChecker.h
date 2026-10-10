@@ -18,7 +18,6 @@ public:
     bool destructive = false;            ///< Перезапись блоков: находим настоящие bad blocks
     int columns = 32;                    ///< Сетка карты
     int rows = 16;
-    int maxReportedBlocks = 32;          ///< Сколько смещений показать в отчёте
   };
 
   struct Result {

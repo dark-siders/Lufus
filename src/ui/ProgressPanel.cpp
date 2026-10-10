@@ -110,7 +110,6 @@ void ProgressPanel::applyProgress(const lufsus::Progress &progress)
 void ProgressPanel::applyFinished(bool success, const QString &message)
 {
   m_finished = true;
-  m_finishedSuccess = success;
   m_finishedMessage = message;
 
   m_progressBar->setValue(success ? 1000 : m_progressBar->value());

@@ -269,6 +269,43 @@ int runPrivilegedWorker()
   QTextStream output(stdout);
   QJsonObject event;
 
+  //--- Ревалидация задания в привилегированном процессе (оба режима: DD и ISO) ---
+  QString revalError;
+  if (!QFileInfo::exists(job.imagePath)) {
+    revalError = QCoreApplication::translate("main", "Image not found: %1").arg(job.imagePath);
+  } else if (!QFileInfo::exists(job.devicePath)) {
+    revalError = QCoreApplication::translate("main", "Device not found: %1").arg(job.devicePath);
+  } else if (!job.devicePath.startsWith(QLatin1String("/dev/"))) {
+    revalError = QCoreApplication::translate("main", "Invalid device path: %1").arg(job.devicePath);
+  }
+
+  // Проверка, что это не системный носитель
+  const lufsus::DeviceEnumerator::Result devResult =
+      lufsus::DeviceEnumerator::probeDevices({});
+  const QList<lufsus::MountEntry> mounts = lufsus::MountInfo::read();
+  for (const lufsus::DeviceInfo &dev : devResult.devices) {
+    if (dev.path == job.devicePath) {
+      const lufsus::DeviceAssessment assessment =
+          lufsus::SystemDiskFilter::assess(dev, mounts);
+      if (assessment.isForbidden()) {
+        revalError = QCoreApplication::translate("main", "Write forbidden: %1").arg(assessment.reason);
+        break;
+      }
+    }
+  }
+
+  if (!revalError.isEmpty()) {
+    lufsus::ErrorLog::write(lufsus::LogLevel::Error, revalError);
+    event.insert(QStringLiteral("event"), QStringLiteral("error"));
+    event.insert(QStringLiteral("message"), revalError);
+    event.insert(QStringLiteral("device"), job.devicePath);
+    output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
+    output.flush();
+    watcherStop.store(true);
+    cancelWatcher.join();
+    return 5;
+  }
+
   if (job.mode == lufsus::WriteMode::DdRaw) {
     //--- Режим DD: копируем образ блоками, затем по требованию читаем носитель обратно ---
     lufsus::RawWriter::Options options;
@@ -328,43 +365,6 @@ int runPrivilegedWorker()
     cancelWatcher.join();
 
     return result.error.isEmpty() ? 0 : 4;
-  }
-
-  //--- Ревалидация задания в привилегированном процессе ---
-  QString revalError;
-  if (!QFileInfo::exists(job.imagePath)) {
-    revalError = QCoreApplication::translate("main", "Image not found: %1").arg(job.imagePath);
-  } else if (!QFileInfo::exists(job.devicePath)) {
-    revalError = QCoreApplication::translate("main", "Device not found: %1").arg(job.devicePath);
-  } else if (!job.devicePath.startsWith(QLatin1String("/dev/"))) {
-    revalError = QCoreApplication::translate("main", "Invalid device path: %1").arg(job.devicePath);
-  }
-
-  // Проверка, что это не системный носитель
-  const lufsus::DeviceEnumerator::Result devResult =
-      lufsus::DeviceEnumerator::probeDevices({});
-  const QList<lufsus::MountEntry> mounts = lufsus::MountInfo::read();
-  for (const lufsus::DeviceInfo &dev : devResult.devices) {
-    if (dev.path == job.devicePath) {
-      const lufsus::DeviceAssessment assessment =
-          lufsus::SystemDiskFilter::assess(dev, mounts);
-      if (assessment.isForbidden()) {
-        revalError = QCoreApplication::translate("main", "Write forbidden: %1").arg(assessment.reason);
-        break;
-      }
-    }
-  }
-
-  if (!revalError.isEmpty()) {
-    lufsus::ErrorLog::write(lufsus::LogLevel::Error, revalError);
-    event.insert(QStringLiteral("event"), QStringLiteral("error"));
-    event.insert(QStringLiteral("message"), revalError);
-    event.insert(QStringLiteral("device"), job.devicePath);
-    output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
-    output.flush();
-    watcherStop.store(true);
-    cancelWatcher.join();
-    return 5;
   }
 
   //--- Режим ISO: используем IsoWriter ---

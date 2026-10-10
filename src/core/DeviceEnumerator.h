@@ -17,7 +17,6 @@ namespace lufsus {
 struct SysfsProbe {
   bool removable = false;
   bool readOnly = false;
-  bool rotational = false;
   quint64 sizeBytes = 0;   ///< размер из size в секторах по 512 байт
   QString vendor;
   QString model;
@@ -30,7 +29,6 @@ public:
     bool includeInternal = false; ///< Показывать внутренние диски (с предупреждением)
     bool demo = false;            ///< Демонстрационные устройства вместо реальных
     QString sysfsRoot = QStringLiteral("/sys");
-    QString procRoot = QStringLiteral("/proc");
   };
 
   struct Result {
