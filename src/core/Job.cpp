@@ -260,6 +260,10 @@ QString WriteJob::toJson() const
     object.insert(QStringLiteral("transformReserveBytes"), static_cast<double>(transformReserveBytes));
   }
 
+  if (persistenceBytes > 0) {
+    object.insert(QStringLiteral("persistenceBytes"), static_cast<double>(persistenceBytes));
+  }
+
   return QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact));
 }
 
@@ -309,6 +313,8 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
   }
   job.transformReserveBytes =
       static_cast<quint64>(object.value(QStringLiteral("transformReserveBytes")).toDouble());
+  job.persistenceBytes =
+      static_cast<quint64>(object.value(QStringLiteral("persistenceBytes")).toDouble());
 
   if (!ok) {
     return fail(QCoreApplication::translate("Job", "Job contains an unknown value"));
@@ -324,6 +330,11 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
     //    и модификации были бы не выполненной работой, а тихим no-op ---
     return fail(QCoreApplication::translate("Job",
                    "Image transformations are not supported in DD mode"));
+  }
+  if (job.mode != WriteMode::Iso && job.persistenceBytes > 0) {
+    //--- Persistence требует разметки и распаковки образа: в DD это no-op ---
+    return fail(QCoreApplication::translate("Job",
+                   "Persistence is not supported in DD mode"));
   }
   if (job.transforms.isEmpty() && job.transformReserveBytes > 0) {
     return fail(QCoreApplication::translate("Job",

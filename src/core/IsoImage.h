@@ -17,10 +17,16 @@ struct IsoImageInfo {
   quint64 fileSize = 0;          ///< Реальный размер файла
   quint64 bootCatalogLba = 0;
   QString volumeLabel;
-  QString systemId;
-  QString publisher;
-  QString applicationId;
-  QString creationDate;
+  bool isLive = false;           ///< Linux Live-образ (Fedora, Ubuntu, openSUSE, Arch и др.)
+  QString distroId;              ///< Семейство дистрибутива: fedora, ubuntu, arch, opensuse, nixos…
+  QString bootloader;            ///< Найденный загрузчик: isolinux, syslinux, grub
+};
+
+/// Результат сканирования образа на признаки Linux Live и его загрузчика
+struct LiveImageInfo {
+  bool isLive = false;
+  QString distroId;
+  QString bootloader;
 };
 
 class IsoImage {
@@ -33,6 +39,9 @@ public:
 
   /// Объём содержимого для оценки места: учитываем и PVD, и реальный размер файла
   static quint64 contentBytes(const IsoImageInfo &info);
+
+  /// Детект Linux Live-образа вместе с семейством дистрибутива и загрузчиком
+  static LiveImageInfo detectLive(const QString &imagePath);
 };
 
 } // namespace lufsus

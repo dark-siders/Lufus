@@ -218,7 +218,7 @@ ctest --test-dir build --output-on-failure
 - Собирает через `cmake --install DESTDIR=AppDir`
 - Excludelist: glibc, libstdc++, libgcc, libpthread, librt, libdl, libm, ld-linux
 - **Bundles wimlib-imagex и reged** в `usr/bin` + их приватные библиотеки в `usr/lib` (префикс имени, чтобы не конфликтовать с Qt)
-- `appimagetool deploy --exclude-file` (Docker fallback)
+- Упаковка: хостовый `appimagetool`, а `--docker` делегирует переносимой сборке (`linuxdeploy` + Qt-плагин в Ubuntu 22.04)
 - Результат: `lufus-<version>-x86_64.AppImage`
 
 ---

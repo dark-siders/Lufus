@@ -123,7 +123,7 @@ Switch: Menu → Settings → Theme (saved in QSettings).
 | "Media too small" | Stick smaller than image size + 10% FS overhead + modification reserve |
 | "Write forbidden" | System disk or disk with active swap selected |
 | "pkexec not found" | Install `polkit` + `polkit-kde-agent` / `polkit-gnome` |
-| "appimagetool not found" | Use `--docker` or install `appimagetool` |
+| "appimagetool not found" | Use `--docker` (build + linuxdeploy in container) |
 | DD verification error | Stick may have bad blocks → run "Check for bad blocks" |
 | "Windows options unavailable" | Missing `wimlib-imagex` or `reged` — install packages or use Nix/AppImage |
 
@@ -163,7 +163,7 @@ lufus --demo-devices
 # AppDir only
 ./scripts/build-appimage.sh --appdir-only
 
-# Via Docker (appimagetool in container)
+# Via Docker (build + linuxdeploy in Ubuntu 22.04)
 ./scripts/build-appimage.sh --docker
 
 # Without clean

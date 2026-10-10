@@ -1,15 +1,13 @@
-# AGENTS.md — журнал проекта lufsus
+# AGENTS.md — журнал проекта lufus
 
-Нативный аналог Rufus для Linux: запись ISO/IMG на USB-накопители, выбор схемы
-разделов MBR/GPT, целевой системы BIOS/UEFI, файловой системы FAT32/NTFS/ext4/exFAT,
-проверка носителя на битые блоки.
+Нативный аналог Rufus для Linux: запись ISO/IMG на USB-накопители, схема разделов
+MBR/GPT, целевая система BIOS/UEFI, ФС FAT32/NTFS/ext4/exFAT, проверка носителя
+на битые блоки. Компоновка интерфейса Rufus 1:1, но иконка, логотип и название —
+свои (проект не связан с Rufus/Aibo и не использует его товарные знаки).
 
-Компоновка интерфейса повторяет Rufus 1:1, но иконка, логотип и название — свои
-(проект не связан с Rufus/Aibo и не использует его товарные знаки).
-
-> Этот файл ведётся как рабочий журнал: сюда вносятся решения по архитектуре,
-> состояние фаз и важные договорённости. Правки в `~/.config/opencode/AGENTS.md`
-> (глобальный файл) — отдельно, по явному разрешению владельца.
+> Рабочий журнал: архитектурные решения, статус фаз, важные договорённости.
+> Правки в `~/.config/opencode/AGENTS.md` (глобальный файл) — отдельно, по
+> явному разрешению владельца.
 
 ---
 
@@ -19,17 +17,20 @@
 |---|---|
 | Стек | C++17 + Qt 6 Widgets, без QML |
 | Режимы записи | `ISO` (разметка + распаковка образа) и `DD-RAW` (побайтовая запись), переключатель в UI |
-| Привилегии | `pkexec` + polkit-action; job передаётся в привилегированный процесс через stdin |
+| Привилегии | `pkexec` + polkit-action; job передаётся привилегированному процессу через stdin |
 | Упаковка | `CMakeLists.txt` + скрипт AppImage + `flake.nix`/`default.nix` для NixOS |
 | Внешний вид | Компоновка Rufus 1:1, собственные иконка/лого/название |
-| Название | `lufsus`, APP_ID `org.lufus.Lufus` (имя бинаря и всех файлов метаданных) |
-| Windows-опции | Паритет с Rufus: unattend + офлайн-правка реестра в `boot.wim`/`install.wim`; выбор редакции и ESD→WIM не делаем, OneDrive/Outlook не удаляем |
+| Имена | бинарь/пакет `lufus`, APP_ID `org.lufus.Lufus`; C++ неймспейс — `lufsus` (намеренно, для совместимости тестов) |
+| Windows-опции | Паритет с Rufus: unattend + офлайн-правка реестра в `boot.wim`. Выбор редакции, ESD→WIM и удаление OneDrive/Outlook — НЕ делаем |
+| Linux Live | Fedora Live (GRUB-only, без isolinux) — **только DD-режим**; Mint/Ubuntu/Debian в ISO-режиме (single-volume + persistence) |
 | Лицензия | GPL-3.0-or-later |
 | CI | Не добавляется на текущем этапе (решение владельца) |
 
 ## 2. Каналы распространения
 
-1. **AppImage** (основной переносимый канал) — `scripts/build-appimage.sh`.
+1. **AppImage** (основной переносимый канал) — `scripts/build-appimage.sh`
+   (сборка на хосте) и `scripts/build-appimage-portable.sh` (переносимая сборка
+   в контейнере Ubuntu 22.04: glibc 2.35 + упаковка `linuxdeploy` + Qt-плагин).
 2. **NixOS/nixpkgs** — `default.nix` (нативная сборка) и `flake.nix`
    (`nixpkgs-nixos-26.05`, только stable-канал, без unstable).
 3. Дистрибутивные пакеты (`.deb`/`.rpm`) — вне текущего объёма.
@@ -39,1002 +40,377 @@
 ```
 CMakeLists.txt      cmake/         — сборка
 flake.nix           default.nix    — NixOS
+AGENTS.md                          — этот журнал
 src/core/           — системная логика (устройства, права, запись, ФС, разметка)
 src/ui/             — интерфейс Qt Widgets
-src/resources/      — стиль и иконки
+src/resources/      — стиль, иконки, переводы
 packaging/appimage/ — AppRun, .desktop, metainfo, polkit policy
-scripts/            — build-appimage.sh и помощники
+packaging/docker/   — Dockerfile.appimage (переносимая сборка)
+scripts/            — build-appimage*.sh и помощники
 tests/              — модульные тесты (Qt Test)
 docs/               — документация (ru/en)
 ```
 
-## 4. Журнал фаз
+## 4. Журнал фаз (1–8)
 
-Порядок фаз фиксирован: сначала ядро, потом упаковка, потом документация.
-Фаза считается закрытой, когда проходит `nix develop` → `cmake` → `ctest`.
+Порядок фаз: сначала ядро, потом упаковка, потом документация. Фаза закрыта,
+когда проходит `nix develop` → `cmake` → `ctest`. Сборка — только через
+`nix develop` (системных cmake/Qt6 нет): `cmake -S . -B build -G Ninja &&
+cmake --build build`, затем `ctest --test-dir build --output-on-failure`.
+`nix build .#lufus` собирает пакет. Имя LUFUS_APP_NAME/LUFUS_APP_ID задаётся в
+`CMakeLists.txt`.
 
-### Фаза 1 — каркас, CMake, UI
-Статус: **завершена** (2026-10-02)
-- [x] Решения по архитектуре, структура каталогов
-- [x] `CMakeLists.txt`, шаблон версии
-- [x] `flake.nix` / `default.nix` для `nix develop`
-- [x] Заголовки ядра: типы, описание задания, прогресс, устройство
-- [x] Интерфейс: главное окно, выбор устройства, опции образа, прогресс, лог
-- [x] Диалоги: журнал, About, проверка битых блоков
-- [x] Ресурсы: тема оформления и SVG-иконки
-- [x] `main.cpp` с разбором аргументов
-- [x] `packaging/appimage/*` (шаблоны .desktop, metainfo, polkit policy, AppRun)
-- [x] Сборка и запуск окна
+- **Фаза 1 — каркас, CMake, UI** (завершена 2026-10-02): структура каталогов,
+  `CMakeLists.txt`, `flake.nix`/`default.nix`, заголовки ядра, главное окно
+  (выбор устройства, опции образа, прогресс, лог), диалоги (журнал, About,
+  проверка битых блоков), ресурсы и SVG-иконки, `main.cpp`, `packaging/appimage/*`.
+  На старте `DeviceEnumerator` отдаёт демо-набор.
+- **Фаза 2 — устройства и защита** (2026-10-02): `MountInfo` (разбор
+  `/proc/self/mountinfo`, unescape, btrfs/swap), `DeviceEnumerator`
+  (`lsblk --json` + sysfs + mountinfo; тестируемые парсеры через
+  `Options::sysfsRoot`), `SystemDiskFilter` (жёсткий запрет системных носителей,
+  LVM/RAID/LUKS, активный swap; подтверждение для внутренних дисков), UI-пометки
+  и блокировка READY, `--list-devices` / `--all-devices`.
+  Замечания: `DeviceInfo::writable` — справочное (реальные права даёт pkexec);
+  пустой список — не ошибка; `bus` берётся из `TRAN`, а из sysfs — только если
+  `TRAN` пуст; тест `tst_deviceselector` (offscreen); **в `nix build` попадают
+  только git-индексированные файлы (`git add -N`), `build/` исключён**.
+- **Фаза 3 — DD и проверка носителя** (2026-10-02): `RawWriter` (запись блоками,
+  отмена, `checkLimits()`, read-back verify), `BlockChecker` (до 32 потоков, карта
+  битых блоков, разрушающий режим), диалог проверки с картой, `--block-check`.
+  Замечания: носитель открывается без `O_CREAT`; размер блочного — `BLKGETSIZE64`,
+  файла — `lseek`; короткий хвост дополняется нулями; проверка по умолчанию
+  read-only, разрушающий режим — по снятию галочки; хвост короче блока не
+  проверяется. Тесты `tst_rawwriter`, `tst_blockcheck`.
+- **Фаза 4 — режим ISO** (2026-10-03): `IsoImage` (PVD/El Torito ISO9660, hybrid
+  MBR), `PartitionTable` (MBR 4 primary + GPT с CRC32 и резервной копией),
+  `FilesystemFormatter` (vfat/ntfs/ext4/exfat + метка), `MountGuard`, `IsoExtractor`
+  (libarchive, fallback bsdtar, префикс EFI, безопасность путей), `IsoLayout`/
+  `IsoWriter`, `IsoImageBuilder` (синтетический ISO9660 для тестов).
+  Замечания: исправлена both-endian (`putBothEndian32/16`, LE-first — иначе
+  libarchive «Unrecognized archive format»); GPT с backup и общим disk GUID;
+  hybrid MBR объединяется с защитной/обычной MBR, bootstrap 440 байт переносится;
+  UEFI-ESP = отдельный FAT32 512 MiB с только `EFI/`. Тесты 6/6, 27.
+- **Фаза 5 — поток и привилегии** (2026-10-03): `WriteWorker` в `QThread` (этапы,
+  прогресс, скорость, отмена), `RootAuthority` (pkexec + JSON через stdin/stdout),
+  ISO- и DD-режимы в `runPrivilegedWorker`, ревалидация задания в root-процессе,
+  polkit `.policy`, интеграция в `MainWindow` (START → pkexec, прогресс, отмена,
+  модальное подтверждение для внутренних дисков).
+- **Фаза 6 — упаковка** (2026-10-03): `cmake --install` (бинарь, AppRun, .desktop,
+  metainfo, иконка, policy), `scripts/build-appimage.sh` (`--docker`,
+  `--appdir-only`, `--no-clean`), excludelist (glibc-семейство), упаковка
+  `appimagetool` (хостовый путь). В nixpkgs 26.05 `appimagetool` отсутствует —
+  полноценная AppImage через nix не настроена, используется скрипт (docker).
+  Все шаблоны переименованы под `lufus`/`org.lufus.Lufus`. Позже (2026-10-10)
+  упаковка переведена на `linuxdeploy` + `linuxdeploy-plugin-qt` в образе
+  сборщика Ubuntu 22.04 (`packaging/docker/Dockerfile.appimage`,
+  `scripts/build-appimage-portable.sh`); `--docker` делегирует ему. Сборка
+  **проверена**: `build-appimage/lufus-1.0.0-x86_64.AppImage` (~27 МБ) запускается
+  в Ubuntu 22.04 (`--appimage-extract-and-run --help`). Версия для имени файла
+  извлекается из блока `project(...)` `CMakeLists.txt` (устойчиво к переносу
+  `VERSION` на отдельную строку; в `linuxdeploy` — `LINUXDEPLOY_OUTPUT_VERSION`).
+  В контейнере нет FUSE → linuxdeploy-обёртки запускаются через
+  `--appimage-extract-and-run`.
+- **Фаза 7 — тесты и документация** (2026-10-03): Qt Test (CRC32 GPT, ISO9660 PVD,
+  фильтр дисков, ФС↔кластер), `README`/`README_en` (бейджи, переключатель языка),
+  `docs/architecture*`, `docs/usage*` (ru/en).
+- **Фаза 8 — полировка** (2026-10-03, аудит 2026-10-03): i18n (274 строки, ru/en),
+  темы (тёмная/светлая/системная), QSettings (геометрия, тема, язык, режим,
+  последний образ), смена языка на лету (`retranslateUi` + `changeEvent`), журнал
+  ошибок в файл и crash dump. Аудит выявил 3 причины неработающих переводов:
+  (1) локальный `tr()`-хелпер в ядре давал контекст `"RawWriter"` вместо
+  `lufsus::RawWriter` — все вызовы переведены на явный
+  `QCoreApplication::translate("lufsus::Класс", ...)`; (2) `lufus.qrc` дублировал
+  префиксы (`:/styles/styles/...`) — весь ресурс переведён на `prefix="/"`;
+  (3) `.qm` лежали вне `qrc` — каталог перенесён в `src/resources/translations/`.
+  Сборка `.qm` автоматическая (`lrelease` + `lufus_translations`); в Nix добавлен
+  `qt6.qttools`. Исходный язык — **английский**, русский только в `lufus_ru.ts`.
+  Регрессии: `tests/tst_i18n.cpp`.
 
-Замечания по итогам фазы:
-- Сборка проверяется только через `nix develop` (системных cmake/Qt6 нет).
-  `cmake -S . -B build -G Ninja && cmake --build build`, затем
-  `ctest --test-dir build --output-on-failure` и `./build/lufsus --demo-devices`.
-- `nix build .#lufsus` собирает пакет: бинарь, AppRun, `.desktop`, metainfo,
-  иконка и polkit policy устанавливаются на место.
-- Реального перечисления устройств и записи пока нет: `DeviceEnumerator` отдаёт
-  демо-набор, при старте на USB пишет только сообщение в журнал. Обе точки входа
-  ядра отложены до Фазы 2.
-- Идентификаторы согласованы: имя бинаря `lufus`, APP_ID `org.lufus.Lufus`
-  (в `CMakeLists.txt` задаётся `LUFUS_APP_NAME` и `LUFUS_APP_ID`, имена файлы
-  метаданных строятся от них — менять надо только эти переменные).
+## 5. Фаза 9 — Windows 11: паритет с Rufus
 
-### Фаза 2 — системное ядро: устройства и защита
-Статус: **завершена** (2026-10-02)
-Цель: показать реальные накопители и не дать записать на системный носитель.
-- [x] `MountInfo` — разбор `/proc/self/mountinfo` (точка монтирования, ФС, ro/rw),
-      unescape путей, обработка источников btrfs и активного swap
-- [x] `DeviceEnumerator` — `lsblk --json` + sysfs (`size`, `removable`, `ro`)
-      + `/proc/self/mountinfo`; парсеры вынесены отдельно и тестируются на фикстурах;
-      `Options::sysfsRoot`/`procRoot` позволяют проверять разбор на фикстурах
-- [x] `SystemDiskFilter` — жёсткий запрет системных носителей, разделы LVM/RAID/LUKS,
-      активный swap; «опасный» статус для внутренних дисков с подтверждением
-- [x] Тесты: разбор lsblk-JSON и mountinfo, решения фильтра (`tests/tst_devices.cpp`)
-- [x] UI: реальный список устройств, пометки «системный», «внутренний», «занят»;
-      системный носитель виден в списке, но не выбирается; кнопка READY блокируется;
-      в меню дополнительных действий — переключатель «Показывать внутренние диски»
-- [x] Диагностика: `--list-devices` печатает носители и решение защиты,
-      `--all-devices` добавляет внутренние диски
+Статус: **завершена по коду**, проверена на реальном железе (см. §6). Цель —
+модификации, которые Rufus делает по кнопке START (диалог «Customize Windows
+installation?»). Свой редактор ISO9660 не нужен: содержимое распаковывается в
+примонтированный раздел, файлы инъецируются, WIM правится на месте.
 
-Замечания по итогам фазы:
-- `DeviceInfo::writable` заполняется через `access(W_OK)`, но в решении о записи
-  не участвует: блочные устройства принадлежат root, реальные права даёт
-  `pkexec` (Фаза 5). Поле оставлено как справочное.
-- Пустой список накопителей — не ошибка опроса: `Result::error` остаётся пустым,
-  сообщение «Накопители не найдены» выдаёт вызывающий код.
-- `sysfsRoot` в sysfs для обычных дисков ведёт в `bus/block`: это не шина,
-  поэтому `bus` берётся из `TRAN`, а из sysfs — только если `TRAN` пуст.
-- Тест `tests/tst_deviceselector.cpp` (offscreen) проверяет, что системный носитель
-  остаётся видимым, но недоступен для выбора.
-- В `nix build` попадают только git-индексированные файлы: новые файлы нужно
-  добавить в индекс (`git add -N`), иначе сборка падает на отсутствии исходников.
-  Каталог `build/` дополнительно исключён в `default.nix` через `cleanSourceWith`.
+### 5.0 Что выяснено о Rufus
+- Rufus **не патчит исполняемые файлы**. Механизм — офлайн-правка реестра в
+  `boot.wim` + `unattend.xml`. **Правится только `boot.wim`**: unattend кладётся
+  в корень как `Autounattend.xml` (если есть секция `WindowsPE`), иначе — на
+  носитель в `sources/$OEM$/$$/Panther/unattend.xml`. В `install.wim` unattend
+  **не** кладётся.
+- `Windows\System32\config\SYSTEM` извлекается из `boot.wim`, ключи добавляются,
+  hive возвращается в образ.
+- `sources\appraiserres.dll` заменяется пустым файлом (appraiser отваливается
+  целиком — обход всех проверок разом).
+- Пункты диалога: MSG_329/330/331/332/333/334/335/323/350 + меню QoL. Rufus 4.15.
 
-### Фаза 3 — режим DD и проверка носителя
-Статус: **завершена** (2026-10-02)
-- [x] `RawWriter` — запись образа блоками, отмена, ограничение по размеру носителя;
-      `checkLimits()` проверяет носитель до записи (образ больше носителя, образ и
-      носитель — один файл, образ не найден), `maxBytes` ограничивает объём
-- [x] Проверка read-back после записи: обратное чтение со сверкой порций,
-      первое расхождение указывается со смещением; отдельный `verify()`
-      проверяет уже записанный носитель
-- [x] `BlockChecker` — параллельное чтение носителя (`std::thread`, до 32 потоков),
-      карта битых блоков, разрушающий режим с перезаписью блока образцом
-- [x] Диалог проверки: реальная карта блоков вместо заглушки, прогресс в
-      фоновом потоке, остановка, отчёт со смещениями битых блоков
-- [x] Тесты: `tests/tst_rawwriter.cpp` (расчёт объёма, отмена на середине,
-      ограничение объёма, поиск расхождения, проверка носителя),
-      `tests/tst_blockcheck.cpp` (диалог с настоящей картой)
-
-Замечания по итогам фазы:
-- `RawWriter` открывает носитель без `O_CREAT`: несуществующий путь — ошибка,
-  а не новый файл. Размер блочного устройства берётся `BLKGETSIZE64`,
-  для обычных файлов — `lseek`.
-- Короткая последняя порция образа дополняется нулями: это то же поведение,
-  что и в Rufus при записи образа на носитель большего размера.
-- `verify()` открывает носитель отдельно от записи — проверяются уже сброшенные
-  на носитель данные.
-- `BlockChecker` считает блоки целыми: хвост носителя короче блока не проверяется.
-- По умолчанию проверка носителя идёт **только на чтение**; разрушающий режим
-  включается снятием галочки и стирает содержимое носителя.
-- Привилегированный воркер (`--privileged-worker`) выполняет DD-запись и печатает
-  JSON-события прогресса и итога; ISO-режим в нём ещё не поддержан (Фаза 4).
-- Диагностика из командной строки: `--block-check <путь>` печатает карту и
-  список смещений битых блоков, `--block-check-write` включает перезапись.
-
-### Фаза 4 — режим ISO: разметка, ФС, содержимое
-Статус: **завершена** (2026-10-03)
-- [x] `IsoImage` — разбор PVD/El Torito ISO9660, объём содержимого, гибридный MBR, загрузочность
-- [x] `PartitionTable` — MBR (4 primary + активный) и GPT с CRC32, резервная копия GPT, GUID в mixed-endian
-- [x] `FilesystemFormatter` — mkfs.vfat/mkfs.ntfs/mkfs.ext4/mkfs.exfat + метка тома, валидация кластеров
-- [x] `MountGuard` — размонтирование разделов носителя, защищённые точки монтирования, временные каталоги
-- [x] `IsoExtractor` — libarchive (ISO9660), запасной путь bsdtar, префикс-фильтр (EFI), безопасность путей
-- [x] `IsoLayout` / `IsoWriter` — планирование UEFI (ESP + основной) и BIOS, запись GPT/MBR, гибридный MBR для обеих схем, резервная GPT
-- [x] `IsoImageBuilder` — синтетический ISO9660 для тестов с вложенными каталогами, path tables, корректная both-endian кодировка
-- [x] Тесты: CRC32 GPT (включая reserved field), разбор ISO9660 PVD/El Torito/hybrid, GPT round-trip с резервной копией, hybrid MBR для MBR и GPT, планирование разметки UEFI/BIOS, extractor round-trip с вложенными каталогами и EFI-префиксом, валидация ФС и кластеров
-
-Замечания по итогам фазы:
-- Исправлена ошибка кодировки both-endian в `putBothEndian32/16` (был BE-first, стандарт требует LE-first) — это ломало `isValid733Integer` в libarchive и приводило к "Unrecognized archive format".
-- `IsoImageBuilder` теперь создаёт валидные ISO9660 с path tables (Type-L и Type-M), корректными записями каталогов (LE/LE extent/size, flags, volume sequence), вложенными каталогами (EFI/BOOT/...), корректными датами.
-- `PartitionTable` генерирует полную GPT с резервной копией (33 сектора в конце диска) и одинаковым disk GUID для обеих копий; `parseGptBackup` проверяет CRC, LBA и границы.
-- Гибридный MBR объединяется с защитной MBR (GPT) и с обычной MBR (схема MBR) — bootstrap код из образа (первые 440 байт) переносится в MBR носителя.
-- `IsoLayout` для UEFI создаёт отдельный ESP (FAT32, 512 MiB) с `extractContent=true` — в него попадает только каталог `EFI/` из образа; основной раздел содержит остальное содержимое.
-- `IsoExtractor` использует `archive_read_support_format_all` + `archive_read_support_filter_all` для надёжного открытия; фильтр по префиксу (EFI) работает корректно; считаются только регулярные файлы (`AE_IFREG`); смена cwd в целевой каталог перед извлечением.
-- Все тесты проходят: 6/6 тестовых наборов, 27 отдельных тестов.
-
-### Фаза 5 — поток выполнения и привилегии
-Статус: **завершена** (2026-10-03)
-- [x] `WriteWorker` в `QThread` — этапы (Analysing, Unmounting, WritingPartitionTable, WritingFilesystem, CopyingFiles, Mounting, Finalising), прогресс, скорость, отмена
-- [x] `RootAuthority` — pkexec + JSON через stdin/stdout, запуск привилегированного процесса
-- [x] ISO-режим в привилегированном воркере (`runPrivilegedWorker`): `IsoWriter::run` с JSON-прогрессом
-- [x] DD-режим в привилегированном воркере: `RawWriter::run` с JSON-прогрессом
-- [x] Ревалидация задания в привилегированном процессе (путь образа, доступ к устройству, системный носитель)
-- [x] Polkit-action файл (`.policy`) в `packaging/appimage/org.lufsus.Lufsus.policy`
-- [x] Интеграция `RootAuthority` в `MainWindow`: кнопка START → pkexec, прогресс-бар, лог, отмена, модальное подтверждение для внутренних дисков
-- [x] UI: кнопка READY → CANCEL при записи, прогресс-бар, лог, модальное подтверждение для внутренних дисков
-
-Замечания по итогам:
-- `WriteWorker` и `RootAuthority` добавлены в `src/core/`, подключены в `CMakeLists.txt`
-- `main.cpp`: `runPrivilegedWorker` поддерживает оба режима (ISO и DD) с JSON-прогрессом + ревалидация (путь образа, доступ к устройству, защита системных дисков через `SystemDiskFilter`)
-- `RootAuthority`: pkexec + JSON через stdin/stdout, управление процессом, парсинг событий
-- `MainWindow`: кнопка READY → CANCEL при записи, прогресс-бар (`ProgressPanel::applyProgress`), лог, модальное подтверждение для внутренних дисков, кнопка CANCEL → отмена через `RootAuthority::cancel()`
-- `packaging/appimage/org.lufsus.Lufsus.policy` добавлен для pkexec
-- Все тесты проходят (6/6), nix build успешен
-
-### Фаза 6 — сборка и упаковка
-Статус: **завершена** (2026-10-03)
-- [x] `install()`: бинарь `lufus`, `.desktop`, `metainfo`, иконка, polkit policy
-- [x] `scripts/build-appimage.sh` (+ `--docker`, `--appdir-only`, `--no-clean`)
-- [x] excludelist (glibc-семейство), `appimagetool` с глаголем `deploy`
-- [x] `default.nix`, `flake.nix` — пакет `lufus` собирается успешно через `nix build .#lufus`
-
-Замечания:
-- Имя программы/пакета/бинарного файла: **`lufus`** (не `lufsus`), APP_ID `org.lufus.Lufus`
-- `scripts/build-appimage.sh` создан, собирает AppDir через `cmake --install`, поддерживает `--docker`, `--appdir-only`, `--no-clean`
-- Excludelist для исключения системных библиотек (glibc, libstdc++, libgcc и др.) добавлен в скрипт
-- Используется глагол `deploy` у `appimagetool` для правильной сборки AppImage
-- AppDir успешно создаётся (бинарь `lufus`, `.desktop`, `metainfo`, иконка, polkit policy, AppRun)
-- `appimagetool` недоступен в nixpkgs 26.05 (`appimageTools` — другой формат), полноценная сборка AppImage через nix — пока не настроена; используется скрипт с `--docker` для CI
-- Все файлы `.in` шаблонов, иконка, `.desktop`, `metainfo`, policy переименованы под `lufus` / `org.lufus.Lufus`
-- C++ неймспейс остался `lufsus` (намеренно, для совместимости тестов), бинарный/пакетный префикс — `lufus`
-
-### Фаза 7 — тесты и документация
-Статус: **завершена** (2026-10-03)
-- [x] Тесты Qt Test: CRC32 GPT, разбор ISO9660 PVD, фильтр системных дисков, ФС↔кластер (покрыты в tst_isomode.cpp, tst_devices.cpp, tst_core.cpp)
-- [x] `README.md` / `README_en.md` — шапка с бейджами (версия, лицензия, ОС, язык, последний коммит), переключатель языка
-- [x] `docs/architecture.md` / `docs/architecture_en.md` — компоненты, поток данных, ключевые решения, тестирование, AppImage
-- [x] `docs/usage.md` / `docs/usage_en.md` — руководство: быстрый старт, режимы ISO/DD, защита, проверка носителя, темы, горячие клавиши, troubleshooting, CLI
-
-Замечания:
-- Все тесты проходят (6 наборов, 27 тестов)
-- Документация на русском и английском в парах (ru/en)
-- README шапка в стиле nixosniri: бейджи версия/лицензия/ОС/язык/последний коммит, переключатель языка, таблица возможностей, предупреждение DD
-
-### Фаза 8 — полировка и стабильность
-Статус: **завершена** (2026-10-03), доработана аудитом (2026-10-03)
-- [x] Перевод интерфейса на i18n-файлы (ru/en), переведены все 274 строки
-- [x] Тёмная тема, следование системной теме, ручное переключение (тёмная/светлая/системная)
-- [x] Запись настроек окна (QSettings): геометрия, состояние, тема, язык, внутренние диски,
-      последний выбранный образ, режим записи (ISO/DD)
-- [x] Переключение языка на лету: `MainWindow::retranslateUi()` + `changeEvent(LanguageChange)`
-- [x] Журнал ошибок в файл, аварийный дамп при сбое воркера (2026-10-06)
-- [ ] Проверка на реальных носителях: UEFI, legacy BIOS, носители без разметки (отложено)
-
-Замечания по результатам аудита (2026-10-03):
-- **Переводы не работали вообще.** Три независимые причины, все исправлены:
-  1. Несовпадение контекстов: в ядре (без `QObject`) строки переводились локальным
-     `tr()`-хелпером с контекстом `"RawWriter"`, а `lupdate` записывал их в
-     `lufsus::RawWriter`. Все вызовы переведены на явный
-     `QCoreApplication::translate("lufsus::Класс", ...)`, хелперы удалены.
-  2. `lufus.qrc` дублировал префиксы: `prefix="/styles"` + `styles/lufus.qss` давало
-     `:/styles/styles/lufus.qss`. QSS не находился по адресу `:/styles/lufus.qss`,
-     и темы не применялись. Весь ресурс переведён на единый `prefix="/"`.
-  3. `.qm` лежали вне каталога `qrc` (`../translations/...`) — адрес ресурса был
-     некорректным. Каталог перенесён в `src/resources/translations/`.
-- Сборка `.qm` теперь автоматическая: `find_program(LUFUS_LRELEASE lrelease)` +
-  `add_custom_command` + цель `lufus_translations`. Раньше `.ts` правились вручную,
-  а `.qm` оставались пустыми (33 байта) без единого предупреждения.
-- В Nix-сборке `lrelease` отсутствовал — добавлен `qt6.qttools` в `nativeBuildInputs`,
-  иначе `ninja` падал на отсутствии `.qm`.
-- `WriteWorker.cpp` использовал `QCoreApplication::translate` без `#include <QCoreApplication>`
-  — ошибка проявлялась только в Nix-сборке.
-- Исходный язык проекта — **английский**; русский живёт только в `lufus_ru.ts`.
-  Английский `.qm` намеренно пуст: каталог-идентичность.
-- `tests/tst_i18n.cpp` — регрессионный тест на контексты и адреса ресурсов
-  (`Q_INIT_RESOURCE`, `:/styles/...`, `:/translations/...`).
-- Тесты: 7 наборов, все проходят (`ctest --test-dir build`).
-- `flake.nix`: убран принудительный `QT_QPA_PLATFORM=wayland` и `QT_QPA_PLATFORMTHEME`,
-  добавлен `apps.lufus`; `default.nix` — `qt6.qttools`, имя в описании `Lufus`.
-
-### Фаза 9 — Windows 11: паритет с Rufus
-Статус: **завершена по коду** (обновлено 2026-10-06), выполнены 9.1–9.11,
-включая тесты трансформаций в `tst_isomode.cpp`.
-Открытыми остаются только не-кодовые/хвостовые пункты: проверка на реальном
-Windows ISO + физическом носителе, `tst_registry` на копии реального SYSTEM
-и полный docker-деплой AppImage.
-
-Цель: научить ISO-режим Windows-модификациям, которые Rufus делает при нажатии START
-(диалог «Customize Windows installation?»). Собственный редактор ISO9660 для этого не
-нужен: содержимое и так распаковывается в примонтированный раздел, файлы можно
-инъецировать, а WIM — править на месте.
-
-Текущее состояние: ядро Windows-модификаций (детект образа, работа с WIM, офлайн-правка
-реестра, генератор unattend, оркестратор плана, панель опций) написано, собирается и
-покрыто тестами. 2026-10-06 интеграция в реальный конвейер записи завершена: панель
-подключена к `MainWindow`, план `TransformAction` исполняется при распаковке
-(`IsoExtractor::applyTransforms`) и в привилегированном воркере (`WindowsApplier`,
-правка `boot.wim` на месте). Осталась только проверка на реальном Windows ISO и
-физическом носителе.
-
-#### 9.0 Что выяснено о Rufus (источники)
-- Rufus **не патчит исполняемые файлы**. Механизм — офлайн-правка реестра внутри
-  `boot.wim` плюс `unattend.xml`. **Правится только `boot.wim`**: unattend кладётся
-  в корень `boot.wim` как `Autounattend.xml` (если там есть секция `WindowsPE`),
-  иначе — на носитель по пути `sources/$OEM$/$$/Panther/unattend.xml`.
-  В `install.wim` unattend **не** кладётся.
-- Офлайн-правка: `Windows\System32\config\SYSTEM` извлекается из `boot.wim`, в hive
-  добавляются ключи, hive возвращается в образ.
-- Помимо реестра Rufus заменяет `sources\appraiserres.dll` пустым файлом — это
-  заставляет appraiser полностью отвалиться и обходит все проверки разом.
-- Пункты диалога (идентификаторы из `res/loc/ChangeLog.txt` Rufus): MSG_329, MSG_330,
-  MSG_331, MSG_332, MSG_333, MSG_334, MSG_335, MSG_323, MSG_350 + меню QoL.
-- Актуальная версия Rufus — 4.15.
-
-#### 9.0.1 Матрица паритета
-| Пункт WUE | Механизм, который реализуем |
+### 5.1 Матрица паритета
+| Пункт WUE | Механизм |
 |---|---|
-| Remove 4GB+ RAM, Secure Boot, TPM 2.0 (MSG_329) | `HKLM\SYSTEM\Setup\LabConfig`: **ровно три** ключа — `BypassTPMCheck`, `BypassSecureBootCheck`, `BypassRAMCheck` (DWORD 1) офлайн в `SYSTEM` из `boot.wim`; запасной путь — `RunSynchronousCommand` с `reg add` в unattend; дополнительно `sources\appraiserres.dll` → `.bak` + пустой файл |
-| Remove online Microsoft account (MSG_330) | `LocalAccounts` в unattend + `HideOnlineAccountScreens`=1 в `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE`; `BypassNRO`=1 остаётся как legacy |
-| Disable data collection (MSG_331) | `ProtectYourPC`=3 в unattend |
-| Create a local account (MSG_333) | `LocalAccounts` в unattend; пароль только в памяти, в лог и QSettings не пишется |
-| Set regional options (MSG_334) | язык и регион хост-системы в unattend |
-| Disable BitLocker auto encryption (MSG_335) | снятие флагов автошифрования в unattend |
-| Apply SkuSiPolicy.p7b (MSG_323) | `RunSynchronousCommand` в unattend при первом входе: `mountvol S: /S && copy %WINDIR%\system32\SecureBootUpdates\SkuSiPolicy.p7b S:\EFI\Microsoft\Boot && mountvol S: /D` (KB5042562). Rufus берёт файл **из установленной системы**, а не с хоста, и делает это после установки, а не до |
-| Windows CA 2023 bootloaders (MSG_350) | подмена подписанных загрузчиков; на ISO 25H2 они уже встроены |
+| Обход RAM/SecureBoot/TPM (MSG_329) | `HKLM\SYSTEM\Setup\LabConfig`: 5 ключей (BypassTPMCheck, BypassSecureBootCheck, BypassRAMCheck, BypassCPUCheck, BypassStorageCheck) — офлайн-правка `SYSTEM`; плюс пустой appraiserres |
+| Обход онлайн-учётки (MSG_330) | `LocalAccounts` + `HideOnlineAccountScreens`; `BypassNRO` оставлен как legacy |
+| Отключение телеметрии (MSG_331) | `ProtectYourPC=3` в unattend |
+| Локальная учётка (MSG_333) | `LocalAccounts`; пароль только в памяти |
+| Регион (MSG_334) | язык/регион хоста в unattend |
+| BitLocker (MSG_335) | снятие флагов автошифрования в unattend |
+| SkuSiPolicy.p7b (MSG_323) | `RunSynchronousCommand` при первом входе копирует файл из установленной системы на ESP (KB5042562) |
+| CA 2023 bootloaders (MSG_350) | на ISO 25H2 уже встроены |
 
-#### 9.0.2 Зафиксированные решения владельца
-- **Выбор редакции и конвертация ESD→WIM не делаются.** Windows Setup показывает свой
-  выбор редакции при установке. Плата: без этого нельзя ужать мульти-редакционный
-  образ, поэтому «projected size» считается по полному `install.wim`, и если носитель
-  меньше — пишем предупреждение.
-- **WIM правит привилегированный воркер на месте**, в примонтированном разделе.
-  Конвертации больше нет, поэтому wimlib хватает правки метаданных и новых блоков, а
-  полная перезапись WIM не требуется. Гигабайтный temp на хосте не нужен.
-- **OneDrive и Outlook не удаляются**, меню QoL не реализуется.
-- **BypassNRO переписан** на документированный Microsoft `HideOnlineAccountScreens`
-  плюс `LocalAccounts` (см. риски).
+### 5.2 Решения владельца
+- **Выбор редакции и ESD→WIM не делаются** (Setup сам показывает выбор). Плата:
+  мульти-редакционный ISO не ужимается, «projected size» считается по полному
+  образу, при нехватке — предупреждение.
+- **WIM правит привилегированный воркер на месте** (гигабайтный temp не нужен).
+- **OneDrive/Outlook не удаляются**, меню QoL не реализуется.
+- Обход учётки: документированный `HideOnlineAccountScreens` + `LocalAccounts`,
+  `BypassNRO` — legacy.
 
-#### 9.1 Обнаружение Windows-образа ✅
-Статус: **выполнено** (2026-10-03)
-- [x] `src/core/windows/WindowsImageInfo.{h,cpp}`: детект Windows ISO по
-      `sources/install.wim|install.esd`, `sources/boot.wim`, `ei.cfg`; номер сборки;
-      признак Win11 22H2+ (где нужен обход учётной записи); наличие SkuSiPolicy
-      (справочное поле: Rufus файл из ISO не берёт, копирует из установленной системы).
-- [x] `wimlib-imagex info` — чтение метаданных и индексов (только чтение).
-      Вынесено в 9.3, сделано там: `WimTool::listImages()` разбирает `info --xml`.
-- [x] «Projected size» и предупреждение, если носитель меньше образа
-      (`WindowsImageInfo::contentSize` + `fitsDevice()`).
+### 5.3 Подзадачи (все выполнены)
+- **9.1 Детект Windows-образа** — `src/core/windows/WindowsImage.{h,cpp}`:
+  `install.wim|esd`, `boot.wim`, `ei.cfg`, номер сборки, признак Win11 22H2+,
+  «projected size»/`fitsDevice()`. Два входа: `inspectIso()` (libarchive) и
+  `inspectDirectory()`. Пути в нижний регистр; `ei.cfg` — два формата значений
+  (`Build=22631` со знаком «=», `[Channel]`/`[EditionID]`/`[Language]` без);
+  номер сборки — первая группа ≥4 цифр (10.0.19045→19045). `IsoImageBuilder`
+  получил `fileContents`. Тест `tst_windowsinfo.cpp`.
+- **9.2 Офлайн-редактор реестра** — `RegistryHive.{h,cpp}`: extract hive из
+  `boot.wim`, генерация `.reg`, импорт `reged -C -I <hive> <prefix> <file.reg>`,
+  верификация обратным экспортом. Только `QProcess` (без shell). Замечания:
+  `-C` обязателен (иначе reged молча ничего не пишет); успех `reged -x`
+  определяется по содержимому, а не коду возврата; `.reg` в ANSI + CRLF;
+  `isSafeKeySpec()` запрещает переводы строк, управляющие символы, скобки,
+  кавычки. Тест `tst_registry.cpp` + `roundTripOnRealSystemHive` (по env
+  `LUFUS_TEST_SYSTEM_HIVE`, без неё — QSKIP).
+- **9.3 Обёртка wimlib** — `WimTool.{h,cpp}`: `info --xml`, `dir`, `extract`,
+  `update` (команды через stdin), отмена, таймауты, безопасность путей,
+  `bootIndex()`. Замечания: правка на месте — `wimlib-imagex update` через stdin
+  (полная перезапись не нужна); `append --update-of=N` НЕ правит образ (только
+  подсказка для нового образа); `add` — сначала источник на диске, потом путь
+  внутри; `--no-progress` не существует; `info --xml` — UTF-16 с BOM (парсить
+  байтами `QXmlStreamReader`); `extract` требует `--preserve-dir-structure`;
+  таймауты 120 с info/dir, 30 мин extract, 60 мин update; метаданные
+  `NAME`/`DESCRIPTION` сохраняются. Тест `tst_wimtool.cpp`.
+- **9.4 Генератор unattend** — `WindowsUnattend.{h,cpp}`. Замечания: НЕ
+  экранировать значения вручную (двойное экранирование `&`/`"`); XML-декларация
+  пишется один раз; `writeNamespace()` в Qt 6.11 пишет аргументы в обратном
+  порядке — `xmlns:wcm` объявляется через `writeAttribute`. Тест
+  `tst_windowsunattend.cpp` (`xmlIsWellFormed`, `localeComponentStructure`).
+- **9.5 Оркестратор** — `WindowsCustomizer.{h,cpp}`: план преобразований, резерв
+  места, `PatchRegistry`. Замечания: НЕ создавать по действию на каждый пункт
+  (пустой `content` затёр бы готовый unattend); LabConfig — `PatchRegistry`, а не
+  пустой `InjectFile`; без `boot.wim` обход аппаратных проверок пропускается с
+  предупреждением; appraiserres добавляется всегда. Тест
+  `tst_windowscustomizer.cpp`.
+- **9.6 Интерфейс** — `WindowsOptionsPanel.{h,cpp}`: диалог с пунктами Rufus,
+  подсказками, валидацией имени. Замечания: панель не хранит состояние сама
+  (QSettings — забота вызывающего); пароль в QSettings не пишется; валидатор с
+  якорями `^...$` (иначе «User/Name» проходит); в DD-режиме панель недоступна;
+  GUI-тесту — `QT_QPA_PLATFORM=offscreen`. Тест `tst_windowsoptionspanel.cpp`.
+- **9.7 Интеграция в ISO-конвейер** — хуки `IsoExtractor::applyTransforms`
+  (Inject/Replace/Delete/Rename), резерв в `IsoLayout` (Σ заменяемых ×1.2, мин
+  256 МиБ), путь unattend (boot.wim vs `$OEM$`), `RenameFile` appraiserres ДО
+  Inject пустого. `WindowsApplier` правит `boot.wim` в root-воркере.
+- **9.8 Воркер и границы доверия** — этапы прогресса и отмена в `WriteWorker`,
+  JSON-контракт `Job`/`Progress` (transforms base64, `transformReserveBytes`),
+  `IsoWriter::run` принимает `WriteJob`; ревалидация путей
+  (`IsoExtractor::isSafeEntryPath`, `WimTool::isSafeWimPath`,
+  `RegistryHive::isSafeKeySpec`). **Пишется только `boot.wim`**, `install.wim` —
+  read-only.
+- **9.9 Тесты трансформаций** — `tst_isomode.cpp`: инъекция, пропуск
+  существующего, замена с созданием каталогов, удаление, переименование,
+  порядок Rename→Inject, действие вне префикса ESP, небезопасные пути, Panther-
+  путь, end-to-end. `IsoWriter::extractorTransforms` сделан public static. Итог
+  фазы: 13/13 наборов, 189 тестов.
+- **9.10 Сборка/зависимости** — `wimlib` и `chntpw` (`reged`) в devShell и
+  runtime + PATH обёртки; в `build-appimage.sh` `bundle_tool wimlib-imagex`,
+  `bundle_tool reged` (библиотеки в `usr/lib/<tool>-<name>`).
+- **9.11 Документация и переводы** — `docs/architecture*`, `docs/usage*`;
+  Windows-контексты переведены (`unfinished: 0`).
 
-Замечания по 9.1:
-- Файлы: `src/core/windows/WindowsImage.{h,cpp}`, тест `tests/tst_windowsinfo.cpp`.
-  Структура — `WindowsImageInfo` + класс `WindowsImage` (как `IsoImageInfo`/`IsoImage`).
-  Два входа: `inspectIso()` через libarchive и `inspectDirectory()` для уже
-  распакованного каталога носителя.
-- Сканирование ISO идёт по заголовкам записей, читается только `ei.cfg` (до 64 КиБ) —
-  содержимое `install.wim` не вытаскивается целиком. Сумма размеров обычных файлов
-  даёт «projected size» без полного чтения образа.
-- Пути нормализуются в нижний регистр: ISO9660 отдаёт имена как `INSTALL.WIM`,
-  Joliet — как `install.wim`, и оба варианта должны находиться.
-- Разбор `ei.cfg` выявил два формата значений: `Build=22631` с «=», но `[Channel]`,
-  `[EditionID]` и `[Language]` записаны просто строками, без знака «=».
-- Номер сборки вытаскивается из первой группы цифр длиной от 4: «22631.4169» → 22631,
-  «10.0.19045» → 19045 (первая группа «10» пропускается), «7601» → 7601.
-- Обход OOBE нужен с 22621 (Win11 22H2): `needsOnlineAccountBypass(build)`.
-- `IsoImageBuilder` расширен полем `fileContents` — точное содержимое отдельных
-  файлов по пути внутри образа. Без него в синтетическом ISO нельзя положить
-  настоящий `ei.cfg`, а на нём держится вся проверка сборки и редакции.
-- Тест `tst_windowsinfo.cpp` (10 проверок) покрывает: WIM, ESD, отсутствие Windows,
-  отсутствие `boot.wim` с замечанием, три формата `Build`, разобранный каталог,
-  отсутствующие пути, `describe()` и `fitsDevice()`.
-- Обнаружение требует libarchive; без него `inspectIso()` возвращает внятную ошибку,
-  а не «не-Windows». Тест падает явно, если собрано без libarchive.
-- Переводы: 6 новых строк в контекст `lufsus::WindowsImage`; регрессия
-  `tst_i18n::windowsImageContext()` — **локальная обёртка `translate(const char*)`
-  скрывает вызов `QCoreApplication::translate` от `lupdate`, и весь контекст молча
-  выпадает из `.ts`. Обёртка удалена, вызовы явные, как в остальном ядре.**
+### 5.4 Ключевые уроки фазы
+- **Правка `install.wim` не нужна**: Rufus открывает его только на чтение,
+  подпись не затрагивается. Название редакции в Проводнике сохраняется
+  (метаданные `DISPLAYNAME`/`DESCRIPTION` в XML-ресурсе WIM; теряется только при
+  `export`+`capture`, чего мы не делаем).
+- `reged` медленный на бинарных значениях — приемлемо (правим мелкие ключи).
+- Без выбора редакции мульти-редакционный ISO не ужимается — следим через
+  «projected size».
 
-#### 9.2 Офлайн-редактор реестра ✅
-Статус: **выполнено** (2026-10-03)
-- [x] `src/core/windows/RegistryHive.{h,cpp}`: извлечение
-      `Windows/System32/config/SYSTEM` из **`boot.wim`** (не из install.wim),
-      генерация `.reg` с корректным экранированием, импорт через
-      `reged -C -I <hive> <prefix> <file.reg>`, верификация обратным экспортом.
-- [x] Ключ `HKLM\SYSTEM\Setup\LabConfig` создаётся, если его нет, — Rufus так же
-      (RegCreateKeyExA), иначе импорт падает.
-- [x] Только `QProcess` со списком аргументов — никакого shell, никакой интерполяции
-      путей и значений в командную строку.
-- [x] Тесты: `tests/tst_registry.cpp` (15 проверок) на синтетическом REGF hive:
-      разбор и генерация `.reg`, импорт/экспорт round-trip, отмена, проверка
-      безопасности ключа.
-- [x] Тест на **настоящем SYSTEM hive** из boot.wim реального Windows ISO
-      (`roundTripOnRealSystemHive`, 2026-10-06): копия hive → создание LabConfig
-      через `reged` → обратный экспорт подтверждает значения → негативная
-      проверка (ожидание 0 проваливается) → повторный импорт идемпотентен.
-      Фикстура в git не коммитится: путь задаётся `LUFUS_TEST_SYSTEM_HIVE`,
-      без переменной — `QSKIP` (CI и чужие машины не падают).
+## 6. Реальные прогоны и починки (2026-10-07 … 2026-10-10)
 
-Замечания по 9.2:
-- **`-C` у `reged` обязателен.** Без него утилита лишь предлагает сохранить hive
-  и молча ничего не записывает — то есть выглядит как успех.
-- Успех по коду возврата у `reged -x` не годен: при отсутствующем ключе он
-  печатает в stdout «not found» и всё равно создаёт файл с одной шапкой.
-  Поэтому проверка идёт по **содержимому** обратного экспорта.
-- `.reg` пишется в ANSI с переводами строк CRLF — так его читает reged без BOM.
-- `isSafeKeySpec()` запрещает перевод строки и управляющие символы (ломают
-  построчный формат `.reg`), а также скобки и кавычки (ломают заголовок секции).
+Итог: **Windows 11 устанавливается с флешки полностью** (аппаратные проверки
+проходят, локальная учётка создаётся, обходы работают); UEFI и Secure Boot — OK;
+Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + верификация) — OK.
 
-#### 9.3 Обёртка wimlib ✅
-Статус: **выполнено** (2026-10-03)
-- [x] `src/core/windows/WimTool.{h,cpp}`: `info --xml` (метаданные и номера сборок
-      изнутри образа), `dir`, `extract` одного пути и всего образа,
-      `update` с командным файлом; отмена, таймауты, внятная ошибка
-      при отсутствии утилиты; проверка путей из недоверенного WIM
-- [x] Чтение индексов редакций, перенесённое из 9.1, реализовано здесь
-- [x] Тест `tests/tst_wimtool.cpp` (15 проверок): разбор XML, построение командного
-      файла, безопасность путей — без утилиты; реальные `info`/`dir`/`add`/`delete`,
-      сохранение метаданных и отмена — на синтетическом WIM
-- [x] `wimlib` и `chntpw` в `flake.nix` (devShell) и `default.nix` (runtime + PATH
-      в обёртке), досрочно — модуль без них всё равно бесполезен
+### 6.1 UDF-распаковка и PATH воркера (2026-10-07)
+- Windows11.iso — **UDF-only** (ISO9660-часть пуста; 1058 файлов в UDF). libarchive
+  из nixpkgs собран **без UDF**; 7z UDF читает.
+- Первый прогон упал на `bsdtar not found`: pkexec чистит окружение, воркер не
+  находил bsdtar/7z/wimlib/reged.
+- Фиксы: `main.cpp` — `--worker-path` + `qputenv("PATH", ...)`, headless-флаги
+  раньше value-флагов; `RootAuthority` передаёт воркеру `PATH`; `IsoExtractor` —
+  fallback на bsdtar/7z (только при непустом префиксе либо UDF-сигнатуре
+  `NSR02`/`NSR03` в VRS, чтобы честно-пустые синтетические ISO не уходили в 7z);
+  `WindowsImage` — `scanVia7z()`/`readEiCfgVia7z()`; метка тома из задания;
+  `unmountPart` → фатальная ошибка; `default.nix` — `p7zip`. Тест-регрессия
+  `extractTransformsPantherUnattendMediaPath`.
+- «failed to flush partition data» — `sync -f` не уложился в 120 с на USB при
+  4.6 ГБ, данные корректны (некритично). pkexec требует `SHELL` из `/etc/shells`
+  (в `nix develop` обход: `env SHELL=/run/current-system/sw/bin/bash ...`).
 
-Замечания по 9.3 — что показали эксперименты с wimlib 1.14.4:
-- **Правка на месте — это `wimlib-imagex update WIM IMAGE` с командами через stdin.**
-  Проверено на синтетическом образе: WIM вырос с 1333 до 2582 байт, число образов
-  осталось прежним, `NAME` и `DESCRIPTION` сохранились, новый файл появился.
-  Полная перезапись образа не требуется — гигабайтный temp на хосте не нужен.
-- **`append --update-of=N` НЕ правит существующий образ.** Это только подсказка
-  производительности для добавления нового образа: wimlib создаёт образ N+1
-  («src (1)»), а исходный не трогает. Первая версия плана опиралась на это —
-  ошибка исправлена.
-- **Порядок аргументов в команде `add` обратный: сначала источник на диске,
-  потом путь внутри образа.** `add /tmp/new.xml /Windows/Panther/autounattend.xml`.
-- **`--no-progress` не поддерживается ни одной подкомандой** wimlib 1.14.4 —
-  был выдуман с опорой на похожие утилиты, удалён. `info` и `dir` отдают на stdout
-  чистый вывод, прогресс пишется в stderr, так что разбор не страдает.
-- **`info --xml` отдаёт XML в UTF-16 с BOM.** Парсер отдаёт байты `QXmlStreamReader`
-  целиком, кодировку он определяет сам — конвертировать в QString заранее нельзя.
-- **`extract` одного файла без `--preserve-dir-structure` теряет структуру
-  каталогов** и кладёт файл прямо в целевой каталог. Флаг добавлен явно, чтобы
-  поведение не зависело от умолчаний wimlib.
-- Таймауты по операциям: 120 с на `info`/`dir`, 30 мин на `extract`,
-  60 мин на `update` — правка многогигабайтного install.wim идёт минутами.
-- Отмена проверяется и до ожидания, и после него: на маленьком WIM операция
-  укладывается в первую же паузу в 200 мс, и отмена, запрошенная пользователем,
-  не должна молча превращаться в успех.
-- Пути из WIM проверяются перед передачей утилите: запрещены перевод строки
-  (он ломает построчный формат командного файла), управляющие символы и `..`.
-- Механизм совпадает с Rufus: он вызывает `wimlib_update_image()` +
-  `wimlib_overwrite()`, что то же самое, что наш `wimlib-imagex update`.
-  Метаданные редакции (`NAME`/`DESCRIPTION`) сохраняются — это и есть то, что
-  показывается в Проводнике.
-- Rufus извлекает hive **без** сохранения структуры каталогов
-  (`WIMLIB_EXTRACT_FLAG_NO_PRESERVE_DIR_STRUCTURE`), мы — с сохранением.
-  Расхождение не опасно: `extractPath()` кладёт файл по полному пути внутри
-  образа, и вызывающий знает, куда смотреть.
+### 6.2 Тип GPT-раздела носителя (0x80300001)
+- Симптом: Setup падал сразу, до выбора языка. Причина: тип GPT выбирался по ФС,
+  и весь контент помечался ESP (`C12A7328-…`); Windows перечисляет тома только
+  для Microsoft Basic Data (FindFirstVolume) → нет источника.
+- Фикс: `PartitionTable::gptTypeGuidFor(kind, isEsp)` — ESP-тип только для
+  настоящего ESP (`isEsp && !wholeContent`), контент → Basic Data
+  (`EBD0A0A2-…`), ext4 → linux. Прошивке тип не важен (ищет
+  `\EFI\BOOT\BOOTX64.EFI` на любом FAT). MBR-FAT32 остался `0x0B`.
+  Регрессия `tst_isomode::gptTypeGuidFollowsPartitionRole`. Проверено на железе.
+- Secure Boot: `efi/boot/bootx64.efi` совпадает с ISO (подпись Microsoft ПК 2011),
+  грузится с SB. На одном HP падало из-за сбитого Platform Key — проблема
+  прошивки, не приложения. `nix build` иногда падает ICE gcc — лечится
+  `--max-jobs 1 --cores 2`.
 
-#### 9.4 Генератор unattend ✅
-- [x] `src/core/windows/WindowsUnattend.{h,cpp}`: генерация `autounattend.xml` для всех
-      пунктов 9.0.1; `LocalAccounts`, `ProtectYourPC`=3, регион и язык,
-      `RunSynchronousCommand` с `reg add` для LabConfig и `HideOnlineAccountScreens`.
-- [x] Тесты: `tests/tst_windowsunattend.cpp` (12 тестов, все проходят)
+### 6.3 Boot Index (модификации писались не в тот образ)
+- Симптом: Windows ставилась, но обход учётки не срабатывал.
+- Причина: `WindowsApplier` правил образ 1, а `boot.wim` содержит 2 образа
+  (WinPE + Setup), загрузочный индекс = 2 из заголовка WIM (`info --header`).
+- Фикс: `WimTool::bootIndex()`/`parseBootIndex()`, индекс читается перед правкой
+  (extract/update hive + unattend), 0→образ 1, ошибка чтения → фатальная.
+  Тесты `parsesBootIndex`, `readsBootIndexFromWim`, `applierTargetsBootImage`.
 
-Замечания по 9.4 — что вскрыла проверка разбором готового XML:
-- **Экранировать значения вручную нельзя.** Рядом с `QXmlStreamWriter` стоял
-  `escapeXml()`, который заменял `&`→`&amp;` и `"`→`&quot;`. Writer делает то же
-  самое, поэтому `User&Name` превращался в `User&amp;amp;Name`, а пароль
-  `Pass"word` — в `Pass&amp;quot;word`. Windows получил бы не те значения,
-  которые ввёл пользователь. Хелпер удалён, экранирование только writer'ом.
-- **XML-декларация писалась дважды:** `writeStartDocument()` и ручная
-  префиксация строкой. Такой документ невалиден — его отвергал даже
-  `QXmlStreamReader`. Теперь декларация формируется вручную, writer её не пишет.
-- **`writeNamespace()` в Qt 6.11 пишет аргументы в обратном порядке.** Вызов
-  `writeNamespace("wcm", "http://...State")` дал `xmlns:http://...="wcm"`,
-  и unattend переставал парситься («Expected '=' but got ':'»). Объявление
-  пишется через `writeAttribute("xmlns:wcm", ...)` явно.
-- **`wcm` не был объявлен** вообще, хотя ниже используется `wcm:action`.
-- Тест на разбор готового XML (`xmlIsWellFormed`) — регрессия на эти три бага:
-  он ловит и двойную декларацию, и перепутанное пространство имён.
+### 6.3.1 Структурные дефекты unattend (oobeSystem)
+- Симптом: падение после второй перезагрузки (~77% / ~94%). Вторая перезагрузка
+  = проход `oobeSystem`.
+- Фиксы в `WindowsUnattend.cpp`: локали вынесены в отдельный компонент
+  `Microsoft-Windows-International-Core` (InputLocale/SystemLocale/UserLocale/
+  UILanguage; `InputPreferences` не существует); удалены `StartPanelOff` и
+  `HideLocalAccountScreen`; в windowsPE `ProductKey` добавлен пустой `<Key />`.
+- Проверено на железе: установка проходит, локальная учётка создаётся.
+- Регрессия `localeComponentStructure`.
 
-#### 9.5 Оркестратор ✅
-- [x] `src/core/windows/WindowsCustomizer.{h,cpp}`: определить нужные преобразования,
-      посчитать резерв места, выдать план преобразований для записи.
-- [x] Правка SYSTEM описана отдельным действием `PatchRegistry` (путь к WIM,
-      путь к hive, ключ, значения) — hive правит привилегированный воркер,
-      план лишь сообщает намерение.
-- [x] Тесты: `tests/tst_windowscustomizer.cpp` (8 тестов, все проходят)
+### 6.3/24H2. Windows 11 24H2: падение на 58% (specialize)
+- Симптом: установка доходила до ~58%, затем «неожиданно перезагрузился».
+- Причина: дублирующий `RunSynchronousCommand` с LabConfig в проходе
+  `specialize` (Rufus issue #192/#2434) ронял установку на 24H2. Обход железа и
+  так делает офлайн-правка `SYSTEM`.
+- Фикс: убран `RunSynchronousCommand` с LabConfig из `specialize`; условие
+  `specialize` — `bypassOnlineAccount || applySkuSiPolicy`; возвращён
+  `HideOnlineAccountScreens` в `OOBE`; `WindowsCustomizer::needUnattend` не
+  включает `bypassHardwareChecks`. Тесты обновлены (`tst_windowsunattend`,
+  `tst_registry`, `tst_windowscustomizer`). **Проверено на железе — установка
+  проходит.**
+- Диагностика при повторе: `C:\Windows\Panther\UnattendGC\setuperr.log`
+  (Shift+F10 на экране ошибки).
 
-Замечания по 9.5 — что было не так в первой версии:
-- **Три «маркерных» действия `InjectUnattend` с пустым содержимым.** На каждый
-  пункт OOBE добавлялось отдельное действие с `content = QByteArray()`, и при
-  применении пустой файл **затёр бы готовый `autounattend.xml`** — установка
-  пошла бы без модификаций, молча. unattend собирается один раз, со всеми
-  включёнными пунктами; регрессия закреплена тестом `unattendGeneratedOnlyOnce`.
-- **LabConfig был заглушкой** `InjectFile` с путём `Windows/System32/config/SYSTEM`
-  и пустым содержимым — то есть запись SYSTEM не могла состояться в принципе.
-  Теперь это `PatchRegistry` с данными из `RegistryHive`.
-- Обход TPM/Secure Boot/RAM **пропускается с предупреждением, если нет
-  `boot.wim`**: править нечего, и молчаливый пропуск выглядел бы как успех.
-- appraiserres добавляется всегда (как у Rufus), а не только при
-  `bypassHardwareChecks`.
+### 6.4 Ревалидация системного носителя в DD-воркере (2026-10-10)
+- Симптом/риск: в `main.cpp` ревалидация задания (существование образа/устройства,
+  `/dev/`, запрет системного носителя через `SystemDiskFilter`) стояла **после**
+  ветки `mode == DdRaw`. DD-режим вызывал только `RawWriter::checkLimits` (размеры
+  образа/носителя) — root-процесс не проверял, что носитель не системный.
+- Фикс: блок ревалидации поднят выше `if (job.mode == DdRaw)` — теперь он общий
+  для DD и ISO. Жёсткий отказ только на `isForbidden()`; «спросить» (внутренний
+  диск) пропускается — GUI уже подтвердил. `checkLimits` оставлен как есть.
+- `ctest` 15/15 зелёный.
 
-#### 9.6 Интерфейс ✅
-- [x] `src/ui/WindowsOptionsPanel.{h,cpp}`: диалог «Customize Windows installation?» с
-      теми же пунктами, что Rufus, подсказками и валидацией имени пользоваля.
-- [x] Кнопка OK выключена, пока имя пользователя невалидно — не даём продолжить
-      с заведомо нерабочим unattend.
-- [x] Валидатор имени с якорями `^...$`. Без них `QRegularExpressionValidator`
-      проверяет частичное совождение, и «User/Name» проходил как содержащий
-      «User» — проверка была фиктивной.
-- [x] В DD-режиме панель недоступна с пояснением (у Rufus режима DD нет).
-- [x] Сохранение выбранных опций в QSettings.
+## 7. Linux Live (single-volume, Syslinux BIOS, persistence)
 
-Замечания по 9.6:
-- **Панель ничего не хранит сама.** Раньше конструктор читал `QSettings` и
-  смешивал сохранённые значения с переданными, из-за чего тесты зависели от
-  пользовательских настроек и падали в зависимости от окружения. Теперь
-  панель только показывает переданные опции и отдаёт изменённые через
-  `options()`, а `QSettings` — забота вызывающего кода.
-- **Пароль в `QSettings` не пишется** — он живёт только в памяти до конца записи.
-- Тест обращается к элементам через `findChild` по `objectName`, а не к
-  приватным полям: он проверяет то же, что найдёт реальный код, и переживает
-  переименование внутренних переменных.
-- GUI-тесту задан `QT_QPA_PLATFORM=offscreen` — без этого `nix build` ронял его
-  с abort, потому что в сборке пакета дисплея нет.
+Статус: **завершено по коду**, тесты зелёные; Mint в ISO-режиме проверен на
+железе. Fedora Live — **только DD-режим** (решение владельца).
 
-#### 9.7 Интеграция в ISO-конвейер
-Статус: **выполнено** (2026-10-06)
-- [x] Хуки преобразований в `IsoExtractor`: инъекция, замена, удаление файла по пути.
-- [x] Резерв в `IsoLayout`: сумма заменяемых файлов × 1.2, минимум 256 МиБ.
-- [x] unattend кладётся **в `boot.wim` в корень как `Autounattend.xml`** — если в нём есть секция `WindowsPE`. Если секции нет, файл идёт на носитель по пути `sources/$OEM$/$$/Panther/unattend.xml` (подробности в 9.4). В `install.wim` unattend **не** кладётся.
-- [x] `sources/appraiserres.dll` переименовывается в `appraiserres.bak`, на его месте
-      создаётся пустой файл (иначе setup.exe распакует свой) — как в Rufus.
-- [x] `SkuSiPolicy.p7b` не инъецируется: unattend-команда копирует его из установленной
-      системы на ESP при первом входе. В ISO ничего для этого не нужно.
+- **Single-volume:** для Linux Live в UEFI создаётся **один FAT32-том**
+  (`isEsp=true`, `wholeContent=true`), весь контент (EFI/ + LiveOS/ + squashfs +
+  casper/) на одном разделе; тип GPT — Basic Data, ФС принудительно FAT32.
+  Иначе GRUB/isolinux не находили LiveOS на другом разделе (dracut emergency).
+  `IsoImage::detectLinuxLive()`, `IsoLayoutPlanner::plan(..., linuxIso)`.
+- **BIOS-загрузка (Syslinux):** `IsoImage::detectLive()` →
+  `LiveImageInfo{isLive, distroId, bootloader}`; `SyslinuxTool`
+  (`syslinux --install --force --directory`, модули `.c32` из
+  `share/syslinux` nixpkgs 6.04); `BootloaderInstaller` (staging в корень,
+  `installBootSector` после демонтирования); токен `CDLABEL` патчится только при
+  несовпадении меток; без `syslinux` в PATH — предупреждение, запись продолжается.
+  Тест `tst_syslinux` (в `nix build` нет `mkfs.vfat` → QSKIP, в devShell полный).
+- **Persistence (Ubuntu/Debian/Mint):** `Persistence::createStore()` — файл
+  `casper-rw` (ext4, fallback ext2) в корне FAT32; предел FAT32 — 4 ГиБ минус
+  64 МиБ; `Job::persistenceBytes` (+JSON, запрет в DD); `BootConfigPatcher::patch`
+  дописывает `persistent` перед хвостовым `---` (идемпотентно); `IsoLayoutPlanner`
+  резервирует место; `IsoWriter` создаёт/чистит файл; `PersistencePanel` (1…4032
+  МиБ, шаг 256, только для casper, отключён в DD). `default.nix` — `e2fsprogs`.
+  Тест `tst_persistence`.
+- **GRUB BIOS:** `grub-install --target=i386-pc` (см. риски — `installBios`
+  передаёт путь раздела, возможно нужен весь диск; на железе не проверено).
 
-Замечания по 9.7:
-- `IsoWriter::extractorTransforms()` превращает `TransformAction` в
-  `IsoExtractor::Transform` (Inject/Replace/Delete/Rename); `PatchRegistry` и
-  `InjectUnattend` с `injectIntoBootWim` в распаковку не попадают — их выполняет
-  `WindowsApplier`.
-- `IsoExtractor::applyTransforms()` работает после распаковки раздела, с тем же
-  префиксом каталога, что и извлечение (ESP получает только `EFI/` → трансформации
-  с префиксом `EFI` там не применяются). Инъекция файла, которого нет в образе —
-  штатный случай (Panther unattend, пустой appraiserres), а не тихая ошибка.
-- `RenameFile` в плане идёт **до** `InjectFile` пустого содержимого: иначе инжект
-  застал бы старый `appraiserres.dll` и пропустился («Kept existing file»).
-- Резерв: `contentPartitionBytes(isoSize, diskBytes, extraReserve)` —
-  `extraReserve` уже покрыт надёжным x1.2 (минимум `kMinTransformReserveBytes`),
-  переполнение `qint64` защищено явной проверкой.
-- Панель подключена к `MainWindow::prepareWindowsCustomization()`: детект образа
-  один раз, DD-режим пропускает модификации, `needsWimTools()` гейтит правду
-  WIM-правок; `WindowsApplier::missingReason()` отключает панель с объяснением.
+## 8. Осталось проверить / доработать
 
-#### 9.8 Привилегированный воркер и границы доверия
-Статус: **выполнено** (2026-10-06)
-- [x] Новые этапы прогресса и отмена в `WriteWorker`.
-- [x] Расширение JSON-контракта `Job`, `Progress`, `main.cpp`.
-- [x] Непривилегированный этап делает только детект и генерацию текстов; WIM правит
-      воркер. **Пишется только `boot.wim`** — `install.wim` Rufus открывает
-      только на чтение, и мы так же: многогибайтная перезапись WIM установки
-      не нужна, а значит не нужны и права на неё.
+- [x] Журнал ошибок и crash dump (`ErrorLog`, `LogDock`, `--log-dir`,
+  `lufus-*.log`, `lufus-worker-*.log`, `lufus-crash-*.log`, backtrace).
+- [x] `--help` (`buildHelpText`) и man-страница (`docs/lufus.1.in`).
+- [x] Полный перевод `.ts` (274 строки + Windows-контексты).
+- [x] Уборка мёртвого кода (2026-10-10): удалены неиспользуемые объявления
+  (`MainWindow::buildThemeMenu`/`startWrite`, `WimTool::extractAll`, `struct
+  WindowsEdition`) и поля (`SysfsProbe::rotational`, `Options::procRoot`,
+  `BlockChecker::Options::maxReportedBlocks`, `BootloaderInstaller::Input::persistence`,
+  `ProgressPanel::m_finishedSuccess`, `Persistence::Result::filePath`,
+  `IsoImageInfo::{systemId,publisher,applicationId,creationDate}`,
+  `LiveImageInfo::syslinuxVersion`), `IsoImage::detectLinuxLive`,
+  `parseSyslinuxVersion`. `IsoLayout::describe()` оставлен (используется в
+  `tst_isomode.cpp`). 15 файлов, −119 строк; `ctest` 15/15, `nix build` зелёный.
+  **Не закоммичено.**
+- [x] Пустой носитель → корректная разметка MBR/GPT (2026-10-08).
+- [x] Windows: установка, аппаратные проверки, локальная учётка (2026-10-08).
+- [ ] Legacy BIOS boot (гибридный MBR / Syslinux / GRUB BIOS) на старом железе.
+- [x] DD-режим: `.img`/`.dd` + побайтовая верификация (**проверено владельцем,
+  2026-10-10**).
+- [ ] Флешка с битыми секторами → BlockChecker.
+- [ ] Разные ФС (FAT32/NTFS/exFAT/ext4) запись+чтение; размеры кластеров
+  (авто/ручной) → корректность mkfs.
+- [ ] Реальный persistence-сеанс (Ubuntu/Debian/Mint) на железе.
+- [x] AppImage: переносимая сборка (Ubuntu 22.04, linuxdeploy + Qt-плагин) —
+  собрана и запускается в целевом окружении Ubuntu 22.04 (**2026-10-10**);
+  `build-appimage/lufus-1.0.0-x86_64.AppImage`, `--appimage-extract-and-run --help`.
+  AppStream-имя согласовано (ссылка `lufus.appdata.xml` в AppDir), категории
+  `.desktop` — `System;Filesystem;`. Детали — `docs/appimage.md`.
+- [ ] Автообновление (проверка версии на GitLab).
 
-Замечания по 9.8:
-- `WriteJob::fromJson`/`toJson` понимают `transforms` (base64-контент) и
-  `transformReserveBytes`; `IsoWriter::run` принимает `WriteJob` напрямую, поэтому
-  воркеру отдельная структура не нужна — JSON-протокол главного контракта не ломался.
-- Границы доверия: пути `targetPath`/`newName`/`wimPath`/`hivePath` из JSON проходят
-  `IsoExtractor::isSafeEntryPath` (ведущий «/», «..» и управляющие символы запрещены,
-  `$` для `$OEM$` разрешён) ещё до записи; в `WindowsApplier` дополнительно
-  `WimTool::isSafeWimPath` + `RegistryHive::isSafeKeySpec`. Контент WIM-правок идёт
-  только в temp-catalog воркера и в сам образ, на носителе не остаётся.
-- Отмена: паузы между шагами, `WimTool` с `CancelFn`, воркер продолжает наблюдать stdin.
+## 9. Известные риски и ограничения
 
-#### 9.9 Тесты
-- [x] `tests/tst_windowsinfo.cpp` — детект на синтетическом ISO (10 проверок).
-- [x] `tests/tst_wimtool.cpp` — операции на синтетическом WIM (15 проверок).
-- [x] `tests/tst_registry.cpp` — импорт/экспорт round-trip на синтетическом REGF hive
-      (15 проверок). На **копии реального SYSTEM** проверено 2026-10-06 —
-      см. замечания по 9.2.
-- [x] `tests/tst_windowsunattend.cpp` — структура и экранирование XML (12 тестов),
-      включая разбор готового документа.
-- [x] `tests/tst_windowscustomizer.cpp` — построение плана (8 тестов).
-- [x] `tests/tst_windowsoptionspanel.cpp` — панель опций (13 тестов).
-- [x] `tests/tst_isomode.cpp` — трансформации при извлечении (10 новых тестов,
-      2026-10-06): инъекция нового файла; пропуск при уже существующем («Kept
-      existing file»); замена поверх существующего с созданием каталогов;
-      удаление и безмолвная проверка отсутствия; переименование; порядок
-      Rename→Inject для appraiserres (оригинал в .bak + пустой файл); действие
-      вне префикса раздела (ESP) не применяется; небезопасные пути («..»-компонент,
-      дисковый путь) отвергаются; Panther-путь `sources/$OEM$/$$/Panther/...`
-      с автоматическим созданием каталогов; end-to-end: план `WindowsCustomizer`
-      → `IsoWriter::extractorTransforms` → распаковка (WIM-правки и unattend
-      исключены, Rename+пустой Inject применены).
+1. **Гибридный MBR для BIOS / GRUB BIOS** — самый рискованный участок ISO-режима.
+   При отсутствии гибридных данных запись продолжается с предупреждением.
+2. **Комбинации ФС и загрузчика** — NTFS/ext4 не читаются Windows для legacy;
+   предупреждения, без жёстких запретов.
+3. **Переносимость AppImage = glibc той базы, где шла сборка.** Nix-сборка
+   (~2.42) не стартует на старых дистрибутивах. Поэтому для Ubuntu 22.04+ есть
+   отдельный сборочный контейнер со старой glibc (Ubuntu 22.04 / glibc 2.35) —
+   `packaging/docker/Dockerfile.appimage` + `scripts/build-appimage-portable.sh`
+   (сборка **внутри** контейнера + упаковка `linuxdeploy`). `--docker` в
+   `build-appimage.sh` делегирует этому скрипту. Подробно — `docs/appimage.md`.
+4. **Windows-модификации зависят от `wimlib-imagex` и `reged`** — без них панель
+   отключается с пояснением (`WindowsApplier::missingReason()`).
+5. **Обход учётки Microsoft не гарантирован** — Microsoft меняет поведение OOBE;
+   ограничение документируется, не скрывается.
+6. **Fedora Live в ISO-режиме не работает** — использовать DD (в UI стоит
+   предупреждение отказаться от ISO для GRUB-only Live).
 
-Замечания по 9.9 (что вскрыли тесты трансформаций):
-- Для тестов `IsoWriter::extractorTransforms` сделана публичным статическим
-  методом (`IsoWriter.h`/`.cpp`): проверяется реальный маппинг плана, а не его
-  копия. Сборка и `nix build` не изменились.
-- **Синтетический ISO9660 хранит имена каталогов в верхнем регистре** (`SOURCES`,
-  `APPRAISERRES.DLL`) — libarchive отдаёт их как есть. План WindowsCustomizer
-  строит пути нижним регистром (Joliet-стиль), как на реальных образах Microsoft.
-  В end-to-end тесте файл раздела для appraiserres создаётся заранее на том же
-  пути, что планировщик; распакованные WIM проверяются по верхнему регистру.
-- **Файлы, распакованные с ISO, read-only** (у libarchive нет битов прав) — в
-  реальном потоке это неважно: раздел свежеотформатирован в FAT32. Тесты Replace
-  и in-prefix задействуют заранее созданный writable-файл, а не
-  распакованный.
-- `normalizeTransformPath` снимает ведущий «/» до `isSafeEntryPath`, поэтому в
-  воркере (проверка JSON) ведущий «/» и «..»-компоненты отсекаются ДО извлечения;
-  сама распаковка дополнительно отвергает «..»-компонент и дисковые пути.
-- Тесты: 13/13 наборов, 188 отдельных тестов, `nix build .#lufus` зелёный.
-
-#### 9.10 Сборка и зависимости
-Статус: **выполнено** (2026-10-06)
-- [x] `default.nix`, `flake.nix`: `wimlib` и `chntpw` (для `reged`) — в devShell
-      и в runtime пакета, `reged` прописан в PATH обёртки.
-- [x] `nix build .#lufus` собирается, тесты внутри проходят (проверено 2026-10-04).
-- [x] `scripts/build-appimage.sh`: excludelist, `reged` и `wimlib-imagex` не выкинуть.
-
-Замечания по 9.10:
-- В `build-appimage.sh` добавлены `bundle_tool wimlib-imagex` и `bundle_tool reged`:
-  утилиты тащатся в `$APPDIR/usr/bin`, а их не-globc-библиотеки — в
-  `$APPDIR/usr/lib/<tool>-<name>` (имя с префиксом, чтобы не перебить одноимённые
-  библиотеки Qt от appimagetool). `AppRun` добавляет `usr/bin` в `PATH`, поэтому
-  `QStandardPaths::findExecutable` их находит.
-- Excludelist оставляет только glibc-семейство — всё остальное попадает в AppImage.
-
-#### 9.11 Документация и переводы
-Статус: **выполнено** (2026-10-06)
-- [x] `docs/architecture.md` / `docs/architecture_en.md`: матрица паритета, поток
-      Windows-модификаций, границы доверия.
-- [x] `docs/usage.md` / `docs/usage_en.md`: описание опций и их ограничений.
-- [x] Новые строки в `src/resources/translations/lufus_ru.ts`: добавлены строки
-      панели и ошибок валидации, но `.ts` под `lupdate` ещё не прогонялся —
-      переводы для новых строк отсутствуют.
-
-Замечания по 9.11:
-- Все 49 строк в Windows-контекстах переведены (`unfinished: 0`), `.qm` пересобраны
-  под `lupdate`. Документация (ru/en) покрывает `src/core/windows/` и поток
-  модификаций.
-
-#### Замечания и риски фазы
-- **BypassNRO фактически мёртв.** Microsoft удалила `oobe\bypassnro.cmd` с build
-  26200.5516; значение реестра игнорируется на свежих сборках (Insider 26120.6772,
-  KB5078674). Поэтому основной путь — `LocalAccounts`, а документированный Microsoft
-  `HideOnlineAccountScreens` идёт вторым. `BypassNRO` остаётся только как legacy, и
-  это честно пишется в UI.
-- **Цифровая подпись тут ни при чём — вопрос снят проверкой, а не догадкой.**
-  Проверено по трём независимым источникам:
-  1. В исходниках wimlib (`write.c`, `resource.c`, `wim.c`, `update_image.c`) **нет ни
-     одного упоминания PKCS#7, подписи или каталога** — библиотека о них не знает,
-     поэтому не читает, не сохраняет и не выбрасывает ничего.
-  2. Rufus правит WIM **тем же wimlib** и тем же механизмом на месте:
-     `wimlib_update_image()` + `wimlib_overwrite()` в `src/wue.c` — эквивалент нашего
-     `wimlib-imagex update`. Про `.cat` и подпись Rufus не делает ничего.
-  3. Rufus открывает `install.wim` **только на чтение** (`wimlib_open_wimU(..., 0, ...)`),
-     а изменяет единственный WIM — `boot.wim` (`WIMLIB_OPEN_FLAG_WRITE_ACCESS`).
-     Значит, подпись `install.wim` у нас вообще не затрагивается: мы его не пишем.
-
-  Практический вывод: раз Rufus так же и его носитель ставится Windows, то и наш будет.
-  Отдельно стоит помнить, что **название редакции в Проводнике сохраняется**:
-  метаданные `DISPLAYNAME`/`DESCRIPTION` лежат в XML-ресурсе WIM, и `update` их не
-  трогает (проверено тестом). Пропадание названия бывает при пересборке через
-  `export` + `capture` — этого мы не делаем.
-- `reged` известен как медленный на бинарных значениях — приемлемо, мы правим только
-  мелкие ключи.
-- Без выбора редакции мульти-редакционный ISO не ужимается: маленький носитель может
-  не хватить. Отслеживается через «projected size».
-
-#### Итог фазы 9 на 2026-10-04
-
-**Сделано и проверено** (13/13 наборов, 178 отдельных тестов, `nix build .#lufus` зелёный):
-- 9.1 детект Windows-образа, 9.2 офлайн-правка SYSTEM через `reged`,
-  9.3 обёртка `wimlib`, 9.4 генератор unattend, 9.5 оркестратор плана,
-  9.6 панель опций.
-- Попутно исправлено (2026-10-04), регрессии закреплены тестами:
-  | Что | Суть | Регрессия |
-  |---|---|---|
-  | `UnattendOptions.h` не включал `<QMetaType>` | `Q_DECLARE_METATYPE` оставался нераскрытым, сборка падала в трёх местах с «expected constructor, destructor, or type conversion» | — |
-  | Ручной `escapeXml()` поверх `QXmlStreamWriter` | двойное экранирование: `User&Name` → `User&amp;amp;Name`, пароль ломался | `xmlEscaping` |
-  | XML-декларация писалась дважды | документ невалиден, его отвергал даже `QXmlStreamReader` | `xmlIsWellFormed` |
-  | `wcm` не объявлен, `writeNamespace()` перепутал аргументы | `xmlns:http://...="wcm"`, unattend не парсился | `xmlIsWellFormed` |
-  | Три маркерных `InjectUnattend` с пустым содержимым | пустой файл затёр бы реальный unattend — установка молча пошла бы без модификаций | `unattendGeneratedOnlyOnce` |
-  | LabConfig = `InjectFile` с пустым содержимым | запись SYSTEM не могла состояться в принципе | `buildPlanBasic` |
-  | Панель читала `QSettings` в конструкторе | тесты зависели от пользовательских настроек и падали по окружению | весь `tst_windowsoptionspanel` |
-  | Пароль сохранялся в `QSettings` | нарушение требования: пароль только в памяти | — |
-  | Регулярка имени без якорей | «User/Name» проходил как содержащий «User» — проверка была фиктивной | `validatorRejectsForbiddenCharacters` |
-  | GUI-тест без `QT_QPA_PLATFORM=offscreen` | `nix build` ронял его с abort (в сборке пакета нет дисплея) | — |
-
-**Обновление на 2026-10-06 — интеграция завершена:**
-- [x] 9.7: хуки преобразований в `IsoExtractor`; резерв в `IsoLayout`;
-      выбор пути unattend (boot.wim `Autounattend.xml` vs `$OEM$`); переименование
-      appraiserres.
-- [x] 9.8: этапы прогресса и отмена в `WriteWorker`; JSON-контракт `Job`/`Progress`/
-      `main.cpp`; исполнение `PatchRegistry` в привилегированном воркере.
-- [x] Панель подключена к `MainWindow` (через `prepareWindowsCustomization`):
-      в реальной записи модификации применяются; в DD-режиме отключена.
-- [x] 9.10: excludelist для AppImage, `reged` и `wimlib-imagex` бандлятся в AppDir.
-- [x] 9.11: документация (ru/en) по Windows-модификациям; прогон `lupdate` +
-      переводы (49 строк в Windows-контекстах, `unfinished: 0`).
-- [x] 9.9: тесты трансформаций при извлечении в `tst_isomode.cpp` (10 тестов) —
-      итог по набору: 13/13 наборов, 188 отдельных тестов, `nix build .#lufus`
-      зелёный.
-
-**Осталось (не-кодовые / хвостовые):**
-- [x] `tst_registry` на копии реального SYSTEM — **выполнено 2026-10-06**:
-      hive извлечён из `boot.wim` (Win11 ISO, образ 1 = Windows PE) через
-      `wimlib-imagex extract --to-stdout`; тест PASS, без переменной
-      окружения — QSKIP (см. 9.2). Итог: 13/13 наборов, **189** отдельных
-      тестов (сумма QTest `Totals`, с `initTestCase`/`cleanupTestCase`).
-      Числа в итогах фазы 9 и «10-04» пересчитаны 2026-10-06 по фактическим
-      сборкам соответствующих коммитов (`45e04ba` = 178, `6758c27` = 188).
-- [x] Проверка на реальном Windows ISO и физическом носителе (UEFI/BIOS) —
-      **выполнена 2026-10-07** (см. раздел 10): запись Windows11.iso через
-      pkexec-воркер, извлечение обоих разделов через 7z, метка тома WIN11.
-      Проверка загрузки UEFI и прогон с WIM-модификациями — отдельные шаги.
-- [ ] Полный docker-деплой AppImage: `appimagetool deploy` в docker-контейнере
-      (**отложен владельцем до самого конца**, когда всё остальное будет
-      готово и проверено).
-
-**Полная проверка кода после интеграции (2026-10-06):**
-- Все потоки сведены: детект образа → план → JSON → распаковка + `WindowsApplier` →
-  WIM-правки на примонтированном разделе → отмена/прогресс. Сборка, `ctest` и
-  `nix build .#lufus` зелёные.
-- Найден один дефект порядка: в `prepareWindowsCustomization` проверка DD-режима
-  стояла ПОСЛЕ `inspectIso`, поэтому при DD-записи `.img` лишний раз сканировался
-  как ISO и в журнал попадало ложное предупреждение «Could not inspect the image…».
-  **Исправлено 2026-10-06** (по одобрению владельца): условие поднято до детекта
-  образа; пересборка и `ctest` 13/13 зелёные. Попутно в `UnattendOptions.cpp`
-  добавлен завершающий перевод строки.
-
-### 10. Реальный тест записи Windows-ISO и починка UDF-распаковки
-Статус: **завершено** (2026-10-07)
-Цель: закрыть хвостовой пункт фазы 9 — «проверка на реальном Windows ISO
-и физическом носителе» (Windows11.iso, Transcend 8GB, `/dev/sdd`).
-
-- [x] Диагностика образа: Windows11.iso — **UDF-only**: ISO9660-часть пустая
-      (PVD лишь с корнем `.`/`..`), 1058 файлов в UDF (`sources/install.esd`
-      3 772 367 578 байт, `sources/boot.wim` 552 МБ), label `ESD_ISO`.
-      **libarchive из nixpkgs собран БЕЗ UDF** — `archive_read_support_format_udf`
-      отсутствует, поэтому libarchive/bsdtar видят образ как 1 запись.
-      **7z (p17.x) UDF читает** (`7z l -slt` — блоки через пустые строки,
-      `Path = ` / `Folder = +|-` / `Size = `; `7z x -so` отдаёт данные).
-- [x] Первый тест записи через pkexec-воркер упал: `Extraction failed: bsdtar
-      not found` — воркер под pkexec не находил bsdtar/7z/**wimlib/reged**.
-      Причина: `RootAuthority` передавал воркеру `applicationFilePath()` (голый
-      ELF), pkexec чистит окружение, `default.nix` оборачивал PATH только для
-      `[wimlib chntpw libarchive]`, p7zip не добавлялся вовсе. Это объясняло,
-      почему «проверка на реальном Windows ISO» оставалась открытой.
-- [x] Правки (согласованы владельцем, план «делаем»):
-  - `src/main.cpp`: опция `--worker-path <PATH>`; `qputenv("PATH", inject + ":"
-        + старый)` — воркер получает PATH приложения (в devShell и nix-пакете
-        там и 7z, и bsdtar, и wimlib/reged). Порядок headless-проверки:
-        `headlessFlags` раньше `valueFlags` (чинит `--block-check` без дисплея).
-  - `src/core/RootAuthority.cpp`: воркеру передаётся `--worker-path` = `qgetenv("PATH")`.
-  - `src/core/IsoExtractor.cpp`: добавлен fallback на **7z** (и bsdtar с
-        перебором регистров для пустого префикса): если libarchive отдал
-        0 файлов/0 байт — пробуем bsdtar, затем 7z; подсчёт извлечённых файлов
-        после bsdtar (`QDirIterator`), чтобы «0 файлов» не выглядел провалом.
-        Для непустого префикса включается только при `!prefix.isEmpty()` или
-        наличии UDF-сигнатуры (`NSR02`/`NSR03` в VRS на секторе 0x8000) —
-        иначе честно-пустой образ (синтетические ISO тестов) не уходит в 7z.
-  - `src/core/windows/WindowsImage.cpp`: **фолбэк детекта через 7z** —
-        `scanVia7z()` (парсинг `7z l -slt`) и `readEiCfgVia7z()` (`7z x -so
-        ei.cfg|EI.CFG`); вызывается, если libarchive отдал `contentSize == 0`.
-        Рефакторинг: цепочка `sources/*` вынесена в `noteSources()`.
-  - `src/core/IsoLayout.{h,cpp}` / `IsoWriter.cpp`: метка тома из задания
-        (`volumeLabel` из `WriteJob`) вместо захардкоженной «LUF».
-  - `default.nix`: `p7zip` в аргументах и в `lib.makeBinPath` обёртки.
-  - Попутно: `unmountPart` → фатальная ошибка (ошибка размонтирования не
-        должна молча глотаться).
-- [x] Итоговый тест записи Windows11.iso (pkexec + `--worker-path`): **успех**,
-      exit=0. Лог воркера: ESP — «Files extracted: 34, size: 24909732 bytes,
-      method: 7z»; основной раздел — «Files extracted: 1058, size:
-      4595752039 bytes, method: 7z»; «Done: 2 partitions, 4620661771 bytes».
-      После записи: метка `WIN11` применилась, размонтирован и смонтирован —
-      `sources/install.esd` (3.77 ГБ), `boot.wim` (552 МБ), `efi/`, `ei.cfg`
-      отсутствует (в образе его нет). `ctest` 13/13, `nix build .#lufus` зелёный.
-
-Замечания по итогу:
-- **reged/wimlib-правки в этом прогоне не применялись** — тест был чистой
-  записью ISO без transforms (панель Windows-опций в GUI с 7z-фолбэком
-  детекта теперь должна появляться; полноценный прогон с WIM-модификациями
-  на реальном Windows ISO и проверка загрузки UEFI остаются отдельным шагом).
-- «Warning: failed to flush partition data to the device» — `sync -f` не
-  уложился в таймаут 120 с на USB-флешке при записи 4.6 ГБ, но данные
-  корректны (смонтировались и проверены). Некритично, можно поднять таймаут.
-- PK+тест: pkexec требует `SHELL` из `/etc/shells` — под `nix develop` SHELL
-  указывает в store и pkexec падает с «SHELL variable was not found»; обход
-  `env SHELL=/run/current-system/sw/bin/bash pkexec ...`.
-- VRS UDF-образа: `BEA01`/`NSR02`/`TEA01` на 0x9801 — сразу после трёх
-  ISO9660-дескрипторов на 0x8001/0x8801/0x9001; проверка ищет NSR02/NSR03
-  в первых 64 КиБ от 0x8000.
-- **Регрессия, пойманная тестами**: слепой фолбэк в 7z на «0 файлов» ломал
-  `extractTransformsPantherUnattendMediaPath` (синтетический ISO честно пуст,
-  а 7z его не открывает — «Can not open the file as archive»). Лечится UDF-гейтом
-  выше: пустой результат эскалируется только при непустом префиксе либо
-  UDF-сигнатуре.
-
----
-
-## 11. Windows Setup 0x80300001: тип GPT-раздела носителя
-Статус: **завершено** (2026-10-08)
-Цель: диагностика «Your PC runs into a problem/отсутствует драйвер носителя
-(0x80300001)» — Setup падал сразу, ещё до экрана выбора языка, на обеих
-разметках (2-раздельной и `windowsOneVolume`) и при любой ФС.
-
-- [x] Распаковка исключена как причина: `7z t` = Ok, `cmp` `install.esd` и
-      `boot.wim` флешки с ISO — побайтово идентичны (1058 файлов, 1059 на
-      флешке = 1058 + созданный нами `appraiserres.dll`).
-- [x] **Причина**: `gptTypeGuidFor(Fat32) → ESP` — тип GPT выбирался по ФС,
-      и весь контент Windows-тома помечался `EFI System (C12A7328-…)`. Windows
-      Setup перечисляет тома только для Microsoft Basic Data (FindFirstVolume,
-      документация Microsoft), ESP-том не получает буквы → нет источника →
-      ошибка. Rufus после своего issue #461 пришёл к тому же и пишет раздел
-      носителя как `EBD0A0A2-…` (Microsoft basic data); MCT делает MBR+0x0C.
-- [x] Фикс: `PartitionTable::gptTypeGuidFor(kind, isEsp)` — ESP-тип только для
-      настоящего ESP (`isEsp && !wholeContent` в `IsoWriter.cpp`), контент
-      (FAT32/NTFS/exFAT) → basicData, ext4 → linux GUID. Прошивке тип не важен:
-      `\EFI\BOOT\BOOTX64.EFI` она ищет на любом FAT (так и загружался WinPE).
-- [x] Тест `tst_isomode::gptTypeGuidFollowsPartitionRole`: единственный
-      Windows-том = Basic Data и в primary, и в backup GPT; не-Windows ESP
-      остаётся ESP, контентный FAT32 — basicData. `ctest` 13/13,
-      `nix build .#lufus` зелёный.
-- [x] **Проверено на железе (2026-10-08, владелец)**: перезапись GPT+UEFI —
-      Windows Setup доходит, ошибка не воспроизводится.
-
-Замечания:
-- MBR-тип FAT32 остался `0x0B` (CHS): Windows перечисляет и его, отдельно не
-  менялся.
-- **Secure Boot (2026-10-08):** `efi/boot/bootx64.efi` на флешке байт-в-байт
-  совпадает с ISO (подпись Microsoft Windows Production PCA 2011); флешка
-  **грузится с включённым Secure Boot** на Huawei и на втором HP той же модели
-  (SB + Fast Boot включены) — запись и разметка в порядке. На первом HP
-  загрузка с SB падала (писок, возврат в меню): пустой Key Management =
-  сбитый Platform Key на конкретной машине — проблема прошивки, не приложения
-  (лечится Restore Security settings to Factory Defaults / обновлением BIOS).
-  Fast Boot безвреден — на рабочем HP он включён.
-- `nix build` дважды падал ICE gcc (segfault в GC при компиляции `LogDialog.cpp`)
-  — не связано с фиксом, лечится `--max-jobs 1 --cores 2`.
-- Правки: 5 файлов ядра/комментариев + `tst_isomode.cpp`; закоммичено
-  владельцем как `908a11a`.
-
----
-
-## 12. Модификации Windows писались не в тот образ boot.wim (Boot Index)
-Статус: **завершено** (2026-10-08): фикс применён, подтверждён на железе
-(unattend дошёл до oobeSystem — см. раздел 13).
-Симптом: Windows 11 установилась, но «bypass NRO не сработал» — OOBE потребовал
-сеть и учётную запись Microsoft, вместо локального пользователя из панели.
-
-- Диагностика: извлечён из ISO `sources/boot.wim` — **два образа**: 1 «Windows PE»,
-  2 «Windows Setup», заголовок `Boot Index = 2` (BCD грузит `\sources\boot.wim`,
-  прошивка настраена MS на Setup-образ). В XML-описании WIM поля Boot Index **нет** —
-  оно только в заголовке (смещение 0x78, MS-WIM).
-- Причина: `WindowsApplier` был захардкожен на индекс 1 (`kBootImageIndex = 1` —
-  с неверным комментарием «он там один»). И `Autounattend.xml`, и патч SYSTEM
-  (LabConfig) уходили в **негрузимый образ 1**: Setup из образа 2 их не видел,
-  ошибок не было — молчаливый провал, ровно тот риск, что отмечен в фазе 9.
-  Не работало вообще ничего из модификаций, а не только обход учётки.
-- Фикс (одобрен владельцем, 2026-10-08):
-  - `WimTool::bootIndex()` — `info --header`, разбор поля Boot Index;
-    `WimTool::parseBootIndex()` — без утилиты, понимает форматы `= N` (--header)
-    и `: N` (обычный `info`).
-  - `WindowsApplier`: индекс читается из заголовка каждого WIM перед правкой и
-    используется везде — и для extract/update hive, и для unattend; в журнал пишется
-    «Boot image index of sources/boot.wim: N»; 0 (поле не задано) → образ 1;
-    ошибка чтения → фатальная ошибка этапа, без молчаливого фолбэка.
-  - Константа `kBootImageIndex` удалена из `WindowsApplier.h`.
-- Тесты (`tst_wimtool`; в цель добавлены `WindowsApplier.cpp` и `RegistryHive.cpp`):
-  - `parsesBootIndex` — оба формата вывода и отсутствие поля;
-  - `readsBootIndexFromWim` — 0 у свежего capture; ручная пропись `dwBootIndex`
-    после добавления второго образа (wimlib **игнорирует** индекс больше числа
-    образов: «Ignoring invalid boot index» — поэтому хелпер `appendSecondImage`);
-  - `applierTargetsBootImage` — E2E: носитель с Boot Index=2 → unattend попадает
-    в образ 2, в образе 1 отсутствует, индекс виден в журнале.
-- Переводы: 3 новые строки (контексты `lufsus::WimTool`, `lufsus::WindowsApplier`),
-  переведены, `.qm` пересобраны. `ctest` 13/13 (wimtool: 18 тестов), `nix build .#lufus`
-  зелёный (с `--max-jobs 1 --cores 2` из-за ICE gcc).
-- Осталось: перезаписать флешку этим билдом и проверить OOBE на реальном железе
-  — пункт «Прогон с WIM-модификациями» в разделе ниже. Коммит не делан.
-
----
-
-## 13. Установка падала после второй перезагрузки: структурные дефекты unattend (oobeSystem)
-Статус: **завершено, проверено на железе** (2026-10-08): после перезаписи
-флешки установка Windows 11 прошла полностью, OOBE не упал, **локальная
-учётная запись создалась** — цель обхода учётной записи Microsoft достигнута.
-Симптом: после Boot-Index-фикса (раздел 12) вторая установка Windows 11 падала
-со словами «не удалось завершить процесс установки» **после второй перезагрузки**
-(первый этап ~77%, второй ~94%). Первая установка (до фикса) проходила чисто,
-но локальная учётка не создавалась — unattend вообще не применялся.
-
-Диагностика:
-- Хронология: до 13:02 записи шли с «действий — 2» (все Windows-опции OFF);
-  13:02 — появился unattend без windowsPE-секции; с 13:41 — «действий — 3» и
-  есть windowsPE → включён только `bypassOnlineAccount` (+ панель: локальная
-  учётка и пароль, `disableTelemetry`/`applySkuSiPolicy`/`bypassHardwareChecks` — OFF).
-- **Вторая перезагрузка = проход `oobeSystem`** — единственный наш пасс, где были
-  структурные нарушения относительно схемы Win11 и эталона Rufus (`src/wue.c`):
-  1. `SystemLocale`/`UserLocale`/`UILanguage` писались в `Shell-Setup`, а по
-     MS Learn («Automate OOBE») им нужен отдельный компонент
-     `Microsoft-Windows-International-Core`; `InputPreferences` **не существует
-     в схеме вовсе** (правильный элемент — плоский `InputLocale`).
-  2. `StartPanelOff` — deprecated (WSIM warning), в Rufus отсутствует.
-  3. `HideLocalAccountScreen` — документирован только для Server-изданий, вне
-     паритета (Rufus его не использует).
-  4. windowsPE `ProductKey` без пустого `<Key />` — Rufus предупреждает:
-     «WinPE will complain if we don't provide a product key» (это и было
-     показавшееся «окошко с ключом Windows»).
-- Схема-эйсди (schneegans `autounattend.xsd`) на содержимое компонентов
-  `##any/lax` — XSD-валидация бесполезна, структуру сверяли с MS Learn и
-  эталоном Rufus. Тест на well-formedность зелёный — дело было не в XML.
-
-Правки (одобрены владельцем, внесены 2026-10-08):
-- `src/core/windows/WindowsUnattend.cpp`:
-  - локали вынесены в отдельный компонент `Microsoft-Windows-International-Core`
-    внутри `settings pass="oobeSystem"` (InputLocale → SystemLocale → UserLocale
-    → UILanguage, порядок как у Rufus; `InputPreferences` удалён);
-  - удалены `StartPanelOff` и `HideLocalAccountScreen`;
-  - в windowsPE `ProductKey` добавлен пустой `<Key />` (при `WillShowUI=Never`).
-- `tests/tst_windowsunattend.cpp`: регрессионный тест `localeComponentStructure`
-  — локалей нет в Shell-Setup, все четыре есть в International-Core, удалённые
-  элементы отсутствуют, `<Key />` присутствует.
-- `.ts`/`.qm` не тронуты (правились только структура и комментарии, без
-  переводимых строк).
-- `ctest` 13/13 зелёные, `nix build .#lufus` зелёный (`--max-jobs 1 --cores 2`).
-
-Осталось: перезаписать флешку этим билдом (включив панель Windows-опций) и
-проверить установку на железе; при повторении ошибки — точный текст/фото.
-
----
-
-## Осталось проверить / доработать (после Фазы 8)
-
-### 0. Windows-модификации — код завершён, UDF-распаковка починена (2026-10-07)
-Код и интеграция выполнены (фазa 9); **запись Windows11.iso на реальный носитель
-проверена (2026-10-07)** — см. раздел 10: discovery UDF-only образа, PATH-фикс
-воркера (`--worker-path`), 7z-фолбэк в распаковке и детекте. Некодовые шаги
-закрыты 2026-10-08:
-- [x] Прогон с WIM-модификациями на реальном Windows ISO и загрузка Windows
-  в UEFI — **выполнены 2026-10-08**: unattend применяется в нужный образ
-  boot.wim (раздел 12), oobeSystem проходит без ошибок, локальная учётка
-  создаётся (раздел 13). Legacy BIOS — см. раздел 2.
-
-### 1. Журнал ошибок и crash dump
-- [x] Файловый лог ошибок в `~/.local/share/lufus/logs/lufus-YYYYMMDD.log`
-- [x] Обработчики `SIGSEGV`/`SIGABRT` → запись стека вызовов (backtrace) в crash dump
-- [x] Интеграция с `LogDock` — дублирование критических ошибок в файл
-
-Замечания по журналу (2026-10-06):
-- Новое ядро `src/core/ErrorLog.{h,cpp}`: singleton, молчит до `initialize()` (тесты и
-  ранние вызовы ничего не создают), ежедневный append-файл, `QDateTime`-метки,
-  ротация по времени (удаляются только файлы префикса `lufus-*.log`), предел
-  размера файла (16 МиБ) с честным сообщением в stderr вместо молчаливого подтирания.
-- Каталог: `$XDG_DATA_HOME/lufus/logs`, иначе `~/.local/share/lufus/logs`.
-  Воркеру каталог передаётся аргументом `--log-dir`: pkexec чистит окружение,
-  и под root стандартный путь превратился бы в `/root/.local/share`.
-- Имена файлов: `lufus-YYYYMMDD.log` (GUI), `lufus-worker-YYYYMMDD.log` (root-воркер,
-  чтобы не портить права общего файла), `lufus-crash-YYYYMMDD-HHMMSS.log` (оба).
-- Crash dump создаётся на старте (`O_EXCL`, 0644 — пользователь должен прочитать
-  дамп от воркера); пустой файл после штатного выхода убирает `atexit`. Сам
-  обработчик сигнала только `write()`: дамп с time/signal/pid/version и
-  `backtrace()` через `backtrace_symbols_fd` (async-signal-safe, без аллокаций).
-- Дамп не проглатывает аварию: после записи обработчик возвращает системный
-  обработчик и повторно возбуждает сигнал — процесс умирает с исходным кодом.
-  Проверено тестовым процессом: SIGSEGV → дамп + выход 139.
-- execinfo детектится в CMake через пробу сборки C++-программы (проект без C —
-  `check_include_file` падал бы с «Unknown extension»); на glibc хватает libc,
-  на musl подключается `libexecinfo`. Без execinfo дамп пишется без трассировки,
-  и это прямо сказано в дампе, а не молча.
-- `LogDock::append` — единственный funnel окна, поэтому файловый журнал получает
-  каждую строку именно там (включая команды wimlib/reged, полезно для диагностики).
-- `LogDialog` получил кнопку «Открыть папку», показанную только когда журнал включён.
-- В привилегированном воркере ошибки (пустой stdin, разбор JSON, checkLimits,
-  ревалидация, результат ISO/DD, битые блоки) дублируются в `lufus-worker-*.log`.
-- Переводы: 4 новые строки (контексты `lufsus::ErrorLog`, `LogDialog`, `main`),
-  все переведены, `.qm` пересобраны. В `main.cpp` удалён ставший бесполезным
-  локальный `tr()`-хелпер (lupdate не связывал `tr()` без контекста с переводом).
-- Проверено: `cmake --build` чистый, `ctest` 13/13, `nix build .#lufus` успешен;
-  вручную прогнаны GUI-лог, воркер-лог и crash dump (два прогона: с execinfo и без).
-
-### 2. Проверка на реальном железе (требует физических носителей)
-- [~] Запись ISO Windows 10/11 + Linux → UEFI-загрузка. **Запись проверена
-      2026-10-07** (Windows11.iso + Fedora Live, разделы GPT/ESP/основной созданы,
-      содержимое корректно); **загрузка Windows-носителя в UEFI проверена
-      2026-10-08 после фикса типа GPT-раздела (раздел 11)** — Setup доходит до
-      установки; Linux-образы (Fedora Live) на UEFI отдельно ещё не грузились
-- [ ] Legacy BIOS boot: запись ISO с гибридным MBR → загрузка на старом BIOS
-- [ ] DD-режим: запись `.img`/`.dd` образа → побайтовая верификация
-- [x] Пустой носитель без разметки → корректное создание MBR/GPT —
-      **проверено владельцем (2026-10-08)**
-- [ ] Флешка с битыми секторами → обнаружение в BlockChecker
-- [ ] Различные ФС: FAT32, NTFS, exFAT, ext4 → запись + чтение
-- [ ] Размеры кластеров: авто / ручной выбор → корректность mkfs
-
-### 3. Доработки (nice to have)
-- [x] Полный перевод `.ts` файлов — 274 строки переведены
-- [x] AppImage: excludelist и бандл `wimlib-imagex`/`reged` через `bundle_tool`;
-      деплой через `appimagetool deploy` остаётся не проверенным на docker
-- [ ] Автообновление (проверка версии на GitLab)
-- [x] Полный `--help` и man-страница — **выполнено (2026-10-08)**: собственная
-      справка в `main.cpp` (`buildHelpText` — синтаксис, все опции с описаниями
-      из самих `QCommandLineOption`, примеры; `parse()` вместо `process()`,
-      ошибки разбора тоже печатают справку, код возврата 1);
-      `docs/lufus.1.in` → configure_file → install в `share/man/man1`
-      (проверено: `man -l` рендерится, в nix-пакете `lufus.1.gz`); ru/en
-      упоминания `--help`/`man` в `docs/usage*.md`.
-
-## 5. Известные риски и ограничения
-
-1. **Гибридный MBR для BIOS.** Трансплантация bootstrap-кода из El Torito/isohybrid —
-   самый рискованный участок ISO-режима. При отсутствии гибридных данных запись
-   продолжается с предупреждением о возможной неработоспособности в legacy BIOS.
-2. **Комбинации ФС и загрузчика.** NTFS и ext4 не читаются Windows для legacy-загрузки;
-   реализуем предупреждения, как в Rufus, без жёстких запретов.
-3. **AppImage, собранный внутри Nix**, тянет glibc из nixpkgs и не переносится на
-   дистрибутивы старее него. Максимальную переносимость даёт скрипт сборки
-   (в docker на базе Ubuntu 22.04), а Nix-сборка — для своего стека и дистрибутивов
-   не старше Ubuntu 22.04/23.10.
-4. **`linuxdeployqt` от probonopd архивирован и ориентирован на Qt5.** Для Qt6
-   используется `appimagetool` с глаголем `deploy`, а `linuxdeploy` — как база;
-   предусмотрен собственный `ldd`-фолбэк.
-5. **Windows-модификации зависят от внешних утилит.** `wimlib-imagex` (пакет
-   `wimlib`) и `reged` (пакет `chntpw`) обязательны для Фазы 9; оба уже прописаны
-   в `default.nix` и в PATH обёртки пакета. Без них ISO-режим работает, но панель
-   Windows-опций должна быть отключена с внятным объяснением, а не падать.
-   `WimTool::missingReason()` даёт именно такое объяснение.
-6. **Обход учётной записи Microsoft не гарантирован.** `LocalAccounts` — основной
-    путь, `HideOnlineAccountScreens` — документированный Microsoft второй путь,
-    `BypassNRO` оставлен как legacy. Microsoft регулярно меняет поведение OOBE, и
-    очередное обновление может отключить любой из них. Это ограничение документируется,
-    а не скрывается.
- 7. **DD-режим не ревалидирует системный носитель в привилегированном процессе.**
-    В `main.cpp` блок ревалидации (существование файлов, `/dev/`, `SystemDiskFilter`)
-    стоит ПОСЛЕ ветки `mode == DdRaw` и выполняется только для ISO-режима. Для DD
-    защита полагается на GUI (системный носитель нельзя выбрать), а воркер проверяет
-    лишь `checkLimits`. Пробел не критичен (жёсткий выбор в окне), но для полноты
-    ревалидацию стоит поднять до ветки DD. Наследовано от Фазы 5, не из Фазы 9.
- 8. **`prepareWindowsCustomization`: проверка DD-режима после детекта образа.**
-    В DD-записи `.img` лишний раз сканировался как ISO (бессмысленная работа с
-    диском) и в журнал попадало ложное предупреждение «Could not inspect the
-    image…». Найдено и **исправлено 2026-10-06**: условие поднято до детекта
-    образа, пересборка и `ctest` 13/13 зелёные.
-
-## 6. Правила работы с репозиторием
+## 10. Правила работы с репозиторием
 
 ### Границы работы
-
-- **Не выходить за пределы репозитория.** Читать, менять и запускать что-либо вне
-  `~/lufus` — только по отдельному разрешению владельца. Временные каталоги для
-  экспериментов — только в `/tmp/opencode`.
-- Единственное исключение без отдельной просьбы — правка самого `AGENTS.md`
-  (этого файла), чтобы держать журнал фаз в актуальном состоянии.
+- **Не выходить за пределы репозитория.** Читать, менять, запускать вне `~/lufus`
+  — только по отдельному разрешению владельца. Временные каталоги — только в
+  `/tmp/opencode`.
+- Исключение без отдельной просьбы — правка самого `AGENTS.md` (этого файла).
 
 ### Установка софта
-
 - **Никогда** не использовать `nix profile install/remove/list`, `nix-env -i/-e/-u`
-  и любые другие способы управления профилями и окружениями nix.
-- Софт ставится только через конфигурацию проекта: `nix develop`, `nix build`,
-  `flake.nix`, `default.nix`. Ничего не ставится в профиль системы.
-- Если чего-то не хватает для сборки или тестов — добавлять пакет в
-  `devShells.default.packages` в `flake.nix` и проверять через `nix develop`,
-  а не установкой в профиль.
-- Только stable-ветки: `nixos-26.05`, без `unstable`/`nixpkgs-unstable`.
+  и прочее управление профилями.
+- Софт — только через `nix develop`/`nix build`/`flake.nix`/`default.nix`.
+  Не хватает пакета — добавить в `devShells.default.packages` (`flake.nix`).
+- Только stable: `nixos-26.05`, без `unstable`/`nixpkgs-unstable`.
 
 ### Порядок работы
-
 - Правки в файлы проекта — только по явному согласованию с владельцем.
 - Коммит — только по отдельной просьбе; текст сообщения показывается до коммита.
-- Комментарии и документация — на русском (английские версии документов идут парой
-  `<file>_en.md`).
+- Комментарии и документация — на русском (англ. версии — парой `<file>_en.md`).
 - Документация публичная: без личных путей, имён хостов и персональных деталей.

@@ -25,6 +25,7 @@ namespace lufsus {
 class DeviceSelector;
 class ImageOptionsPanel;
 class LogDock;
+class PersistencePanel;
 class ProgressPanel;
 
 enum class Theme {
@@ -58,7 +59,6 @@ private Q_SLOTS:
 
 private:
   void buildUi();
-  void buildThemeMenu();
   void applyStartButtonState();
   void updateDriveSizeLabel();
   WriteMode currentMode() const;
@@ -68,7 +68,10 @@ private:
   /// Диалог Windows-модификаций и план преобразований в задание.
   /// false — запись не начинается: пользователь отказался или план не построен.
   bool prepareWindowsCustomization(WriteJob *job);
-  void startWrite();
+  /// Persistence доступен только для casper-образов; пересчитывает поддержку
+  void updatePersistenceSupport();
+  /// Предел размера persistence по свободному месту на выбранном носителе
+  void updatePersistenceLimits();
   void cancelWrite();
   void applySelectedImage(const QString &fileName, bool logIt);
   void applyTheme(Theme theme);
@@ -89,6 +92,7 @@ private:
   QPushButton *m_selectButton = nullptr;
   QLabel *m_imageSizeLabel = nullptr;
   ImageOptionsPanel *m_options = nullptr;
+  PersistencePanel *m_persistence = nullptr;
   ProgressPanel *m_progress = nullptr;
   LogDock *m_logDock = nullptr;
   QLabel *m_modeLabel = nullptr;

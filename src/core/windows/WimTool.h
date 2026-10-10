@@ -87,10 +87,6 @@ public:
   static bool extractPath(const QString &wimPath, int image, const QString &pathInWim,
                           const QString &destDir, QString *error = nullptr);
 
-  /// Извлечь образ целиком: `extract WIM IMAGE --dest-dir=DIR`.
-  static bool extractAll(const QString &wimPath, int image, const QString &destDir,
-                         const CancelFn &isCancelled = {}, QString *error = nullptr);
-
   /// Правка образа на месте: `update WIM IMAGE` с командами через stdin.
   /// Порядок операций сохраняется: сначала Delete, затем Add.
   static bool update(const QString &wimPath, int image, const QList<WimUpdate> &updates,

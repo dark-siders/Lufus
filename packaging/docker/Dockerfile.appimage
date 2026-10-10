@@ -1,0 +1,79 @@
+#--- Сборочный образ для ПЕРЕНОСИМОГО AppImage ---
+#
+# AppImage линкуется с glibc сборочной системы, а glibc совместима только
+# «вперёд». На NixOS 26.05 это glibc 2.42 — такой AppImage не запустится на
+# Ubuntu 22.04/24.04, Debian 12/13 и т.п. Поэтому бинарь собирается здесь, на
+# старой базе Ubuntu 22.04 (glibc 2.35) — это минимальная практичная цель
+# (Ubuntu 22.04+, Debian 12+, Mint 21+).
+#
+# Образ содержит и компилятор/Qt, и упаковщик: linuxdeploy + плагин Qt
+# (собирают зависимости из этого же окружения и создают AppImage). Так
+# забандленные библиотеки совпадают по glibc 2.35 со сборочными.
+#
+# Проверено: этот файл задаёт окружение, сборку запускает
+# scripts/build-appimage-portable.sh (нужен доступ к docker).
+
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+#--- Инструменты сборки и зависимости проекта ---
+#   qt6-base-dev        — Qt 6.2.4 (Core/Gui/Widgets/Concurrent/Test), moc/uic/rcc
+#   libgl-dev /         — Qt6Gui требует WrapOpenGL; qt6-base-dev НЕ тянет
+#   libopengl-dev /       OpenGL-dev, без них find_package(Qt6 Gui) падает
+#   libglx-dev
+#   qt6-l10n-tools      — lrelease/lupdate (пересборка .qm; в репе .qm уже лежат)
+#   libarchive-dev      — распаковка ISO (IsoExtractor)
+#   wimtools            — wimlib-imagex (Windows-модификации)
+#   chntpw              — reged (офлайн-правка реестра)
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        cmake \
+        ninja-build \
+        pkg-config \
+        qt6-base-dev \
+        qt6-l10n-tools \
+        libgl-dev \
+        libopengl-dev \
+        libglx-dev \
+        libarchive-dev \
+        wimtools \
+        chntpw \
+        file \
+        ca-certificates \
+        wget \
+        patchelf \
+        desktop-file-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+#--- lrelease/lupdate лежат в /usr/lib/qt6/bin и не всегда в PATH ---
+ENV PATH="/usr/lib/qt6/bin:${PATH}"
+
+#--- Страховка: любой AppImage в контейнере распаковывается и запускается без
+#    FUSE (linuxdeploy внутри может вызывать вложенные AppImage, например
+#    appimagetool, минуя наши обёртки). ---
+ENV APPIMAGE_EXTRACT_AND_RUN=1
+
+#--- Упаковщик AppImage: linuxdeploy + плагин Qt ---
+#   Стабильные URL (continuous) без номера сборки в имени ассета.
+#   В контейнере нет FUSE, а linuxdeploy/плагин — сами AppImage, поэтому
+#   запускаются через --appimage-extract-and-run.
+#   ВАЖНО: linuxdeploy ищет плагин рядом со своим AppImage И запускает его
+#   напрямую. Поэтому сами AppImage лежат под именами *.AppImage (не
+#   подхватываются как плагины), а рядом кладём обёртки-скрипты с «правильными»
+#   именами — именно их linuxdeploy и найдёт.
+ARG LINUXDEPLOY_URL=https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+ARG LINUXDEPLOY_QT_URL=https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+RUN wget -q -O /opt/linuxdeploy.AppImage "${LINUXDEPLOY_URL}" \
+    && wget -q -O /opt/linuxdeploy-plugin-qt.AppImage "${LINUXDEPLOY_QT_URL}" \
+    && chmod +x /opt/linuxdeploy.AppImage /opt/linuxdeploy-plugin-qt.AppImage \
+    && printf '#!/bin/sh\nexec /opt/linuxdeploy.AppImage --appimage-extract-and-run "$@"\n' \
+        > /opt/linuxdeploy \
+    && printf '#!/bin/sh\nexec /opt/linuxdeploy-plugin-qt.AppImage --appimage-extract-and-run "$@"\n' \
+        > /opt/linuxdeploy-plugin-qt \
+    && chmod +x /opt/linuxdeploy /opt/linuxdeploy-plugin-qt \
+    && ln -sf /opt/linuxdeploy /usr/local/bin/linuxdeploy \
+    && ln -sf /opt/linuxdeploy-plugin-qt /usr/local/bin/linuxdeploy-plugin-qt
+
+WORKDIR /src

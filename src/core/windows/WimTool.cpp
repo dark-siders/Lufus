@@ -433,31 +433,6 @@ bool WimTool::extractPath(const QString &wimPath, int image, const QString &path
   return true;
 }
 
-bool WimTool::extractAll(const QString &wimPath, int image, const QString &destDir,
-                         const CancelFn &isCancelled, QString *error)
-{
-  if (!QFileInfo::exists(wimPath)) {
-    assign(error, QCoreApplication::translate("lufsus::WimTool", "WIM file not found: %1").arg(wimPath));
-    return false;
-  }
-  if (!QDir().mkpath(destDir)) {
-    assign(error, QCoreApplication::translate("lufsus::WimTool", "Failed to create directory: %1")
-                      .arg(destDir));
-    return false;
-  }
-
-  const RunResult result = run(QStringList{QStringLiteral("extract"), wimPath, QString::number(image),
-                                QStringLiteral("--dest-dir=%1").arg(destDir)},
-                               QByteArray(), kExtractTimeoutMs, isCancelled);
-  if (!result.ok) {
-    assign(error, result.error.isEmpty() ? fallbackReason(result) : result.error);
-    return false;
-  }
-
-  setError(error, QString());
-  return true;
-}
-
 bool WimTool::buildCommandFile(const QList<WimUpdate> &updates, QString *text, QString *error)
 {
   QStringList lines;

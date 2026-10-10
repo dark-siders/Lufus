@@ -4,6 +4,8 @@
 
 #include <QCoreApplication>
 
+#include <limits>
+
 namespace lufsus {
 
 namespace {
@@ -20,6 +22,20 @@ QString humanSize(quint64 bytes)
   return QStringLiteral("%1 %2")
       .arg(value, 0, 'f', unit == 0 ? 0 : 1)
       .arg(QLatin1String(units[unit]));
+}
+
+/// Объём содержимого с учётом файла persistence: складываем с защитой от
+/// переполнения quint64 при невероятно больших запросах
+quint64 contentWithPersistence(quint64 isoBytes, quint64 persistenceBytes)
+{
+  if (persistenceBytes == 0) {
+    return isoBytes;
+  }
+  const quint64 limit = std::numeric_limits<quint64>::max();
+  if (persistenceBytes > limit - isoBytes) {
+    return limit;
+  }
+  return isoBytes + persistenceBytes;
 }
 
 } // namespace
@@ -95,7 +111,9 @@ IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
                                  const bool isoHybrid,
                                  const quint64 extraReserveBytes,
                                  const QString &volumeLabel,
-                                 const bool windowsIso)
+                                 const bool windowsIso,
+                                 const bool linuxIso,
+                                 const quint64 persistenceBytes)
 {
   IsoLayout layout;
   layout.scheme = scheme;
@@ -148,13 +166,22 @@ const bool needEsp = target == TargetSystem::Uefi;
   //    «Your PC needs to be repaired». ---
   const bool windowsOneVolume = needEsp && windowsIso;
 
-  if (needEsp && !windowsOneVolume) {
+  //--- Linux Live-образы (Fedora, Ubuntu, openSUSE, Arch и др.) в UEFI также
+  //    требуют ОДИН FAT32-том: GRUB/isolinux ищут squashfs/LiveOS/casper
+  //    на том же разделе, где лежит загрузчик. Split ESP+Main ломает загрузку.
+  //    Как в Rufus — один том под всё, тип раздела Basic Data (не ESP),
+  //    чтобы firmware нашёл EFI/BOOT/BOOTX64.EFI на любом FAT. ---
+  const bool linuxOneVolume = needEsp && linuxIso;
+
+  if (needEsp && !windowsOneVolume && !linuxOneVolume) {
     //--- ESP получается больше: туда уходит только каталог EFI, но ФС нужна полноценная ---
     addPartition(QCoreApplication::translate("lufsus::IsoLayoutPlanner", "ESP"), FileSystemKind::Fat32, kEspBytes, true, true, QStringLiteral("ESP"), true);
     layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Creating an ESP (FAT32, %1) for UEFI bootloaders").arg(humanSize(kEspBytes));
   }
 
-  const quint64 mainBytes = contentPartitionBytes(isoBytes, qMax<quint64>(diskBytes, kAlignment), extraReserveBytes);
+  const quint64 mainBytes = contentPartitionBytes(contentWithPersistence(isoBytes, persistenceBytes),
+                                                  qMax<quint64>(diskBytes, kAlignment),
+                                                  extraReserveBytes);
   //--- Хвостовой резерв: у GPT последние секторы заняты резервной копией,
   //    для MBR оставляем мегабайт запаса в конце носителя ---
   const quint64 reserved = scheme == PartitionScheme::Gpt
@@ -173,10 +200,15 @@ const bool needEsp = target == TargetSystem::Uefi;
   //    Windows-УЕFI: один том с isEsp (фирмваре находит EFI/BOOT/BOOTX64.EFI на любом FAT),
   //    но несущий весь образ, включая sources\\boot.wim рядом с bootmgr/BCD;
   //    в GPT он получает тип Basic Data, а не ESP — иначе Setup его не видит ---
+  //    Linux Live: аналогично — один FAT32 том с isEsp+wholeContent, тип Basic Data. ---
+  const bool oneVolume = windowsOneVolume || linuxOneVolume;
+  //--- Linux Live в BIOS: Syslinux/isolinux читают только FAT, а GRUB/ядро ищут
+  //    LiveOS/squashfs/casper на том же разделе — принудительно FAT32. ---
+  const bool forceFat32 = oneVolume || (linuxIso && !needEsp);
   addPartition(QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Main"),
-               windowsOneVolume ? FileSystemKind::Fat32 : mainFs,
-               mainBytes, !needEsp || windowsOneVolume, true, volumeLabel,
-               windowsOneVolume, windowsOneVolume);
+               forceFat32 ? FileSystemKind::Fat32 : mainFs,
+               mainBytes, !needEsp || oneVolume, true, volumeLabel,
+               oneVolume, oneVolume);
   if (layout.partitions.isEmpty()) {
     layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Device is too small for a partition holding the image contents");
     return layout;
@@ -191,6 +223,36 @@ const bool needEsp = target == TargetSystem::Uefi;
     if (mainFs != FileSystemKind::Fat32) {
       layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner",
                        "Windows boot files require FAT32: the whole image is written to a FAT32 partition");
+    }
+  }
+
+  //--- Linux Live (Fedora, Ubuntu, openSUSE, Arch и др.): один FAT32 том,
+  //    чтобы GRUB/isolinux нашли LiveOS/squashfs/casper на том же разделе. ---
+  if (linuxOneVolume) {
+    layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner",
+                     "Linux Live image: using a single FAT32 partition so that the "
+                     "bootloader and live system share the same volume");
+    if (mainFs != FileSystemKind::Fat32) {
+      layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner",
+                       "Live boot requires FAT32: the whole image is written to a FAT32 partition");
+    }
+  }
+
+  //--- Linux Live в BIOS: FAT32 принудительно — это нужно для установки Syslinux
+  //    с последующим поиском LiveOS/squashfs/casper на том же разделе. ---
+  if (linuxIso && !needEsp && mainFs != FileSystemKind::Fat32) {
+    layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner",
+                     "Linux Live image: using FAT32 so that the Syslinux BIOS "
+                     "bootloader and the live system share the same volume");
+  }
+
+  if (persistenceBytes > 0) {
+    layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner",
+                     "Persistence file: %1 (ext4 image casper-rw inside the content partition)")
+                     .arg(humanSize(persistenceBytes));
+    if (mainBytes < contentWithPersistence(isoBytes, persistenceBytes)) {
+      layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner",
+                          "Persistence does not fit on the device together with the image: reduce its size");
     }
   }
 
@@ -227,7 +289,7 @@ const bool needEsp = target == TargetSystem::Uefi;
   //--- Совместимость ФС и загрузчика: предупреждаем, но не запрещаем ---
   //    Для Windows-образа в UEFI ФС принудительно FAT32 (см. windowsOneVolume),
   //    поэтому проверки по mainFs здесь не применимы ---
-  if (!windowsOneVolume) {
+  if (!windowsOneVolume && !forceFat32) {
     if (mainFs != FileSystemKind::Fat32 && mainFs != FileSystemKind::Ntfs) {
       layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Filesystem %1 is not readable by Windows: installation from this device will fail")
                            .arg(fileSystemName(mainFs));

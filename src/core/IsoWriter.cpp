@@ -1,10 +1,13 @@
 #include "core/IsoWriter.h"
+#include "core/BootConfigPatcher.h"
+#include "core/BootloaderInstaller.h"
 
 #include "core/FilesystemFormatter.h"
 #include "core/IsoExtractor.h"
 #include "core/IsoImage.h"
 #include "core/MountGuard.h"
 #include "core/PartitionTable.h"
+#include "core/Persistence.h"
 #include "core/RawWriter.h"
 #include "core/windows/WindowsApplier.h"
 #include "core/windows/WindowsCustomizer.h"
@@ -308,7 +311,8 @@ QString IsoWriter::preflight(const WriteJob &job, const IsoImageInfo *isoInfo)
     contentBytes = IsoImage::contentBytes(*isoInfo);
   }
   const quint64 needed =
-      IsoLayoutPlanner::contentPartitionBytes(contentBytes, diskBytes, job.transformReserveBytes)
+      IsoLayoutPlanner::contentPartitionBytes(contentBytes + job.persistenceBytes, diskBytes,
+                                              job.transformReserveBytes)
       + IsoLayoutPlanner::kAlignment
       + (job.target == TargetSystem::Uefi ? IsoLayoutPlanner::kEspBytes : 0);
   if (needed >= diskBytes) {
@@ -345,17 +349,17 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
   step(0, QCoreApplication::translate("lufsus", "Reading image: %1").arg(job.imagePath));
 
   QString isoError;
-  const IsoImageInfo info = IsoImage::inspect(job.imagePath, &isoError);
-  if (!info.valid) {
+  const IsoImageInfo isoInfo = IsoImage::inspect(job.imagePath, &isoError);
+  if (!isoInfo.valid) {
     result.error = isoError;
     return result;
   }
   step(2, QCoreApplication::translate("lufsus", "ISO9660 image: label \u00ab%1\u00bb, size %2 bytes, bootable: %3")
-              .arg(info.volumeLabel.isEmpty() ? QCoreApplication::translate("lufsus", "no label") : info.volumeLabel)
-              .arg(IsoImage::contentBytes(info))
-              .arg(info.bootable ? QCoreApplication::translate("lufsus", "yes") : QCoreApplication::translate("lufsus", "no")));
+              .arg(isoInfo.volumeLabel.isEmpty() ? QCoreApplication::translate("lufsus", "no label") : isoInfo.volumeLabel)
+              .arg(IsoImage::contentBytes(isoInfo))
+              .arg(isoInfo.bootable ? QCoreApplication::translate("lufsus", "yes") : QCoreApplication::translate("lufsus", "no")));
 
-  const QString preflightError = preflight(job, &info);
+  const QString preflightError = preflight(job, &isoInfo);
   if (!preflightError.isEmpty()) {
     result.error = preflightError;
     return result;
@@ -370,9 +374,9 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
   //--- Этап 2: план разметки. Резерв под модификации образа входит в расчёт:
   //    иначе раздел с содержимым может оказаться теснее, чем нужно носителю ---
   IsoLayout layout = IsoLayoutPlanner::plan(job.scheme, job.target, job.fileSystem, job.clusterSize,
-                                            diskBytes, IsoImage::contentBytes(info), info.bootable,
-                                            info.hybrid, job.transformReserveBytes, job.volumeLabel,
-                                            job.isWindows);
+                                            diskBytes, IsoImage::contentBytes(isoInfo), isoInfo.bootable,
+                                            isoInfo.hybrid, job.transformReserveBytes, job.volumeLabel,
+                                            job.isWindows, isoInfo.isLive, job.persistenceBytes);
   result.layout = layout;
   for (const QString &note : layout.notes) {
     step(5, note);
@@ -421,6 +425,11 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
 
   //--- Этап 5: создание ФС и распаковка содержимого по разделам ---
   const int partitionCount = layout.partitions.size();
+  //--- BIOS-загрузчик Linux Live: модули Syslinux копируются на смонтированный
+  //    раздел, а загрузочный сектор ставится после его размонтирования ---
+  QString biosInstallPartition;
+  QString biosInstallDirectory;
+  bool biosInstallPending = false;
   for (int i = 0; i < partitionCount; ++i) {
     if (isCancelled()) {
       return abort();
@@ -512,11 +521,12 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
       return result;
     }
 
-    //--- Правки внутри WIM выполняются на примонтированном носителе и до
+    //--- Правки в WIM выполняются на примонтированном носителе и до
     //    размонтирования: hive и unattend возвращаются в образ на месте.
     //    Для Windows-единого тома (isEsp + wholeContent) правки нужны, поэтому
     //    исключаем только чистый ESP, куда уходит лишь каталог EFI ---
-    const bool patchWim = !(partition.isEsp && !partition.wholeContent)
+    const bool isContentPartition = !(partition.isEsp && !partition.wholeContent);
+    const bool patchWim = isContentPartition
                           && WindowsCustomizer::needsWimTools(job.transforms);
     if (patchWim) {
       if (isCancelled()) {
@@ -546,6 +556,97 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
                    "Windows modifications applied: %1 image(s) patched").arg(applied.patchedWims));
     }
 
+    //--- Persistence (casper-rw): файл с ext4 в корне контентного раздела и
+    //    токен `persistent` в конфигах ядра. Rufus делает то же самое, только
+    //    для casper-образов (Ubuntu/Debian/Mint). ---
+    const bool persistenceEnabled =
+        isContentPartition && job.persistenceBytes > 0 && isoInfo.isLive
+        && Persistence::isCasper(isoInfo.distroId);
+    if (persistenceEnabled) {
+      if (isCancelled()) {
+        MountGuard::unmount(mountPoint, true);
+        QDir(mountPoint).rmdir(mountPoint);
+        return abort();
+      }
+      step(base + 14, QCoreApplication::translate("lufsus::IsoWriter",
+                   "Creating the persistence file (casper-rw, %1)...")
+                   .arg(job.persistenceBytes / (1024 * 1024)));
+      const Persistence::Result store =
+          Persistence::createStore(mountPoint, job.persistenceBytes,
+                                   [&result](const QString &line) { result.log.append(line); },
+                                   isCancelled);
+      if (store.cancelled) {
+        MountGuard::unmount(mountPoint, true);
+        QDir(mountPoint).rmdir(mountPoint);
+        return abort();
+      }
+      if (!store.ok) {
+        result.error = store.error;
+        MountGuard::unmount(mountPoint, true);
+        QDir(mountPoint).rmdir(mountPoint);
+        return result;
+      }
+    }
+
+    // Патчим загрузочные конфиги под актуальную метку тома (Linux Live)
+    {
+      QString isoLabel = isoInfo.volumeLabel;
+      if (isoLabel.isEmpty()) {
+        isoLabel = job.volumeLabel;
+      }
+      QString mediaLabel = FilesystemFormatter::sanitizedLabel(partition.kind, partition.label);
+      BootConfigPatcher::Result patchRes = BootConfigPatcher::patch(
+          mountPoint, isoLabel, mediaLabel,
+          [&result](const QString &line) { result.log.append(line); }, persistenceEnabled);
+      if (patchRes.filesPatched > 0) {
+        step(base + 19, QCoreApplication::translate("lufsus::IsoWriter",
+                     "Patched boot configs: %1 file(s)").arg(patchRes.filesPatched));
+      }
+    }
+
+    //--- BIOS-загрузчик Linux Live (Syslinux): копируем модули .c32 на раздел,
+    //    пока он смонтирован. Сам загрузочный сектор пишется после размонтирования,
+    //    иначе syslinux не получит монопольный доступ к разделу. ---
+    if (isContentPartition && job.target == TargetSystem::Bios && isoInfo.isLive) {
+      BootloaderInstaller::Input boot;
+      boot.distroId = isoInfo.distroId;
+      boot.bootloader = isoInfo.bootloader;
+      boot.target = job.target;
+      boot.fileSystem = partition.kind;
+      boot.mountPoint = mountPoint;
+      boot.partitionPath = partition.devicePath;
+
+      const auto bootLog = [&result](const QString &line) { result.log.append(line); };
+      QString skipReason;
+      if (BootloaderInstaller::supports(boot, &skipReason)) {
+        const BootloaderInstaller::Result staged = BootloaderInstaller::stage(boot, bootLog, isCancelled);
+        if (staged.cancelled) {
+          MountGuard::unmount(mountPoint, true);
+          QDir(mountPoint).rmdir(mountPoint);
+          return abort();
+        }
+        if (!staged.ok) {
+          result.error = staged.error;
+          MountGuard::unmount(mountPoint, true);
+          QDir(mountPoint).rmdir(mountPoint);
+          return result;
+        }
+        if (staged.applied) {
+          biosInstallPartition = partition.devicePath;
+          biosInstallDirectory = staged.directory;
+          biosInstallPending = true;
+          step(base + 13, QCoreApplication::translate("lufsus::IsoWriter",
+                       "Syslinux boot files staged for BIOS boot"));
+        } else {
+          step(base + 13, QCoreApplication::translate("lufsus::IsoWriter",
+                       "Warning: Syslinux boot files were not staged"));
+        }
+      } else if (!skipReason.isEmpty()) {
+        result.warnings << skipReason;
+        step(base + 13, QCoreApplication::translate("lufsus::IsoWriter", "Warning: %1").arg(skipReason));
+      }
+    }
+
     const bool synced = [&]() {
       QProcess sync;
       sync.start(QStringLiteral("sync"), {QStringLiteral("-f"), mountPoint});
@@ -561,6 +662,33 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     if (!unmounted.ok) {
       result.error = unmounted.error;
       return result;
+    }
+
+    //--- Раздел размонтирован: можно ставить загрузочный сектор Syslinux ---
+    if (biosInstallPending && biosInstallPartition == partition.devicePath) {
+      biosInstallPending = false;
+      if (isCancelled()) {
+        return abort();
+      }
+      BootloaderInstaller::Input boot;
+      boot.distroId = isoInfo.distroId;
+      boot.bootloader = isoInfo.bootloader;
+      boot.partitionPath = partition.devicePath;
+      boot.directory = biosInstallDirectory;
+      const auto bootLog = [&result](const QString &line) { result.log.append(line); };
+      step(base + 16, QCoreApplication::translate("lufsus::IsoWriter",
+                   "Installing the Syslinux boot sector..."));
+      const BootloaderInstaller::Result installed =
+          BootloaderInstaller::installBootSector(boot, bootLog, isCancelled);
+      if (installed.cancelled) {
+        return abort();
+      }
+      if (!installed.ok) {
+        result.error = installed.error;
+        return result;
+      }
+      step(base + 17, QCoreApplication::translate("lufsus::IsoWriter",
+                   "Syslinux boot sector installed"));
     }
 
     result.log.append(IsoExtractor::describe(extracted));

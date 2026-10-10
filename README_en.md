@@ -101,14 +101,19 @@ cmake --build build
 # AppDir only (for inspection)
 ./scripts/build-appimage.sh --appdir-only
 
-# Full AppImage via Docker (appimagetool inside container)
+# Full AppImage via Docker (build + linuxdeploy inside Ubuntu 22.04)
 ./scripts/build-appimage.sh --docker
 
 # Without cleaning cache
 ./scripts/build-appimage.sh --no-clean
+
+# Portable build (Ubuntu 22.04, glibc 2.35 + packaging in Docker)
+./scripts/build-appimage-portable.sh
 ```
 
 Script creates `build-appimage/lufus-<version>-x86_64.AppImage` with excludelist for system libraries.
+
+Portability limitations (glibc, FUSE, the role of Docker) — see [docs/appimage_en.md](docs/appimage_en.md).
 
 ---
 
@@ -137,8 +142,8 @@ src/
   ui/            # Qt Widgets: main window, device selector, progress panel, log
   resources/     # Icons, styles (QSS), Qt resources
 tests/           # Qt Test: CRC32, GPT/MBR, ISO9660, FS, filters, DD, block check
-packaging/       # .desktop, metainfo, polkit policy, icon, AppRun
-scripts/         # build-appimage.sh
+packaging/       # .desktop, metainfo, polkit policy, icon, AppRun, Dockerfile for AppImage build
+scripts/         # build-appimage*.sh
 docs/            # Documentation (ru/en)
 ```
 

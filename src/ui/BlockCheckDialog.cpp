@@ -32,8 +32,8 @@ void BlockMapWidget::reset(int columns, int rows)
   m_columns = qMax(1, columns);
   m_rows = qMax(1, rows);
   const int cells = m_columns * m_rows;
-  m_bad.assign(cells, false);
-  m_checked.assign(cells, false);
+  m_bad = QVector<bool>(cells, false);
+  m_checked = QVector<bool>(cells, false);
   update();
 }
 

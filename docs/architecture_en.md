@@ -218,7 +218,7 @@ Script `scripts/build-appimage.sh`:
 - Builds via `cmake --install DESTDIR=AppDir`
 - Excludelist: glibc, libstdc++, libgcc, libpthread, librt, libdl, libm, ld-linux
 - **Bundles wimlib-imagex and reged** into `usr/bin` + their private libs into `usr/lib` (name-prefixed to avoid Qt conflicts)
-- `appimagetool deploy --exclude-file` (Docker fallback)
+- Packaging: host `appimagetool`, while `--docker` delegates to the portable build (`linuxdeploy` + Qt plugin inside Ubuntu 22.04)
 - Result: `lufus-<version>-x86_64.AppImage`
 
 ---

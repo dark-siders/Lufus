@@ -38,6 +38,11 @@ struct WriteJob {
   /// Оценка прироста содержимого от преобразований — резерв в разметке носителя
   quint64 transformReserveBytes = 0;
 
+  /// Persistence для casper-образов (Ubuntu/Debian/Mint): файл `casper-rw`
+  /// с файловой системой ext4 в корне контентного раздела плюс токен
+  /// `persistent` в командной строке ядра. Ноль — функция выключена.
+  quint64 persistenceBytes = 0;
+
   QString toJson() const;
   /// Разбор задания в привилегированном процессе; пустая строка — ошибка
   static WriteJob fromJson(const QString &json, QString *error = nullptr);

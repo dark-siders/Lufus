@@ -265,4 +265,9 @@ FilesystemFormatter::Result FilesystemFormatter::run(const Request &request, con
   return result;
 }
 
+QString FilesystemFormatter::sanitizedLabel(FileSystemKind kind, const QString &label)
+{
+  return sanitizeLabel(label, maxLabelLength(kind));
+}
+
 } // namespace lufsus

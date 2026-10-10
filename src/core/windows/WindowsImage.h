@@ -6,18 +6,6 @@
 
 namespace lufsus {
 
-/// Редакция Windows внутри install.wim. Заполняется на шаге 9.3 через wimlib-imagex
-struct WindowsEdition {
-  int index = 0;             ///< Индекс образа в WIM, начиная с 1
-  QString name;              ///< «Windows 11 Pro»
-  QString displayName;       ///< «Windows 11 Pro» из DISPLAYNAME
-  QString description;       ///< «Издание Windows 11 Pro»
-  QString architecture;      ///< x86_64 / x86 / arm64
-  QString build;
-  QString language;          ///< BCP-47 или код языка образа
-  quint64 size = 0;          ///< Развёрнутый размер в байтах
-};
-
 struct WindowsImageInfo {
   bool valid = false;              ///< Образ разобран (не обязательно Windows)
   bool isWindows = false;

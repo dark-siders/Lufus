@@ -146,7 +146,6 @@ SysfsProbe DeviceEnumerator::readSysfs(const QString &sysfsRoot, const QString &
   const QString base = sysfsRoot + QStringLiteral("/block/") + kernelName;
   probe.removable = readSysfsFlag(base + QStringLiteral("/removable"));
   probe.readOnly = readSysfsFlag(base + QStringLiteral("/ro"));
-  probe.rotational = readSysfsFlag(base + QStringLiteral("/queue/rotational"));
   probe.sizeBytes = readSysfsNumber(base + QStringLiteral("/size")) * 512ULL;
   probe.vendor = readSysfsText(base + QStringLiteral("/device/vendor"));
   probe.model = readSysfsText(base + QStringLiteral("/device/model"));

@@ -111,6 +111,11 @@ set(LUFUS_SOURCES
   src/core/IsoExtractor.cpp
   src/core/IsoLayout.cpp
   src/core/IsoWriter.cpp
+  src/core/BootConfigPatcher.cpp
+  src/core/SyslinuxTool.cpp
+  src/core/GrubTool.cpp
+  src/core/BootloaderInstaller.cpp
+  src/core/Persistence.cpp
   src/core/WriteWorker.cpp
   src/core/RootAuthority.cpp
   src/core/TranslationManager.cpp
@@ -133,6 +138,7 @@ set(LUFUS_SOURCES
   src/ui/AboutDialog.cpp
   src/ui/BlockCheckDialog.cpp
   src/ui/WindowsOptionsPanel.cpp
+  src/ui/PersistencePanel.cpp
 
   src/resources/lufus.qrc
 )
@@ -155,6 +161,10 @@ set(LUFUS_HEADERS
   src/core/IsoExtractor.h
   src/core/IsoLayout.h
   src/core/IsoWriter.h
+  src/core/SyslinuxTool.h
+  src/core/GrubTool.h
+  src/core/BootloaderInstaller.h
+  src/core/Persistence.h
   src/core/WriteWorker.h
   src/core/RootAuthority.h
   src/core/TranslationManager.h
@@ -176,6 +186,7 @@ set(LUFUS_HEADERS
   src/ui/AboutDialog.h
   src/ui/BlockCheckDialog.h
   src/ui/WindowsOptionsPanel.h
+  src/ui/PersistencePanel.h
 )
 
 #--- Переводы (.ts -> .qm) ---

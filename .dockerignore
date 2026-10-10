@@ -1,0 +1,10 @@
+#--- Контекст для docker build (переносимая сборка AppImage,
+#    scripts/build-appimage-portable.sh). Бинарь собирается внутри контейнера,
+#    поэтому артефакты хоста в контекст не отправляем — образ собирается
+#    быстрее, и случайный мусор не попадает внутрь.
+.git/
+.direnv/
+build/
+build-appimage/
+result
+*.AppImage

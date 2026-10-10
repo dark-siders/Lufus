@@ -62,8 +62,8 @@ private slots:
         QCOMPARE(labConfig->wimPath, QString("sources/boot.wim"));
         QVERIFY(labConfig->hivePath.contains(QLatin1String("SYSTEM")));
         QVERIFY(labConfig->hiveKeyPath.contains(QLatin1String("LabConfig")));
-        // Ровно три ключа LabConfig — столько же пишет Rufus
-        QCOMPARE(labConfig->values.size(), 3);
+        // 5 ключей LabConfig: TPM, SecureBoot, RAM + CPU, Storage (для 24H2+)
+        QCOMPARE(labConfig->values.size(), 5);
         QStringList names;
         for (const RegistryDword& v : labConfig->values) {
             names << v.name;
@@ -72,6 +72,8 @@ private slots:
         QVERIFY(names.contains(QStringLiteral("BypassTPMCheck")));
         QVERIFY(names.contains(QStringLiteral("BypassSecureBootCheck")));
         QVERIFY(names.contains(QStringLiteral("BypassRAMCheck")));
+        QVERIFY(names.contains(QStringLiteral("BypassCPUCheck")));
+        QVERIFY(names.contains(QStringLiteral("BypassStorageCheck")));
 
         QVERIFY(unattend != nullptr);
         QVERIFY(!unattend->content.isEmpty());

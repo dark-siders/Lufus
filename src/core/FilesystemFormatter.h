@@ -55,6 +55,7 @@ public:
   static QString filesystemType(FileSystemKind kind);
   /// Максимальная длина метки тома для ФС
   static int maxLabelLength(FileSystemKind kind);
+  static QString sanitizedLabel(FileSystemKind kind, const QString &label);
 };
 
 } // namespace lufsus
