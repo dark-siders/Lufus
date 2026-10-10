@@ -85,6 +85,7 @@ docker build -t "${BUILDER_IMAGE}" -f "${DOCKERFILE}" "${PROJECT_ROOT}"
 #    домашнего каталога.
 log "Сборка AppDir в Ubuntu 22.04 (glibc 2.35)…"
 docker run --rm \
+    --security-opt label=disable \
     --user "${RUN_UID}:${RUN_GID}" \
     -e HOME=/tmp \
     -v "${PROJECT_ROOT}:/src" \
@@ -100,6 +101,7 @@ docker run --rm \
 log "Упаковка AppImage (linuxdeploy + qt)…"
 rm -f "${BUILD_DIR}"/*.AppImage
 docker run --rm \
+    --security-opt label=disable \
     --user "${RUN_UID}:${RUN_GID}" \
     -e HOME=/tmp \
     -e ARCH=x86_64 \
