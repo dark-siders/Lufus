@@ -123,7 +123,7 @@
 | «Носитель мал» | Флешка меньше размера образа + 10% запаса на ФС + резерв под модификации |
 | «Запись запрещена» | Выбран системный диск или диск с активным swap |
 | «pkexec не найден» | Установите `polkit` + `polkit-kde-agent` / `polkit-gnome` |
-| «appimagetool не найден» | Используйте `--docker` или установите `appimagetool` |
+| «appimagetool не найден» | Используйте `--docker` (сборка + linuxdeploy в контейнере) |
 | Ошибка верификации DD | Флешка может иметь битые блоки → проверьте «Проверить на битые блоки» |
 | «Windows options unavailable» | Отсутствует `wimlib-imagex` или `reged` — установите пакеты или используйте Nix/AppImage |
 
@@ -163,7 +163,7 @@ lufus --demo-devices
 # Только AppDir
 ./scripts/build-appimage.sh --appdir-only
 
-# Через Docker (appimagetool в контейнере)
+# Через Docker (сборка + linuxdeploy в Ubuntu 22.04)
 ./scripts/build-appimage.sh --docker
 
 # Без очистки

@@ -26,9 +26,10 @@ AppImage — это один исполняемый файл: сжатый об�
   `librt.so.*`, `ld-linux-*`;
 - `libgcc_s.so.*` и `libstdc++.so.*`.
 
-Эти имена перечислены в excludelist, который передаётся `appimagetool deploy`
-(см. `scripts/build-appimage.sh`). Их нельзя класть внутрь — их берут из системы
-пользователя.
+Упаковщик (`linuxdeploy`) сам ведёт такой список исключений; дополнительно
+собственный excludelist пишет `scripts/build-appimage.sh` — он используется
+только хостовой веткой с системным `appimagetool`. Системные библиотеки нельзя
+класть внутрь — их берут из системы пользователя.
 
 > Вывод: минимальную требуемую glibc AppImage **не задаёт сам** — он использует
 > glibc той машины, на которой запускается. А требование к её версии — это
@@ -106,21 +107,20 @@ Ubuntu 22.04 и в свежих Fedora `libfuse2` по умолчанию не �
 2. `cmake --install` в `build-appimage/lufus.AppDir`;
 3. `bundle_tool wimlib-imagex` и `bundle_tool reged` — утилиты и их не-системные
    библиотеки в AppDir;
-4. упаковка `appimagetool deploy` с excludelist.
+4. упаковка: хостовый `appimagetool` (если установлен) либо `--docker`.
 
-Важный нюанс про флаг `--docker`: контейнер (образ
-`appimagecrafters/appimagetool:latest`) используется **только для этапа
-упаковки** (`appimagetool`). Сама сборка бинаря идёт на хосте. Значит:
+Флаг `--docker` **делегирует** переносимому скрипту
+(`scripts/build-appimage-portable.sh`): он собирает бинарь **внутри**
+Ubuntu 22.04 (glibc 2.35) и упаковывает через `linuxdeploy`. Поэтому `--docker`
+даёт реально переносимый AppImage, а не только «упаковку контейнером».
 
-- `--docker` **не** понижает требуемую glibc — она остаётся такой, какой была
-  у тулчейна, которым собирали проект;
-- для реальной переносимости нужен отдельный **сборочный** контейнер со старой
-  glibc (например, `ubuntu:22.04` с `qt6-base-dev`), а не только контейнер
-  упаковки. Он добавлен — см. §7 (`scripts/build-appimage-portable.sh`).
+> Важно: `linuxdeploy` — не `linuxdeployqt`. Второй (от probonopd) архивирован и
+> ориентирован на Qt5; используется именно `linuxdeploy` + плагин
+> `linuxdeploy-plugin-qt`.
 
 Отдельно: в проекте нет системных `cmake`/Qt 6 — штатная сборка идёт из
-`nix develop`. То есть «обычный» запуск скрипта на такой машине тоже подтянет
-свежую (nix-овскую) glibc.
+`nix develop`. «Обычный» запуск скрипта на такой машине подтянет свежую
+(nix-овскую) glibc, поэтому для переносимости нужен `--docker`.
 
 ---
 
@@ -147,12 +147,14 @@ Debian 12+, Mint 21+, Fedora 36+ и т.п.
 
 - `packaging/docker/Dockerfile.appimage` — образ `ubuntu:22.04` с
   `build-essential`, `cmake`, `ninja-build`, `pkg-config`, `qt6-base-dev`
-  (Qt 6.2.4), `qt6-l10n-tools`, `libarchive-dev`, `wimtools`, `chntpw`;
+  (Qt 6.2.4), `qt6-l10n-tools`, `libarchive-dev`, `wimtools`, `chntpw`, а также
+  `linuxdeploy` и `linuxdeploy-plugin-qt` (обёртки через
+  `--appimage-extract-and-run` — в контейнере нет FUSE);
 - `scripts/build-appimage-portable.sh` — оркестратор:
   1. собирает образ сборщика;
   2. запускает `scripts/build-appimage.sh --appdir-only` **внутри** него
      (бинарь линкуется против glibc 2.35);
-  3. упаковывает через `appimagecrafters/appimagetool`;
+  3. упаковывает тем же образом через `linuxdeploy --plugin qt --output appimage`;
   4. результат — `build-appimage/lufus-<версия>-x86_64.AppImage`.
 
 Требуется доступ к docker (членство в группе docker либо `sudo`); сам проект
@@ -161,28 +163,40 @@ docker не ставит. При запуске через `sudo` скрипт �
 root-овыми. Логика сборки, `bundle_tool` и excludelist не дублируются —
 переиспользуется `build-appimage.sh` (флаг `--appdir-only`).
 
-Дополнительно: `linuxdeployqt` от probonopd архивирован и ориентирован на Qt5,
-поэтому используется `appimagetool` с глаголом `deploy` (+ собственный
-`ldd`-фолбэк для не-системных библиотек).
+Упаковщик — `linuxdeploy` + плагин `linuxdeploy-plugin-qt` (Qt6): он собирает
+зависимости прямо из окружения Ubuntu 22.04 и создаёт AppImage. Устаревший
+`linuxdeployqt` (probonopd) и образ `appimagecrafters/appimagetool` не
+используются.
 
 ---
 
 ## 8. Практический чеклист
 
-- [ ] Собрать бинарь на старой базе (Ubuntu 22.04), а не в Nix/host.
-- [ ] Убедиться, что excludelist не выбросил нужные библиотеки `wimlib`/`reged`.
-- [ ] Проверить запуск на чистой Ubuntu 22.04 (главная цель) и на 20.04.
-- [ ] Проверить запуск без `libfuse2` (`--appimage-extract-and-run`).
-- [ ] Проверить, что Windows-панель доступна (утилиты забандлены).
+- [x] Собрать бинарь на старой базе (Ubuntu 22.04), а не в Nix/host.
+- [x] Убедиться, что `bundle_tool` положил утилиты `wimlib`/`reged` и их
+      не-системные библиотеки (видно в логе сборки).
+- [x] Проверить запуск на Ubuntu 22.04 (главная цель): `--help` отрабатывает.
+      Ubuntu 20.04 ещё не проверялась.
+- [x] Проверить запуск без `libfuse2` (`--appimage-extract-and-run`).
+- [ ] Проверить, что Windows-панель доступна (утилиты забандлены) — нужен
+      интерактивный запуск с реальным Windows-образом.
 
 ---
 
 ## 9. Текущее состояние
 
-- Переносимая сборка реализована: `packaging/docker/Dockerfile.appimage` +
-  `scripts/build-appimage-portable.sh` (Ubuntu 22.04, glibc 2.35 → упаковка в
-  docker). **Прогон пока не выполнялся** — нужен доступ к docker (группа
-  docker либо `sudo`).
-- `build-appimage.sh --docker` по-прежнему докеризует только упаковку (§5).
-- Реальный запуск готового AppImage на чистой Ubuntu 22.04 ещё не проверялся
-  (см. §8).
+- Переносимая сборка реализована и **проверена**: `packaging/docker/Dockerfile.appimage`
+  + `scripts/build-appimage-portable.sh` (Ubuntu 22.04, glibc 2.35). Результат —
+  `build-appimage/lufus-1.0.0-x86_64.AppImage` (~27 МБ), запускается в окружении
+  Ubuntu 22.04 (`--appimage-extract-and-run --help` выводит справку).
+- Версия для имени файла извлекается из блока `project(...)` в `CMakeLists.txt`
+  (устойчиво к переносу `VERSION` на отдельную строку); linuxdeploy получает её
+  через `LINUXDEPLOY_OUTPUT_VERSION` (переменную `VERSION` appimagetool больше не
+  использует).
+- `build-appimage.sh --docker` переведён на этот путь (делегирует переносимому
+  скрипту, §5).
+- AppStream-имя согласовано: в AppDir рядом с `.desktop` кладётся ссылка
+  `usr/share/metainfo/lufus.appdata.xml` → `org.lufus.Lufus.metainfo.xml`
+  (appimagetool выводит имя из basename `.desktop`), нативная установка продолжает
+  использовать `<id>.metainfo.xml`. Категории `.desktop` приведены к одной main
+  (`Categories=System;Filesystem;`), подсказки appimagetool больше не выводятся.

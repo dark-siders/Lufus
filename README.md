@@ -101,7 +101,7 @@ cmake --build build
 # Только AppDir (для проверки)
 ./scripts/build-appimage.sh --appdir-only
 
-# Полный AppImage через Docker (appimagetool внутри контейнера)
+# Полный AppImage через Docker (сборка + linuxdeploy в Ubuntu 22.04)
 ./scripts/build-appimage.sh --docker
 
 # Без очистки кэша

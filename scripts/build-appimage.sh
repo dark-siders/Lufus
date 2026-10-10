@@ -8,7 +8,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "${SCRIPT_DIR}")"
 BUILD_DIR="${PROJECT_ROOT}/build-appimage"
 APPDIR="${BUILD_DIR}/lufus.AppDir"
-APPIMAGE="${BUILD_DIR}/lufus-$(grep -m1 'project(lufus' "${PROJECT_ROOT}/CMakeLists.txt" | sed -E 's/.*VERSION ([0-9.]+).*/\1/')-x86_64.AppImage"
+VERSION="$(grep -A5 'project(lufus' "${PROJECT_ROOT}/CMakeLists.txt" \
+    | sed -nE 's/.*VERSION[[:space:]]+([0-9][0-9.]*).*/\1/p' | head -n1)"
+APPIMAGE="${BUILD_DIR}/lufus-${VERSION}-x86_64.AppImage"
 
 USE_DOCKER=false
 APPDIR_ONLY=false
@@ -22,6 +24,15 @@ for arg in "$@"; do
         *) echo "Неизвестный аргумент: ${arg}" >&2; exit 1 ;;
     esac
 done
+
+#--- --docker делегирует переносимому скрипту: он собирает бинарь ВНУТРИ
+#    Ubuntu 22.04 (glibc 2.35) и упаковывает через linuxdeploy. Компиляция здесь
+#    на хосте (nix, glibc 2.42) сделала бы AppImage непереносимым. ---
+if [[ "${USE_DOCKER}" == "true" ]]; then
+    forward=()
+    [[ "${CLEAN}" == "false" ]] && forward+=(--no-clean)
+    exec "${SCRIPT_DIR}/build-appimage-portable.sh" "${forward[@]}"
+fi
 
 log() { printf '\033[1;32m[%s]\033[0m %s\n' "$(date '+%H:%M:%S')" "$*"; }
 warn() { printf '\033[1;33m[%s]\033[0m %s\n' "$(date '+%H:%M:%S')" "$*"; }
@@ -69,7 +80,8 @@ bundle_tool() {
 
     #--- Библиотеки тащим только те, что не системные: glibc-семейство лежит
     #    в excludelist, и его выбрасывать нельзя. Имя с префиксом — чтобы
-    #    не перебить одноимённые библиотеки Qt, которые кладёт appimagetool. ---
+    #    не перебить одноимённые библиотеки Qt, которые кладёт упаковщик
+    #    (appimagetool при хостовой сборке, linuxdeploy в переносимой). ---
     while read -r lib; do
         [[ -n "${lib}" ]] || continue
         lib="$(readlink -f "${lib}")"
@@ -90,11 +102,32 @@ log "Добавление внешних утилит в AppDir…"
 bundle_tool wimlib-imagex
 bundle_tool reged
 
-#--- 2. Excludelist для исключения системных библиотек (glibc и др.) ---
-#--- Всё, чего здесь нет, попадает в AppImage: в частности, библиотеки
-#    wimlib-imagex и reged, без которых отключаются Windows-модификации.
-#    Файл пишется до ветки --appdir-only, чтобы упаковщик (в т.ч. переносимая
-#    сборка scripts/build-appimage-portable.sh) мог использовать его отдельно. ---
+#--- AppRun в КОРНЕ AppDir (cmake ставит лишь usr/bin/AppRun). AppImage грузит
+#    именно корневой AppRun. Если его нет, linuxdeploy создаст простой симлинк
+#    на бинарь и потеряет наши PATH/LD_LIBRARY_PATH/QT_PLUGIN_PATH/XDG_DATA_DIRS. ---
+install -Dm755 "${PROJECT_ROOT}/packaging/appimage/AppRun" "${APPDIR}/AppRun"
+log "AppRun установлен в корень AppDir"
+
+#--- AppStream: appimagetool ищет метаданные рядом с desktop-файлом под именем
+#    <basename desktop>.appdata.xml (для lufus.desktop → lufus.appdata.xml), а
+#    CMake ставит org.lufus.Lufus.metainfo.xml (имя по спеке = <id>). Добавляем
+#    в AppDir ссылку под ожидаемым именем; нативную установку не трогаем. ---
+shopt -s nullglob
+ab_desktops=("${APPDIR}/usr/share/applications/"*.desktop)
+ab_metainfo=("${APPDIR}/usr/share/metainfo/"*.metainfo.xml)
+shopt -u nullglob
+if [[ ${#ab_desktops[@]} -eq 1 && ${#ab_metainfo[@]} -eq 1 ]]; then
+  ab_appdata="$(basename "${ab_desktops[0]}" .desktop).appdata.xml"
+  ln -sfn "$(basename "${ab_metainfo[0]}")" "${APPDIR}/usr/share/metainfo/${ab_appdata}"
+  log "AppStream: ${ab_appdata} → $(basename "${ab_metainfo[0]}")"
+else
+  log "Предупреждение: AppStream-метаданные не слинкованы (desktop=${#ab_desktops[@]}, metainfo=${#ab_metainfo[@]})"
+fi
+
+#--- 2. Excludelist для хостовой сборки (glibc и др.) ---
+#--- Используется только путём с системным appimagetool. В docker-режиме и в
+#    переносимой сборке (linuxdeploy) не нужен — linuxdeploy ведёт свой
+#    excludelist. Файл всё равно пишется: дёшево и полезно для отладки. ---
 EXCLUDELIST="${BUILD_DIR}/excludelist.txt"
 cat > "${EXCLUDELIST}" << 'EOF'
 libc.musl-*
@@ -109,52 +142,19 @@ ld-linux-*
 ld-musl-*
 EOF
 
-#--- 3. Сборка AppImage ---
+#--- 3. Упаковка AppImage (хостовая ветка) ---
+#    Только для систем, где есть appimagetool. Для переносимости используйте
+#    --docker (делегирует в build-appimage-portable.sh: сборка + linuxdeploy
+#    внутри Ubuntu 22.04, glibc 2.35).
 if [[ "${APPDIR_ONLY}" == "true" ]]; then
     log "AppDir готов: ${APPDIR}"
     exit 0
 fi
 
-log "Сборка AppImage через appimagetool (deploy)…"
-
-# Проверка наличия appimagetool
-if ! command -v appimagetool &> /dev/null; then
-    if [[ "${USE_DOCKER}" == "true" ]]; then
-        log "appimagetool не найден — использую docker-образ appimagecrafters/appimagetool"
-        docker run --rm \
-            -v "${APPDIR}:/AppDir" \
-            -v "${BUILD_DIR}:/out" \
-            -w /AppDir \
-            appimagecrafters/appimagetool:latest \
-            deploy --appdir /AppDir --out /out/lufus.AppImage --exclude-file /out/excludelist.txt
-        mv "${BUILD_DIR}/lufus.AppImage" "${APPIMAGE}"
-    else
-        err "appimagetool не установлен. Установите его или используйте --docker"
-        exit 1
-    fi
-else
-    log "Найден appimagetool: $(command -v appimagetool)"
-    APPIMAGETOOL_OPTS="deploy --verbose --exclude-file ${EXCLUDELIST}"
-    if [[ "${USE_DOCKER}" == "true" ]]; then
-        # docker-вариант: appimagetool внутри контейнера
-        docker run --rm \
-            -v "${APPDIR}:/AppDir" \
-            -v "${BUILD_DIR}:/out" \
-            appimagecrafters/appimagetool:latest \
-            deploy --appdir /AppDir --out /out/lufus.AppImage --exclude-file /out/excludelist.txt
-        mv "${BUILD_DIR}/lufus.AppImage" "${APPIMAGE}"
-    else
-        appimagetool ${APPIMAGETOOL_OPTS} "${APPDIR}" "${APPIMAGE}"
-    fi
-fi
-
-#--- 4. Проверка ---
-if [[ -f "${APPIMAGE}" ]]; then
-    log "AppImage собран: ${APPIMAGE}"
-    ls -lh "${APPIMAGE}"
-    "${APPIMAGE}" --appimage-version 2>/dev/null || true
-    "${APPIMAGE}" --list 2>/dev/null | head -20 || true
-else
-    err "AppImage не создан"
+if ! command -v appimagetool > /dev/null 2>&1; then
+    err "appimagetool не установлен. Используйте --docker (linuxdeploy + Qt-плагин)."
     exit 1
 fi
+
+log "Упаковка AppImage через appimagetool: $(command -v appimagetool)"
+appimagetool --exclude-file "${EXCLUDELIST}" "${APPDIR}" "${APPIMAGE}"

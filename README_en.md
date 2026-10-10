@@ -101,7 +101,7 @@ cmake --build build
 # AppDir only (for inspection)
 ./scripts/build-appimage.sh --appdir-only
 
-# Full AppImage via Docker (appimagetool inside container)
+# Full AppImage via Docker (build + linuxdeploy inside Ubuntu 22.04)
 ./scripts/build-appimage.sh --docker
 
 # Without cleaning cache

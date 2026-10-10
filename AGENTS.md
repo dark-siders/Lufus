@@ -30,7 +30,7 @@ MBR/GPT, целевая система BIOS/UEFI, ФС FAT32/NTFS/ext4/exFAT, п
 
 1. **AppImage** (основной переносимый канал) — `scripts/build-appimage.sh`
    (сборка на хосте) и `scripts/build-appimage-portable.sh` (переносимая сборка
-   в контейнере Ubuntu 22.04, glibc 2.35 + упаковка в docker).
+   в контейнере Ubuntu 22.04: glibc 2.35 + упаковка `linuxdeploy` + Qt-плагин).
 2. **NixOS/nixpkgs** — `default.nix` (нативная сборка) и `flake.nix`
    (`nixpkgs-nixos-26.05`, только stable-канал, без unstable).
 3. Дистрибутивные пакеты (`.deb`/`.rpm`) — вне текущего объёма.
@@ -98,10 +98,19 @@ cmake --build build`, затем `ctest --test-dir build --output-on-failure`.
   модальное подтверждение для внутренних дисков).
 - **Фаза 6 — упаковка** (2026-10-03): `cmake --install` (бинарь, AppRun, .desktop,
   metainfo, иконка, policy), `scripts/build-appimage.sh` (`--docker`,
-  `--appdir-only`, `--no-clean`), excludelist (glibc-семейство), `deploy` у
-  `appimagetool`. В nixpkgs 26.05 `appimagetool` отсутствует — полноценная
-  AppImage через nix не настроена, используется скрипт (docker). Все шаблоны
-  переименованы под `lufus`/`org.lufus.Lufus`.
+  `--appdir-only`, `--no-clean`), excludelist (glibc-семейство), упаковка
+  `appimagetool` (хостовый путь). В nixpkgs 26.05 `appimagetool` отсутствует —
+  полноценная AppImage через nix не настроена, используется скрипт (docker).
+  Все шаблоны переименованы под `lufus`/`org.lufus.Lufus`. Позже (2026-10-10)
+  упаковка переведена на `linuxdeploy` + `linuxdeploy-plugin-qt` в образе
+  сборщика Ubuntu 22.04 (`packaging/docker/Dockerfile.appimage`,
+  `scripts/build-appimage-portable.sh`); `--docker` делегирует ему. Сборка
+  **проверена**: `build-appimage/lufus-1.0.0-x86_64.AppImage` (~27 МБ) запускается
+  в Ubuntu 22.04 (`--appimage-extract-and-run --help`). Версия для имени файла
+  извлекается из блока `project(...)` `CMakeLists.txt` (устойчиво к переносу
+  `VERSION` на отдельную строку; в `linuxdeploy` — `LINUXDEPLOY_OUTPUT_VERSION`).
+  В контейнере нет FUSE → linuxdeploy-обёртки запускаются через
+  `--appimage-extract-and-run`.
 - **Фаза 7 — тесты и документация** (2026-10-03): Qt Test (CRC32 GPT, ISO9660 PVD,
   фильтр дисков, ФС↔кластер), `README`/`README_en` (бейджи, переключатель языка),
   `docs/architecture*`, `docs/usage*` (ru/en).
@@ -359,10 +368,11 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
 - [ ] Разные ФС (FAT32/NTFS/exFAT/ext4) запись+чтение; размеры кластеров
   (авто/ручной) → корректность mkfs.
 - [ ] Реальный persistence-сеанс (Ubuntu/Debian/Mint) на железе.
-- [ ] AppImage: переносимая сборка — реализовано
-  (`packaging/docker/Dockerfile.appimage`,
-  `scripts/build-appimage-portable.sh`), но **не проверено** (нужен доступ к
-  docker; запуск на чистой Ubuntu 22.04). Детали — `docs/appimage.md`.
+- [x] AppImage: переносимая сборка (Ubuntu 22.04, linuxdeploy + Qt-плагин) —
+  собрана и запускается в целевом окружении Ubuntu 22.04 (**2026-10-10**);
+  `build-appimage/lufus-1.0.0-x86_64.AppImage`, `--appimage-extract-and-run --help`.
+  AppStream-имя согласовано (ссылка `lufus.appdata.xml` в AppDir), категории
+  `.desktop` — `System;Filesystem;`. Детали — `docs/appimage.md`.
 - [ ] Автообновление (проверка версии на GitLab).
 
 ## 9. Известные риски и ограничения
@@ -372,12 +382,11 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
 2. **Комбинации ФС и загрузчика** — NTFS/ext4 не читаются Windows для legacy;
    предупреждения, без жёстких запретов.
 3. **Переносимость AppImage = glibc той базы, где шла сборка.** Nix-сборка
-   (~2.42) не стартует на старых дистрибутивах; `--docker` в
-   `build-appimage.sh` докеризует **только упаковку** (`appimagetool`), а не
-   сборку, поэтому glibc не понижает. Для Ubuntu 22.04+ добавлен отдельный
-   сборочный контейнер со старой glibc (Ubuntu 22.04 / glibc 2.35) —
-   `packaging/docker/Dockerfile.appimage` + `scripts/build-appimage-portable.sh`.
-   Подробно — `docs/appimage.md`.
+   (~2.42) не стартует на старых дистрибутивах. Поэтому для Ubuntu 22.04+ есть
+   отдельный сборочный контейнер со старой glibc (Ubuntu 22.04 / glibc 2.35) —
+   `packaging/docker/Dockerfile.appimage` + `scripts/build-appimage-portable.sh`
+   (сборка **внутри** контейнера + упаковка `linuxdeploy`). `--docker` в
+   `build-appimage.sh` делегирует этому скрипту. Подробно — `docs/appimage.md`.
 4. **Windows-модификации зависят от `wimlib-imagex` и `reged`** — без них панель
    отключается с пояснением (`WindowsApplier::missingReason()`).
 5. **Обход учётки Microsoft не гарантирован** — Microsoft меняет поведение OOBE;

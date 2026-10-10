@@ -3,8 +3,8 @@
 #
 # Бинарь компилируется в контейнере Ubuntu 22.04 (glibc 2.35), чтобы готовый
 # AppImage запускался на обычных дистрибутивах (Ubuntu 22.04+, Debian 12+,
-# Mint 21+), а не только на системе со свежей glibc. Упаковка выполняется
-# отдельным контейнером appimagecrafters/appimagetool.
+# Mint 21+), а не только на системе со свежей glibc. Упаковка делается тем же
+# образом сборщика: linuxdeploy + плагин Qt (см. Dockerfile.appimage).
 #
 # Использование:
 #   scripts/build-appimage-portable.sh [--no-clean]
@@ -23,13 +23,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "${SCRIPT_DIR}")"
 BUILD_DIR="${PROJECT_ROOT}/build-appimage"
 APPDIR="${BUILD_DIR}/lufus.AppDir"
-VERSION="$(grep -m1 'project(lufus' "${PROJECT_ROOT}/CMakeLists.txt" \
-    | sed -E 's/.*VERSION ([0-9.]+).*/\1/')"
+VERSION="$(grep -A5 'project(lufus' "${PROJECT_ROOT}/CMakeLists.txt" \
+    | sed -nE 's/.*VERSION[[:space:]]+([0-9][0-9.]*).*/\1/p' | head -n1)"
 APPIMAGE="${BUILD_DIR}/lufus-${VERSION}-x86_64.AppImage"
 
 BUILDER_IMAGE="lufus-appimage-builder:22.04"
 DOCKERFILE="${PROJECT_ROOT}/packaging/docker/Dockerfile.appimage"
-PACKAGER_IMAGE="appimagecrafters/appimagetool:latest"
+DESKTOP_FILE="lufus.AppDir/usr/share/applications/lufus.desktop"
+ICON_FILE="lufus.AppDir/usr/share/icons/hicolor/scalable/apps/org.lufus.Lufus.svg"
 
 CLEAN=true
 for arg in "$@"; do
@@ -91,24 +92,40 @@ docker run --rm \
     "${BUILDER_IMAGE}" \
     bash scripts/build-appimage.sh --appdir-only --no-clean
 
-#--- 3. Упаковка AppImage (excludelist готовит build-appimage.sh) ---
-log "Упаковка AppImage (appimagecrafters/appimagetool)…"
+#--- 3. Упаковка AppImage (linuxdeploy + плагин Qt) ---
+#    linuxdeploy сам собирает зависимости бинаря из окружения образа
+#    (Qt-библиотеки, платформенные плагины, ресурсы), затем упаковывает
+#    AppDir через собственный AppImage-плагин. Работает в каталоге
+#    build-appimage, готовый файл переименовываем под наш шаблон.
+log "Упаковка AppImage (linuxdeploy + qt)…"
+rm -f "${BUILD_DIR}"/*.AppImage
 docker run --rm \
     --user "${RUN_UID}:${RUN_GID}" \
     -e HOME=/tmp \
-    -v "${APPDIR}:/AppDir" \
-    -v "${BUILD_DIR}:/out" \
-    -w /AppDir \
-    "${PACKAGER_IMAGE}" \
-    deploy --appdir /AppDir --out /out/lufus.AppImage --exclude-file /out/excludelist.txt
+    -e ARCH=x86_64 \
+    -e LINUXDEPLOY_OUTPUT_VERSION="${VERSION}" \
+    -v "${PROJECT_ROOT}:/src" \
+    -w /src/build-appimage \
+    "${BUILDER_IMAGE}" \
+    bash -c '
+        if   command -v qmake6 > /dev/null 2>&1; then export QMAKE="$(command -v qmake6)"
+        elif command -v qmake  > /dev/null 2>&1; then export QMAKE="$(command -v qmake)"
+        fi
+        exec linuxdeploy --appdir lufus.AppDir \
+            --desktop-file '"${DESKTOP_FILE}"' \
+            --icon-file '"${ICON_FILE}"' \
+            --plugin qt --output appimage
+    '
 
-if [[ -f "${BUILD_DIR}/lufus.AppImage" ]]; then
-    mv "${BUILD_DIR}/lufus.AppImage" "${APPIMAGE}"
-fi
-
-if [[ ! -f "${APPIMAGE}" ]]; then
+shopt -s nullglob
+imgs=("${BUILD_DIR}"/*.AppImage)
+shopt -u nullglob
+if [[ ${#imgs[@]} -eq 0 ]]; then
     err "AppImage не создан"
     exit 1
+fi
+if [[ "${imgs[0]}" != "${APPIMAGE}" ]]; then
+    mv -f "${imgs[0]}" "${APPIMAGE}"
 fi
 
 log "Готово: ${APPIMAGE}"
