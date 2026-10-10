@@ -183,8 +183,12 @@ IsoImageInfo IsoImage::inspect(const QString &imagePath, QString *error)
   }
 
   //--- Детект Linux Live: сканируем образ через libarchive на наличие LiveOS/, casper/,
-  //    а также ищем root=live: в загрузочных конфигах (grub.cfg, isolinux.cfg) ---
-  info.isLive = IsoImage::detectLinuxLive(imagePath);
+  //    а также ищем root=live: в загрузочных конфигах (grub.cfg, isolinux.cfg).
+  //    Заодно определяем семейство дистрибутива и загрузчик (isolinux/syslinux/grub). ---
+  const LiveImageInfo live = IsoImage::detectLive(imagePath);
+  info.isLive = live.isLive;
+  info.distroId = live.distroId;
+  info.bootloader = live.bootloader;
 
   info.valid = true;
   if (error != nullptr) {
@@ -193,13 +197,95 @@ IsoImageInfo IsoImage::inspect(const QString &imagePath, QString *error)
   return info;
 }
 
-static bool scanForLivePatterns(struct archive *a)
+namespace {
+
+/// Прочитать содержимое записи (не более maxBytes) в массив: используется для
+/// небольших конфигов и загрузочного сектора isolinux.bin
+QByteArray readEntryData(struct archive *a, int64_t size, int maxBytes)
 {
+  if (size <= 0) {
+    return QByteArray();
+  }
+  const qint64 wanted = qMin<qint64>(size, maxBytes);
+  QByteArray data;
+  data.reserve(int(wanted));
+  char buffer[16384];
+  qint64 got = 0;
+  while (got < wanted) {
+    const qint64 chunk = qMin<qint64>(qint64(sizeof(buffer)), wanted - got);
+    const ssize_t n = archive_read_data(a, buffer, size_t(chunk));
+    if (n <= 0) {
+      break;
+    }
+    data.append(buffer, int(n));
+    got += n;
+  }
+  return data;
+}
+
+/// Версия Syslinux/isolinux из содержимого загрузочного сектора.
+/// Надёжнее всего строка «isolinux 6.04 …»; иначе ищем шаблон «N.NN».
+QString parseSyslinuxVersion(const QByteArray &data)
+{
+  if (data.isEmpty()) {
+    return QString();
+  }
+  static const QRegularExpression banner(
+      QStringLiteral("(?:iso|pxe)?linux[\\s/]+([3-6]\\.\\d{2})"),
+      QRegularExpression::CaseInsensitiveOption);
+  const QRegularExpressionMatch match = banner.match(QString::fromLatin1(data.left(4096)));
+  if (match.hasMatch()) {
+    return match.captured(1);
+  }
+  static const QRegularExpression generic(QStringLiteral("\\b([3-6]\\.\\d{2})\\b"));
+  const QRegularExpressionMatch fallback = generic.match(QString::fromLatin1(data.left(8192)));
+  if (fallback.hasMatch()) {
+    return fallback.captured(1);
+  }
+  return QString();
+}
+
+/// Признаки семейства дистрибутива по путям внутри образа
+void noteLivePath(const QString &pathLower, LiveImageInfo *info)
+{
+  if (pathLower.contains(QLatin1String("liveos/"))) {
+    info->isLive = true;
+    if (info->distroId.isEmpty()) {
+      info->distroId = QStringLiteral("fedora");
+    }
+  }
+  if (pathLower.contains(QLatin1String("casper/"))) {
+    info->isLive = true;
+    if (info->distroId.isEmpty()) {
+      info->distroId = QStringLiteral("ubuntu");
+    }
+  }
+  if (pathLower.contains(QLatin1String("airootfs.sfs")) || pathLower.startsWith(QLatin1String("arch/"))) {
+    info->isLive = true;
+    if (info->distroId.isEmpty()) {
+      info->distroId = QStringLiteral("arch");
+    }
+  }
+  if (pathLower.contains(QLatin1String("opensuse"))) {
+    info->isLive = true;
+    if (info->distroId.isEmpty()) {
+      info->distroId = QStringLiteral("opensuse");
+    }
+  }
+  if (pathLower.contains(QLatin1String("nix-store.squashfs")) || pathLower.contains(QLatin1String("nixos"))) {
+    info->isLive = true;
+    if (info->distroId.isEmpty()) {
+      info->distroId = QStringLiteral("nixos");
+    }
+  }
+}
+
+/// Один проход по архиву: Live-признаки, семейство дистрибутива и загрузчик
+LiveImageInfo scanForLive(struct archive *a)
+{
+  LiveImageInfo info;
   struct archive_entry *entry;
   int r;
-  bool hasLiveOS = false;
-  bool hasCasper = false;
-  bool hasRootLive = false;
 
   while ((r = archive_read_next_header(a, &entry)) == ARCHIVE_OK) {
     const char *path = archive_entry_pathname(entry);
@@ -207,63 +293,80 @@ static bool scanForLivePatterns(struct archive *a)
       continue;
     }
 
-    // Ищем LiveOS/ (Fedora, RHEL, CentOS)
-    if (strstr(path, "LiveOS/") || strstr(path, "LIVEOS/")) {
-      hasLiveOS = true;
-    }
-    // Ищем casper/ (Ubuntu, Debian, Mint)
-    if (strstr(path, "casper/") || strstr(path, "CASPER/")) {
-      hasCasper = true;
+    const QString lower = QString::fromUtf8(path).toLower();
+    noteLivePath(lower, &info);
+
+    //--- isolinux.bin: загрузочный сектор. Он же несёт версию Syslinux ---
+    if (lower.endsWith(QLatin1String("isolinux.bin"))) {
+      if (info.bootloader.isEmpty() || info.bootloader == QLatin1String("grub")) {
+        info.bootloader = QStringLiteral("isolinux");
+      }
+      if (info.syslinuxVersion.isEmpty()) {
+        info.syslinuxVersion = parseSyslinuxVersion(
+            readEntryData(a, archive_entry_size(entry), 64 * 1024));
+      }
+      archive_read_data_skip(a);
+      continue;
     }
 
-    // Ищем загрузочные конфиги и проверяем на root=live:
-    QString qpath = QString::fromUtf8(path).toLower();
-    if (qpath.endsWith(".cfg") || qpath.endsWith(".conf")) {
-      if (qpath.contains("grub") || qpath.contains("isolinux") ||
-          qpath.contains("syslinux") || qpath.contains("boot")) {
-        // Читаем содержимое небольших файлов
-        const int64_t size = archive_entry_size(entry);
-        if (size > 0 && size < 200000) { // до 200 КБ
-          QByteArray data;
-          data.resize(size);
-          ssize_t bytes = archive_read_data(a, data.data(), size);
-          if (bytes > 0) {
-            if (data.contains("root=live:") || data.contains("root=live ") ||
-                data.contains("root=live\t") || data.contains("CDLABEL")) {
-              hasRootLive = true;
-            }
-          }
+    if (lower.endsWith(QLatin1String("syslinux.cfg")) || lower.contains(QLatin1String("syslinux/"))) {
+      if (info.bootloader.isEmpty()) {
+        info.bootloader = QStringLiteral("syslinux");
+      }
+    }
+    if (lower.contains(QLatin1String("grub.cfg")) || lower.contains(QLatin1String("/grub/"))) {
+      if (info.bootloader.isEmpty()) {
+        info.bootloader = QStringLiteral("grub");
+      }
+    }
+
+    //--- Загрузочные конфиги: ищем root=live: (Fedora) и CDLABEL ---
+    if (lower.endsWith(QLatin1String(".cfg")) || lower.endsWith(QLatin1String(".conf"))) {
+      const bool relevant = lower.contains(QLatin1String("grub")) || lower.contains(QLatin1String("isolinux"))
+                            || lower.contains(QLatin1String("syslinux")) || lower.contains(QLatin1String("boot"));
+      if (relevant) {
+        const QByteArray data = readEntryData(a, archive_entry_size(entry), 200 * 1024);
+        if (data.contains("root=live:") || data.contains("root=live ") || data.contains("root=live\t")
+            || data.contains("CDLABEL")) {
+          info.isLive = true;
         }
       }
     }
 
-    // Пропускаем содержимое для следующего файла
     archive_read_data_skip(a);
   }
 
-  return hasLiveOS || hasCasper || hasRootLive;
+  return info;
 }
+
+} // namespace
 
 bool IsoImage::detectLinuxLive(const QString &imagePath)
 {
+  return IsoImage::detectLive(imagePath).isLive;
+}
+
+LiveImageInfo IsoImage::detectLive(const QString &imagePath)
+{
+  LiveImageInfo info;
+
   struct archive *a = archive_read_new();
   if (!a) {
-    return false;
+    return info;
   }
   archive_read_support_format_all(a);
   archive_read_support_filter_all(a);
 
-  int r = archive_read_open_filename(a, imagePath.toUtf8().constData(), 10240);
-  if (r != ARCHIVE_OK) {
+  if (archive_read_open_filename(a, imagePath.toUtf8().constData(), 10240) != ARCHIVE_OK) {
     archive_read_free(a);
-    return false;
+    return info;
   }
 
-  bool result = scanForLivePatterns(a);
+  info = scanForLive(a);
 
   archive_read_close(a);
   archive_read_free(a);
-  return result;
+  return info;
 }
 
 quint64 IsoImage::contentBytes(const IsoImageInfo &info)

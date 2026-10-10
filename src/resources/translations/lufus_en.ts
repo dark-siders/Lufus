@@ -32,7 +32,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+54"/>
         <source>Malformed job JSON: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -42,7 +42,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+14"/>
         <source>Job contains an unknown value</source>
         <translation type="unfinished"></translation>
     </message>
@@ -59,6 +59,11 @@
     <message>
         <location line="+5"/>
         <source>Image transformations are not supported in DD mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Persistence is not supported in DD mode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -263,7 +268,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="+47"/>
+        <location filename="../../core/IsoWriter.cpp" line="+50"/>
         <source>device returned 0 bytes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -308,7 +313,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+13"/>
         <source>Device is too small: about %1 MB needed, %2 MB available</source>
         <translation type="unfinished"></translation>
     </message>
@@ -373,12 +378,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+140"/>
+        <location line="+237"/>
         <source>Warning: failed to flush partition data to the device</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+36"/>
         <source>Partition %1 ready: %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -400,6 +405,11 @@
     <message>
         <location line="+7"/>
         <source>Done: %1 partitions, %2 bytes written</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/BootConfigPatcher.cpp" line="+226"/>
+        <source>Patched boot config: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -559,6 +569,49 @@
     <message>
         <location line="+31"/>
         <source>Failed to open device: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::BootloaderInstaller</name>
+    <message>
+        <location filename="../../core/BootloaderInstaller.cpp" line="+22"/>
+        <source>BIOS bootloader is only installed for the BIOS target</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Syslinux install requires FAT32</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>No supported BIOS bootloader found in the image (Syslinux/isolinux)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Unsupported BIOS bootloader: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+68"/>
+        <source>Bootloader directory not found: skipping Syslinux modules</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Preparing Syslinux in %1 for %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Warning: syslinux is not installed: legacy BIOS boot will not be available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+50"/>
+        <source>Syslinux boot sector installed on %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -892,7 +945,7 @@
 <context>
     <name>lufsus::IsoImage</name>
     <message>
-        <location filename="../../core/IsoImage.cpp" line="+103"/>
+        <location filename="../../core/IsoImage.cpp" line="+107"/>
         <source>image not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -930,7 +983,7 @@
 <context>
     <name>lufsus::IsoLayout</name>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="+39"/>
+        <location filename="../../core/IsoLayout.cpp" line="+55"/>
         <source>Scheme: %1, target: %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -943,7 +996,7 @@
 <context>
     <name>lufsus::IsoLayoutPlanner</name>
     <message>
-        <location line="+112"/>
+        <location line="+121"/>
         <source>ESP</source>
         <translation type="unfinished"></translation>
     </message>
@@ -953,12 +1006,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+16"/>
         <source>Device is too small for both an ESP and a content partition: created a single partition, UEFI boot may not work</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+13"/>
         <source>Main</source>
         <translation type="unfinished"></translation>
     </message>
@@ -975,6 +1028,31 @@
     <message>
         <location line="+4"/>
         <source>Windows boot files require FAT32: the whole image is written to a FAT32 partition</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Linux Live image: using a single FAT32 partition so that the bootloader and live system share the same volume</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Live boot requires FAT32: the whole image is written to a FAT32 partition</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Linux Live image: using FAT32 so that the Syslinux BIOS bootloader and the live system share the same volume</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Persistence file: %1 (ext4 image casper-rw inside the content partition)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Persistence does not fit on the device together with the image: reduce its size</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1036,7 +1114,7 @@
 <context>
     <name>lufsus::IsoWriter</name>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="-489"/>
+        <location filename="../../core/IsoWriter.cpp" line="-614"/>
         <location line="+23"/>
         <source>Failed to reread the partition table of %1: %2</source>
         <translation type="unfinished"></translation>
@@ -1053,18 +1131,53 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+230"/>
+        <location line="+236"/>
         <source>Partition %1/%2: %3 (%4)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+90"/>
         <source>Applying Windows modifications to the boot image...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+18"/>
         <source>Windows modifications applied: %1 image(s) patched</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Creating the persistence file (casper-rw, %1)...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>Patched boot configs: %1 file(s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Syslinux boot files staged for BIOS boot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Warning: Syslinux boot files were not staged</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Warning: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Installing the Syslinux boot sector...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Syslinux boot sector installed</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1129,20 +1242,20 @@
 <context>
     <name>lufsus::MainWindow</name>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="+79"/>
+        <location filename="../../ui/MainWindow.cpp" line="+83"/>
         <source>Devices found: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+311"/>
-        <location line="+233"/>
+        <location line="+317"/>
+        <location line="+275"/>
         <location line="+32"/>
         <source>Done</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-573"/>
+        <location line="-621"/>
         <source>Starting %1 %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1153,136 +1266,136 @@
     </message>
     <message>
         <location line="+27"/>
-        <location line="+737"/>
+        <location line="+800"/>
         <source>Boot selection:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-734"/>
+        <location line="-797"/>
         <location line="+13"/>
-        <location line="+728"/>
+        <location line="+791"/>
         <location line="+15"/>
         <source>ISO Image file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-755"/>
+        <location line="-818"/>
         <location line="+14"/>
-        <location line="+727"/>
+        <location line="+790"/>
         <location line="+15"/>
         <source>Raw disk image (DD)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-755"/>
-        <location line="+746"/>
+        <location line="-818"/>
+        <location line="+809"/>
         <source>ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-739"/>
-        <location line="+741"/>
+        <location line="-802"/>
+        <location line="+804"/>
         <source>Other boot options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-730"/>
-        <location line="+733"/>
+        <location line="-793"/>
+        <location line="+796"/>
         <source>Theme</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-725"/>
-        <location line="+731"/>
+        <location line="-788"/>
+        <location line="+794"/>
         <source>System</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-725"/>
-        <location line="+726"/>
+        <location line="-788"/>
+        <location line="+789"/>
         <source>Light</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-720"/>
-        <location line="+721"/>
+        <location line="-783"/>
+        <location line="+784"/>
         <source>Dark</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-710"/>
-        <location line="+703"/>
+        <location line="-773"/>
+        <location line="+766"/>
         <source>Language</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-697"/>
-        <location line="+707"/>
+        <location line="-760"/>
+        <location line="+770"/>
         <source>System language</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-695"/>
+        <location line="-758"/>
         <source>English</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+11"/>
-        <location line="+688"/>
+        <location line="+751"/>
         <source>Clear log</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-687"/>
-        <location line="+688"/>
+        <location line="-750"/>
+        <location line="+751"/>
         <source>Show full log...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-685"/>
-        <location line="+690"/>
+        <location line="-748"/>
+        <location line="+753"/>
         <source>SELECT</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-665"/>
-        <location line="+626"/>
+        <location line="-726"/>
+        <location line="+687"/>
         <source>Status:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-603"/>
-        <location line="+367"/>
+        <location line="-663"/>
+        <location line="+412"/>
         <location line="+37"/>
-        <location line="+239"/>
+        <location line="+254"/>
         <source>READY</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-639"/>
+        <location line="-699"/>
         <source>Write the image to the device</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+608"/>
+        <location line="+668"/>
         <source>Additional actions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-604"/>
-        <location line="+623"/>
+        <location line="-664"/>
+        <location line="+683"/>
         <source>Check device for bad blocks...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-619"/>
-        <location line="+620"/>
+        <location line="-679"/>
+        <location line="+680"/>
         <source>Show internal disks</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-615"/>
+        <location line="-675"/>
         <source>Disks installed inside the computer case will appear in the list.
 Writing to them requires confirmation.</source>
         <translation type="unfinished"></translation>
@@ -1293,12 +1406,12 @@ Writing to them requires confirmation.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+54"/>
         <source>Looking for devices...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Selected device %1 - %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1333,7 +1446,7 @@ Writing to them requires confirmation.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+18"/>
         <source>DD mode: the image will be copied to the device unchanged; partition and filesystem settings are not applied</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1344,6 +1457,21 @@ Writing to them requires confirmation.</source>
     </message>
     <message>
         <location line="+16"/>
+        <source>Persistence is not available in DD mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Select a bootable image to enable persistence</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Persistence is available only for Ubuntu, Debian and Linux Mint live images</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+24"/>
         <source>Settings: %1, %2, %3, cluster %4 bytes, label «%5»</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1358,7 +1486,7 @@ Writing to them requires confirmation.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+34"/>
         <source>Could not inspect the image for Windows modifications: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1493,7 +1621,7 @@ Continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+233"/>
+        <location line="+248"/>
         <source>OPEN</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1598,6 +1726,77 @@ Continue?</source>
     <message>
         <location line="+5"/>
         <source>, active</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::Persistence</name>
+    <message>
+        <location filename="../../core/Persistence.cpp" line="+34"/>
+        <location line="+40"/>
+        <location line="+16"/>
+        <source>Persistence creation cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-51"/>
+        <source>Persistence size is too small</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Failed to create persistence file: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Failed to allocate persistence file: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Created persistence file: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>mkfs.ext4 not found: persistence cannot be formatted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Failed to start %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Failed to format persistence file: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Persistence file ready: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::PersistencePanel</name>
+    <message>
+        <location filename="../../ui/PersistencePanel.cpp" line="+18"/>
+        <location line="+88"/>
+        <source>Persistent partition</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-85"/>
+        <location line="+86"/>
+        <source>Persistent size (MB):</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-47"/>
+        <location line="+49"/>
+        <source>Keep changes between sessions (Ubuntu, Debian, Linux Mint)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1855,6 +2054,76 @@ Continue?</source>
     <message>
         <location line="+30"/>
         <source>Unknown event type: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::SyslinuxTool</name>
+    <message>
+        <location filename="../../core/SyslinuxTool.cpp" line="+27"/>
+        <source>Failed to start %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <location line="+143"/>
+        <source>Syslinux install cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-132"/>
+        <source>%1 timed out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>%1 exited with code %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+123"/>
+        <location line="+34"/>
+        <source>Unsafe syslinux directory: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-27"/>
+        <source>syslinux not found: BIOS boot cannot be installed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Using syslinux %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Using syslinux: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>syslinux module directory not found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Failed to create directory: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Failed to replace module: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Failed to copy module: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Syslinux modules copied: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2281,7 +2550,7 @@ Continue?</source>
 <context>
     <name>main</name>
     <message>
-        <location filename="../../main.cpp" line="+256"/>
+        <location filename="../../main.cpp" line="+328"/>
         <source>Image not found: %1</source>
         <translation type="unfinished"></translation>
     </message>

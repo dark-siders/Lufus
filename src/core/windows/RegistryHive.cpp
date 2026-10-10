@@ -124,14 +124,16 @@ QString RegistryHive::labConfigPath()
 
 QString RegistryHive::systemHivePathInWim()
 {
-  return QStringLiteral("/Windows/System32/config/SYSTEM");
+  return QStringLiteral("Windows/System32/config/SYSTEM");
 }
 
 QStringList RegistryHive::hardwareBypassNames()
 {
-  //--- Ровно эти три ключа создаёт Rufus: bypass_name[] в src/wue.c ---
+  //--- Rufus (src/wue.c) создаёт три ключа. В новых Windows 11 (24H2+) проверяются
+  //    также CPU и Storage — добавляем их для полного обхода. ---
   return {QStringLiteral("BypassTPMCheck"), QStringLiteral("BypassSecureBootCheck"),
-          QStringLiteral("BypassRAMCheck")};
+          QStringLiteral("BypassRAMCheck"), QStringLiteral("BypassCPUCheck"),
+          QStringLiteral("BypassStorageCheck")};
 }
 
 bool RegistryHive::isAvailable()

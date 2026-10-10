@@ -1,8 +1,11 @@
 #include "ui/MainWindow.h"
 
 #include "core/DeviceEnumerator.h"
+#include "core/IsoImage.h"
+#include "core/IsoLayout.h"
 #include "core/IsoWriter.h"
 #include "core/Job.h"
+#include "core/Persistence.h"
 #include "core/RootAuthority.h"
 #include "core/windows/WindowsApplier.h"
 #include "core/windows/WindowsCustomizer.h"
@@ -14,6 +17,7 @@
 #include "ui/ImageOptionsPanel.h"
 #include "ui/LogDialog.h"
 #include "ui/LogDock.h"
+#include "ui/PersistencePanel.h"
 #include "ui/ProgressPanel.h"
 #include "ui/WindowsOptionsPanel.h"
 
@@ -223,6 +227,8 @@ void MainWindow::buildUi()
 
   m_options = new ImageOptionsPanel(imageFrame);
 
+  m_persistence = new PersistencePanel(imageFrame);
+
   m_statusCaption = new QLabel(tr("Status:"), imageFrame);
   m_progress = new ProgressPanel(imageFrame);
 
@@ -232,6 +238,7 @@ void MainWindow::buildUi()
   frameLayout->addLayout(bootRow);
   frameLayout->addSpacing(4);
   frameLayout->addWidget(m_options);
+  frameLayout->addWidget(m_persistence);
   frameLayout->addSpacing(6);
   frameLayout->addWidget(m_statusCaption);
   frameLayout->addWidget(m_progress);
@@ -311,6 +318,7 @@ void MainWindow::buildUi()
   connect(m_selectButton, &QPushButton::clicked, this, &MainWindow::onSelectImage);
   connect(m_bootCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onBootModeChanged);
   connect(m_options, &ImageOptionsPanel::optionsChanged, this, &MainWindow::onOptionsChanged);
+  connect(m_persistence, &PersistencePanel::optionsChanged, this, &MainWindow::onOptionsChanged);
   connect(m_startButton, &QPushButton::clicked, this, &MainWindow::onStartClicked);
   connect(m_aboutButton, &QPushButton::clicked, this, &MainWindow::showAbout);
   connect(badBlocksAction, &QAction::triggered, this, [this]() {
@@ -339,6 +347,7 @@ void MainWindow::refreshDevices()
 void MainWindow::onDeviceSelected(bool valid)
 {
   updateDriveSizeLabel();
+  updatePersistenceLimits();
   applyStartButtonState();
 
   if (!valid) {
@@ -388,6 +397,7 @@ void MainWindow::applySelectedImage(const QString &fileName, bool logIt)
   }
 
   m_options->setActive(true);
+  updatePersistenceSupport();
   m_progress->setIdle(tr("Done"));
   reportCompatibility();
   applyStartButtonState();
@@ -397,6 +407,7 @@ void MainWindow::onBootModeChanged()
 {
   const bool ddMode = currentMode() == WriteMode::DdRaw;
   m_options->setDdMode(ddMode);
+  updatePersistenceSupport();
   m_modeLabel->setText(writeModeName(currentMode()));
 
   if (ddMode) {
@@ -411,6 +422,46 @@ void MainWindow::onBootModeChanged()
 
   reportCompatibility();
   applyStartButtonState();
+}
+
+void MainWindow::updatePersistenceSupport()
+{
+  if (m_imagePath.isEmpty() || currentMode() != WriteMode::Iso) {
+    m_persistence->setActive(false);
+    m_persistence->setSupport(
+        false, currentMode() == WriteMode::DdRaw
+                   ? tr("Persistence is not available in DD mode")
+                   : tr("Select a bootable image to enable persistence"));
+    return;
+  }
+
+  //--- Детект читает каталог образа: на большом ISO это заметная пауза ---
+  QApplication::setOverrideCursor(Qt::WaitCursor);
+  const LiveImageInfo live = IsoImage::detectLive(m_imagePath);
+  QApplication::restoreOverrideCursor();
+
+  m_persistence->setActive(true);
+  if (live.isLive && Persistence::isCasper(live.distroId)) {
+    m_persistence->setSupport(true, QString());
+    updatePersistenceLimits();
+  } else {
+    m_persistence->setSupport(
+        false, tr("Persistence is available only for Ubuntu, Debian and Linux Mint live images"));
+  }
+}
+
+void MainWindow::updatePersistenceLimits()
+{
+  //--- Файл фиксированного размера: он должен поместиться рядом с образом ---
+  quint64 maxBytes = Persistence::maxBytes(m_options->fileSystem());
+  if (m_deviceSelector->hasSelection() && m_imageSize > 0) {
+    const quint64 deviceBytes = m_deviceSelector->selectedDevice().size;
+    const quint64 overhead = IsoLayoutPlanner::kEspBytes + 256ull * 1024ull * 1024ull;
+    const quint64 used = m_imageSize + IsoLayoutPlanner::kAlignment + overhead;
+    const quint64 free = deviceBytes > used ? deviceBytes - used : 0;
+    maxBytes = qMin(maxBytes, free);
+  }
+  m_persistence->setMaxBytes(maxBytes);
 }
 
 void MainWindow::onOptionsChanged()
@@ -428,6 +479,7 @@ void MainWindow::onOptionsChanged()
                              .arg(m_options->clusterSize())
                              .arg(m_options->volumeLabel()));
   }
+  updatePersistenceLimits();
   reportCompatibility();
 }
 
@@ -702,6 +754,7 @@ WriteJob MainWindow::currentJob() const
   job.fileSystem = m_options->fileSystem();
   job.clusterSize = m_options->clusterSize();
   job.volumeLabel = m_options->volumeLabel();
+  job.persistenceBytes = m_persistence->bytes();
   if (m_deviceSelector->hasSelection()) {
     const DeviceInfo device = m_deviceSelector->selectedDevice();
     job.devicePath = device.path;
@@ -797,6 +850,16 @@ void MainWindow::loadSettings()
       }
     }
   }
+
+  //--- Persistence: включаем после того, как образ уже выбран и панель настроена ---
+  if (m_persistence) {
+    const bool persistenceEnabled = m_settings.value("persistenceEnabled", false).toBool();
+    const quint64 persistenceBytes =
+        quint64(m_settings.value("persistenceBytes", 0).toLongLong());
+    if (persistenceEnabled && persistenceBytes > 0) {
+      m_persistence->setValues(true, persistenceBytes);
+    }
+  }
   m_settings.endGroup();
 }
 
@@ -806,6 +869,10 @@ void MainWindow::saveSettings()
   m_settings.setValue("geometry", saveGeometry());
   m_settings.setValue("windowState", saveState());
   m_settings.setValue("includeInternal", m_includeInternal);
+  if (m_persistence) {
+    m_settings.setValue("persistenceEnabled", m_persistence->enabled());
+    m_settings.setValue("persistenceBytes", qint64(m_persistence->bytes()));
+  }
   m_settings.setValue("theme", int(m_currentTheme));
   m_settings.setValue("lastImagePath", m_imagePath);
   if (m_bootCombo) {
@@ -895,6 +962,7 @@ void MainWindow::retranslateUi()
   //--- Дочерние панели переводят свои подписи сами ---
   if (m_deviceSelector) m_deviceSelector->retranslate();
   if (m_options) m_options->retranslate();
+  if (m_persistence) m_persistence->retranslate();
   if (m_logDock) m_logDock->retranslate();
   if (m_progress) m_progress->retranslate();
 

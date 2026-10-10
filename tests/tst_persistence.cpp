@@ -1,0 +1,214 @@
+//--- tst_persistence: файл casper-rw, токен `persistent` и резерв в разметке ---
+// Проверяем:
+//   1. правила Persistence (casper-дистрибутивы, предел FAT32);
+//   2. дописывание токена `persistent` в командную строку ядра;
+//   3. резерв места под файл persistence в IsoLayoutPlanner;
+//   4. реальное создание ext4-файла casper-rw, если mkfs.ext4 доступен.
+
+#include "core/BootConfigPatcher.h"
+#include "core/IsoLayout.h"
+#include "core/Persistence.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QtTest>
+
+using namespace lufsus;
+
+namespace {
+
+QString readAll(const QString &path)
+{
+  QFile file(path);
+  if (!file.open(QIODevice::ReadOnly)) {
+    return QString();
+  }
+  return QString::fromUtf8(file.readAll());
+}
+
+bool writeFile(const QString &path, const QByteArray &content)
+{
+  QFile file(path);
+  if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    return false;
+  }
+  return file.write(content) == content.size();
+}
+
+} // namespace
+
+class TestPersistence : public QObject
+{
+  Q_OBJECT
+
+private slots:
+  void isCasperRules();
+  void maxBytesForFileSystem();
+
+  void bootConfigAddsPersistentToken();
+  void bootConfigDoesNotDuplicatePersistent();
+  void bootConfigLeavesNonKernelLines();
+  void bootConfigPatchesLabels();
+
+  void layoutReservesPersistence();
+  void layoutWarnsWhenPersistenceDoesNotFit();
+
+  void createsStoreWhenToolsAvailable();
+};
+
+void TestPersistence::isCasperRules()
+{
+  QVERIFY(Persistence::isCasper(QStringLiteral("ubuntu")));
+  QVERIFY(!Persistence::isCasper(QStringLiteral("fedora")));
+  QVERIFY(!Persistence::isCasper(QStringLiteral("arch")));
+  QVERIFY(!Persistence::isCasper(QString()));
+}
+
+void TestPersistence::maxBytesForFileSystem()
+{
+  const quint64 fat = Persistence::maxBytes(FileSystemKind::Fat32);
+  QCOMPARE(fat, Persistence::kFat32LimitBytes - Persistence::kFat32MarginBytes);
+  QVERIFY(fat < Persistence::kFat32LimitBytes);
+  QVERIFY(Persistence::maxBytes(FileSystemKind::Ntfs) > Persistence::kFat32LimitBytes);
+}
+
+void TestPersistence::bootConfigAddsPersistentToken()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("isolinux"))));
+  const QString cfgPath = dir.filePath(QStringLiteral("isolinux/isolinux.cfg"));
+  QFile cfg(cfgPath);
+  QVERIFY(cfg.open(QIODevice::WriteOnly));
+  cfg.write("label live\n"
+            "  kernel /casper/vmlinuz\n"
+            "  append initrd=/casper/initrd boot=casper quiet splash ---\n");
+  cfg.close();
+
+  const BootConfigPatcher::Result result = BootConfigPatcher::patch(
+      dir.path(), QStringLiteral("UBUNTU"), QStringLiteral("UBUNTU"), nullptr,
+      /*addPersistent=*/true);
+  QCOMPARE(result.filesPatched, 1);
+
+  QFile patched(cfgPath);
+  QVERIFY(patched.open(QIODevice::ReadOnly));
+  const QString text = QString::fromUtf8(patched.readAll());
+  QVERIFY2(text.contains(QStringLiteral("splash persistent ---")), qPrintable(text));
+}
+
+void TestPersistence::bootConfigDoesNotDuplicatePersistent()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString cfgPath = dir.filePath(QStringLiteral("syslinux.cfg"));
+  QFile cfg(cfgPath);
+  QVERIFY(cfg.open(QIODevice::WriteOnly));
+  cfg.write("append boot=casper persistent quiet\n");
+  cfg.close();
+
+  const BootConfigPatcher::Result result = BootConfigPatcher::patch(
+      dir.path(), QStringLiteral("UBUNTU"), QStringLiteral("UBUNTU"), nullptr, true);
+  QCOMPARE(result.filesPatched, 0);
+
+  QFile file(cfgPath);
+  QVERIFY(file.open(QIODevice::ReadOnly));
+  const QString text = QString::fromLatin1(file.readAll());
+  QCOMPARE(text.count(QStringLiteral("persistent")), 1);
+}
+
+void TestPersistence::bootConfigLeavesNonKernelLines()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("isolinux"))));
+  const QString cfgPath = dir.filePath(QStringLiteral("isolinux/isolinux.cfg"));
+  QFile cfg(cfgPath);
+  QVERIFY(cfg.open(QIODevice::WriteOnly));
+  cfg.write("default vesamenu.c32\n"
+            "menu title Ubuntu Live\n");
+  cfg.close();
+
+  const BootConfigPatcher::Result result = BootConfigPatcher::patch(
+      dir.path(), QStringLiteral("UBUNTU"), QStringLiteral("UBUNTU"), nullptr, true);
+  QCOMPARE(result.filesPatched, 0);
+  QVERIFY(QFileInfo(cfgPath).size() > 0);
+}
+
+void TestPersistence::bootConfigPatchesLabels()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("boot/grub2"))));
+  const QString cfgPath = dir.filePath(QStringLiteral("boot/grub2/grub.cfg"));
+  QFile cfg(cfgPath);
+  QVERIFY(cfg.open(QIODevice::WriteOnly));
+  cfg.write("menuentry \"Start Fedora\" {\n"
+            "\tlinux ($root)/boot/x86_64/loader/linux quiet root=live:CDLABEL=Fedora-KDE-Live-44 rd.live.image\n"
+            "\tinitrd ($root)/boot/x86_64/loader/initrd\n"
+            "}\n");
+  cfg.close();
+
+  const BootConfigPatcher::Result result = BootConfigPatcher::patch(
+      dir.path(), QStringLiteral("Fedora-KDE-Live-44"), QStringLiteral("FEDORA-LIVE"), nullptr, false);
+  QCOMPARE(result.filesPatched, 1);
+
+  QFile patched(cfgPath);
+  QVERIFY(patched.open(QIODevice::ReadOnly));
+  const QString text = QString::fromUtf8(patched.readAll());
+  QVERIFY2(text.contains(QStringLiteral("root=live:CDLABEL=FEDORA-LIVE")), qPrintable(text));
+  QVERIFY(!text.contains(QStringLiteral("Fedora-KDE-Live-44")));
+}
+
+void TestPersistence::layoutReservesPersistence()
+{
+  const quint64 diskBytes = 8ull * 1024 * 1024 * 1024;
+  const quint64 isoBytes = 2ull * 1024 * 1024 * 1024;
+
+  const IsoLayout without = IsoLayoutPlanner::plan(
+      PartitionScheme::Mbr, TargetSystem::Bios, FileSystemKind::Fat32, 0, diskBytes, isoBytes,
+      true, true, 0, QStringLiteral("LIVE"), false, true, /*persistenceBytes=*/0);
+  const IsoLayout with = IsoLayoutPlanner::plan(
+      PartitionScheme::Mbr, TargetSystem::Bios, FileSystemKind::Fat32, 0, diskBytes, isoBytes,
+      true, true, 0, QStringLiteral("LIVE"), false, true, /*persistenceBytes=*/1024ull * 1024 * 1024);
+
+  QVERIFY(with.ok());
+  QVERIFY(with.partitions.first().sizeBytes > without.partitions.first().sizeBytes);
+  QVERIFY(with.notes.filter(QStringLiteral("ersistence")).size() > 0);
+}
+
+void TestPersistence::layoutWarnsWhenPersistenceDoesNotFit()
+{
+  //--- Два маленьких носителя: образ почти во весь диск, persistence не влезает ---
+  const quint64 diskBytes = 2ull * 1024 * 1024 * 1024;
+  const quint64 isoBytes = 1900ull * 1024 * 1024;
+  const IsoLayout layout = IsoLayoutPlanner::plan(
+      PartitionScheme::Mbr, TargetSystem::Bios, FileSystemKind::Fat32, 0, diskBytes, isoBytes,
+      true, true, 0, QStringLiteral("LIVE"), false, true, /*persistenceBytes=*/1024ull * 1024 * 1024);
+
+  QVERIFY(layout.warnings.filter(QStringLiteral("ersistence")).size() > 0);
+}
+
+void TestPersistence::createsStoreWhenToolsAvailable()
+{
+  if (QStandardPaths::findExecutable(QStringLiteral("mkfs.ext4")).isEmpty()
+      && QStandardPaths::findExecutable(QStringLiteral("mkfs.ext2")).isEmpty()) {
+    QSKIP("mkfs.ext4/mkfs.ext2 не найден: файл persistence не создать");
+  }
+
+  QTemporaryDir mount;
+  QVERIFY(mount.isValid());
+
+  const quint64 size = 16ull * 1024 * 1024;
+  const Persistence::Result result = Persistence::createStore(mount.path(), size);
+  QVERIFY2(result.ok, qPrintable(result.error));
+
+  const QString filePath = mount.filePath(QStringLiteral("casper-rw"));
+  QVERIFY(QFile::exists(filePath));
+  QCOMPARE(QFileInfo(filePath).size(), qint64(size));
+}
+
+QTEST_MAIN(TestPersistence)
+#include "tst_persistence.moc"

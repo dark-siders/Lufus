@@ -32,7 +32,7 @@
         <translation>Задание содержит небезопасный путь преобразования</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+54"/>
         <source>Malformed job JSON: %1</source>
         <translation>Некорректный JSON задания: %1</translation>
     </message>
@@ -42,7 +42,7 @@
         <translation>Задание содержит испорченное преобразование</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+14"/>
         <source>Job contains an unknown value</source>
         <translation>Задание содержит неизвестное значение</translation>
     </message>
@@ -60,6 +60,11 @@
         <location line="+5"/>
         <source>Image transformations are not supported in DD mode</source>
         <translation>Модификация образа не поддерживается в режиме DD</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Persistence is not supported in DD mode</source>
+        <translation>Постоянное хранилище не поддерживается в режиме DD</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -263,7 +268,7 @@
         <translation>Не удалось создать временный каталог монтирования в %1</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="+47"/>
+        <location filename="../../core/IsoWriter.cpp" line="+50"/>
         <source>device returned 0 bytes</source>
         <translation>устройство вернуло 0 байт</translation>
     </message>
@@ -308,7 +313,7 @@
         <translation>Не удалось определить размер носителя: %1</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+13"/>
         <source>Device is too small: about %1 MB needed, %2 MB available</source>
         <translation>Носитель слишком мал: нужно около %1 МБ, доступно %2 МБ</translation>
     </message>
@@ -373,12 +378,12 @@
         <translation>MBR</translation>
     </message>
     <message>
-        <location line="+140"/>
+        <location line="+237"/>
         <source>Warning: failed to flush partition data to the device</source>
         <translation>Предупреждение: не удалось сбросить данные раздела на носитель</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+36"/>
         <source>Partition %1 ready: %2</source>
         <translation>Раздел %1 готов: %2</translation>
     </message>
@@ -401,6 +406,11 @@
         <location line="+7"/>
         <source>Done: %1 partitions, %2 bytes written</source>
         <translation>Готово: разделов %1, записано %2 байт</translation>
+    </message>
+    <message>
+        <location filename="../../core/BootConfigPatcher.cpp" line="+226"/>
+        <source>Patched boot config: %1</source>
+        <translation>Загрузочный конфиг исправлен: %1</translation>
     </message>
 </context>
 <context>
@@ -560,6 +570,49 @@
         <location line="+31"/>
         <source>Failed to open device: %1</source>
         <translation>Не удалось открыть носитель: %1</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::BootloaderInstaller</name>
+    <message>
+        <location filename="../../core/BootloaderInstaller.cpp" line="+22"/>
+        <source>BIOS bootloader is only installed for the BIOS target</source>
+        <translation>BIOS-загрузчик устанавливается только для целевой системы BIOS</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Syslinux install requires FAT32</source>
+        <translation>Для установки Syslinux требуется FAT32</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>No supported BIOS bootloader found in the image (Syslinux/isolinux)</source>
+        <translation>В образе не найден поддерживаемый BIOS-загрузчик (Syslinux/isolinux)</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Unsupported BIOS bootloader: %1</source>
+        <translation>Неподдерживаемый BIOS-загрузчик: %1</translation>
+    </message>
+    <message>
+        <location line="+68"/>
+        <source>Bootloader directory not found: skipping Syslinux modules</source>
+        <translation>Каталог загрузчика не найден: модули Syslinux пропущены</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Preparing Syslinux in %1 for %2</source>
+        <translation>Подготовка Syslinux в %1 для %2</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Warning: syslinux is not installed: legacy BIOS boot will not be available</source>
+        <translation>Предупреждение: syslinux не установлен: загрузка в режиме legacy BIOS будет недоступна</translation>
+    </message>
+    <message>
+        <location line="+50"/>
+        <source>Syslinux boot sector installed on %1</source>
+        <translation>Загрузочный сектор Syslinux установлен на %1</translation>
     </message>
 </context>
 <context>
@@ -892,7 +945,7 @@
 <context>
     <name>lufsus::IsoImage</name>
     <message>
-        <location filename="../../core/IsoImage.cpp" line="+103"/>
+        <location filename="../../core/IsoImage.cpp" line="+107"/>
         <source>image not found: %1</source>
         <translation>образ не найден: %1</translation>
     </message>
@@ -930,7 +983,7 @@
 <context>
     <name>lufsus::IsoLayout</name>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="+39"/>
+        <location filename="../../core/IsoLayout.cpp" line="+55"/>
         <source>Scheme: %1, target: %2</source>
         <translation>Схема: %1, цель: %2</translation>
     </message>
@@ -943,7 +996,7 @@
 <context>
     <name>lufsus::IsoLayoutPlanner</name>
     <message>
-        <location line="+112"/>
+        <location line="+121"/>
         <source>ESP</source>
         <translation>ESP</translation>
     </message>
@@ -953,12 +1006,12 @@
         <translation>Создание ESP (FAT32, %1) для загрузчиков UEFI</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+16"/>
         <source>Device is too small for both an ESP and a content partition: created a single partition, UEFI boot may not work</source>
         <translation>Носитель слишком мал для ESP и раздела с содержимым: создан один раздел, загрузка UEFI может не работать</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+13"/>
         <source>Main</source>
         <translation>Основной</translation>
     </message>
@@ -976,6 +1029,31 @@
         <location line="+4"/>
         <source>Windows boot files require FAT32: the whole image is written to a FAT32 partition</source>
         <translation>Загрузочные файлы Windows требуют FAT32: весь образ записывается в FAT32-раздел</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Linux Live image: using a single FAT32 partition so that the bootloader and live system share the same volume</source>
+        <translation>Образ Linux Live: используется один раздел FAT32, чтобы загрузчик и live-система находились на одном томе</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Live boot requires FAT32: the whole image is written to a FAT32 partition</source>
+        <translation>Для live-загрузки требуется FAT32: весь образ записывается на раздел FAT32</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Linux Live image: using FAT32 so that the Syslinux BIOS bootloader and the live system share the same volume</source>
+        <translation>Образ Linux Live: используется FAT32, чтобы BIOS-загрузчик Syslinux и live-система находились на одном томе</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Persistence file: %1 (ext4 image casper-rw inside the content partition)</source>
+        <translation>Файл постоянного хранилища: %1 (образ ext4 casper-rw внутри раздела с содержимым)</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Persistence does not fit on the device together with the image: reduce its size</source>
+        <translation>Постоянное хранилище не помещается на носитель вместе с образом: уменьшите его размер</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -1036,7 +1114,7 @@
 <context>
     <name>lufsus::IsoWriter</name>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="-489"/>
+        <location filename="../../core/IsoWriter.cpp" line="-614"/>
         <location line="+23"/>
         <source>Failed to reread the partition table of %1: %2</source>
         <translation>Не удалось перечитать таблицу разделов %1: %2</translation>
@@ -1053,12 +1131,12 @@
         <translation>Не удалось записать таблицу разделов в %1: %2</translation>
     </message>
     <message>
-        <location line="+230"/>
+        <location line="+236"/>
         <source>Partition %1/%2: %3 (%4)</source>
         <translation>Раздел %1/%2: %3 (%4)</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+90"/>
         <source>Applying Windows modifications to the boot image...</source>
         <translation>Применение модификаций Windows к загрузочному образу...</translation>
     </message>
@@ -1066,6 +1144,41 @@
         <location line="+18"/>
         <source>Windows modifications applied: %1 image(s) patched</source>
         <translation>Модификации Windows применены: изменено образов — %1</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Creating the persistence file (casper-rw, %1)...</source>
+        <translation>Создание файла постоянного хранилища (casper-rw, %1)…</translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>Patched boot configs: %1 file(s)</source>
+        <translation>Исправлено загрузочных конфигов: %1</translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Syslinux boot files staged for BIOS boot</source>
+        <translation>Загрузочные файлы Syslinux подготовлены для BIOS</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Warning: Syslinux boot files were not staged</source>
+        <translation>Предупреждение: загрузочные файлы Syslinux не подготовлены</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Warning: %1</source>
+        <translation>Предупреждение: %1</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Installing the Syslinux boot sector...</source>
+        <translation>Установка загрузочного сектора Syslinux…</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Syslinux boot sector installed</source>
+        <translation>Загрузочный сектор Syslinux установлен</translation>
     </message>
 </context>
 <context>
@@ -1129,20 +1242,20 @@
 <context>
     <name>lufsus::MainWindow</name>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="+79"/>
+        <location filename="../../ui/MainWindow.cpp" line="+83"/>
         <source>Devices found: %1</source>
         <translation>Найдено носителей: %1</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+311"/>
-        <location line="+233"/>
+        <location line="+317"/>
+        <location line="+275"/>
         <location line="+32"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
     <message>
-        <location line="-573"/>
+        <location line="-621"/>
         <source>Starting %1 %2</source>
         <translation>Запуск %1 %2</translation>
     </message>
@@ -1153,136 +1266,136 @@
     </message>
     <message>
         <location line="+27"/>
-        <location line="+737"/>
+        <location line="+800"/>
         <source>Boot selection:</source>
         <translation>Выбор загрузки:</translation>
     </message>
     <message>
-        <location line="-734"/>
+        <location line="-797"/>
         <location line="+13"/>
-        <location line="+728"/>
+        <location line="+791"/>
         <location line="+15"/>
         <source>ISO Image file</source>
         <translation>Образ ISO</translation>
     </message>
     <message>
-        <location line="-755"/>
+        <location line="-818"/>
         <location line="+14"/>
-        <location line="+727"/>
+        <location line="+790"/>
         <location line="+15"/>
         <source>Raw disk image (DD)</source>
         <translation>Образ диска DD (побайтово)</translation>
     </message>
     <message>
-        <location line="-755"/>
-        <location line="+746"/>
+        <location line="-818"/>
+        <location line="+809"/>
         <source>ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte.</source>
         <translation>ISO: образ распаковывается, носитель получает таблицу разделов и файловую систему. DD: образ копируется байт в байт.</translation>
     </message>
     <message>
-        <location line="-739"/>
-        <location line="+741"/>
+        <location line="-802"/>
+        <location line="+804"/>
         <source>Other boot options</source>
         <translation>Другие параметры загрузки</translation>
     </message>
     <message>
-        <location line="-730"/>
-        <location line="+733"/>
+        <location line="-793"/>
+        <location line="+796"/>
         <source>Theme</source>
         <translation>Тема</translation>
     </message>
     <message>
-        <location line="-725"/>
-        <location line="+731"/>
+        <location line="-788"/>
+        <location line="+794"/>
         <source>System</source>
         <translation>Системная</translation>
     </message>
     <message>
-        <location line="-725"/>
-        <location line="+726"/>
+        <location line="-788"/>
+        <location line="+789"/>
         <source>Light</source>
         <translation>Светлая</translation>
     </message>
     <message>
-        <location line="-720"/>
-        <location line="+721"/>
+        <location line="-783"/>
+        <location line="+784"/>
         <source>Dark</source>
         <translation>Тёмная</translation>
     </message>
     <message>
-        <location line="-710"/>
-        <location line="+703"/>
+        <location line="-773"/>
+        <location line="+766"/>
         <source>Language</source>
         <translation>Язык</translation>
     </message>
     <message>
-        <location line="-697"/>
-        <location line="+707"/>
+        <location line="-760"/>
+        <location line="+770"/>
         <source>System language</source>
         <translation>Системный</translation>
     </message>
     <message>
-        <location line="-695"/>
+        <location line="-758"/>
         <source>English</source>
         <translation>English</translation>
     </message>
     <message>
         <location line="+11"/>
-        <location line="+688"/>
+        <location line="+751"/>
         <source>Clear log</source>
         <translation>Очистить журнал</translation>
     </message>
     <message>
-        <location line="-687"/>
-        <location line="+688"/>
+        <location line="-750"/>
+        <location line="+751"/>
         <source>Show full log...</source>
         <translation>Показать журнал целиком...</translation>
     </message>
     <message>
-        <location line="-685"/>
-        <location line="+690"/>
+        <location line="-748"/>
+        <location line="+753"/>
         <source>SELECT</source>
         <translation>ОБРАЗ</translation>
     </message>
     <message>
-        <location line="-665"/>
-        <location line="+626"/>
+        <location line="-726"/>
+        <location line="+687"/>
         <source>Status:</source>
         <translation>Состояние:</translation>
     </message>
     <message>
-        <location line="-603"/>
-        <location line="+367"/>
+        <location line="-663"/>
+        <location line="+412"/>
         <location line="+37"/>
-        <location line="+239"/>
+        <location line="+254"/>
         <source>READY</source>
         <translation>ГОТОВО</translation>
     </message>
     <message>
-        <location line="-639"/>
+        <location line="-699"/>
         <source>Write the image to the device</source>
         <translation>Записать образ на носитель</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+608"/>
+        <location line="+668"/>
         <source>Additional actions</source>
         <translation>Дополнительные действия</translation>
     </message>
     <message>
-        <location line="-604"/>
-        <location line="+623"/>
+        <location line="-664"/>
+        <location line="+683"/>
         <source>Check device for bad blocks...</source>
         <translation>Проверить носитель на битые блоки...</translation>
     </message>
     <message>
-        <location line="-619"/>
-        <location line="+620"/>
+        <location line="-679"/>
+        <location line="+680"/>
         <source>Show internal disks</source>
         <translation>Показывать внутренние диски</translation>
     </message>
     <message>
-        <location line="-615"/>
+        <location line="-675"/>
         <source>Disks installed inside the computer case will appear in the list.
 Writing to them requires confirmation.</source>
         <translation>В списке появятся диски, установленные внутри корпуса.
@@ -1294,12 +1407,12 @@ Writing to them requires confirmation.</source>
         <translation>О программе</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+54"/>
         <source>Looking for devices...</source>
         <translation>Поиск носителей...</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Selected device %1 - %2</source>
         <translation>Выбран носитель %1 — %2</translation>
     </message>
@@ -1334,7 +1447,7 @@ Writing to them requires confirmation.</source>
         <translation>Режим: %1</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+18"/>
         <source>DD mode: the image will be copied to the device unchanged; partition and filesystem settings are not applied</source>
         <translation>Режим DD: образ копируется на носитель без изменений; настройки разделов и файловой системы не применяются</translation>
     </message>
@@ -1345,6 +1458,21 @@ Writing to them requires confirmation.</source>
     </message>
     <message>
         <location line="+16"/>
+        <source>Persistence is not available in DD mode</source>
+        <translation>Постоянное хранилище недоступно в режиме DD</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Select a bootable image to enable persistence</source>
+        <translation>Выберите загрузочный образ, чтобы включить постоянное хранилище</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Persistence is available only for Ubuntu, Debian and Linux Mint live images</source>
+        <translation>Постоянное хранилище доступно только для live-образов Ubuntu, Debian и Linux Mint</translation>
+    </message>
+    <message>
+        <location line="+24"/>
         <source>Settings: %1, %2, %3, cluster %4 bytes, label «%5»</source>
         <translation>Настройки: %1, %2, %3, кластер %4 байт, метка «%5»</translation>
     </message>
@@ -1359,7 +1487,7 @@ Writing to them requires confirmation.</source>
         <translation>BIOS (или UEFI)</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+34"/>
         <source>Could not inspect the image for Windows modifications: %1</source>
         <translation>Не удалось разобрать образ для модификаций Windows: %1</translation>
     </message>
@@ -1504,7 +1632,7 @@ Continue?</source>
         <translation>Выберите образ</translation>
     </message>
     <message>
-        <location line="+233"/>
+        <location line="+248"/>
         <source>OPEN</source>
         <translation>ОТКРЫТЬ</translation>
     </message>
@@ -1610,6 +1738,77 @@ Continue?</source>
         <location line="+5"/>
         <source>, active</source>
         <translation>, активный</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::Persistence</name>
+    <message>
+        <location filename="../../core/Persistence.cpp" line="+34"/>
+        <location line="+40"/>
+        <location line="+16"/>
+        <source>Persistence creation cancelled</source>
+        <translation>Создание постоянного хранилища отменено</translation>
+    </message>
+    <message>
+        <location line="-51"/>
+        <source>Persistence size is too small</source>
+        <translation>Размер постоянного хранилища слишком мал</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Failed to create persistence file: %1</source>
+        <translation>Не удалось создать файл постоянного хранилища: %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Failed to allocate persistence file: %1</source>
+        <translation>Не удалось выделить место под файл постоянного хранилища: %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Created persistence file: %1</source>
+        <translation>Файл постоянного хранилища создан: %1</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>mkfs.ext4 not found: persistence cannot be formatted</source>
+        <translation>mkfs.ext4 не найден: невозможно отформатировать постоянное хранилище</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Failed to start %1</source>
+        <translation>Не удалось запустить %1</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Failed to format persistence file: %1</source>
+        <translation>Не удалось отформатировать файл постоянного хранилища: %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Persistence file ready: %1</source>
+        <translation>Файл постоянного хранилища готов: %1</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::PersistencePanel</name>
+    <message>
+        <location filename="../../ui/PersistencePanel.cpp" line="+18"/>
+        <location line="+88"/>
+        <source>Persistent partition</source>
+        <translation>Раздел постоянного хранилища</translation>
+    </message>
+    <message>
+        <location line="-85"/>
+        <location line="+86"/>
+        <source>Persistent size (MB):</source>
+        <translation>Размер постоянного хранилища (МБ):</translation>
+    </message>
+    <message>
+        <location line="-47"/>
+        <location line="+49"/>
+        <source>Keep changes between sessions (Ubuntu, Debian, Linux Mint)</source>
+        <translation>Сохранять изменения между сеансами (Ubuntu, Debian, Linux Mint)</translation>
     </message>
 </context>
 <context>
@@ -1867,6 +2066,76 @@ Continue?</source>
         <location line="+30"/>
         <source>Unknown event type: %1</source>
         <translation>Неизвестный тип события: %1</translation>
+    </message>
+</context>
+<context>
+    <name>lufsus::SyslinuxTool</name>
+    <message>
+        <location filename="../../core/SyslinuxTool.cpp" line="+27"/>
+        <source>Failed to start %1: %2</source>
+        <translation>Не удалось запустить %1: %2</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <location line="+143"/>
+        <source>Syslinux install cancelled</source>
+        <translation>Установка Syslinux отменена</translation>
+    </message>
+    <message>
+        <location line="-132"/>
+        <source>%1 timed out</source>
+        <translation>Превышено время ожидания %1</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>%1 exited with code %2</source>
+        <translation>%1 завершился с кодом %2</translation>
+    </message>
+    <message>
+        <location line="+123"/>
+        <location line="+34"/>
+        <source>Unsafe syslinux directory: %1</source>
+        <translation>Небезопасный каталог syslinux: %1</translation>
+    </message>
+    <message>
+        <location line="-27"/>
+        <source>syslinux not found: BIOS boot cannot be installed</source>
+        <translation>syslinux не найден: установка BIOS-загрузки невозможна</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Using syslinux %1</source>
+        <translation>Используется syslinux %1</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Using syslinux: %1</source>
+        <translation>Используется syslinux: %1</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>syslinux module directory not found</source>
+        <translation>Каталог модулей syslinux не найден</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Failed to create directory: %1</source>
+        <translation>Не удалось создать каталог: %1</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Failed to replace module: %1</source>
+        <translation>Не удалось заменить модуль: %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Failed to copy module: %1</source>
+        <translation>Не удалось скопировать модуль: %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Syslinux modules copied: %1</source>
+        <translation>Скопировано модулей Syslinux: %1</translation>
     </message>
 </context>
 <context>
@@ -2292,7 +2561,7 @@ Continue?</source>
 <context>
     <name>main</name>
     <message>
-        <location filename="../../main.cpp" line="+256"/>
+        <location filename="../../main.cpp" line="+328"/>
         <source>Image not found: %1</source>
         <translation>Образ не найден: %1</translation>
     </message>

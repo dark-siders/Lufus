@@ -257,12 +257,12 @@ private slots:
   void hardwareBypassMatchesRufus()
   {
     const QStringList names = RegistryHive::hardwareBypassNames();
-    QCOMPARE(names.size(), 3);
+    QCOMPARE(names.size(), 5);
     QVERIFY(names.contains(QStringLiteral("BypassTPMCheck")));
     QVERIFY(names.contains(QStringLiteral("BypassSecureBootCheck")));
     QVERIFY(names.contains(QStringLiteral("BypassRAMCheck")));
-    QVERIFY(!names.contains(QStringLiteral("BypassStorageCheck")));
-    QVERIFY(!names.contains(QStringLiteral("BypassCPUCheck")));
+    QVERIFY(names.contains(QStringLiteral("BypassCPUCheck")));
+    QVERIFY(names.contains(QStringLiteral("BypassStorageCheck")));
   }
 
   void buildsImportReg()
@@ -279,11 +279,13 @@ private slots:
     QVERIFY(reg.contains("\"BypassTPMCheck\"=dword:00000001\r\n"));
     QVERIFY(reg.contains("\"BypassSecureBootCheck\"=dword:00000001\r\n"));
     QVERIFY(reg.contains("\"BypassRAMCheck\"=dword:00000001\r\n"));
+    QVERIFY(reg.contains("\"BypassCPUCheck\"=dword:00000001\r\n"));
+    QVERIFY(reg.contains("\"BypassStorageCheck\"=dword:00000001\r\n"));
     QCOMPARE(RegistryHive::parseDwords(reg, RegistryHive::defaultPrefix(),
                                        RegistryHive::labConfigPath(),
                                        RegistryHive::hardwareBypassNames())
                  .size(),
-             3);
+             5);
   }
 
   void regValuesAreZeroPadded()

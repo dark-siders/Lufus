@@ -24,8 +24,10 @@ TransformPlan WindowsCustomizer::buildPlan(const Input& input, QString* error)
     // unattend собирается один раз, со всеми включёнными пунктами.
     // Раньше здесь добавлялись три отдельных «маркерных» действия с пустым
     // содержимым: при применении они затирали бы готовый файл пустым.
-    const bool needUnattend = input.unattendOpts.bypassHardwareChecks
-        || input.unattendOpts.bypassOnlineAccount
+    //--- Обход требований по железу (LabConfig) в unattend НЕ выражается:
+    //    его делает офлайн-правка SYSTEM в boot.wim. Иначе hardware-only
+    //    привёл бы к пустому autounattend.xml ---
+    const bool needUnattend = input.unattendOpts.bypassOnlineAccount
         || input.unattendOpts.disableTelemetry
         || input.unattendOpts.applySkuSiPolicy;
 

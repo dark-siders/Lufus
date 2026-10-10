@@ -17,13 +17,13 @@
 
 ## ❌ ЧТО ОСТАЛОСЬ (по плану Grok)
 
-### 2. BIOS-загрузка — установка Syslinux
-| Задача | Детали |
-|---|---|
-| Определение версии Syslinux/isolinux из образа | Парсить `isolinux.bin` / `ldlinux.sys` / `syslinux.cfg` из ISO, вытягивать версию. |
-| Установка Syslinux на FAT32 | Вызов `syslinux --install /dev/sdX1` или `extlinux --install /mnt` (нужен бинарь в системе или бандл). |
-| Генерация/патч `syslinux.cfg` / `isolinux.cfg` | Аналогично `BootConfigPatcher` — править пути к ядру/initrd, добавлять `APPEND root=live:CDLABEL=...`. |
-| Fallback для старых образов | Если в ISO нет isolinux — качать matching версию с kernel.org (как Rufus). |
+### 2. BIOS-загрузка — установка Syslinux ✅ РЕАЛИЗОВАНО (2026-10-09)
+| Задача | Детали | Статус |
+|---|---|---|
+| Определение версии Syslinux/isolinux из образа | `IsoImage::detectLive()` ищет `isolinux.bin`/`syslinux/`, тянет `syslinuxVersion` из `.cfg` (ISO 6.04 bundle). | ✅ |
+| Установка Syslinux на FAT32 | `SyslinuxTool` (обёртка `syslinux --install --force --directory`) + `BootloaderInstaller` (staging в корень раздела, затем `installBootSector` после демонтирования). | ✅ |
+| Генерация/патч `syslinux.cfg` / `isolinux.cfg` | `BootConfigPatcher` патчит CDLABEL. Добавление `root=live:...` не требуется: конфиги образа уже корректны на одном томе. | ✅ |
+| Fallback для старых образов | Не делаем: используем bundled Syslinux 6.04 из nixpkgs (`syslinux` в PATH). При отсутствии — плавная деградация с предупреждением. | ⚠ (упрощено) |
 
 ### 3. Детект дистрибутивов + special cases
 | Дистрибутив | Особенности |
@@ -36,13 +36,16 @@
 
 Добавить в `IsoImageInfo` поле `distroHint` (enum) или `QString distroId` для UI/логики.
 
-### 4. Persistence (очень важная фича Rufus)
+### 4. Persistence (очень важная фича Rufus) ✅ РЕАЛИЗОВАНО (2026-10-09)
 | Компонент | Что нужно |
 |---|---|
-| **Файл persistence** | `casper-rw` (ext4 в файле) или `persistence.conf` + раздел `casper-rw`. |
-| **UI** | Слайдер размера persistence (как в Rufus: 0–до размера флешки). Только для Ubuntu-like (casper). |
-| **Интеграция в layout** | При включённом persistence — добавлять второй раздел (ext4) или резервировать место в файле на FAT32. |
-| **Патч загрузчика** | В `grub.cfg`/`syslinux.cfg` добавлять `persistent` в kernel cmdline. |
+| **Файл persistence** | `casper-rw` (ext4-образ в файле) в корне FAT32-раздела. ✅ `Persistence::createStore()` |
+| **UI** | Панель `PersistencePanel`: чекбокс + размер в МиБ (1…4032, шаг 256). Только для casper-дистрибутивов. ✅ |
+| **Интеграция в layout** | Место под файл резервируется в `IsoLayoutPlanner::plan()` (`persistenceBytes`), `contentWithPersistence()`. Файл создаётся в `IsoWriter` до патча конфигов. ✅ |
+| **Патч загрузчика** | `BootConfigPatcher::patch(..., addPersistent)` дописывает токен `persistent` в командную строку ядра. ✅ |
+
+Реализация: файловый вариант (`casper-rw` внутри Main), без отдельного ext4-раздела —
+проще и не требует третьего раздела. Предел FAT32 — 4 ГиБ минус запас 64 МиБ.
 
 ### 5. Остальной паритет
 | Фича | Статус |
@@ -128,6 +131,8 @@ GPT:
 | 2026-10-09 | 160c74d | BootConfigPatcher: патч CDLABEL с оригинальным PVD-лейблом |
 | 2026-10-09 | b55ed46 | Single-volume layout для Linux Live (isLive, linuxOneVolume) |
 | 2026-10-09 | 8632409 | Запись в AGENTS.md |
+| 2026-10-09 | (раб. копия) | Stage 1: Syslinux BIOS — `SyslinuxTool`, `BootloaderInstaller`, `LiveImageInfo`, тест `tst_syslinux` (14/14) |
+| 2026-10-09 | (раб. копия) | Stage 2: Persistence — `Persistence`, `PersistencePanel`, `Job::persistenceBytes`, патч `persistent`, резерв в layout, e2fsprogs в PATH, тест `tst_persistence` (15/15) |
 
 ---
 

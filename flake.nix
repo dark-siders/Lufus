@@ -68,6 +68,10 @@
             # Windows-модификации (фаза 9): работа с WIM и офлайн-правка реестра
             wimlib
             chntpw
+
+            # BIOS-загрузчик Linux Live (Syslinux/isolinux + GRUB)
+            syslinux
+            grub2
           ];
 
           shellHook = ''

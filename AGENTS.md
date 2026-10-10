@@ -1025,6 +1025,85 @@ Windows ISO + физическом носителе, `tst_registry` на коп�
 
 ---
 
+## 14. Linux Live: BIOS-загрузка (Syslinux) и Persistence (2026-10-09)
+
+Статус: **завершено по коду**, сборка и тесты зелёные (15/15, `nix build .#lufus`).
+Источник задач — `linux_plan.md` (пункты 2 и 4 приоритетов).
+
+### 14.1 BIOS-загрузка — установка Syslinux
+- `IsoImage::detectLive()` → `LiveImageInfo{isLive, distroId, bootloader, syslinuxVersion}`;
+  ищет `isolinux.bin`/`syslinux/` и маркеры Live (`LiveOS/`, `casper/`, `root=live:`).
+- `SyslinuxTool` — обёртка над `syslinux --install --force --directory`;
+  модули `.c32` берутся из `share/syslinux` пакета nixpkgs (Syslinux 6.04).
+- `BootloaderInstaller` — staging в корень раздела, `installBootSector` после
+  демонтирования (загрузочный сектор пишется на несмонтированный раздел).
+- Токен `CDLABEL` в конфигах патчится только если метка PVD ≠ метки носителя.
+- Деградация плавная: без `syslinux` в PATH — предупреждение, запись продолжается.
+- Тест `tst_syslinux` (реальная установка модулей и загрузочного сектора на FAT-образ;
+  `mkfs.vfat` в `nix build` недоступен → QSKIP, в devShell прогон полный).
+
+### 14.2 Persistence (Ubuntu/Debian/Mint)
+- `Persistence::createStore()` — файл `casper-rw` (ext4 через `mkfs.ext4`,
+  fallback `mkfs.ext2`) в корне FAT32-раздела. Предел FAT32 — 4 ГиБ минус 64 МиБ.
+- `Job::persistenceBytes` — поле задания + JSON + запрет в DD-режиме.
+- `BootConfigPatcher::patch(..., addPersistent)` — дописывает токен `persistent`
+  в командную строку ядра (перед хвостовым `---`), идемпотентно.
+- `IsoLayoutPlanner::plan(..., persistenceBytes)` — резерв под файл
+  (`contentWithPersistence`), предупреждение, если не влезает.
+- `IsoWriter` создаёт файл до патча конфигов; при отмене/ошибке чистит.
+- `PersistencePanel` — чекбокс и размер в МиБ (1…4032, шаг 256); активна только
+  для casper-образов, отключена в DD-режиме; настройки в QSettings.
+- `default.nix`: `e2fsprogs` в `buildInputs` и в PATH обёртки (нужен и для ФС ext4).
+- Тест `tst_persistence` (правила casper, предел FAT32, токен `persistent`, резерв,
+  реальное создание `casper-rw`).
+
+Осталось проверить на железе: загрузку Linux Live в legacy BIOS и реальный
+persistence-сеанс (Ubuntu/Debian/Mint). Коммит не делался.
+
+---
+
+## 15. Windows 11 24H2: установка падала на 58% («неожиданно перезагрузился»)
+
+Статус: **по коду исправлено** (2026-10-08), ждёт проверки на железе/VM.
+Симптом: при включённых галках обхода требований по железу установка Windows 11
+(образ 24H2, `sources/install.esd`) проходила проверку требований (обход работает),
+доходила до ~58% на втором этапе, затем «компьютер неожиданно перезагрузился,
+невозможно продолжить установку Windows».
+
+Диагностика:
+- Использованный ISO — **Windows 11 24H2** (новый setup: в образе есть
+  `sources/asz/ru-RU/…` и `W32UIRes.dll.mui`). На 24H2 проход `specialize`
+  (`Microsoft-Windows-Deployment`) с `RunSynchronousCommand` может ронять установку
+  (Rufus issue #192/#2434: «Windows could not parse or process the unattend answer
+  file for pass [specialize] … component [Microsoft-Windows-Deployment]»).
+- Регрессия появилась, когда к рабочему (проверен на железе 2026-10-08, раздел 13)
+  варианту добавился **дублирующий** `RunSynchronousCommand` с LabConfig в
+  `specialize`. Рабочий вариант содержал в `specialize` только
+  `HideOnlineAccountScreens` — и он ставился.
+- Обход требований по железу и так делает **офлайн-правка `SYSTEM` в `boot.wim`**
+  через `reged` (метод Rufus) — это доказанно работает: проверка требований
+  теперь проходит. Значит, `LabConfig` в unattend был лишним.
+
+Фикс (одобрено владельцем, 2026-10-08):
+- `src/core/windows/WindowsUnattend.cpp`: из прохода `specialize` убран
+  `RunSynchronousCommand` с `LabConfig` (обход железа — только офлайн-правка
+  SYSTEM); условие `specialize` — `bypassOnlineAccount || applySkuSiPolicy`;
+  возвращён `HideOnlineAccountScreens` в блок `OOBE` компонента Shell-Setup
+  (как в рабочем варианте 2026-10-08).
+- `src/core/windows/WindowsCustomizer.cpp`: `needUnattend` больше не включает
+  `bypassHardwareChecks` — иначе hardware-only дал бы пустой `autounattend.xml`.
+- Тесты: `tst_windowsunattend.cpp` (`generateHardwareBypassOnly` теперь проверяет,
+  что в unattend нет ни `LabConfig`, ни `RunSynchronousCommand`; `tst_registry`
+  и `tst_windowscustomizer` — 5 ключей LabConfig). `ctest` 15/15,
+  `nix build .#lufus` зелёный.
+
+Осталось: перезаписать носитель и проверить установку. Если падение повторится —
+точную причину даёт `C:\Windows\Panther\UnattendGC\setuperr.log` (на экране
+ошибки Shift+F10).
+
+---
+
+
 ## 6. Правила работы с репозиторием
 
 ### Границы работы

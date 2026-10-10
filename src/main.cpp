@@ -190,29 +190,37 @@ bool readStdinLine(std::string *line)
 /// посторонний мусор (pkexec/polkit пишут в stderr).
 int runPrivilegedWorker()
 {
+  //--- Вспомогательная: отправить JSON-ошибку и выйти с кодом ---
+  auto sendErrorAndExit = [](const QString &msg, int code) -> int {
+    lufsus::ErrorLog::write(lufsus::LogLevel::Error, msg);
+    QJsonObject event;
+    event.insert(QStringLiteral("event"), QStringLiteral("error"));
+    event.insert(QStringLiteral("message"), msg);
+    const QByteArray json = QJsonDocument(event).toJson(QJsonDocument::Compact);
+    ::fwrite(json.constData(), 1, json.size(), stdout);
+    ::fputc('\n', stdout);
+    ::fflush(stdout);
+    ::fwrite(msg.toUtf8().constData(), 1, msg.toUtf8().size(), stderr);
+    ::fputc('\n', stderr);
+    ::fflush(stderr);
+    return code;
+  };
+
   //--- Задание читаем только первой строкой: readAll() ждал бы закрытия stdin ---
   std::string payloadLine;
   if (!readStdinLine(&payloadLine)) {
-    QTextStream(stderr) << QStringLiteral("Задание не получено: пустой stdin");
-    lufsus::ErrorLog::write(lufsus::LogLevel::Error,
-                            QStringLiteral("Задание не получено: пустой stdin"));
-    return 2;
+    return sendErrorAndExit(QStringLiteral("Задание не получено: пустой stdin"), 2);
   }
 
   const QString payload = QString::fromStdString(payloadLine).trimmed();
   if (payload.isEmpty()) {
-    QTextStream(stderr) << QStringLiteral("Задание не получено: пустой stdin");
-    lufsus::ErrorLog::write(lufsus::LogLevel::Error,
-                            QStringLiteral("Задание не получено: пустой stdin"));
-    return 2;
+    return sendErrorAndExit(QStringLiteral("Задание не получено: пустой stdin"), 2);
   }
 
   QString error;
   const lufsus::WriteJob job = lufsus::WriteJob::fromJson(payload, &error);
   if (!error.isEmpty()) {
-    QTextStream(stderr) << error;
-    lufsus::ErrorLog::write(lufsus::LogLevel::Error, error);
-    return 2;
+    return sendErrorAndExit(error, 2);
   }
 
   //--- Наблюдатель отмены: ждём строку "cancel" на том же stdin.

@@ -23,7 +23,8 @@ public:
   using LogFn = std::function<void(const QString &)>;
 
   static Result patch(const QString &rootDir, const QString &isoLabel,
-                      const QString &mediaLabel, const LogFn &log = nullptr);
+                      const QString &mediaLabel, const LogFn &log = nullptr,
+                      bool addPersistent = false);
 };
 
 } // namespace lufsus

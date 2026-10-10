@@ -91,8 +91,12 @@ QString WindowsUnattend::buildUnattendXml(const UnattendOptions& opts)
         writer.writeEndElement(); // settings
     }
 
-    // specialize pass — LabConfig, HideOnlineAccountScreens, SkuSiPolicy
-    if (opts.bypassHardwareChecks || opts.bypassOnlineAccount || opts.applySkuSiPolicy) {
+    // specialize pass — HideOnlineAccountScreens, SkuSiPolicy.
+    // LabConfig сюда НЕ пишется: обход требований по железу делает офлайн-правка
+    // SYSTEM в boot.wim (как у Rufus). RunSynchronousCommand в specialize на
+    // Windows 11 24H2 (новый setup) роняет установку после перезагрузки
+    // («компьютер неожиданно перезагрузился»), поэтому проход его не содержит.
+    if (opts.bypassOnlineAccount || opts.applySkuSiPolicy) {
         writer.writeStartElement("settings");
         writer.writeAttribute("pass", "specialize");
         writer.writeStartElement("component");
@@ -105,24 +109,6 @@ QString WindowsUnattend::buildUnattendXml(const UnattendOptions& opts)
         writer.writeStartElement("RunSynchronous");
 
         int order = 1;
-
-        // LabConfig — обход TPM/Secure Boot/RAM
-        if (opts.bypassHardwareChecks) {
-            writer.writeStartElement("RunSynchronousCommand");
-            writer.writeStartElement("Order");
-            writer.writeCharacters(QString::number(order++));
-            writer.writeEndElement(); // Order
-            writer.writeStartElement("Path");
-            writer.writeCharacters(
-                "cmd /c reg add \"HKLM\\SYSTEM\\Setup\\LabConfig\" /v BypassTPMCheck /t REG_DWORD /d 1 /f "
-                "& reg add \"HKLM\\SYSTEM\\Setup\\LabConfig\" /v BypassSecureBootCheck /t REG_DWORD /d 1 /f "
-                "& reg add \"HKLM\\SYSTEM\\Setup\\LabConfig\" /v BypassRAMCheck /t REG_DWORD /d 1 /f");
-            writer.writeEndElement(); // Path
-            writer.writeStartElement("Description");
-            writer.writeCharacters("Bypass TPM/Secure Boot/RAM checks (LabConfig)");
-            writer.writeEndElement(); // Description
-            writer.writeEndElement(); // RunSynchronousCommand
-        }
 
         // HideOnlineAccountScreens — документированный Microsoft способ
         if (opts.bypassOnlineAccount) {

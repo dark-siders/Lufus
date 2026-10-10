@@ -47,17 +47,15 @@ static bool patchLine(const QString &line, const QString &isoLabel, const QStrin
     if (start < 0) {
       continue;
     }
-    const QString rest = line.mid(start + keyword.size());
+    const QString rest = line.mid(start);
     int cursor = keyword.size();
     int spaces = 0;
     while (cursor < rest.size() && rest.at(cursor).isSpace()) {
       ++cursor;
       ++spaces;
     }
-    if (spaces == 0) {
-      continue;
-    }
-
+    // Allow zero additional spaces: the keyword already includes its trailing space.
+    // The data begins after the keyword + any extra spaces.
     const QString data = rest.mid(cursor);
     if (!data.contains(isoLabel)) {
       continue;
@@ -73,13 +71,73 @@ static bool patchLine(const QString &line, const QString &isoLabel, const QStrin
   return false;
 }
 
+//--- Строка командной строки ядра: сюда casper добавляет токен `persistent` ---
+static bool isKernelLine(const QString &line)
+{
+  static const char *keywords[] = {
+    "linux ",
+    "linuxefi ",
+    "append ",
+    "options ",
+    "$linux ",
+    nullptr
+  };
+  const QString trimmed = line.trimmed();
+  for (int k = 0; keywords[k]; ++k) {
+    if (trimmed.startsWith(QLatin1String(keywords[k]))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static bool hasPersistentToken(const QString &line)
+{
+  static const QString token = QStringLiteral("persistent");
+  int pos = 0;
+  while (true) {
+    const int found = line.indexOf(token, pos, Qt::CaseInsensitive);
+    if (found < 0) {
+      return false;
+    }
+    const bool leftOk = found == 0 || line.at(found - 1).isSpace();
+    const int after = found + token.size();
+    const bool rightOk = after >= line.size() || line.at(after).isSpace();
+    if (leftOk && rightOk) {
+      return true;
+    }
+    pos = found + 1;
+  }
+}
+
+//--- Дописывает `persistent` в командную строку ядра (перед разделителем `---`).
+//    Пропускает строки без ядра и уже содержащие токен ---
+static bool addPersistentOption(const QString &line, QString *patchedLine)
+{
+  if (!isKernelLine(line) || hasPersistentToken(line)) {
+    return false;
+  }
+  //--- В Ubuntu после аргументов идёт `---`: токен ставим перед ним ---
+  if (line.endsWith(QLatin1String("---"))) {
+    const int pos = line.lastIndexOf(QLatin1String("---"));
+    const QString before = line.left(pos);
+    *patchedLine = (before.endsWith(QLatin1Char(' ')) ? before : before + QLatin1Char(' '))
+                   + QStringLiteral("persistent ") + line.mid(pos);
+  } else {
+    *patchedLine = line + QStringLiteral(" persistent");
+  }
+  return true;
+}
+
 BootConfigPatcher::Result BootConfigPatcher::patch(const QString &rootDir, const QString &isoLabel,
-                                                   const QString &mediaLabel, const LogFn &log)
+                                                   const QString &mediaLabel, const LogFn &log,
+                                                   bool addPersistent)
 {
   Result result;
-  if (rootDir.isEmpty() || isoLabel.isEmpty() || mediaLabel.isEmpty() || isoLabel == mediaLabel) {
+  if (rootDir.isEmpty()) {
     return result;
   }
+  const bool patchLabels = !isoLabel.isEmpty() && !mediaLabel.isEmpty() && isoLabel != mediaLabel;
 
   QDirIterator iterator(rootDir, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
   while (iterator.hasNext()) {
@@ -118,7 +176,24 @@ BootConfigPatcher::Result BootConfigPatcher::patch(const QString &rootDir, const
       }
 
       QString patchedLine;
-      if (patchLine(line, isoLabel, mediaLabel, &patchedLine)) {
+      bool changedLine = false;
+      if (patchLabels) {
+        QString labelLine;
+        if (patchLine(line, isoLabel, mediaLabel, &labelLine)) {
+          patchedLine = labelLine;
+          changedLine = true;
+        }
+      }
+      if (addPersistent) {
+        QString persistentLine;
+        const QString source = changedLine ? patchedLine : line;
+        if (addPersistentOption(source, &persistentLine)) {
+          patchedLine = persistentLine;
+          changedLine = true;
+        }
+      }
+
+      if (changedLine) {
         patched += patchedLine;
         changed = true;
       } else {

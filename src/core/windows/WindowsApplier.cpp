@@ -196,7 +196,10 @@ WindowsApplier::Result WindowsApplier::applyWimActions(const QList<TransformActi
                           .arg(action.hivePath, wimPath, error));
         }
 
-        const QString hiveFile = QDir(hiveDir).filePath(hivePathInWim);
+        const QString fsHivePath = hivePathInWim.startsWith(QLatin1Char('/'))
+                                       ? hivePathInWim.mid(1)
+                                       : hivePathInWim;
+        const QString hiveFile = QDir(hiveDir).filePath(fsHivePath);
         note(QCoreApplication::translate("lufsus::WindowsApplier", "Extracted %1 from %2")
                  .arg(hivePathInWim, wimPath));
 

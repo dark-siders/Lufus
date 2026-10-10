@@ -31,6 +31,10 @@ set(LUFUS_CORE_SOURCES
   ${CMAKE_SOURCE_DIR}/src/core/IsoExtractor.cpp
   ${CMAKE_SOURCE_DIR}/src/core/IsoLayout.cpp
   ${CMAKE_SOURCE_DIR}/src/core/IsoWriter.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/SyslinuxTool.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/GrubTool.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/BootloaderInstaller.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/Persistence.cpp
   ${LUFUS_WINDOWS_SOURCES}
 )
 
@@ -168,6 +172,59 @@ if(LUFUS_LIBARCHIVE_FOUND)
 endif()
 
 add_test(NAME isomode COMMAND tst_isomode)
+
+#--- tst_syslinux: BIOS-загрузчик Linux Live (детект, правила, установка) ---
+qt_add_executable(tst_syslinux
+  tst_syslinux.cpp
+  ${CMAKE_SOURCE_DIR}/src/IsoImageBuilder.cpp
+  ${LUFUS_CORE_SOURCES}
+)
+
+target_include_directories(tst_syslinux PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+  ${CMAKE_SOURCE_DIR}
+  ${CMAKE_BINARY_DIR}/generated
+)
+
+target_link_libraries(tst_syslinux PRIVATE
+  Qt6::Test
+  Qt6::Core
+  Qt6::Concurrent
+  Threads::Threads
+)
+
+if(LUFUS_LIBARCHIVE_FOUND)
+  target_compile_definitions(tst_syslinux PRIVATE LUFUS_HAVE_LIBARCHIVE=1)
+  target_link_libraries(tst_syslinux PRIVATE PkgConfig::LIBARCHIVE)
+endif()
+
+add_test(NAME syslinux COMMAND tst_syslinux)
+
+#--- tst_persistence: файл casper-rw, токен persistent и резерв разметки ---
+qt_add_executable(tst_persistence
+  tst_persistence.cpp
+  ${LUFUS_CORE_SOURCES}
+)
+
+target_include_directories(tst_persistence PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+  ${CMAKE_SOURCE_DIR}
+  ${CMAKE_BINARY_DIR}/generated
+)
+
+target_link_libraries(tst_persistence PRIVATE
+  Qt6::Test
+  Qt6::Core
+  Qt6::Concurrent
+  Threads::Threads
+)
+
+if(LUFUS_LIBARCHIVE_FOUND)
+  target_compile_definitions(tst_persistence PRIVATE LUFUS_HAVE_LIBARCHIVE=1)
+  target_link_libraries(tst_persistence PRIVATE PkgConfig::LIBARCHIVE)
+endif()
+
+add_test(NAME persistence COMMAND tst_persistence)
 
 #--- tst_windowsinfo: обнаружение установочного образа Windows ---#
 qt_add_executable(tst_windowsinfo

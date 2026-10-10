@@ -8,6 +8,9 @@
 , wimlib
 , chntpw
 , p7zip
+, syslinux
+, grub2
+, e2fsprogs
 , makeWrapper
 }:
 
@@ -48,15 +51,22 @@ stdenv.mkDerivation (finalAttrs: {
     #    поэтому в PATH их нужно положить явно, в postFixup ---
     wimlib
     chntpw
+    #--- BIOS-загрузчик Linux Live: syslinux для Syslinux/isolinux,
+    #    grub2 для GRUB (grub-install, grub-mkimage) ---
+    syslinux
+    grub2
+    #--- mkfs.ext4/mkfs.ext2 нужны и для ФС ext4, и для файла постоянного
+    #    хранилища casper-rw ---
+    e2fsprogs
   ];
 
   postFixup = ''
-    #--- wimlib-imagex, reged, bsdtar и 7z нужны воркеру в момент записи, а не
-    #    только на этапе сборки: без PATH они не находятся, а pkexec чистит
-    #    окружение. 7z к тому же — единственная читалка UDF-образов Windows
-    #    (libarchive в nixpkgs собран без UDF) ---
+    #--- wimlib-imagex, reged, bsdtar, 7z, syslinux и grub-install нужны воркеру
+    #    в момент записи, а не только на этапе сборки: без PATH они не находятся,
+    #    а pkexec чистит окружение. 7z к тому же — единственная читалка UDF-образов
+    #    Windows (libarchive в nixpkgs собран без UDF) ---
     wrapProgram $out/bin/lufus \
-      --prefix PATH : ${lib.makeBinPath [ wimlib chntpw libarchive p7zip ]}
+      --prefix PATH : ${lib.makeBinPath [ wimlib chntpw libarchive p7zip syslinux grub2 e2fsprogs ]}
   '';
 
   cmakeFlags = [

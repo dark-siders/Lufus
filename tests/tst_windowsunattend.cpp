@@ -82,12 +82,16 @@ private slots:
         QByteArray xml = WindowsUnattend::generate(opts, &error);
         QVERIFY2(xml.size() > 0, qPrintable(error));
 
-        QString xmlStr = QString::fromUtf8(xml);
-        QVERIFY(xmlStr.contains("BypassTPMCheck"));
-        QVERIFY(xmlStr.contains("BypassSecureBootCheck"));
-        QVERIFY(xmlStr.contains("BypassRAMCheck"));
-        QVERIFY(xmlStr.contains("RunSynchronousCommand"));
+        const QString xmlStr = QString::fromUtf8(xml);
+        //--- Обход требований по железу делается офлайн-правкой SYSTEM в boot.wim
+        //    (как у Rufus), а НЕ через specialize. RunSynchronousCommand в этом
+        //    проходе роняет установку на Windows 11 24H2 («компьютер неожиданно
+        //    перезагрузился»), поэтому в unattend его быть не должно ---
+        QVERIFY(!xmlStr.contains("BypassTPMCheck"));
+        QVERIFY(!xmlStr.contains("RunSynchronousCommand"));
+        QVERIFY(!xmlStr.contains("specialize"));
         QVERIFY(!xmlStr.contains("LocalAccounts"));
+        QVERIFY(xmlStr.contains("<unattend"));
     }
 
     void generateOnlineAccountBypassOnly()
