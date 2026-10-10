@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.svg" width="128" alt="lufus logo">
+  <img src="assets/Lufus.jpg"  alt="lufus logo">
 </p>
 
 <h1 align="center">lufus — Нативная утилита записи ISO/IMG на USB для Linux</h1>
@@ -91,7 +91,10 @@ cmake --build build
 
 ## Скриншоты
 
-*(будут добавлены)*
+| Пример записи Windows 11 | Настройки Windows 11 | Пример записи DD | Linux Mint |
+|:---:|:---:|:---:|:---:|
+| ![General](assets/screens/General.png) | ![Win11](assets/screens/Win11.png) | ![Win11_function](assets/screens/Win11_function.png) | ![Mint](assets/screens/Mint.png) |
+| *Главное окно: запись Windows 11* | *Опции обхода проверок* | *Побайтовый режим DD* | *Запись Linux Mint* |
 
 ---
 

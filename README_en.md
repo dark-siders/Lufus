@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.svg" width="128" alt="lufus logo">
+  <img src="assets/Lufus.jpg"  alt="lufus logo">
 </p>
 
 <h1 align="center">lufus — Native ISO/IMG to USB Writer for Linux</h1>
@@ -91,7 +91,10 @@ cmake --build build
 
 ## Screenshots
 
-*(to be added)*
+| Windows 11 write example | Windows 11 options | DD mode example | Linux Mint |
+|:---:|:---:|:---:|:---:|
+| ![General](assets/screens/General.png) | ![Win11](assets/screens/Win11.png) | ![Win11_function](assets/screens/Win11_function.png) | ![Mint](assets/screens/Mint.png) |
+| *Main window: writing Windows 11* | *Bypass options* | *Raw DD mode* | *Writing Linux Mint* |
 
 ---
 
