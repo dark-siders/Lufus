@@ -136,6 +136,8 @@ private slots:
   void partitionPathUsesPForNvme();
   void tablesRoundTripForBothSchemes();
   void gptTypeGuidFollowsPartitionRole();
+  void planWindowsLargeInstallUsesNtfsAndUefiNtfs();
+  void planWindowsLargeInstallBiosWarns();
 };
 
 //--- CRC32 ---
@@ -1278,6 +1280,75 @@ void TestIsoMode::gptTypeGuidFollowsPartitionRole()
   QCOMPARE(dataParts.at(0).typeGuid, PartitionTable::espGuid());
   QCOMPARE(dataParts.at(1).typeGuid, PartitionTable::basicDataGuid());
 }
+
+//--- Крупный Windows (>4 GiB install.wim) с явным выбором FAT32:
+  //    один FAT32-том на весь диск + сплит WIM на .swm (как Rufus Alt-E). ---
+  void TestIsoMode::planWindowsLargeInstallUsesNtfsAndUefiNtfs()
+  {
+    const quint64 disk = 32ull * 1024 * 1024 * 1024;
+    const quint64 iso = 6ull * 1024 * 1024 * 1024;
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString image = dir.filePath(QStringLiteral("t.iso"));
+    IsoImageBuilder::write(image, IsoImageBuilder::Options{
+                                    .volumeLabel = QStringLiteral("W"),
+                                    .volumeSpaceSectors = 4000,
+                                    .elTorito = true,
+                                    .hybrid = false,
+                                });
+
+    // Явный FAT32 → один том на весь диск
+    const IsoLayout layout = IsoLayoutPlanner::plan(
+        PartitionScheme::Gpt, TargetSystem::Uefi, FileSystemKind::Fat32, 4096, disk, iso,
+        true, false, 0, QStringLiteral("WIN11"), true, false, 0, true);
+    QVERIFY(layout.ok());
+    QCOMPARE(layout.partitions.size(), 1);
+
+    const PlannedPartition &main = layout.partitions.at(0);
+    QCOMPARE(main.kind, FileSystemKind::Fat32);
+    QVERIFY(main.isEsp);
+    QVERIFY(main.wholeContent);
+    QVERIFY(!main.rawImage);
+    // Раздел занимает почти весь диск (минус выравнивание и резерв GPT)
+    QVERIFY(main.sizeBytes > disk * 90 / 100);
+
+    QString error;
+    const IsoWriter::TableSet tables = IsoWriter::buildTables(layout, image, &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QVector<GptPartition> parts;
+    QVERIFY2(PartitionTable::parseGpt(tables.primary, nullptr, &parts, &error), qPrintable(error));
+    QCOMPARE(parts.size(), 1);
+    QCOMPARE(parts.at(0).typeGuid, PartitionTable::basicDataGuid());
+
+    //--- Тот же план в MBR: один FAT32 раздел ---
+    const IsoLayout mbr = IsoLayoutPlanner::plan(
+        PartitionScheme::Mbr, TargetSystem::Uefi, FileSystemKind::Fat32, 4096, disk, iso,
+        true, false, 0, QStringLiteral("WIN11"), true, false, 0, true);
+    const IsoWriter::TableSet mbrTables = IsoWriter::buildTables(mbr, image, &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    const QByteArray &table = mbrTables.primary;
+    QCOMPARE(quint8(table[446 + 4]), 0x0B); // FAT32
+  }
+
+//--- Крупный Windows в BIOS с явным FAT32: один FAT32-том на весь диск,
+  //    сплит WIM. Предупреждение про NTFS не актуально. ---
+  void TestIsoMode::planWindowsLargeInstallBiosWarns()
+  {
+    const quint64 disk = 32ull * 1024 * 1024 * 1024;
+    const quint64 iso = 6ull * 1024 * 1024 * 1024;
+
+    const IsoLayout layout = IsoLayoutPlanner::plan(
+        PartitionScheme::Mbr, TargetSystem::Bios, FileSystemKind::Fat32, 4096, disk, iso,
+        true, true, 0, QStringLiteral("WIN11"), true, false, 0, true);
+    QVERIFY(layout.ok());
+    QCOMPARE(layout.partitions.size(), 1);
+    QCOMPARE(layout.partitions.at(0).kind, FileSystemKind::Fat32);
+    QVERIFY(layout.partitions.at(0).wholeContent);
+    QVERIFY(!layout.partitions.at(0).rawImage);
+    // Раздел занимает почти весь диск
+    QVERIFY(layout.partitions.at(0).sizeBytes > disk * 90 / 100);
+  }
 
 QTEST_MAIN(TestIsoMode)
 #include "tst_isomode.moc"

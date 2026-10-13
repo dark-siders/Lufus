@@ -523,6 +523,10 @@ bool MainWindow::prepareWindowsCustomization(WriteJob *job)
   //    того, решает ли пользователь что-либо менять в образе. ---
   job->isWindows = true;
 
+  //--- install.wim/esd больше 4 ГиБ в FAT32 не помещается: планировщик уйдёт на
+  //    NTFS-контент + маленький FAT с загрузчиком UEFI:NTFS (в UEFI). ---
+  job->windowsInstallExceeds4GiB = info.installImageExceeds4GiB;
+
   //--- Без wimlib-imagex и reged половина пунктов (обход TPM/Secure Boot/RAM)
   //    невыполнима. Молча пропускать их нельзя, поэтому пишем образ без
   //    модификаций и говорим об этом прямо. ---

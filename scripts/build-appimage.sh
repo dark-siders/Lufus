@@ -101,6 +101,9 @@ bundle_tool() {
 log "Добавление внешних утилит в AppDir…"
 bundle_tool wimlib-imagex
 bundle_tool reged
+#--- mkntfs/ntfs-3g: NTFS-раздел для крупных Windows-образов (install.wim > 4 ГиБ) ---
+bundle_tool mkntfs
+bundle_tool ntfs-3g
 
 #--- AppRun в КОРНЕ AppDir (cmake ставит лишь usr/bin/AppRun). AppImage грузит
 #    именно корневой AppRun. Если его нет, linuxdeploy создаст простой симлинк

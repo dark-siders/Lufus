@@ -1,6 +1,8 @@
 //--- Распаковка ISO в каталог раздела: libarchive, запасной путь — bsdtar ---
 #pragma once
 
+#include "core/Types.h"
+
 #include <QByteArray>
 #include <QString>
 #include <functional>
@@ -38,10 +40,16 @@ public:
 
   /// Распаковать содержимое образа в каталог назначения
   /// prefix — если задан, берутся только файлы внутри этого каталога образа (например «EFI»)
+  ///
+  /// fileSystem — целевая ФС. Для FAT32 крупный Windows-образ (install.wim >
+  /// 4 ГиБ) извлекается особым образом: сам install.wim распаковывается во
+  /// временный каталог на обычной ФС и разбивается на .swm-части, потому что
+  /// FAT32 не может хранить файл больше 4 ГиБ (иначе 7z падает с E_FAIL).
   static Result extract(const QString &imagePath,
                         const QString &destinationDir,
                         const LogFn &log = {},
-                        const QString &prefix = QString());
+                        const QString &prefix = QString(),
+                        FileSystemKind fileSystem = FileSystemKind::Fat32);
 
   /// Распаковать с применением трансформаций: инъекция, замена, удаление, переименование
   ///
@@ -49,17 +57,26 @@ public:
   /// одинаково на обоих путях распаковки (libarchive и bsdtar) и не зависят от
   /// того, встретился ли путь в архиве. При заданном prefix применяются только
   /// трансформации, попадающие внутрь него: в ESP уходит лишь содержимое EFI.
+  ///
+  /// fileSystem — если Fat32 и образ Windows с install.wim > 4 GiB, делает
+  /// автоматический сплит на .swm части (как Rufus в режиме Alt-E).
   static Result extractWithTransforms(const QString &imagePath,
                                       const QString &destinationDir,
                                       const std::vector<Transform> &transforms,
                                       const LogFn &log = {},
-                                      const QString &prefix = QString());
+                                      const QString &prefix = QString(),
+                                      FileSystemKind fileSystem = FileSystemKind::Fat32);
 
   /// Сборка libarchive доступна при сборке с LUFUS_HAVE_LIBARCHIVE
   static bool libarchiveAvailable();
 
   /// Проверка пути внутри образа: отсекаем абсолютные пути и выход за пределы каталога
   static bool isSafeEntryPath(const QString &path);
+
+  /// Есть ли в образе дескриптор UDF («NSR02»/«NSR03» в VRS после ISO9660).
+  /// Для таких образов реальное содержимое лежит в UDF, который
+  /// nixpkgs-libarchive не читает, поэтому распаковку ведём через 7z.
+  static bool imageHasUdf(const QString &imagePath);
 
   /// Сообщение об ошибке и объём из результата для журнала
   static QString describe(const Result &result);
