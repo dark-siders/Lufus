@@ -114,6 +114,11 @@ QToolButton:hover {
   border-radius: 3px;
 }
 
+QToolButton:checked {
+  background: #c9d8ea;
+  border-radius: 3px;
+}
+
 QProgressBar#writeProgress {
   border: 1px solid #9fb4cc;
   border-radius: 3px;

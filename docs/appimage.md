@@ -187,7 +187,7 @@ root-овыми. Логика сборки, `bundle_tool` и excludelist не д
 
 - Переносимая сборка реализована и **проверена**: `packaging/docker/Dockerfile.appimage`
   + `scripts/build-appimage-portable.sh` (Ubuntu 22.04, glibc 2.35). Результат —
-  `build-appimage/lufus-1.0.0-x86_64.AppImage` (~27 МБ), запускается в окружении
+  `build-appimage/lufus-1.0.1-x86_64.AppImage` (~27 МБ), запускается в окружении
   Ubuntu 22.04 (`--appimage-extract-and-run --help` выводит справку).
 - Версия для имени файла извлекается из блока `project(...)` в `CMakeLists.txt`
   (устойчиво к переносу `VERSION` на отдельную строку); linuxdeploy получает её

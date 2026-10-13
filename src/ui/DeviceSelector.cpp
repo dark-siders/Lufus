@@ -3,12 +3,11 @@
 #include "core/SystemDiskFilter.h"
 #include "core/Types.h"
 
-#include <QAction>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QMenu>
+#include <QSignalBlocker>
 #include <QStandardItemModel>
 #include <QToolButton>
 
@@ -41,13 +40,12 @@ DeviceSelector::DeviceSelector(QWidget *parent)
   m_combo->setMinimumWidth(360);
   m_combo->setToolTip(tr("Device for writing image"));
 
-  m_menuButton = new QToolButton(this);
-  m_menuButton->setObjectName(QStringLiteral("deviceMenuButton"));
-  m_menuButton->setIcon(QIcon(QStringLiteral(":/icons/arrow-down.svg")));
-  m_menuButton->setToolTip(tr("Show all disks"));
-  m_menuButton->setPopupMode(QToolButton::InstantPopup);
-  m_menuButton->setAutoRaise(true);
-  m_menuButton->setFixedSize(24, 24);
+  m_refreshButton = new QToolButton(this);
+  m_refreshButton->setObjectName(QStringLiteral("deviceRefreshButton"));
+  m_refreshButton->setIcon(QIcon(QStringLiteral(":/icons/refresh.svg")));
+  m_refreshButton->setToolTip(tr("Refresh list"));
+  m_refreshButton->setAutoRaise(true);
+  m_refreshButton->setFixedSize(24, 24);
 
   m_badBlocksButton = new QToolButton(this);
   m_badBlocksButton->setObjectName(QStringLiteral("badBlocksButton"));
@@ -56,24 +54,36 @@ DeviceSelector::DeviceSelector(QWidget *parent)
   m_badBlocksButton->setAutoRaise(true);
   m_badBlocksButton->setFixedSize(24, 24);
 
+  m_internalButton = new QToolButton(this);
+  m_internalButton->setObjectName(QStringLiteral("internalButton"));
+  m_internalButton->setIcon(QIcon(QStringLiteral(":/icons/hard-drive.svg")));
+  m_internalButton->setToolTip(tr("Show internal disks"));
+  m_internalButton->setCheckable(true);
+  m_internalButton->setAutoRaise(true);
+  m_internalButton->setFixedSize(24, 24);
+
   auto *layout = new QHBoxLayout(this);
   layout->setContentsMargins(0, 0, 0, 0);
   layout->setSpacing(4);
   layout->addWidget(m_caption);
   layout->addWidget(m_combo, 1);
-  layout->addWidget(m_menuButton);
+  layout->addWidget(m_refreshButton);
+  layout->addWidget(m_internalButton);
   layout->addWidget(m_badBlocksButton);
 
   connect(m_combo, &QComboBox::currentIndexChanged, this, [this](int) {
     Q_EMIT selectionChanged(hasSelection());
   });
+  connect(m_refreshButton, &QToolButton::clicked, this, [this]() { Q_EMIT refreshRequested(); });
   connect(m_badBlocksButton, &QToolButton::clicked, this, [this]() {
     if (hasSelection()) {
       Q_EMIT badBlocksRequested(selectedDevice());
     }
   });
+  connect(m_internalButton, &QToolButton::toggled, this, [this](bool checked) {
+    Q_EMIT includeInternalToggled(checked);
+  });
 
-  rebuildMenu();
   rebuildCombo();
 }
 
@@ -94,7 +104,6 @@ void DeviceSelector::setDevices(const QList<DeviceInfo> &devices)
     }
   }
 
-  rebuildMenu();
   Q_EMIT selectionChanged(hasSelection());
 }
 
@@ -125,6 +134,17 @@ DeviceAssessment DeviceSelector::selectedAssessment() const
 void DeviceSelector::clearSelection()
 {
   m_combo->setCurrentIndex(-1);
+}
+
+bool DeviceSelector::includeInternal() const
+{
+  return m_internalButton->isChecked();
+}
+
+void DeviceSelector::setIncludeInternal(bool on)
+{
+  QSignalBlocker blocker(m_internalButton);
+  m_internalButton->setChecked(on);
 }
 
 void DeviceSelector::selectFirstWritable()
@@ -179,48 +199,15 @@ void DeviceSelector::rebuildCombo()
   m_combo->blockSignals(false);
 }
 
-void DeviceSelector::rebuildMenu()
-{
-  auto *menu = new QMenu(m_menuButton);
-  menu->setToolTipsVisible(true);
-
-  for (const DeviceInfo &device : m_devices) {
-    const DeviceAssessment assessment = SystemDiskFilter::assess(device, m_mounts);
-    const QString suffix = riskSuffix(assessment);
-    const QString title = QStringLiteral("%1  —  %2")
-                              .arg(device.displayName(), formatSize(device.size));
-
-    QAction *action = menu->addAction(suffix.isEmpty() ? title
-                                                        : QStringLiteral("%1  (%2)").arg(title, suffix));
-    action->setEnabled(!assessment.isForbidden());
-    action->setData(QVariant::fromValue(device));
-    action->setToolTip(assessment.isForbidden()
-                           ? tr("Writing to this device is forbidden: %1").arg(assessment.reason)
-                           : tr("Write image to this device"));
-    connect(action, &QAction::triggered, this, [this, device]() {
-      const int index = m_combo->findData(QVariant::fromValue(device));
-      if (index >= 0) {
-        m_combo->setCurrentIndex(index);
-      }
-    });
-  }
-
-  menu->addSeparator();
-  QAction *refresh = menu->addAction(tr("Refresh list"));
-  connect(refresh, &QAction::triggered, this, [this]() { Q_EMIT refreshRequested(); });
-
-  m_menuButton->setMenu(menu);
-}
-
-
 void DeviceSelector::retranslate()
 {
   m_caption->setText(tr("Device:"));
   m_combo->setToolTip(tr("Device for writing image"));
-  m_menuButton->setToolTip(tr("Show all disks"));
+  m_refreshButton->setToolTip(tr("Refresh list"));
+  m_internalButton->setToolTip(tr("Show internal disks"));
   m_badBlocksButton->setToolTip(tr("Check device for bad blocks"));
 
-  //--- Комбинацию и меню пересобираем: их пункты переводимые ---
+  //--- Комбинацию пересобираем: её пункты переводимые ---
   const QString previous = m_combo->currentData().toString();
   rebuildCombo();
 
@@ -230,8 +217,6 @@ void DeviceSelector::retranslate()
   } else {
     selectFirstWritable();
   }
-
-  rebuildMenu();
 }
 
 } // namespace lufsus

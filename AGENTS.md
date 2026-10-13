@@ -238,7 +238,7 @@ installation?»). Свой редактор ISO9660 не нужен: содер�
 - Без выбора редакции мульти-редакционный ISO не ужимается — следим через
   «projected size».
 
-## 6. Реальные прогоны и починки (2026-10-07 … 2026-10-10)
+## 6. Реальные прогоны и починки (2026-10-07 … 2026-10-13)
 
 Итог: **Windows 11 устанавливается с флешки полностью** (аппаратные проверки
 проходят, локальная учётка создаётся, обходы работают); UEFI и Secure Boot — OK;
@@ -353,8 +353,9 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
     крупный установочный образ (`install.wim|esd` > 4 ГиБ);
   - он исключается из основной распаковки (`7z -x!<путь>`, `bsdtar --exclude`,
     фильтр записей в libarchive);
-  - отдельно извлекается во временный каталог (`QTemporaryDir`, обычно `/tmp`),
-    там `wimlib-imagex split … 4000` режет его на части, и готовые
+  - отдельно извлекается во временный каталог (staging-каталог выбирается по
+    свободному месту — см. §6.7), там `wimlib-imagex split … 4000` режет его на
+    части, и готовые
     `install.swm`/`install2.swm` кладутся в `sources/` носителя
     (`performWimSplit`). Временный каталог удаляется сам.
   - `extractWithTransforms()` больше не сплитит сам, а передаёт `fileSystem` в
@@ -370,8 +371,159 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
 - Заодно: в `IsoWriter` `sync -f` ждёт до 30 мин (не убивается по 120 с), а
   размонтирование — неленивое с откатом на lazy (лечит «грязный» NTFS-том,
   `$MFTMirr does not match $MFT`).
-- Строки `.ts` переведены: `lufus_ru.ts` — 0 непереведённых (502 сообщения);
-  `lufus_en.ts` пустой (английский — исходный язык). **Не закоммичено.**
+- Строки `.ts` переведены: `lufus_ru.ts` — 0 непереведённых (519 сообщений);
+  `lufus_en.ts` — 519 сообщений, переводы пустые (английский — исходный язык).
+  **Не закоммичено.**
+
+### 6.7 Промежуточный каталог для сплита WIM: выбор по свободному месту (2026-10-13)
+- Симптом: запись Windows 11 25H2/26H2 (FAT32, `install.wim` > 4 ГиБ) падала с
+  `Failed to extract sources/install.wim … errno=28` (нет места) при запуске из
+  AppImage.
+- Причина: `performWimSplit` извлекал полный install.wim (6–8 ГиБ) в
+  `QTemporaryDir` по умолчанию, т.е. `QDir::tempPath()` = `/tmp`. На большинстве
+  дистрибутивов `/tmp` — tmpfs размером ~половина RAM, куда многогигабайтный
+  образ не влезает. Воркер под `pkexec` получает только `PATH` (`RootAuthority`),
+  `TMPDIR` не пробрасывается — стадия всегда шла в `/tmp` системы.
+- Фикс: `selectStagingParent()` (`IsoExtractor.cpp`) выбирает каталог по
+  фактически свободному месту через `QStorageInfo::bytesAvailable`: каталог
+  исходного ISO → `/var/tmp` → `$TMPDIR` → `$HOME`; FAT32/vfat-кандидаты
+  отбрасываются (файл >4 ГиБ туда не записать). Нужно `installImageSize` + запас
+  512 МиБ; при нехватке — понятная ошибка с объёмом (вместо сырого `errno=28`).
+  Размер WIM проброшен из `WindowsImage::inspectIso` (`extract()` →
+  `performWimSplit`). Заодно `.ts` догнан до кода (см. §6.6). `ctest` 15/15.
+  **Не закоммичено.**
+
+### 6.8 Полировка UI: вынос настроек в отдельную кнопку (2026-10-13)
+- Убрана маленькая кнопка-стрелка («Other boot options») справа от
+  ISO/DD-переключателя: её пункты `m_actBootIso`/`m_actBootDd` дублировали сам
+  комбобокс, а остальное меню (тема/язык/журнал) было спрятано неочевидно.
+- Тема, язык, «Clear log» и «Show full log...» перенесены в отдельную кнопку
+  **«Настройки»/«Settings»** с иконкой-шестерёнкой в нижней строке, рядом с
+  About. Созданы `src/resources/icons/gear.svg` (16×16, запись в `lufus.qrc`) и
+  член `m_settingsButton` (замена `m_alternativesButton`); в `MainWindow.h`
+  удалены `m_actBootIso`/`m_actBootDd`.
+- `lupdate -no-obsolete` по обоим `.ts`: строка «Other boot options» стала
+  obsolete и удалена, добавлены «Settings» и «Theme, language and log settings»
+  (+16 сообщений фазы 6.6, которые в `.ts` ещё не были). `lufus_ru.ts` — 519,
+  0 непереведённых; `lufus_en.ts` — 519, пустые. `ctest` 15/15.
+  **Не закоммичено.**
+
+### 6.9 Дубль проверки битых блоков и паритет AppImage по утилитам (2026-10-13)
+- Убрано дублирование «проверить носитель на битые блоки»: осталась кнопка-щит
+  **над** списком устройств (`DeviceSelector::m_badBlocksButton`); пункт
+  `m_actBadBlocks` в нижнем меню «Additional actions» (`MainWindow.cpp`) удалён
+  вместе с разделителем и `connect`. В меню остался только «Show internal
+  disks».
+- `lupdate -no-obsolete`: строка «Check device for bad blocks...» (с многоточием,
+  в меню) стала obsolete и удалена. Кнопка-щит и диалог используют «Check device
+  for bad blocks» (без многоточия) — сохранились. Итог: **518** сообщений в обоих
+  `.ts` (ru — 0 непереведённых, en — пустые). `ctest` 15/15.
+- **AppImage: паритет с nix-сборкой по внешним утилитам.** Раньше в AppDir
+  тащились только `wimlib-imagex`, `reged`, `mkntfs`, `ntfs-3g`; на обычных
+  дистрибутивах не работали распаковка UDF, форматирование ФС и BIOS-загрузка
+  Linux Live. Теперь:
+  - `Dockerfile.appimage` — добавлены `p7zip-full` (7z), `libarchive-tools`
+    (bsdtar), `dosfstools` (mkfs.vfat), `e2fsprogs` (mkfs.ext4/ext2),
+    `exfatprogs` (mkfs.exfat), `syslinux` + `syslinux-common`, `mtools`,
+    `grub-common` + `grub-pc-bin`.
+  - `scripts/build-appimage.sh` — `bundle_tool` вызывается для `7z`, `bsdtar`,
+    `mkfs.vfat/ntfs/mkntfs/ext4/ext2/exfat`, `ntfs-3g`, `syslinux`, `mcopy`,
+    `mattrib`, `mmove`; предупреждение об отсутствии утилиты обобщено (было
+    только про Windows).
+  - Модули syslinux (`*.c32`) копируются в `usr/share/syslinux` (SyslinuxTool
+    ищет их в `<bindir>/../share/syslinux`; проверяет наличие `ldlinux.c32`).
+    Ubuntu-`syslinux` — **mtools-вариант**: ldlinux.sys/ldlinux.c32 вкомпонованы
+    в бинарь, но он сам вызывает `mcopy`/`mattrib`/`mmove`, поэтому mtools обязателен
+    в AppImage (на NixOS используют нативный вариант, mtools не нужен).
+  - GRUB BIOS: модули `i386-pc` → `usr/share/lufus/grub/i386-pc` (под `usr/share`,
+    т.к. `usr/lib` linuxdeploy обходит рекурсивно и принял бы `.mod` за
+    библиотеки). Ubuntu-обёртка `grub-install` (2.06) — **скомпилированный ELF**,
+    модули берёт из `--directory` (проверено по исходникам 2.06: `--directory`/`-d`
+    переопределяет `grub_install_source_directory`; mkimage/bios-setup вкомпонованы
+    в бинарь, внешних exec нет). Поэтому настоящий бинарь кладётся в
+    `usr/bin/grub-install.real` (linuxdeploy проставит ему RPATH `$ORIGIN/../lib`),
+    а `usr/bin/grub-install` — обёртка `exec .../grub-install.real
+    --directory=<AppDir>/usr/share/lufus/grub/i386-pc "$@"`. Дополнительно
+    бандлится `grub-mkimage` (нужен `GrubTool::isAvailable`).
+- linuxdeploy обрабатывает **все** ELF в `usr/bin` (RPATH `$ORIGIN/../lib`) и
+  рекурсивно в `usr/lib` — так `bundle_tool`-утилиты и `grub-install.real`
+  получают корректный RPATH без правок `GrubTool`.
+- Проверить сборкой (у агента нет доступа к docker): `scripts/build-appimage.sh
+  --docker`, затем запуск AppImage на Ubuntu 22.04 с проверкой 7z/bsdtar/mkfs.*/
+  syslinux/grub. **Не закоммичено.**
+- **mtools обязателен для Ubuntu-`syslinux`.** Разбор исходников показал, что
+  Ubuntu-сборка `syslinux` — это **mtools-вариант** (`mtools/syslinux.c`):
+  `ldlinux.sys`/`ldlinux.c32` вкомпонованы в бинарь, но установщик вызывает
+  внешние `mcopy`/`mattrib`/`mmove` (через `/bin/sh -c`), а ФС разбирает через
+  libfat. На NixOS — нативный вариант, mtools не нужен. Поэтому в Dockerfile
+  добавлен `mtools`, а `build-appimage.sh` бандлит `mcopy`/`mattrib`/`mmove`
+  (три симлинка на мультиколл-бинарь `mtools`, диспетчеризация по `argv[0]`).
+  `move_file` вызывается, т.к. SyslinuxTool всегда передаёт `--directory`;
+  целевой каталог (`boot/syslinux`) к этому моменту уже создан
+  `installModules` (mkpath в `stage()` идёт до `installBootSector`).
+
+### 6.10 Переключатель «показать системные диски» в строку выбора устройства (2026-10-13)
+- Кнопка-переключатель «показать системные диски» перенесена из нижнего меню
+  «Additional actions» (`m_extendedButton`/`m_actInternal`) наверх — в строку
+  выбора носителя, рядом с комбобоксом. Меню «Additional actions» стало пустым и
+  **удалено целиком** (`m_extendedButton`, `extendedMenu`, `m_actInternal`).
+- Новая кнопка — `DeviceSelector::m_internalButton` (checkable `QToolButton`,
+  иконка `icons/hard-drive.svg`, tooltip «Show internal disks»), стоит после
+  кнопки «Show all disks» (`m_menuButton`) и перед щитом проверки битых блоков.
+  `DeviceSelector` получил `includeInternal()`/`setIncludeInternal(bool)` и сигнал
+  `includeInternalToggled(bool)`; `MainWindow` подписан на него (ставит
+  `m_includeInternal` и перезапрашивает список).
+- Иконка `hard-drive.svg` (16×16, серая) добавлена в `lufus.qrc`; в QSS (обе
+  темы) добавлено `QToolButton:checked` (подсветка активного состояния).
+- `lupdate -no-obsolete`: удалены 3 obsolete-строки («Additional actions», старая
+  MainWindow-версия «Show internal disks» и её длинная подсказка), добавлена
+  строка «Show internal disks» в контексте `lufsus::DeviceSelector` (перевод ru
+  подхватился эвристикой). Итог: **516** сообщений в обоих `.ts` (ru — 0
+  непереведённых, en — пустые). `ctest` 15/15. **Не закоммичено.**
+
+### 6.11 Кнопка-меню «Show all disks» заменена кнопкой «Refresh list» (2026-10-13)
+- Кнопка `m_menuButton` (стрелка вниз, «Show all disks») дублировала выпадающий
+  список устройств: она открывала меню с тем же перечнем дисков плюс «Refresh
+  list». Удалена целиком вместе с `rebuildMenu()`.
+- Вместо неё — отдельная заметная `DeviceSelector::m_refreshButton` (иконка
+  `icons/refresh.svg`, tooltip «Refresh list»), эмитит `refreshRequested()`
+  (тот же сигнал, что раньше приходил из пункта меню). Порядок в строке:
+  `[Device:] [комбобокс] [refresh] [внутренние диски] [щит битых блоков]`.
+- Новая иконка `refresh.svg` (16×16, круговая стрелка) в `lufus.qrc`; в
+  `DeviceSelector.cpp` убраны ставшие ненужными `#include <QAction>`/`<QMenu>`.
+- `lupdate -no-obsolete`: удалены 3 obsolete-строки («Show all disks», «Write
+  image to this device», «Writing to this device is forbidden: %1»), новых нет —
+  «Refresh list» уже была в контексте `DeviceSelector` (ru «Обновить список»).
+  Итог: **513** сообщений в обоих `.ts` (ru — 0 непереведённых, en — пустые).
+  `ctest` 15/15, `nix build .#lufus` зелёный. **Не закоммичено.**
+
+### 6.12 Иконки не отображались: не хватало SVG-плагина образа Qt (2026-10-13)
+- Симптом: кнопки рядом со списком накопителей «будто без иконок» — на деле
+  **все** SVG-иконки приложения (`gear`, `refresh`, `hard-drive`, `shield-check`,
+  `usb-drive`, стрелки) рисовались пустыми.
+- Причина: `QIcon(":/icons/*.svg")` требует imageformat-плагин Qt
+  `imageformats/libqsvg.so`, а он лежит в модуле **qtsvg**, которого нигде не
+  было: `default.nix` — только `qt6.qtbase`; devShell — `qt6.qtbase`/`qt6.qttools`;
+  образ AppImage (`packaging/docker/Dockerfile.appimage`) ставил `qt6-base-dev`
+  без `libqt6svg6`. Каталог плагинов qtbase (`qmake6 -query
+  QT_INSTALL_PLUGINS`) содержит только gif/ico/jpeg — без svg. Qt резолвит
+  imageformat-плагины из `QT_PLUGIN_PATH` (в nix-обёртке `.lufus-wrapped_` там
+  были только пути qtbase, не qtsvg), поэтому иконки молча не грузились.
+- Диагностика (пробы в devShell, Qt6-линковка): `QImageReader::
+  supportedImageFormats()` без svg (`rc=1`); с `QT_PLUGIN_PATH=<qtsvg>/lib/
+  qt-6/plugins` — svg есть (`rc=0`). `QIcon(...).pixmap(16,16)` даёт 16×16
+  при devshell-окружении и пустой `QPixmap` при пустом `QT_PLUGIN_PATH`.
+- Фикс: `qt6.qtsvg` добавлен в `buildInputs` `default.nix` (wrapQtAppsHook
+  сам дописывает `<qtsvg>/lib/qt-6/plugins` в `QT_PLUGIN_PATH` обёртки) и в
+  devShell `flake.nix` (+ `export QT_PLUGIN_PATH=...` в `shellHook`, т.к. devShell
+  не оборачивается wrapQtAppsHook). В Dockerfile — `libqt6svg6` (Ubuntu jammy
+  кладёт туда `imageformats/libqsvg.so` и `iconengines/libqsvgicon.so`),
+  linuxdeploy-plugin-qt упакует плагин в AppImage (`AppRun` уже задаёт
+  `QT_PLUGIN_PATH=usr/plugins`). Линковать `Qt6::Svg` не нужно — плагин
+  подхватывается в рантайме.
+- Проверено: `nix build .#lufus` — в `QT_PLUGIN_PATH` появился
+  `<qtsvg>/lib/qt-6/plugins`, qtsvg в замыкании; проба иконки зелёная (16×16);
+  `ctest` 15/15. **Не закоммичено.**
 
 ## 7. Linux Live (single-volume, Syslinux BIOS, persistence)
 
@@ -408,7 +560,7 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
 - [x] Журнал ошибок и crash dump (`ErrorLog`, `LogDock`, `--log-dir`,
   `lufus-*.log`, `lufus-worker-*.log`, `lufus-crash-*.log`, backtrace).
 - [x] `--help` (`buildHelpText`) и man-страница (`docs/lufus.1.in`).
-- [x] Полный перевод `.ts` (502 сообщения, включая Windows-контексты).
+- [x] Полный перевод `.ts` (513 сообщений, включая Windows-контексты).
 - [x] Уборка мёртвого кода (2026-10-10): удалены неиспользуемые объявления
   (`MainWindow::buildThemeMenu`/`startWrite`, `WimTool::extractAll`, `struct
   WindowsEdition`) и поля (`SysfsProbe::rotational`, `Options::procRoot`,

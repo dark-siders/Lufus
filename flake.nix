@@ -50,6 +50,9 @@
             # Qt 6
             qt6.qtbase
             qt6.qttools
+            #--- SVG-плагин образа (imageformats/libqsvg.so): без него иконки
+            #    приложения (все — SVG) не отображаются ---
+            qt6.qtsvg
 
             # Зависимость сборки и распаковки ISO
             libarchive
@@ -75,6 +78,10 @@
           ];
 
           shellHook = ''
+            #--- devShell не оборачивается wrapQtAppsHook, поэтому путь к
+            #    плагинам Qt (в т.ч. SVG) задаём сами: иначе ./build/lufus
+            #    рисует иконки пустыми ---
+            export QT_PLUGIN_PATH="${pkgs.qt6.qtsvg}/lib/qt-6/plugins''${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
             echo "lufus — окружение разработки"
             echo "  сборка:      cmake -S . -B build -G Ninja && cmake --build build"
             echo "  запуск:      cmake --build build && ./build/lufus --demo-devices"

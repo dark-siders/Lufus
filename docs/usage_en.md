@@ -112,7 +112,7 @@ When a Windows 10/11 ISO is selected (ISO with `sources/install.wim|esd` and `so
 
 ## Media Check
 
-**Button "Additional actions" → Check device for bad blocks...**
+**Shield button to the right of the device selector** (tooltip "Check device for bad blocks")
 
 | Mode | Description |
 |------|-------------|
@@ -129,7 +129,7 @@ Result: bad sector map with offsets. If bad blocks > 0 — the stick is unreliab
 - **Dark** — forced dark
 - **Light** — forced light
 
-Switch: **▾ button (Other boot options)** → **Theme** → System / Light / Dark (saved in QSettings).
+Switch: **Settings** button (gear icon) → **Theme** → System / Light / Dark (saved in QSettings).
 
 ---
 
@@ -195,7 +195,7 @@ Result: `build-appimage/lufus-<version>-x86_64.AppImage`
 ## Logs & Debugging
 
 - **Built-in log:** bottom panel (levels: Info/Warning/Error/Success)
-- **Full log:** **▾ button (Other boot options)** → Show full log...
+- **Full log:** **Settings** button → Show full log...
 - **CLI:** pkexec worker JSON output (progress/done/error events)
 
 ---

@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QStorageInfo>
 #include <QStringList>
 #include <QTemporaryDir>
 
@@ -311,18 +312,89 @@ bool IsoExtractor::imageHasUdf(const QString &imagePath)
   return head.contains("NSR02") || head.contains("NSR03");
 }
 
+namespace {
+/// Поддерживает ли файловая система файлы больше 4 ГиБ.
+///
+/// Промежуточный install.wim бывает 6–8 ГиБ, поэтому FAT32/vfat в роли
+/// staging-каталога не годится (туда такой файл не записать в принципе).
+bool supportsLargeFiles(const QStorageInfo &info)
+{
+  const QString type = info.fileSystemType().toLower();
+  return !(type.contains(QStringLiteral("fat")) || type == QLatin1String("msdos"));
+}
+
+/// Выбрать каталог для промежуточной распаковки крупного install.wim.
+///
+/// QTemporaryDir по умолчанию пишет в QDir::tempPath() (/tmp), а он на многих
+/// дистрибутивах — tmpfs размером ~половина RAM: файл на несколько ГиБ туда не
+/// влезает (errno=28 ENOSPC). Перебираем каталоги, где реально хватает места:
+/// каталог исходного ISO (там уже лежит сам образ), /var/tmp (диск, не tmpfs),
+/// штатный temp и домашний каталог. Возвращает первый подходящий либо самый
+/// просторный (для информативной ошибки); пустую строку, если кандидатов нет.
+QString selectStagingParent(const QString &imagePath, quint64 requiredBytes)
+{
+  QStringList candidates;
+  const QString imageDir = QFileInfo(imagePath).absolutePath();
+  if (!imageDir.isEmpty()) {
+    candidates << imageDir;
+  }
+  candidates << QStringLiteral("/var/tmp");
+  const QString tempDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+  if (!tempDir.isEmpty()) {
+    candidates << tempDir;
+  }
+  if (!QDir::homePath().isEmpty()) {
+    candidates << QDir::homePath();
+  }
+
+  constexpr quint64 kMargin = 512ull * 1024 * 1024;   //- запас на метаданные/фрагментацию
+  const quint64 needed = requiredBytes + kMargin;
+
+  QString best;
+  quint64 bestFree = 0;
+  QStringList seen;
+  for (const QString &candidate : candidates) {
+    const QString dir = QDir(candidate).absolutePath();
+    if (seen.contains(dir)) {
+      continue;
+    }
+    seen << dir;
+    if (!QFileInfo(dir).isDir() || !QFileInfo(dir).isWritable()) {
+      continue;
+    }
+    const QStorageInfo info(dir);
+    if (!info.isValid() || !supportsLargeFiles(info)) {
+      continue;
+    }
+    const quint64 free = quint64(info.bytesAvailable());
+    if (free >= needed) {
+      return dir;   //- места достаточно
+    }
+    if (free > bestFree) {
+      bestFree = free;
+      best = dir;
+    }
+  }
+  return best;
+}
+} // namespace
+
 /// Извлечь крупный install.wim|esd из образа во временный каталог и разбить его
 /// на .swm-части в sources/ раздела назначения.
 ///
 /// FAT32 не принимает файл больше 4 ГиБ, поэтому 7z при прямой распаковке
 /// install.wim на FAT32 падает с E_FAIL. Файл сначала извлекается во временный
-/// каталог на обычной ФС (обычно /tmp), там сплитится wimlib-imagex на части по
-/// ~3.91 ГиБ, и уже готовые .swm кладутся на носитель.
+/// каталог на обычной ФС (НЕ обязательно /tmp — см. selectStagingParent, /tmp
+/// часто tmpfs и не вмещает многогигабайтный образ), там сплитится
+/// wimlib-imagex на части по ~3.91 ГиБ, и уже готовые .swm кладутся на носитель.
+///
+/// `requiredBytes` — ожидаемый размер install.wim/esd (0, если неизвестен).
 ///
 /// Возвращает пустую строку при успехе, иначе текст ошибки.
 QString performWimSplit(const QString &imagePath,
                         const QString &memberPath,
                         const QString &destinationDir,
+                        quint64 requiredBytes,
                         const IsoExtractor::LogFn &log)
 {
   const QString sevenZip = QStandardPaths::findExecutable(QStringLiteral("7z"));
@@ -335,7 +407,29 @@ QString performWimSplit(const QString &imagePath,
         "lufsus", "wimlib-imagex not found: install wimlib (required for WIM splitting on FAT32)");
   }
 
-  QTemporaryDir stage;
+  //--- Промежуточный каталог выбираем по свободному месту: /tmp на многих
+  //    системах — tmpfs размером ~половина RAM, и многогигабайтный install.wim
+  //    туда не влезает (errno=28 ENOSPC). ---
+  const QString stagingParent = selectStagingParent(imagePath, requiredBytes);
+  if (stagingParent.isEmpty()) {
+    return QCoreApplication::translate(
+        "lufsus", "Failed to create a temporary directory for WIM splitting");
+  }
+  if (requiredBytes > 0) {
+    const QStorageInfo info(stagingParent);
+    constexpr quint64 kMargin = 512ull * 1024 * 1024;
+    if (info.isValid() && quint64(info.bytesAvailable()) < requiredBytes + kMargin) {
+      return QCoreApplication::translate(
+          "lufsus",
+          "Not enough free space to split %1: about %2 MiB is required, but only "
+          "%3 MiB is available in %4")
+          .arg(memberPath)
+          .arg((requiredBytes + kMargin) / (1024 * 1024))
+          .arg(info.bytesAvailable() / (1024 * 1024))
+          .arg(stagingParent);
+    }
+  }
+  QTemporaryDir stage(stagingParent + QStringLiteral("/lufus-wim-split-XXXXXX"));
   if (!stage.isValid()) {
     return QCoreApplication::translate(
         "lufsus", "Failed to create a temporary directory for WIM splitting");
@@ -472,11 +566,13 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
   //    отдельно извлекаем во временный каталог, сплитим на .swm и кладём
   //    части в sources/ носителя — как Rufus в режиме разбиения WIM. ---
   QString installMember;
+  quint64 installMemberBytes = 0;
   if (fileSystem == FileSystemKind::Fat32 && prefix.isEmpty()) {
     QString winError;
     const WindowsImageInfo winInfo = WindowsImage::inspectIso(imagePath, &winError);
     if (winInfo.installImageExceeds4GiB && !winInfo.installImagePath.isEmpty()) {
       installMember = winInfo.installImagePath;
+      installMemberBytes = winInfo.installImageSize;
     }
   }
   const QStringList excludePaths =
@@ -500,7 +596,8 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
     if (!res.ok || installMember.isEmpty()) {
       return res;
     }
-    const QString splitError = performWimSplit(imagePath, installMember, destinationDir, log);
+    const QString splitError =
+        performWimSplit(imagePath, installMember, destinationDir, installMemberBytes, log);
     if (!splitError.isEmpty()) {
       res.ok = false;
       res.error = splitError;

@@ -17,7 +17,6 @@
 class QLabel;
 class QComboBox;
 class QPushButton;
-class QToolButton;
 class QMenu;
 
 namespace lufsus {
@@ -88,7 +87,7 @@ private:
 
   DeviceSelector *m_deviceSelector = nullptr;
   QComboBox *m_bootCombo = nullptr;
-  QToolButton *m_alternativesButton = nullptr;
+  QPushButton *m_settingsButton = nullptr;
   QPushButton *m_selectButton = nullptr;
   QLabel *m_imageSizeLabel = nullptr;
   ImageOptionsPanel *m_options = nullptr;
@@ -98,7 +97,6 @@ private:
   QLabel *m_modeLabel = nullptr;
   QLabel *m_driveSizeLabel = nullptr;
   QPushButton *m_startButton = nullptr;
-  QToolButton *m_extendedButton = nullptr;
   QPushButton *m_aboutButton = nullptr;
 
   QFutureWatcher<DeviceEnumerator::Result> *m_deviceWatcher = nullptr;
@@ -116,8 +114,6 @@ private:
   QMenu *m_themeMenu = nullptr;
   QMenu *m_languageMenu = nullptr;
   /// Кнопки в меню, чтобы обновлять подписи при смене языка
-  QAction *m_actBootIso = nullptr;
-  QAction *m_actBootDd = nullptr;
   QAction *m_actThemeSystem = nullptr;
   QAction *m_actThemeLight = nullptr;
   QAction *m_actThemeDark = nullptr;
@@ -126,8 +122,6 @@ private:
   QAction *m_actLangEn = nullptr;
   QAction *m_actClearLog = nullptr;
   QAction *m_actFullLog = nullptr;
-  QAction *m_actBadBlocks = nullptr;
-  QAction *m_actInternal = nullptr;
   QLabel *m_bootCaption = nullptr;
   QLabel *m_statusCaption = nullptr;
 };

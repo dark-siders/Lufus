@@ -6,7 +6,10 @@
   <qresource prefix="/">
     <file>icons/arrow-down.svg</file>
     <file>icons/arrow-up.svg</file>
+    <file>icons/gear.svg</file>
+    <file>icons/hard-drive.svg</file>
     <file>icons/info.svg</file>
+    <file>icons/refresh.svg</file>
     <file>icons/shield-check.svg</file>
     <file>icons/usb-drive.svg</file>
     <file>styles/lufus.qss</file>

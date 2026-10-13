@@ -187,7 +187,7 @@ AppImage. The obsolete `linuxdeployqt` (probonopd) and the
 - The portable build is implemented and **verified**:
   `packaging/docker/Dockerfile.appimage` + `scripts/build-appimage-portable.sh`
   (Ubuntu 22.04, glibc 2.35). Result —
-  `build-appimage/lufus-1.0.0-x86_64.AppImage` (~27 MB), which launches inside an
+  `build-appimage/lufus-1.0.1-x86_64.AppImage` (~27 MB), which launches inside an
   Ubuntu 22.04 environment (`--appimage-extract-and-run --help` prints the help).
 - The version used in the file name is extracted from the `project(...)` block in
   `CMakeLists.txt` (robust to `VERSION` moving to its own line); linuxdeploy gets

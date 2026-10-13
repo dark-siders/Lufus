@@ -23,10 +23,25 @@ ENV DEBIAN_FRONTEND=noninteractive
 #   libopengl-dev /       OpenGL-dev, без них find_package(Qt6 Gui) падает
 #   libglx-dev
 #   qt6-l10n-tools      — lrelease/lupdate (пересборка .qm; в репе .qm уже лежат)
+#   libqt6svg6          — SVG-плагин образа Qt (imageformats/libqsvg.so +
+#                         iconengines/libqsvgicon.so): все иконки приложения —
+#                         SVG, без плагина они пусты. linuxdeploy-plugin-qt
+#                         упакует его в AppImage
 #   libarchive-dev      — распаковка ISO (IsoExtractor)
+#   libarchive-tools    — bsdtar (fallback-распаковка)
+#   p7zip-full          — 7z (читает UDF-образы Windows)
 #   wimtools            — wimlib-imagex (Windows-модификации)
 #   chntpw              — reged (офлайн-правка реестра)
-#   ntfs-3g             — mkntfs/ntfs-3g (NTFS-раздел для крупных Windows-образов)
+#   ntfs-3g             — mkfs.ntfs/mkntfs/ntfs-3g (NTFS-раздел крупных образов)
+#   dosfstools          — mkfs.vfat (FAT32)
+#   e2fsprogs           — mkfs.ext4/ext2 (ext4 и casper-rw persistence)
+#   exfatprogs          — mkfs.exfat (exFAT)
+#   syslinux +          — BIOS-загрузчик Linux Live (syslinux + модули *.c32)
+#   syslinux-common
+#   mtools              — mcopy/mattrib/mmove: их вызывает syslinux (mtools-вариант
+#                         из Ubuntu) при установке ldlinux.sys/ldlinux.c32
+#   grub-common +       — GRUB BIOS для Fedora (grub-install/grub-mkimage + i386-pc)
+#   grub-pc-bin
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         build-essential \
@@ -35,13 +50,24 @@ RUN apt-get update \
         pkg-config \
         qt6-base-dev \
         qt6-l10n-tools \
+        libqt6svg6 \
         libgl-dev \
         libopengl-dev \
         libglx-dev \
         libarchive-dev \
+        libarchive-tools \
+        p7zip-full \
         wimtools \
         chntpw \
         ntfs-3g \
+        dosfstools \
+        e2fsprogs \
+        exfatprogs \
+        syslinux \
+        syslinux-common \
+        mtools \
+        grub-common \
+        grub-pc-bin \
         file \
         ca-certificates \
         wget \

@@ -70,7 +70,7 @@ bundle_tool() {
     local src lib name target
 
     if ! command -v "${tool}" > /dev/null 2>&1; then
-        warn "${tool} не найден в системе — Windows-модификации в AppImage будут отключены"
+        warn "${tool} не найден в системе — соответствующая функция AppImage будет недоступна"
         return 0
     fi
 
@@ -99,11 +99,81 @@ bundle_tool() {
 }
 
 log "Добавление внешних утилит в AppDir…"
+#--- Windows-модификации ---
 bundle_tool wimlib-imagex
 bundle_tool reged
-#--- mkntfs/ntfs-3g: NTFS-раздел для крупных Windows-образов (install.wim > 4 ГиБ) ---
+#--- Распаковка образов: 7z читает UDF, bsdtar — fallback при отказе libarchive ---
+bundle_tool 7z
+bundle_tool bsdtar
+#--- Форматирование целевых разделов ---
+bundle_tool mkfs.vfat
+bundle_tool mkfs.ntfs
 bundle_tool mkntfs
+bundle_tool mkfs.ext4
+bundle_tool mkfs.ext2
+bundle_tool mkfs.exfat
+#--- NTFS-раздел крупных Windows-образов и монтирование ---
 bundle_tool ntfs-3g
+#--- BIOS-загрузчик Linux Live (Syslinux) ---
+bundle_tool syslinux
+#--- mtools: syslinux (mtools-вариант из Ubuntu) сам вызывает mcopy/mattrib/mmove
+#    при установке ldlinux.sys/ldlinux.c32. Все три — симлинки на один бинарь
+#    mtools (диспетчеризация по argv[0]); bundle_tool копирует содержимое, так
+#    что три копии работают как надо. ---
+bundle_tool mcopy
+bundle_tool mattrib
+bundle_tool mmove
+
+#--- Модули syslinux (.c32) → usr/share/syslinux: SyslinuxTool ищет их рядом с
+#    бинарём (<bindir>/../share/syslinux). Без них `syslinux --install` не
+#    соберёт загрузку. ---
+syslinux_share=""
+for dir in /usr/lib/syslinux/modules/bios /usr/lib/syslinux /usr/share/syslinux; do
+    if [[ -f "${dir}/ldlinux.c32" ]]; then syslinux_share="${dir}"; break; fi
+done
+if [[ -n "${syslinux_share}" ]]; then
+    install -d "${APPDIR}/usr/share/syslinux"
+    cp -a "${syslinux_share}"/*.c32 "${APPDIR}/usr/share/syslinux/" 2> /dev/null || true
+    log "Модули syslinux: ${syslinux_share}/*.c32 → usr/share/syslinux"
+else
+    warn "Модули syslinux (.c32) не найдены — BIOS-загрузка Linux Live будет недоступна"
+fi
+
+#--- GRUB BIOS (Fedora и подобные). grub-install Ubuntu/2.06 — обычный ELF,
+#    который ищет модули по /usr/lib/grub хоста; реального grub-install в
+#    AppImage нет. Поэтому настоящий бинарь кладём в usr/bin под именем
+#    grub-install.real (linuxdeploy проставит ему RPATH $ORIGIN/../lib и
+#    подтянет libdevmapper/libefivar), а в usr/bin/grub-install ставим обёртку,
+#    добавляющую --directory=<AppDir>/usr/share/lufus/grub/i386-pc.
+#    Модули i386-pc держим под usr/share: usr/lib linuxdeploy обходит
+#    рекурсивно и принял бы .mod за библиотеки. ---
+grub_modules=""
+for dir in /usr/lib/grub/i386-pc /usr/share/grub/i386-pc; do
+    if [[ -d "${dir}" ]]; then grub_modules="${dir}"; break; fi
+done
+if [[ -n "${grub_modules}" ]]; then
+    install -d "${APPDIR}/usr/share/lufus/grub/i386-pc"
+    cp -a "${grub_modules}"/. "${APPDIR}/usr/share/lufus/grub/i386-pc/"
+    log "Модули GRUB i386-pc: ${grub_modules} → usr/share/lufus/grub/i386-pc"
+
+    if command -v grub-install > /dev/null 2>&1; then
+        install -Dm755 "$(command -v grub-install)" "${APPDIR}/usr/bin/grub-install.real"
+        cat > "${APPDIR}/usr/bin/grub-install" << 'GRUBWRAP'
+#!/bin/sh
+#--- Обёртка: указывает grub-install на модули i386-pc внутри AppDir ---
+HERE="$(dirname "$(readlink -f "$0")")"
+exec "${HERE}/grub-install.real" \
+    --directory="${HERE}/../share/lufus/grub/i386-pc" "$@"
+GRUBWRAP
+        chmod +x "${APPDIR}/usr/bin/grub-install"
+        log "grub-install обёрнут (модули i386-pc внутри AppDir)"
+    else
+        warn "grub-install не найден — BIOS-загрузка GRUB будет недоступна"
+    fi
+    bundle_tool grub-mkimage
+else
+    warn "Модули GRUB i386-pc не найдены — BIOS-загрузка GRUB будет недоступна"
+fi
 
 #--- AppRun в КОРНЕ AppDir (cmake ставит лишь usr/bin/AppRun). AppImage грузит
 #    именно корневой AppRun. Если его нет, linuxdeploy создаст простой симлинк

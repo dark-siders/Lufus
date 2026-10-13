@@ -4,7 +4,7 @@
 <context>
     <name>DeviceSelector</name>
     <message>
-        <location filename="../../ui/DeviceSelector.cpp" line="+25"/>
+        <location filename="../../ui/DeviceSelector.cpp" line="+24"/>
         <source>confirmation required: %1</source>
         <translation>нужно подтверждение: %1</translation>
     </message>
@@ -83,12 +83,12 @@
 <context>
     <name>lufsus</name>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="+32"/>
+        <location filename="../../core/IsoExtractor.cpp" line="+37"/>
         <source>bsdtar not found: install libarchive-tools</source>
         <translation>bsdtar не найден: установите libarchive-tools</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+32"/>
         <source>Failed to launch bsdtar: %1</source>
         <translation>Не удалось запустить bsdtar: %1</translation>
     </message>
@@ -103,27 +103,30 @@
         <translation>bsdtar завершился с кодом %1: %2</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+33"/>
+        <location line="+290"/>
         <source>7z is not installed</source>
         <translation>7z не установлен</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="-265"/>
+        <location line="+310"/>
         <source>Failed to launch 7z: %1</source>
         <translation>Не удалось запустить 7z: %1</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="-304"/>
+        <location line="+309"/>
         <source>7z did not finish within 30 minutes</source>
         <translation>7z не завершился за 30 минут</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="-300"/>
         <source>7z exited with code %1</source>
         <translation>7z завершился с кодом %1</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>Failed to create the libarchive object</source>
         <translation>Не удалось создать объект libarchive</translation>
     </message>
@@ -138,7 +141,7 @@
         <translation>Не удалось создать приёмник libarchive</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+30"/>
         <source>Skipped unsafe path in image: %1</source>
         <translation>Пропущен небезопасный путь в образе: %1</translation>
     </message>
@@ -168,17 +171,83 @@
         <translation>Чтение образа прервано: %1</translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+126"/>
+        <source>wimlib-imagex not found: install wimlib (required for WIM splitting on FAT32)</source>
+        <translation>wimlib-imagex не найден: установите wimlib (нужен для разбиения WIM на FAT32)</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <location line="+19"/>
+        <source>Failed to create a temporary directory for WIM splitting</source>
+        <translation>Не удалось создать временный каталог для разбиения WIM</translation>
+    </message>
+    <message>
+        <location line="-12"/>
+        <source>Not enough free space to split %1: about %2 MiB is required, but only %3 MiB is available in %4</source>
+        <translation>Недостаточно свободного места для разбиения %1: нужно около %2 МБ, а в %4 доступно только %3 МБ</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Extracting %1 for splitting...</source>
+        <translation>Извлечение %1 для разбиения…</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Failed to extract %1: %2</source>
+        <translation>Не удалось извлечь %1: %2</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>The extracted %1 was not found</source>
+        <translation>Извлечённый %1 не найден</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Splitting %1 (%2 MiB) into parts...</source>
+        <translation>Разбиение %1 (%2 МБ) на части…</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Failed to create the sources directory on the device</source>
+        <translation>Не удалось создать каталог sources на носителе</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Failed to launch wimlib-imagex: %1</source>
+        <translation>Не удалось запустить wimlib-imagex: %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>wimlib-imagex split did not finish within 60 minutes</source>
+        <translation>wimlib-imagex split не завершился за 60 минут</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>wimlib-imagex split failed: %1</source>
+        <translation>Сбой wimlib-imagex split: %1</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>  %1 (%2 MiB)</source>
+        <translation>  %1 (%2 МБ)</translation>
+    </message>
+    <message>
+        <location line="+48"/>
         <source>Failed to create destination directory: %1</source>
         <translation>Не удалось создать каталог назначения: %1</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+22"/>
+        <source>%1 is larger than 4 GiB; it will be split into .swm parts for FAT32</source>
+        <translation>%1 больше 4 ГБ; он будет разбит на части .swm для FAT32</translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Failed to change directory to %1</source>
         <translation>Не удалось перейти в каталог %1</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+42"/>
         <source>Cannot extract the UDF image (7z failed): %1</source>
         <translation>Не удалось распаковать UDF-образ (сбой 7z): %1</translation>
     </message>
@@ -198,12 +267,12 @@
         <translation>bsdtar извлёк 0 файлов для префикса %1, пробую p7zip</translation>
     </message>
     <message>
-        <location line="-248"/>
+        <location line="-513"/>
         <source>Contents extracted with 7z</source>
         <translation>Содержимое извлечено с помощью 7z</translation>
     </message>
     <message>
-        <location line="+260"/>
+        <location line="+525"/>
         <source>Extraction failed. libarchive: %1. bsdtar: %2. 7z: %3</source>
         <translation>Извлечение не удалось. libarchive: %1. bsdtar: %2. 7z: %3</translation>
     </message>
@@ -298,12 +367,13 @@
         <translation>раздел не появился в системе: %1</translation>
     </message>
     <message>
-        <location line="+95"/>
+        <location line="+132"/>
         <source>Invalid partition index: %1</source>
         <translation>Некорректный индекс раздела: %1</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="-75"/>
+        <location line="+96"/>
         <source>Failed to open device for writing: %1</source>
         <translation>Не удалось открыть носитель для записи: %1</translation>
     </message>
@@ -383,7 +453,7 @@
         <translation>Размонтирование носителя %1</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+45"/>
         <source>Partition table written (%1, %2 bytes)</source>
         <translation>Таблица разделов записана (%1, %2 байт)</translation>
     </message>
@@ -398,7 +468,7 @@
         <translation>MBR</translation>
     </message>
     <message>
-        <location line="+262"/>
+        <location line="+278"/>
         <source>Warning: failed to flush partition data to the device</source>
         <translation>Предупреждение: не удалось сбросить данные раздела на носитель</translation>
     </message>
@@ -659,30 +729,30 @@
     <name>lufsus::DeviceSelector</name>
     <message>
         <location filename="../../ui/DeviceSelector.cpp" line="+11"/>
-        <location line="+182"/>
+        <location line="+169"/>
         <source>Device:</source>
         <translation>Носитель:</translation>
     </message>
     <message>
-        <location line="-176"/>
-        <location line="+177"/>
+        <location line="-163"/>
+        <location line="+164"/>
         <source>Device for writing image</source>
         <translation>Носитель для записи образа</translation>
     </message>
     <message>
-        <location line="-172"/>
-        <location line="+173"/>
-        <source>Show all disks</source>
-        <translation>Показать все диски</translation>
-    </message>
-    <message>
-        <location line="-165"/>
-        <location line="+166"/>
+        <location line="-152"/>
+        <location line="+155"/>
         <source>Check device for bad blocks</source>
         <translation>Проверить носитель на битые блоки</translation>
     </message>
     <message>
-        <location line="-47"/>
+        <location line="-148"/>
+        <location line="+147"/>
+        <source>Show internal disks</source>
+        <translation>Показывать внутренние диски</translation>
+    </message>
+    <message>
+        <location line="-13"/>
         <source>No available devices</source>
         <translation>Нет доступных носителей</translation>
     </message>
@@ -692,17 +762,8 @@
         <translation>Все найденные носители запрещены для записи</translation>
     </message>
     <message>
-        <location line="+22"/>
-        <source>Writing to this device is forbidden: %1</source>
-        <translation>Запись на этот носитель запрещена: %1</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Write image to this device</source>
-        <translation>Записать образ на этот носитель</translation>
-    </message>
-    <message>
-        <location line="+10"/>
+        <location line="-150"/>
+        <location line="+160"/>
         <source>Refresh list</source>
         <translation>Обновить список</translation>
     </message>
@@ -978,12 +1039,12 @@
 <context>
     <name>lufsus::IsoExtractor</name>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="-107"/>
+        <location filename="../../core/IsoExtractor.cpp" line="-157"/>
         <source>Image not found: %1</source>
         <translation>Образ не найден: %1</translation>
     </message>
     <message>
-        <location line="+149"/>
+        <location line="+199"/>
         <location line="+109"/>
         <source>Failed to create directory %1</source>
         <translation>Не удалось создать каталог %1</translation>
@@ -1104,7 +1165,7 @@
 <context>
     <name>lufsus::IsoLayoutPlanner</name>
     <message>
-        <location line="+131"/>
+        <location line="+129"/>
         <source>ESP</source>
         <translation>ESP</translation>
     </message>
@@ -1114,12 +1175,12 @@
         <translation>Создание ESP (FAT32, %1) для загрузчиков UEFI</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+42"/>
         <source>Device is too small for both an ESP and a content partition: created a single partition, UEFI boot may not work</source>
         <translation>Носитель слишком мал для ESP и раздела с содержимым: создан один раздел, загрузка UEFI может не работать</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+4"/>
         <source>Main</source>
         <translation>Основной</translation>
     </message>
@@ -1242,13 +1303,13 @@
 <context>
     <name>lufsus::IsoWriter</name>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="-649"/>
+        <location filename="../../core/IsoWriter.cpp" line="-721"/>
         <location line="+23"/>
         <source>Failed to reread the partition table of %1: %2</source>
         <translation>Не удалось перечитать таблицу разделов %1: %2</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+90"/>
         <location line="+128"/>
         <source>Invalid device path: %1</source>
         <translation>Некорректный путь носителя: %1</translation>
@@ -1259,7 +1320,12 @@
         <translation>Не удалось записать таблицу разделов в %1: %2</translation>
     </message>
     <message>
-        <location line="+246"/>
+        <location line="+217"/>
+        <source>Clearing the beginning of the device (%1 KiB)...</source>
+        <translation>Очистка начала носителя (%1 КБ)…</translation>
+    </message>
+    <message>
+        <location line="+48"/>
         <source>Partition %1/%2: %3 (%4)</source>
         <translation>Раздел %1/%2: %3 (%4)</translation>
     </message>
@@ -1314,7 +1380,17 @@
         <translation>Предупреждение: %1</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+10"/>
+        <source>Flushing data to the device...</source>
+        <translation>Сброс данных на носитель…</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Warning: clean unmount failed (%1), falling back to lazy unmount</source>
+        <translation>Предупреждение: чистое размонтирование не удалось (%1), перехожу на ленивое размонтирование</translation>
+    </message>
+    <message>
+        <location line="+26"/>
         <source>Installing the Syslinux boot sector...</source>
         <translation>Установка загрузочного сектора Syslinux…</translation>
     </message>
@@ -1391,14 +1467,14 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+317"/>
+        <location line="+282"/>
         <location line="+279"/>
         <location line="+32"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
     <message>
-        <location line="-625"/>
+        <location line="-590"/>
         <source>Starting %1 %2</source>
         <translation>Запуск %1 %2</translation>
     </message>
@@ -1408,149 +1484,114 @@
         <translation>Демо-режим: список носителей — демонстрационный набор (--demo-devices)</translation>
     </message>
     <message>
-        <location line="+27"/>
-        <location line="+804"/>
+        <location line="+31"/>
+        <location line="+768"/>
         <source>Boot selection:</source>
         <translation>Выбор загрузки:</translation>
     </message>
     <message>
-        <location line="-801"/>
-        <location line="+13"/>
-        <location line="+795"/>
-        <location line="+15"/>
+        <location line="-765"/>
+        <location line="+772"/>
         <source>ISO Image file</source>
         <translation>Образ ISO</translation>
     </message>
     <message>
-        <location line="-822"/>
-        <location line="+14"/>
-        <location line="+794"/>
-        <location line="+15"/>
+        <location line="-771"/>
+        <location line="+772"/>
         <source>Raw disk image (DD)</source>
         <translation>Образ диска DD (побайтово)</translation>
     </message>
     <message>
-        <location line="-822"/>
-        <location line="+813"/>
+        <location line="-771"/>
+        <location line="+777"/>
         <source>ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte.</source>
         <translation>ISO: образ распаковывается, носитель получает таблицу разделов и файловую систему. DD: образ копируется байт в байт.</translation>
     </message>
     <message>
-        <location line="-806"/>
-        <location line="+808"/>
-        <source>Other boot options</source>
-        <translation>Другие параметры загрузки</translation>
-    </message>
-    <message>
-        <location line="-797"/>
-        <location line="+800"/>
+        <location line="-765"/>
+        <location line="+770"/>
         <source>Theme</source>
         <translation>Тема</translation>
     </message>
     <message>
-        <location line="-792"/>
-        <location line="+798"/>
+        <location line="-762"/>
+        <location line="+765"/>
         <source>System</source>
         <translation>Системная</translation>
     </message>
     <message>
-        <location line="-792"/>
-        <location line="+793"/>
+        <location line="-759"/>
+        <location line="+760"/>
         <source>Light</source>
         <translation>Светлая</translation>
     </message>
     <message>
-        <location line="-787"/>
-        <location line="+788"/>
+        <location line="-754"/>
+        <location line="+755"/>
         <source>Dark</source>
         <translation>Тёмная</translation>
     </message>
     <message>
-        <location line="-777"/>
-        <location line="+770"/>
+        <location line="-744"/>
+        <location line="+740"/>
         <source>Language</source>
         <translation>Язык</translation>
     </message>
     <message>
-        <location line="-764"/>
-        <location line="+774"/>
+        <location line="-734"/>
+        <location line="+741"/>
         <source>System language</source>
         <translation>Системный</translation>
     </message>
     <message>
-        <location line="-762"/>
+        <location line="-729"/>
         <source>English</source>
         <translation>English</translation>
     </message>
     <message>
         <location line="+11"/>
-        <location line="+755"/>
+        <location line="+722"/>
         <source>Clear log</source>
         <translation>Очистить журнал</translation>
     </message>
     <message>
-        <location line="-754"/>
-        <location line="+755"/>
+        <location line="-721"/>
+        <location line="+722"/>
         <source>Show full log...</source>
         <translation>Показать журнал целиком...</translation>
     </message>
     <message>
-        <location line="-752"/>
-        <location line="+757"/>
+        <location line="-719"/>
+        <location line="+722"/>
         <source>SELECT</source>
         <translation>ОБРАЗ</translation>
     </message>
     <message>
-        <location line="-730"/>
-        <location line="+691"/>
+        <location line="-696"/>
+        <location line="+662"/>
         <source>Status:</source>
         <translation>Состояние:</translation>
     </message>
     <message>
-        <location line="-667"/>
-        <location line="+416"/>
+        <location line="-638"/>
+        <location line="+384"/>
         <location line="+37"/>
-        <location line="+254"/>
+        <location line="+252"/>
         <source>READY</source>
         <translation>ГОТОВО</translation>
     </message>
     <message>
-        <location line="-703"/>
+        <location line="-669"/>
         <source>Write the image to the device</source>
         <translation>Записать образ на носитель</translation>
     </message>
     <message>
-        <location line="+7"/>
-        <location line="+672"/>
-        <source>Additional actions</source>
-        <translation>Дополнительные действия</translation>
-    </message>
-    <message>
-        <location line="-668"/>
-        <location line="+687"/>
-        <source>Check device for bad blocks...</source>
-        <translation>Проверить носитель на битые блоки...</translation>
-    </message>
-    <message>
-        <location line="-683"/>
-        <location line="+684"/>
-        <source>Show internal disks</source>
-        <translation>Показывать внутренние диски</translation>
-    </message>
-    <message>
-        <location line="-679"/>
-        <source>Disks installed inside the computer case will appear in the list.
-Writing to them requires confirmation.</source>
-        <translation>В списке появятся диски, установленные внутри корпуса.
-Запись на них потребует подтверждения.</translation>
-    </message>
-    <message>
-        <location line="+9"/>
+        <location line="+2"/>
         <source>About</source>
         <translation>О программе</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+49"/>
         <source>Looking for devices...</source>
         <translation>Поиск носителей...</translation>
     </message>
@@ -1645,7 +1686,19 @@ Writing to them requires confirmation.</source>
         <translation>В режиме DD опции Windows недоступны: образ будет скопирован без изменений</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="-333"/>
+        <location line="+776"/>
+        <source>Settings</source>
+        <translation>Настройки</translation>
+    </message>
+    <message>
+        <location line="-772"/>
+        <location line="+773"/>
+        <source>Theme, language and log settings</source>
+        <translation>Тема, язык и журнал</translation>
+    </message>
+    <message>
+        <location line="-407"/>
         <source>Windows options unavailable</source>
         <translation>Опции Windows недоступны</translation>
     </message>
@@ -1775,7 +1828,7 @@ Continue?</source>
         <translation>Выберите образ</translation>
     </message>
     <message>
-        <location line="+248"/>
+        <location line="+246"/>
         <source>OPEN</source>
         <translation>ОТКРЫТЬ</translation>
     </message>

@@ -19,7 +19,7 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "lufus";
-  version = "1.0.0";
+  version = "1.0.1";
 
   # Каталог build/ не должен попадать в исходники пакета: иначе Nix считает
   # его корнем проекта и ищет tests/ внутри уже собранной копии.
@@ -50,6 +50,11 @@ stdenv.mkDerivation (finalAttrs: {
   buildInputs = [
     libarchive
     qt6.qtbase
+    #--- SVG-плагин образа Qt (imageformats/libqsvg.so). Иконки приложения —
+    #    SVG, а QtBase их не читает без этого плагина: QIcon молча рисует
+    #    пустоту. wrapQtAppsHook добавит каталог плагинов qtsvg в
+    #    QT_PLUGIN_PATH обёртки, как для qtbase ---
+    qt6.qtsvg
     #--- Windows-модификации. Это не библиотеки, а вызываемые утилиты,
     #    поэтому в PATH их нужно положить явно, в postFixup ---
     wimlib

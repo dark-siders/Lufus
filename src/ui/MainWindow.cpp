@@ -113,6 +113,10 @@ void MainWindow::buildUi()
   connect(m_deviceSelector, &DeviceSelector::refreshRequested, this, &MainWindow::refreshDevices);
   connect(m_deviceSelector, &DeviceSelector::selectionChanged, this, &MainWindow::onDeviceSelected);
   connect(m_deviceSelector, &DeviceSelector::badBlocksRequested, this, &MainWindow::showBadBlocks);
+  connect(m_deviceSelector, &DeviceSelector::includeInternalToggled, this, [this](bool checked) {
+    m_includeInternal = checked;
+    refreshDevices();
+  });
 
   //--- Строка выбора образа ---
   m_bootCaption = new QLabel(tr("Boot selection:"), central);
@@ -122,23 +126,17 @@ void MainWindow::buildUi()
   m_bootCombo->addItem(tr("Raw disk image (DD)"), int(BootMode::DdRaw));
   m_bootCombo->setToolTip(tr("ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte."));
 
-  m_alternativesButton = new QToolButton(central);
-  m_alternativesButton->setObjectName(QStringLiteral("alternativesButton"));
-  m_alternativesButton->setIcon(QIcon(QStringLiteral(":/icons/arrow-down.svg")));
-  m_alternativesButton->setAutoRaise(true);
-  m_alternativesButton->setFixedSize(24, 24);
-  m_alternativesButton->setToolTip(tr("Other boot options"));
-  m_alternativesButton->setPopupMode(QToolButton::InstantPopup);
+  //--- Кнопка «Настройки»: тема, язык и журнал (в нижней строке окна) ---
+  m_settingsButton = new QPushButton(tr("Settings"), central);
+  m_settingsButton->setObjectName(QStringLiteral("settingsButton"));
+  m_settingsButton->setIcon(QIcon(QStringLiteral(":/icons/gear.svg")));
+  m_settingsButton->setMinimumSize(120, 40);
+  m_settingsButton->setToolTip(tr("Theme, language and log settings"));
 
-  auto *alternativesMenu = new QMenu(m_alternativesButton);
-  m_actBootIso = alternativesMenu->addAction(tr("ISO Image file"), this,
-                             [this]() { m_bootCombo->setCurrentIndex(0); });
-  m_actBootDd = alternativesMenu->addAction(tr("Raw disk image (DD)"), this,
-                             [this]() { m_bootCombo->setCurrentIndex(1); });
-  alternativesMenu->addSeparator();
+  auto *settingsMenu = new QMenu(m_settingsButton);
 
   // Тема оформления
-  auto *themeMenu = alternativesMenu->addMenu(tr("Theme"));
+  auto *themeMenu = settingsMenu->addMenu(tr("Theme"));
   m_themeMenu = themeMenu;
   //--- Имя объекта нужно, чтобы находить меню при восстановлении настроек:
   //    искать по тексту нельзя, он переводится ---
@@ -169,7 +167,7 @@ void MainWindow::buildUi()
   });
 
   // Язык интерфейса
-  auto *langMenu = alternativesMenu->addMenu(tr("Language"));
+  auto *langMenu = settingsMenu->addMenu(tr("Language"));
   m_languageMenu = langMenu;
   langMenu->setObjectName(QStringLiteral("languageMenu"));
   auto *langGroup = new QActionGroup(langMenu);
@@ -197,10 +195,10 @@ void MainWindow::buildUi()
     onLanguageChanged(TranslationManager::Language(act->data().toInt()));
   });
 
-  alternativesMenu->addSeparator();
-  m_actClearLog = alternativesMenu->addAction(tr("Clear log"), this, [this]() { m_logDock->clear(); });
-  m_actFullLog = alternativesMenu->addAction(tr("Show full log..."), this, &MainWindow::showFullLog);
-  m_alternativesButton->setMenu(alternativesMenu);
+  settingsMenu->addSeparator();
+  m_actClearLog = settingsMenu->addAction(tr("Clear log"), this, [this]() { m_logDock->clear(); });
+  m_actFullLog = settingsMenu->addAction(tr("Show full log..."), this, &MainWindow::showFullLog);
+  m_settingsButton->setMenu(settingsMenu);
 
   m_selectButton = new QPushButton(tr("SELECT"), central);
   m_selectButton->setObjectName(QStringLiteral("selectButton"));
@@ -216,7 +214,6 @@ void MainWindow::buildUi()
   bootRow->setSpacing(4);
   bootRow->addWidget(m_bootCaption);
   bootRow->addWidget(m_bootCombo, 1);
-  bootRow->addWidget(m_alternativesButton);
   bootRow->addWidget(m_selectButton);
   bootRow->addWidget(m_imageSizeLabel);
 
@@ -259,33 +256,6 @@ void MainWindow::buildUi()
   m_startButton->setEnabled(false);
   m_startButton->setToolTip(tr("Write the image to the device"));
 
-  m_extendedButton = new QToolButton(central);
-  m_extendedButton->setObjectName(QStringLiteral("extendedButton"));
-  m_extendedButton->setIcon(QIcon(QStringLiteral(":/icons/arrow-down.svg")));
-  m_extendedButton->setAutoRaise(false);
-  m_extendedButton->setFixedSize(28, 40);
-  m_extendedButton->setToolTip(tr("Additional actions"));
-  m_extendedButton->setPopupMode(QToolButton::InstantPopup);
-
-  auto *extendedMenu = new QMenu(m_extendedButton);
-  QAction *badBlocksAction = extendedMenu->addAction(tr("Check device for bad blocks..."));
-  m_actBadBlocks = badBlocksAction;
-  extendedMenu->addSeparator();
-
-  QAction *internalAction = extendedMenu->addAction(tr("Show internal disks"));
-  m_actInternal = internalAction;
-  internalAction->setCheckable(true);
-  internalAction->setChecked(m_includeInternal);
-  internalAction->setToolTip(
-      tr("Disks installed inside the computer case will appear in the list.\n"
-         "Writing to them requires confirmation."));
-  connect(internalAction, &QAction::toggled, this, [this](bool checked) {
-    m_includeInternal = checked;
-    refreshDevices();
-  });
-
-  m_extendedButton->setMenu(extendedMenu);
-
   m_aboutButton = new QPushButton(tr("About"), central);
   m_aboutButton->setObjectName(QStringLiteral("aboutButton"));
   m_aboutButton->setMinimumSize(90, 40);
@@ -298,7 +268,7 @@ void MainWindow::buildUi()
   bottomRow->addStretch(1);
   bottomRow->addWidget(m_driveSizeLabel);
   bottomRow->addWidget(m_startButton);
-  bottomRow->addWidget(m_extendedButton);
+  bottomRow->addWidget(m_settingsButton);
   bottomRow->addWidget(m_aboutButton);
 
   auto *rootLayout = new QVBoxLayout(central);
@@ -321,11 +291,6 @@ void MainWindow::buildUi()
   connect(m_persistence, &PersistencePanel::optionsChanged, this, &MainWindow::onOptionsChanged);
   connect(m_startButton, &QPushButton::clicked, this, &MainWindow::onStartClicked);
   connect(m_aboutButton, &QPushButton::clicked, this, &MainWindow::showAbout);
-  connect(badBlocksAction, &QAction::triggered, this, [this]() {
-    if (m_deviceSelector->hasSelection()) {
-      showBadBlocks(m_deviceSelector->selectedDevice());
-    }
-  });
 
   m_modeLabel->setText(writeModeName(currentMode()));
   updateDriveSizeLabel();
@@ -802,6 +767,9 @@ void MainWindow::loadSettings()
   restoreState(m_settings.value("windowState").toByteArray());
 
   m_includeInternal = m_settings.value("includeInternal", false).toBool();
+  if (m_deviceSelector) {
+    m_deviceSelector->setIncludeInternal(m_includeInternal);
+  }
   m_currentTheme = Theme(m_settings.value("theme", int(Theme::System)).toInt());
   applyTheme(m_currentTheme);
 
@@ -824,8 +792,8 @@ void MainWindow::loadSettings()
   }
 
   // Восстанавливаем выбор темы в меню
-  if (m_alternativesButton && m_alternativesButton->menu()) {
-    if (auto *themeMenu = m_alternativesButton->menu()->findChild<QMenu *>(
+  if (m_settingsButton && m_settingsButton->menu()) {
+    if (auto *themeMenu = m_settingsButton->menu()->findChild<QMenu *>(
             QStringLiteral("themeMenu"))) {
       for (QAction *act : themeMenu->actions()) {
         if (act->data().toInt() == int(m_currentTheme)) {
@@ -842,8 +810,8 @@ void MainWindow::loadSettings()
     const TranslationManager::Language lang = TranslationManager::Language(savedLang);
     m_translationManager->setLanguage(lang);
 
-    if (m_alternativesButton && m_alternativesButton->menu()) {
-      if (auto *langMenu = m_alternativesButton->menu()->findChild<QMenu *>(
+    if (m_settingsButton && m_settingsButton->menu()) {
+      if (auto *langMenu = m_settingsButton->menu()->findChild<QMenu *>(
               QStringLiteral("languageMenu"))) {
         for (QAction *langAct : langMenu->actions()) {
           if (langAct->data().toInt() == savedLang) {
@@ -935,14 +903,11 @@ void MainWindow::retranslateUi()
   m_bootCombo->setToolTip(
       tr("ISO: the image is extracted and the device gets a partition table and a filesystem. "
          "DD: the image is copied byte for byte."));
-  m_alternativesButton->setToolTip(tr("Other boot options"));
-  m_extendedButton->setToolTip(tr("Additional actions"));
+  m_settingsButton->setText(tr("Settings"));
+  m_settingsButton->setToolTip(tr("Theme, language and log settings"));
 
   if (m_themeMenu) m_themeMenu->setTitle(tr("Theme"));
   if (m_languageMenu) m_languageMenu->setTitle(tr("Language"));
-
-  if (m_actBootIso) m_actBootIso->setText(tr("ISO Image file"));
-  if (m_actBootDd) m_actBootDd->setText(tr("Raw disk image (DD)"));
 
   if (m_actThemeSystem) m_actThemeSystem->setText(tr("System"));
   if (m_actThemeLight) m_actThemeLight->setText(tr("Light"));
@@ -955,8 +920,6 @@ void MainWindow::retranslateUi()
 
   if (m_actClearLog) m_actClearLog->setText(tr("Clear log"));
   if (m_actFullLog) m_actFullLog->setText(tr("Show full log..."));
-  if (m_actBadBlocks) m_actBadBlocks->setText(tr("Check device for bad blocks..."));
-  if (m_actInternal) m_actInternal->setText(tr("Show internal disks"));
 
   if (!m_writing) {
     m_selectButton->setText(m_imagePath.isEmpty() ? tr("SELECT") : tr("OPEN"));

@@ -112,7 +112,7 @@
 
 ## Проверка носителя
 
-**Кнопка «Additional actions» → Check device for bad blocks...**
+**Кнопка-щит справа от выбора устройства** (подсказка «Check device for bad blocks»)
 
 | Режим | Описание |
 |-------|----------|
@@ -129,7 +129,7 @@
 - **Тёмная** — принудительно тёмная
 - **Светлая** — принудительно светлая
 
-Переключение: кнопка **▾ (Other boot options)** → **Theme** → System / Light / Dark (сохраняется в QSettings).
+Переключение: кнопка **Настройки** (с иконкой-шестерёнкой) → **Theme** → System / Light / Dark (сохраняется в QSettings).
 
 ---
 
@@ -195,7 +195,7 @@ lufus --demo-devices
 ## Логи и отладка
 
 - **Встроенный лог:** панель внизу окна (уровни: Info/Warning/Error/Success)
-- **Полный лог:** кнопка **▾ (Other boot options)** → Show full log...
+- **Полный лог:** кнопка **Настройки** → Show full log...
 - **CLI:** вывод pkexec-воркера в JSON (progress/done/error события)
 
 ---
