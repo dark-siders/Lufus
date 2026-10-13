@@ -41,8 +41,9 @@ public:
   /// install.wim Rufus открывает только на чтение, и мы так же.
   static QString systemHivePathInWim();
 
-  /// Ровно три ключа обхода проверок — столько создаёт Rufus (src/wue.c).
-  /// Никаких BypassStorageCheck/BypassCPUCheck: их Rufus не пишет.
+  /// Пять ключей обхода проверок: Rufus (src/wue.c) пишет три (TPM, Secure Boot,
+  /// RAM), плюс BypassCPUCheck и BypassStorageCheck — их проверяют Windows 11
+  /// 24H2+ (см. hardwareBypassNames в .cpp).
   static QStringList hardwareBypassNames();
 
   /// Утилита не найдена в PATH

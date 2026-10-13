@@ -30,6 +30,9 @@
 | **Целевые системы** | BIOS (legacy), UEFI (с ESP), гибридные образы |
 | **Поддержка Windows** | Windows 10 / 11 (протестировано: 24H2, 25H2, 26H2) |
 | **Файловые системы** | FAT32, NTFS, exFAT, ext4 (с валидацией размера кластера) |
+| **Persistence** | `casper-rw` (ext4/ext2) для Ubuntu/Debian/Mint Live, 1–4032 МиБ |
+| **Windows >4 ГБ** | Авто: NTFS + UEFI:NTFS; при FAT32 — WIM split на лету (`install.swm`) |
+| **Linux Live** | UEFI: single-volume FAT32; BIOS: Syslinux; GRUB-only (Fedora) — GRUB BIOS реализован, но не проверен на железе (надёжнее DD) |
 | **Защита** | Блокировка системных дисков, LVM/RAID/LUKS, активный swap; подтверждение для внутренних дисков |
 | **Проверка носителя** | Чтение/запись блоков, разрушающий режим, карта битых секторов |
 | **Интерфейс** | Qt 6 Widgets, компоновка как в Rufus, тёмная/светлая/системная тема |
@@ -65,7 +68,7 @@ cmake --build build
 ./build/lufus
 ```
 
-**Зависимости:** Qt 6 (Core, Gui, Widgets, Concurrent), libarchive, util-linux, gptfdisk, dosfstools, ntfs3g, exfatprogs, e2fsprogs, udisks, polkit.
+**Зависимости:** Qt 6 (Core, Gui, Widgets, Concurrent), libarchive, util-linux, dosfstools, ntfs3g, exfatprogs, e2fsprogs, polkit; для Windows — wimlib, chntpw; для Linux Live — syslinux, grub2; для UDF — p7zip (7z).
 
 ---
 
@@ -142,10 +145,10 @@ nix build .#lufus
 
 ```
 src/
-  core/          # Системная логика: устройства, разметка, ФС, извлечение ISO, DD, проверка блоков
-  ui/            # Qt Widgets: главное окно, селектор устройств, панель прогресса, лог
-  resources/     # Иконки, стили (QSS), ресурсы Qt
-tests/           # Qt Test: CRC32, GPT/MBR, ISO9660, ФС, фильтры, DD, проверка блоков
+  core/          # Системная логика: устройства, разметка, ФС, извлечение ISO, DD, проверка блоков, Windows-модификации, Linux Live
+  ui/            # Qt Widgets: главное окно, селектор устройств, панель прогресса, persistence, лог
+  resources/     # Иконки, стили (QSS), переводы (ru/en), uefi-ntfs образ
+tests/           # Qt Test: CRC32, GPT/MBR, ISO9660, ФС, фильтры, DD, блоки, Windows, Syslinux, persistence
 packaging/       # .desktop, metainfo, polkit policy, иконка, AppRun, Dockerfile сборки AppImage
 scripts/         # build-appimage*.sh
 docs/            # Документация (ru/en)
@@ -163,7 +166,6 @@ docs/            # Документация (ru/en)
 
 - **Репозиторий:** https://gitlab.com/dark_siders/lufus
 - **Баг-трекер:** https://gitlab.com/dark_siders/lufus/-/issues
-- **CI:** GitLab CI (сборка, тесты, проверка flake)
 
 ---
 

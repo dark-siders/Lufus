@@ -18,6 +18,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 | `ProgressPanel` | Progress bar, speed, ETA, stage messages |
 | `LogDock` / `LogDialog` | Operation log (Info/Warning/Error/Success levels) |
 | `AboutDialog` / `BlockCheckDialog` | About / bad block check |
+| `PersistencePanel` | Persistence option (`casper-rw` file) for Ubuntu/Debian/Mint Live |
 | `WindowsOptionsPanel` | "Customize Windows installation?" dialog — WUE options |
 
 ---
@@ -33,11 +34,14 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 | `BlockChecker` | Parallel block read (up to 32 threads), bad sector map, destructive mode |
 | `PartitionTable` | MBR (4 primary), GPT (primary + backup), CRC32, mixed-endian GUID, hybrid MBR |
 | `IsoImage` | ISO9660 PVD, El Torito boot catalog, hybrid MBR, content size estimation |
-| `IsoLayout` / `IsoWriter` | UEFI (ESP + main) / BIOS layout planning, GPT/MBR/hybrid write, ESP extraction, backup GPT |
+| `IsoLayout` / `IsoWriter` | Planning: Windows UEFI (ESP + main) / BIOS, **Linux Live single-volume** (single FAT32 partition, isEsp+wholeContent), GPT/MBR/hybrid write, ESP extraction, backup GPT, **NTFS + UEFI:NTFS** for Windows >4 GB |
 | `FilesystemFormatter` | `mkfs.vfat/ntfs/ext4/exfat`, cluster validation, label, process execution |
 | `MountGuard` | Safe unmount/mount, protected mount points, temp directories |
-| `IsoExtractor` | libarchive (ISO9660) + bsdtar fallback, EFI prefix filter, path safety |
+| `IsoExtractor` | libarchive (ISO9660) + bsdtar fallback, EFI prefix filter, path safety, UDF via 7z, extraction with transforms and WIM split |
 | `IsoImageBuilder` | Synthetic ISO9660 for tests (path tables, nested dirs, both-endian) |
+| `SyslinuxTool` / `BootloaderInstaller` / `GrubTool` | Linux Live BIOS bootloaders: Syslinux install (+`.c32` modules), staging to root and boot sector install, GRUB BIOS |
+| `BootConfigPatcher` | Idempotent boot parameter patching (`persistent`, `CDLABEL` label) |
+| `Persistence` | Create/clear `casper-rw` (ext4, fallback ext2), size limits |
 
 ---
 
@@ -46,7 +50,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 | Module | Purpose |
 |--------|---------|
 | `WindowsImage` | Windows ISO detection: `sources/install.wim|esd`, `sources/boot.wim`, `ei.cfg`, build number, Win11 22H2+ flag |
-| `WindowsUnattend` | Generate `autounattend.xml`: `LocalAccounts`, `ProtectYourPC=3`, locale, `RunSynchronousCommand` for LabConfig, `HideOnlineAccountScreens` |
+| `WindowsUnattend` | Generate `autounattend.xml`: `LocalAccounts`, `ProtectYourPC=3`, locale, `RunSynchronousCommand` for SkuSiPolicy (LabConfig is **not** written here), `HideOnlineAccountScreens` |
 | `RegistryHive` | Offline `SYSTEM` hive patch from `boot.wim` via `reged` (chntpw): extract → `.reg` import → verify |
 | `WimTool` | `wimlib-imagex` wrapper: `info --xml`, `dir`, `extract`, `update` (in-place), path safety, timeouts, cancel |
 | `WindowsCustomizer` | Orchestrator: input options → `TransformAction` plan (LabConfig, appraiserres rename, unattend in boot.wim or Panther), size increase estimation, target media size check |
@@ -57,7 +61,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 
 - **InjectFile / ReplaceFile / DeleteFile / RenameFile** → via `IsoExtractor` during extraction (appraiserres, unattend on media)
 - **InjectUnattend** (`injectIntoBootWim=true`) → `wimlib-imagex update` into `sources/boot.wim` at `/Autounattend.xml`
-- **PatchRegistry** → extract `Windows/System32/config/SYSTEM` from `boot.wim` (index 1), import `.reg` via `reged`, `wimlib-imagex update` back
+- **PatchRegistry** → extract `Windows/System32/config/SYSTEM` from `boot.wim` (index read from the WIM header via `WimTool::bootIndex()`, 0 → image 1), import `.reg` via `reged`, `wimlib-imagex update` back
 
 **Unattend injection** (matching Rufus 4.15):
 - if `boot.wim` exists and unattend has `<WindowsPE>` section → file placed in `boot.wim` as `/Autounattend.xml`
@@ -66,7 +70,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 
 **appraiserres.dll** — always: renamed to `appraiserres.bak`, empty file created in its place (disables appraiser entirely).
 
-**LabConfig** (bypass TPM/Secure Boot/RAM): three DWORDs in `HKLM\SYSTEM\Setup\LabConfig` — `BypassTPMCheck`, `BypassSecureBootCheck`, `BypassRAMCheck` = 1.
+**LabConfig** (bypass TPM/Secure Boot/RAM/CPU/Storage): five DWORDs in `HKLM\SYSTEM\Setup\LabConfig` — `BypassTPMCheck`, `BypassSecureBootCheck`, `BypassRAMCheck`, `BypassCPUCheck`, `BypassStorageCheck` = 1.
 
 **Offline account bypass**: `LocalAccounts` in unattend + `HideOnlineAccountScreens=1` (documented Microsoft) + legacy `BypassNRO=1`.
 
@@ -112,14 +116,16 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 | `tst_deviceselector.cpp` | UI: system disk visible but not selectable |
 | `tst_rawwriter.cpp` | DD: limits, write/read-back, verify, cancel, block check |
 | `tst_blockcheck.cpp` | BlockChecker: map, destructive, progress, cancel |
-| `tst_isomode.cpp` | ISO: PVD/El Torito/hybrid parse, GPT round-trip, layout UEFI/BIOS, extractor + prefix, FS validation |
-| `tst_windowsinfo.cpp` | Windows ISO detection (WIM/ESD, ei.cfg formats, build number) |
+| `tst_isomode.cpp` | ISO: PVD/El Torito/hybrid parse, GPT round-trip, layout UEFI/BIOS, extractor + prefix, FS validation, extractor transforms, NTFS+UEFI:NTFS layout, WIM split |
+| `tst_windowsinfo.cpp` | Windows ISO detection (WIM/ESD, ei.cfg formats, build number, 25H2/26H2 idwbinfo) |
 | `tst_wimtool.cpp` | wimlib: info/dir/extract/update round-trip on synthetic WIM |
-| `tst_registry.cpp` | reged import/export round-trip on synthetic REGF hive |
-| `tst_windowsunattend.cpp` | XML structure, escaping, well-formedness, PE section detection |
+| `tst_registry.cpp` | reged import/export round-trip on synthetic REGF hive (+ real SYSTEM hive via env) |
+| `tst_windowsunattend.cpp` | XML structure, escaping, well-formedness, PE section detection, locale component |
 | `tst_windowscustomizer.cpp` | Action plan, reserve, warnings, needsWimTools |
 | `tst_windowsoptionspanel.cpp` | UI validation, save/load, password only in memory |
 | `tst_i18n.cpp` | Translation catalogs, contexts, resources |
+| `tst_syslinux.cpp` | Syslinux: install, modules, CDLABEL patch, BIOS bootloader |
+| `tst_persistence.cpp` | Persistence: casper-rw creation, size limits, boot config patch |
 
 ---
 
@@ -181,6 +187,8 @@ RootAuthority parses → MainWindow signals (progress, log, finished)
 | **SYSTEM Hive** | Extracted from boot.wim, patched via reged, put back — no host temp WIM file |
 | **unattend** | Single XML with all options; path (boot.wim vs Panther) by PE-section presence |
 | **appraiserres** | Rename + zero-file — like Rufus |
+| **Windows >4 GB** | **Auto: NTFS + UEFI:NTFS** (GPT: content=Basic Data, bootloader=ESP; MBR: content=0x07, ESP=0xEF). If **FAT32 explicitly chosen** — on-the-fly WIM split (`install.swm` < 4 GB) in `/tmp` → `sources/` |
+| **Linux Live** | UEFI: **single-volume FAT32** (ESP+LiveOS on one partition, Basic Data type). BIOS: Syslinux (.c32 modules); for GRUB-only (Fedora) — GRUB BIOS (`grub-install --target=i386-pc`), not tested on hardware. Persistence: `casper-rw` (ext4/ext2) at FAT32 root |
 | **Theme** | QSS + runtime dark/light/system switching, QSettings persistence |
 | **i18n** | lupdate + lrelease, English = source, Russian in `.ts`, runtime switch |
 
@@ -191,8 +199,11 @@ RootAuthority parses → MainWindow signals (progress, log, finished)
 ```
 CMake 3.21+, Qt 6.2+ (Core, Gui, Widgets, Concurrent, Test)
 libarchive, Threads
-util-linux, gptfdisk, dosfstools, ntfs3g, exfatprogs, e2fsprogs, udisks, polkit
+util-linux (lsblk, mount, umount, sync, udevadm), polkit (pkexec)
+dosfstools (mkfs.vfat), ntfs3g (mkfs.ntfs), exfatprogs (mkfs.exfat), e2fsprogs (mkfs.ext4/ext2)
 wimlib (wimlib-imagex), chntpw (reged) — for Windows modifications
+syslinux (syslinux/extlinux), grub2 (grub-install/grub-mkimage) — Linux Live BIOS bootloaders
+p7zip (7z) — Windows UDF images, libarchive/bsdtar — ISO9660
 ```
 
 **Nix:** `flake.nix` + `default.nix` (stable nixos-26.05, no unstable)
@@ -208,7 +219,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-All 13 test suites green.
+All 15 test suites green.
 
 ---
 
@@ -225,7 +236,8 @@ Script `scripts/build-appimage.sh`:
 
 ## Future Work
 
-- Error log file + crash dump
-- Real hardware testing (UEFI, BIOS, blank media)
-- CLI/JSON API documentation
-- Translation update (lupdate + manual .ts editing)
+- Legacy BIOS boot (hybrid MBR / Syslinux / GRUB BIOS) on old hardware
+- Flash drive with bad sectors → BlockChecker
+- Various filesystems (FAT32/NTFS/exFAT/ext4): write/read, manual cluster size
+- Real persistence session (Ubuntu/Debian/Mint) on hardware
+- Auto-update (version check on GitLab)

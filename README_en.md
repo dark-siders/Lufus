@@ -30,6 +30,9 @@
 | **Target Systems** | BIOS (legacy), UEFI (with ESP), hybrid images |
 | **Windows Support** | Windows 10 / 11 (tested: 24H2, 25H2, 26H2) |
 | **Filesystems** | FAT32, NTFS, exFAT, ext4 (with cluster size validation) |
+| **Persistence** | `casper-rw` (ext4/ext2) for Ubuntu/Debian/Mint Live, 1–4032 MiB |
+| **Windows >4 GB** | Auto: NTFS + UEFI:NTFS; if FAT32 chosen — on-the-fly WIM split (`install.swm`) |
+| **Linux Live** | UEFI: single-volume FAT32; BIOS: Syslinux; GRUB-only (Fedora) — GRUB BIOS implemented but not tested on hardware (use DD) |
 | **Protection** | System disk blocking, LVM/RAID/LUKS, active swap; confirmation for internal disks |
 | **Media Check** | Read/write block test, destructive mode, bad sector map |
 | **UI** | Qt 6 Widgets, Rufus-like layout, dark/light/system theme |
@@ -65,7 +68,7 @@ cmake --build build
 ./build/lufus
 ```
 
-**Dependencies:** Qt 6 (Core, Gui, Widgets, Concurrent), libarchive, util-linux, gptfdisk, dosfstools, ntfs3g, exfatprogs, e2fsprogs, udisks, polkit.
+**Dependencies:** Qt 6 (Core, Gui, Widgets, Concurrent), libarchive, util-linux, dosfstools, ntfs3g, exfatprogs, e2fsprogs, polkit; for Windows — wimlib, chntpw; for Linux Live — syslinux, grub2; for UDF — p7zip (7z).
 
 ---
 
@@ -142,10 +145,10 @@ nix build .#lufus
 
 ```
 src/
-  core/          # System logic: devices, partitioning, FS, ISO extraction, DD, block check
-  ui/            # Qt Widgets: main window, device selector, progress panel, log
-  resources/     # Icons, styles (QSS), Qt resources
-tests/           # Qt Test: CRC32, GPT/MBR, ISO9660, FS, filters, DD, block check
+  core/          # System logic: devices, partitioning, FS, ISO extraction, DD, block check, Windows modifications, Linux Live
+  ui/            # Qt Widgets: main window, device selector, progress panel, persistence, log
+  resources/     # Icons, styles (QSS), translations (ru/en), uefi-ntfs image
+tests/           # Qt Test: CRC32, GPT/MBR, ISO9660, FS, filters, DD, blocks, Windows, Syslinux, persistence
 packaging/       # .desktop, metainfo, polkit policy, icon, AppRun, Dockerfile for AppImage build
 scripts/         # build-appimage*.sh
 docs/            # Documentation (ru/en)
@@ -163,7 +166,6 @@ docs/            # Documentation (ru/en)
 
 - **Repository:** https://gitlab.com/dark_siders/lufus
 - **Issue tracker:** https://gitlab.com/dark_siders/lufus/-/issues
-- **CI:** GitLab CI (build, tests, flake check)
 
 ---
 

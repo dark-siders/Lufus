@@ -18,6 +18,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `ProgressPanel` | Прогресс-бар, скорость, ETA, сообщения этапов |
 | `LogDock` / `LogDialog` | Журнал операций (уровни Info/Warning/Error/Success) |
 | `AboutDialog` / `BlockCheckDialog` | О программе / проверка битых блоков |
+| `PersistencePanel` | Опция persistence (файл `casper-rw`) для Ubuntu/Debian/Mint Live |
 | `WindowsOptionsPanel` | Диалог «Настроить установку Windows?» — параметры WUE |
 
 ---
@@ -33,11 +34,14 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `BlockChecker` | Параллельное чтение блоков (до 32 потоков), карта битых секторов, разрушающий режим |
 | `PartitionTable` | MBR (4 primary), GPT (primary + backup), CRC32, GUID mixed-endian, гибридный MBR |
 | `IsoImage` | Парсинг ISO9660 PVD, El Torito boot catalog, hybrid MBR, оценка размера содержимого |
-| `IsoLayout` / `IsoWriter` | Планирование UEFI (ESP + main) / BIOS, запись GPT/MBR/hybrid, ESP extraction, backup GPT |
+| `IsoLayout` / `IsoWriter` | Планирование: Windows UEFI (ESP + main) / BIOS, **Linux Live single-volume** (один FAT32-том, isEsp+wholeContent), запись GPT/MBR/hybrid, ESP extraction, backup GPT, **NTFS + UEFI:NTFS** для Windows >4 ГБ |
 | `FilesystemFormatter` | `mkfs.vfat/ntfs/ext4/exfat`, валидация кластера, метка, выполнение процессов |
 | `MountGuard` | Безопасное размонтирование/монтирование, защищённые точки, временные каталоги |
-| `IsoExtractor` | libarchive (ISO9660) + bsdtar fallback, EFI prefix filter, path safety |
+| `IsoExtractor` | libarchive (ISO9660) + bsdtar fallback, EFI prefix filter, path safety, UDF через 7z, распаковка с трансформациями и WIM split |
 | `IsoImageBuilder` | Синтетический ISO9660 для тестов (path tables, nested dirs, both-endian) |
+| `SyslinuxTool` / `BootloaderInstaller` / `GrubTool` | BIOS-загрузчики Linux Live: установка Syslinux (+модули `.c32`), staging в корень и установка boot-сектора, GRUB BIOS |
+| `BootConfigPatcher` | Идемпотентная правка загрузочных параметров (`persistent`, метка `CDLABEL`) |
+| `Persistence` | Создание/очистка `casper-rw` (ext4, fallback ext2), лимиты размера |
 
 ---
 
@@ -46,7 +50,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | Модуль | Назначение |
 |--------|------------|
 | `WindowsImage` | Детект Windows ISO: `sources/install.wim|esd`, `sources/boot.wim`, `ei.cfg`, номер сборки, признак Win11 22H2+ |
-| `WindowsUnattend` | Генерация `autounattend.xml`: `LocalAccounts`, `ProtectYourPC=3`, locale, `RunSynchronousCommand` для LabConfig, `HideOnlineAccountScreens` |
+| `WindowsUnattend` | Генерация `autounattend.xml`: `LocalAccounts`, `ProtectYourPC=3`, locale, `RunSynchronousCommand` для SkuSiPolicy (LabConfig сюда **не** пишется), `HideOnlineAccountScreens` |
 | `RegistryHive` | Офлайн-правка `SYSTEM` из `boot.wim` через `reged` (chntpw): извлечение → `.reg` import → верификация |
 | `WimTool` | Обёртка над `wimlib-imagex`: `info --xml`, `dir`, `extract`, `update` (на месте), безопасность путей, таймауты, отмена |
 | `WindowsCustomizer` | Оркестратор: входные опции → план `TransformAction` (LabConfig, appraiserres rename, unattend в boot.wim или Panther), оценка прироста, проверка размера носителя |
@@ -57,7 +61,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 
 - **InjectFile / ReplaceFile / DeleteFile / RenameFile** → через `IsoExtractor` при распаковке (appraiserres, unattend на носитель)
 - **InjectUnattend** (`injectIntoBootWim=true`) → `wimlib-imagex update` в `sources/boot.wim` под корнем `/Autounattend.xml`
-- **PatchRegistry** → извлечь `Windows/System32/config/SYSTEM` из `boot.wim` (index 1), импорт `.reg` через `reged`, `wimlib-imagex update` обратно
+- **PatchRegistry** → извлечь `Windows/System32/config/SYSTEM` из `boot.wim` (индекс читается из заголовка WIM через `WimTool::bootIndex()`, 0 → образ 1), импорт `.reg` через `reged`, `wimlib-imagex update` обратно
 
 **Инъекция unattend** (как в Rufus 4.15):
 - если `boot.wim` есть и unattend содержит секцию `<WindowsPE>` → файл кладётся в `boot.wim` как `/Autounattend.xml`
@@ -66,7 +70,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 
 **appraiserres.dll** — всегда: переименовывается в `appraiserres.bak`, на месте создаётся пустой файл (отключает аппрейзер полностью).
 
-**LabConfig** (обход TPM/Secure Boot/RAM): три DWORD в `HKLM\SYSTEM\Setup\LabConfig` — `BypassTPMCheck`, `BypassSecureBootCheck`, `BypassRAMCheck` = 1.
+**LabConfig** (обход TPM/Secure Boot/RAM/CPU/Storage): пять DWORD в `HKLM\SYSTEM\Setup\LabConfig` — `BypassTPMCheck`, `BypassSecureBootCheck`, `BypassRAMCheck`, `BypassCPUCheck`, `BypassStorageCheck` = 1.
 
 **Офлайн-учётка**: `LocalAccounts` в unattend + `HideOnlineAccountScreens=1` (документированный Microsoft) + legacy `BypassNRO=1`.
 
@@ -112,14 +116,16 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `tst_deviceselector.cpp` | UI: системный диск виден но не выбирается |
 | `tst_rawwriter.cpp` | DD: limits, write/read-back, verify, cancel, block check |
 | `tst_blockcheck.cpp` | BlockChecker: map, destructive, progress, cancel |
-| `tst_isomode.cpp` | ISO: PVD/El Torito/hybrid parse, GPT round-trip, layout UEFI/BIOS, extractor + prefix, FS validation |
-| `tst_windowsinfo.cpp` | Детект Windows ISO (WIM/ESD, ei.cfg форматы, build number) |
+| `tst_isomode.cpp` | ISO: PVD/El Torito/hybrid parse, GPT round-trip, layout UEFI/BIOS, extractor + prefix, FS validation, extractor transforms, NTFS+UEFI:NTFS layout, WIM split |
+| `tst_windowsinfo.cpp` | Детект Windows ISO (WIM/ESD, ei.cfg форматы, build number, 25H2/26H2 idwbinfo) |
 | `tst_wimtool.cpp` | wimlib: info/dir/extract/update round-trip на синтетическом WIM |
-| `tst_registry.cpp` | reged import/export round-trip на синтетическом REGF hive |
-| `tst_windowsunattend.cpp` | XML structure, escaping, well-formedness, PE section detection |
+| `tst_registry.cpp` | reged import/export round-trip на синтетическом REGF hive (+ real SYSTEM hive по env) |
+| `tst_windowsunattend.cpp` | XML structure, escaping, well-formedness, PE section detection, locale component |
 | `tst_windowscustomizer.cpp` | План действий, reserve, warnings, needsWimTools |
 | `tst_windowsoptionspanel.cpp` | UI валидация, сохранение/загрузка, пароль только в памяти |
 | `tst_i18n.cpp` | Каталоги переводов, контексты, ресурсы |
+| `tst_syslinux.cpp` | Syslinux: install, modules, CDLABEL patch, BIOS bootloader |
+| `tst_persistence.cpp` | Persistence: casper-rw creation, size limits, boot config patch |
 
 ---
 
@@ -181,6 +187,8 @@ RootAuthority parses → MainWindow signals (progress, log, finished)
 | **SYSTEM hive** | Извлекается из boot.wim, патчится reged, возвращается — никакого temp-файла WIM на хосте |
 | **unattend** | Один XML со всеми пунктами; путь (boot.wim vs Panther) — по наличию PE-секции |
 | **appraiserres** | Rename + zero-file — как у Rufus |
+| **Windows >4 GB** | **Авто: NTFS + UEFI:NTFS** (GPT: контент=Basic Data, загрузчик=ESP; MBR: контент=0x07, ESP=0xEF). Если **явно выбрана FAT32** — WIM split на лету (`install.swm` < 4 ГБ) в `/tmp` → `sources/` |
+| **Linux Live** | UEFI: **single-volume FAT32** (ESP+LiveOS на одном разделе, тип Basic Data). BIOS: Syslinux (модули .c32); для GRUB-only (Fedora) — GRUB BIOS (`grub-install --target=i386-pc`), на железе не проверен. Persistence: `casper-rw` (ext4/ext2) в корне FAT32 |
 | **Theme** | QSS + runtime dark/light/system switching, QSettings persistence |
 | **i18n** | lupdate + lrelease, английский = source, русский в `.ts`, runtime switch |
 
@@ -191,8 +199,11 @@ RootAuthority parses → MainWindow signals (progress, log, finished)
 ```
 CMake 3.21+, Qt 6.2+ (Core, Gui, Widgets, Concurrent, Test)
 libarchive, Threads
-util-linux, gptfdisk, dosfstools, ntfs3g, exfatprogs, e2fsprogs, udisks, polkit
+util-linux (lsblk, mount, umount, sync, udevadm), polkit (pkexec)
+dosfstools (mkfs.vfat), ntfs3g (mkfs.ntfs), exfatprogs (mkfs.exfat), e2fsprogs (mkfs.ext4/ext2)
 wimlib (wimlib-imagex), chntpw (reged) — для Windows-модификаций
+syslinux (syslinux/extlinux), grub2 (grub-install/grub-mkimage) — BIOS-загрузчики Linux Live
+p7zip (7z) — UDF-образы Windows, libarchive/bsdtar — ISO9660
 ```
 
 **Nix:** `flake.nix` + `default.nix` (stable nixos-26.05, без unstable)
@@ -208,7 +219,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Все 13 тестовых наборов — зелёные.
+Все 15 тестовых наборов — зелёные.
 
 ---
 
@@ -225,7 +236,8 @@ ctest --test-dir build --output-on-failure
 
 ## Дальнейшее развитие
 
-- Error log file + crash dump
-- Real hardware testing (UEFI, BIOS, blank media)
-- Документация CLI/JSON API
-- Переводы новых строк (проверка lupdate + ручная правка .ts)
+- Legacy BIOS boot (гибридный MBR / Syslinux / GRUB BIOS) на старом железе
+- Флешка с битыми секторами → BlockChecker
+- Разные ФС (FAT32/NTFS/exFAT/ext4): запись/чтение, ручной размер кластера
+- Реальный persistence-сеанс (Ubuntu/Debian/Mint) на железе
+- Автообновление (проверка версии на GitLab)

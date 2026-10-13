@@ -22,7 +22,7 @@ MBR/GPT, целевая система BIOS/UEFI, ФС FAT32/NTFS/ext4/exFAT, п
 | Внешний вид | Компоновка Rufus 1:1, собственные иконка/лого/название |
 | Имена | бинарь/пакет `lufus`, APP_ID `org.lufus.Lufus`; C++ неймспейс — `lufsus` (намеренно, для совместимости тестов) |
 | Windows-опции | Паритет с Rufus: unattend + офлайн-правка реестра в `boot.wim`. Выбор редакции, ESD→WIM и удаление OneDrive/Outlook — НЕ делаем |
-| Linux Live | Fedora Live (GRUB-only, без isolinux) — **только DD-режим**; Mint/Ubuntu/Debian в ISO-режиме (single-volume + persistence) |
+| Linux Live | Mint/Ubuntu/Debian в ISO-режиме (single-volume + persistence); BIOS-загрузка Syslinux, для GRUB-only (Fedora) GRUB BIOS реализован, но на железе не проверен — надёжнее DD |
 | Лицензия | GPL-3.0-or-later |
 | CI | Не добавляется на текущем этапе (решение владельца) |
 
@@ -370,19 +370,22 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
 - Заодно: в `IsoWriter` `sync -f` ждёт до 30 мин (не убивается по 120 с), а
   размонтирование — неленивое с откатом на lazy (лечит «грязный» NTFS-том,
   `$MFTMirr does not match $MFT`).
-- Новые строки в `.ts` пока не переведены (при следующей правке — `lupdate`).
-  **Не закоммичено.**
+- Строки `.ts` переведены: `lufus_ru.ts` — 0 непереведённых (502 сообщения);
+  `lufus_en.ts` пустой (английский — исходный язык). **Не закоммичено.**
 
 ## 7. Linux Live (single-volume, Syslinux BIOS, persistence)
 
 Статус: **завершено по коду**, тесты зелёные; Mint в ISO-режиме проверен на
-железе. Fedora Live — **только DD-режим** (решение владельца).
+железе. Для GRUB-only Live (Fedora) BIOS-загрузка через GRUB **реализована**
+(`grub-install --target=i386-pc`, модули `boot/grub2/i386-pc`,
+`GrubTool::installBios`), но **на железе не проверялась** — для таких образов
+надёжнее DD (решение владельца).
 
 - **Single-volume:** для Linux Live в UEFI создаётся **один FAT32-том**
   (`isEsp=true`, `wholeContent=true`), весь контент (EFI/ + LiveOS/ + squashfs +
   casper/) на одном разделе; тип GPT — Basic Data, ФС принудительно FAT32.
   Иначе GRUB/isolinux не находили LiveOS на другом разделе (dracut emergency).
-  `IsoImage::detectLinuxLive()`, `IsoLayoutPlanner::plan(..., linuxIso)`.
+  `IsoImage::detectLive()`, `IsoLayoutPlanner::plan(..., linuxIso)`.
 - **BIOS-загрузка (Syslinux):** `IsoImage::detectLive()` →
   `LiveImageInfo{isLive, distroId, bootloader}`; `SyslinuxTool`
   (`syslinux --install --force --directory`, модули `.c32` из
@@ -405,7 +408,7 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
 - [x] Журнал ошибок и crash dump (`ErrorLog`, `LogDock`, `--log-dir`,
   `lufus-*.log`, `lufus-worker-*.log`, `lufus-crash-*.log`, backtrace).
 - [x] `--help` (`buildHelpText`) и man-страница (`docs/lufus.1.in`).
-- [x] Полный перевод `.ts` (274 строки + Windows-контексты).
+- [x] Полный перевод `.ts` (502 сообщения, включая Windows-контексты).
 - [x] Уборка мёртвого кода (2026-10-10): удалены неиспользуемые объявления
   (`MainWindow::buildThemeMenu`/`startWrite`, `WimTool::extractAll`, `struct
   WindowsEdition`) и поля (`SysfsProbe::rotational`, `Options::procRoot`,
@@ -448,8 +451,9 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
    отключается с пояснением (`WindowsApplier::missingReason()`).
 5. **Обход учётки Microsoft не гарантирован** — Microsoft меняет поведение OOBE;
    ограничение документируется, не скрывается.
-6. **Fedora Live в ISO-режиме не работает** — использовать DD (в UI стоит
-   предупреждение отказаться от ISO для GRUB-only Live).
+6. **Fedora Live (GRUB-only) в BIOS/ISO-режиме** — GRUB BIOS реализован
+   (`grub-install --target=i386-pc`), но на железе не проверен; для таких образов
+   надёжнее DD. Отдельного предупреждения в UI нет.
 
 ## 10. Правила работы с репозиторием
 

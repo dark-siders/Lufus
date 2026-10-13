@@ -26,13 +26,15 @@ Parses ISO9660/El Torito, creates partition table, formats filesystem, extracts 
 
 | Parameter | Recommendation |
 |-----------|----------------|
-| **Windows 10/11** | GPT + UEFI + NTFS / FAT32 |
-| **Linux (UEFI)** | GPT + UEFI + FAT32 (ESP) + ext4 |
-| **Linux (BIOS)** | MBR + BIOS + ext4 / FAT32 |
+| **Windows 10/11** | GPT + UEFI + NTFS / FAT32 (for images >4 GB — auto NTFS + UEFI:NTFS) |
+| **Linux Live (UEFI)** | GPT + UEFI + FAT32 (single-volume, ESP+LiveOS on one partition) |
+| **Linux (installer, BIOS)** | MBR + BIOS + FAT32 / ext4 (Syslinux for Live) |
 | **Old PC (BIOS only)** | MBR + BIOS + FAT32 / NTFS |
 | **Multi-boot (Ventoy-style)** | GPT + UEFI + FAT32 (ESP) + exFAT |
 
 > **Important:** NTFS and ext4 don't boot in legacy BIOS. Use FAT32 for old PCs.
+
+> **Windows images >4 GB (25H2/26H2):** if `install.wim` > 4 GB, lufus **automatically** selects **NTFS + UEFI:NTFS** scheme (large NTFS partition + small FAT partition with UEFI:NTFS bootloader). Works for both UEFI and BIOS (NTFS only, with warning). If you **explicitly** choose FAT32 — WIM is split on-the-fly (`install.swm`, `install2.swm` < 4 GB) **during extraction** (like Rufus).
 
 ---
 
@@ -43,6 +45,32 @@ Byte-for-byte copy of image to media. Use for:
 - Disk-to-disk cloning
 
 > **Dangerous:** DD overwrites EVERYTHING on the media without structure validation.
+
+---
+
+## Linux Live (ISO Mode)
+
+### Single-volume layout (UEFI)
+For Linux Live (Mint, Ubuntu, Debian, openSUSE, etc.) in UEFI, a **single FAT32 partition** spanning the whole disk is created (`isEsp=true`, `wholeContent=true`). All content (EFI/, LiveOS/, squashfs, casper/) resides on one partition. GPT type — **Basic Data** (`EBD0A0A2-...`), FS forced to FAT32. This ensures the bootloader (GRUB/isolinux) finds LiveOS on the same partition.
+
+### BIOS boot (Syslinux / GRUB)
+For legacy BIOS, **Syslinux** is used (`syslinux --install --force --directory`). `.c32` modules come from `share/syslinux` (nixpkgs). After writing the partition, the boot sector is installed separately. The `CDLABEL` token in `syslinux.cfg` is patched to match the volume label (if mismatched). Without `syslinux` in PATH — warning, write continues.
+
+> **Fedora Live (GRUB-only, no isolinux):** BIOS boot via **GRUB is implemented** (`grub-install --target=i386-pc`, `boot/grub2/i386-pc` modules, `GrubTool::installBios`), but **has not been tested on real hardware**. For such images, DD mode is the safer choice.
+
+---
+
+## Persistence (Ubuntu/Debian/Mint)
+
+When writing Linux Live in ISO mode, **Persistence** is available (`casper-rw` file at FAT32 root):
+
+- Format: **ext4** (fallback ext2)
+- Size: **1…4032 MiB** (step 256 MiB), limit = 4 GB − 64 MiB (FAT32 limit)
+- Configuration: UI panel (appears for casper images), disabled in DD mode
+- Boot parameters (`grub.cfg` / `syslinux.cfg`) get `persistent` appended before trailing `---` (idempotent)
+- File created/cleared on each write
+
+> **Verify:** boot from stick, create a file in `/home`, reboot — file persists.
 
 ---
 
@@ -84,7 +112,7 @@ When a Windows 10/11 ISO is selected (ISO with `sources/install.wim|esd` and `so
 
 ## Media Check
 
-**Menu → Additional actions → Check for bad blocks**
+**Button "Additional actions" → Check device for bad blocks...**
 
 | Mode | Description |
 |------|-------------|
@@ -101,19 +129,7 @@ Result: bad sector map with offsets. If bad blocks > 0 — the stick is unreliab
 - **Dark** — forced dark
 - **Light** — forced light
 
-Switch: Menu → Settings → Theme (saved in QSettings).
-
----
-
-## Keyboard Shortcuts
-
-| Key | Action |
-|-----|--------|
-| `Ctrl+O` | Select image |
-| `F5` | Refresh device list |
-| `Enter` | Start write (when READY) |
-| `Esc` | Cancel write / close dialog |
-| `Ctrl+Q` | Quit |
+Switch: **▾ button (Other boot options)** → **Theme** → System / Light / Dark (saved in QSettings).
 
 ---
 
@@ -179,7 +195,7 @@ Result: `build-appimage/lufus-<version>-x86_64.AppImage`
 ## Logs & Debugging
 
 - **Built-in log:** bottom panel (levels: Info/Warning/Error/Success)
-- **Full log:** Menu → Show full log
+- **Full log:** **▾ button (Other boot options)** → Show full log...
 - **CLI:** pkexec worker JSON output (progress/done/error events)
 
 ---
