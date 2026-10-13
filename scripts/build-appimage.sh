@@ -134,7 +134,15 @@ done
 if [[ -n "${syslinux_share}" ]]; then
     install -d "${APPDIR}/usr/share/syslinux"
     cp -a "${syslinux_share}"/*.c32 "${APPDIR}/usr/share/syslinux/" 2> /dev/null || true
-    log "Модули syslinux: ${syslinux_share}/*.c32 → usr/share/syslinux"
+    #--- Цепной MBR/GPT-MBR (mbr.bin, gptmbr.bin): SyslinuxTool пишет его в LBA0,
+    #    чтобы BIOS цеплял VBR раздела, а не искал isolinux.bin в ISO-раскладке.
+    #    На Ubuntu они в modules/bios, на других сборках — рядом с *.c32. ---
+    for mbr in mbr.bin gptmbr.bin; do
+        if [[ -f "${syslinux_share}/${mbr}" ]]; then
+            cp -a "${syslinux_share}/${mbr}" "${APPDIR}/usr/share/syslinux/"
+        fi
+    done
+    log "Модули syslinux: ${syslinux_share}/*.c32 + mbr.bin/gptmbr.bin → usr/share/syslinux"
 else
     warn "Модули syslinux (.c32) не найдены — BIOS-загрузка Linux Live будет недоступна"
 fi

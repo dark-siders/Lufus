@@ -242,7 +242,8 @@ installation?»). Свой редактор ISO9660 не нужен: содер�
 
 Итог: **Windows 11 устанавливается с флешки полностью** (аппаратные проверки
 проходят, локальная учётка создаётся, обходы работают); UEFI и Secure Boot — OK;
-Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + верификация) — OK.
+Linux Mint в ISO-режиме — OK (в т.ч. **BIOS + MBR**, меню Syslinux);
+DD-режим (`.img`/`.dd` + верификация) — OK.
 
 ### 6.1 UDF-распаковка и PATH воркера (2026-10-07)
 - Windows11.iso — **UDF-only** (ISO9660-часть пуста; 1058 файлов в UDF). libarchive
@@ -373,7 +374,7 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
   `$MFTMirr does not match $MFT`).
 - Строки `.ts` переведены: `lufus_ru.ts` — 0 непереведённых (519 сообщений);
   `lufus_en.ts` — 519 сообщений, переводы пустые (английский — исходный язык).
-  **Не закоммичено.**
+  **Закоммичено** (c9aad34, «подготовка к версии 1.0.1»).
 
 ### 6.7 Промежуточный каталог для сплита WIM: выбор по свободному месту (2026-10-13)
 - Симптом: запись Windows 11 25H2/26H2 (FAT32, `install.wim` > 4 ГиБ) падала с
@@ -391,7 +392,7 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
   512 МиБ; при нехватке — понятная ошибка с объёмом (вместо сырого `errno=28`).
   Размер WIM проброшен из `WindowsImage::inspectIso` (`extract()` →
   `performWimSplit`). Заодно `.ts` догнан до кода (см. §6.6). `ctest` 15/15.
-  **Не закоммичено.**
+  **Закоммичено** (c9aad34).
 
 ### 6.8 Полировка UI: вынос настроек в отдельную кнопку (2026-10-13)
 - Убрана маленькая кнопка-стрелка («Other boot options») справа от
@@ -406,7 +407,7 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
   obsolete и удалена, добавлены «Settings» и «Theme, language and log settings»
   (+16 сообщений фазы 6.6, которые в `.ts` ещё не были). `lufus_ru.ts` — 519,
   0 непереведённых; `lufus_en.ts` — 519, пустые. `ctest` 15/15.
-  **Не закоммичено.**
+  **Закоммичено** (c9aad34).
 
 ### 6.9 Дубль проверки битых блоков и паритет AppImage по утилитам (2026-10-13)
 - Убрано дублирование «проверить носитель на битые блоки»: осталась кнопка-щит
@@ -450,7 +451,7 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
   получают корректный RPATH без правок `GrubTool`.
 - Проверить сборкой (у агента нет доступа к docker): `scripts/build-appimage.sh
   --docker`, затем запуск AppImage на Ubuntu 22.04 с проверкой 7z/bsdtar/mkfs.*/
-  syslinux/grub. **Не закоммичено.**
+  syslinux/grub. **Закоммичено** (c9aad34).
 - **mtools обязателен для Ubuntu-`syslinux`.** Разбор исходников показал, что
   Ubuntu-сборка `syslinux` — это **mtools-вариант** (`mtools/syslinux.c`):
   `ldlinux.sys`/`ldlinux.c32` вкомпонованы в бинарь, но установщик вызывает
@@ -479,7 +480,7 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
   MainWindow-версия «Show internal disks» и её длинная подсказка), добавлена
   строка «Show internal disks» в контексте `lufsus::DeviceSelector` (перевод ru
   подхватился эвристикой). Итог: **516** сообщений в обоих `.ts` (ru — 0
-  непереведённых, en — пустые). `ctest` 15/15. **Не закоммичено.**
+  непереведённых, en — пустые). `ctest` 15/15. **Закоммичено** (c9aad34).
 
 ### 6.11 Кнопка-меню «Show all disks» заменена кнопкой «Refresh list» (2026-10-13)
 - Кнопка `m_menuButton` (стрелка вниз, «Show all disks») дублировала выпадающий
@@ -495,7 +496,7 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
   image to this device», «Writing to this device is forbidden: %1»), новых нет —
   «Refresh list» уже была в контексте `DeviceSelector` (ru «Обновить список»).
   Итог: **513** сообщений в обоих `.ts` (ru — 0 непереведённых, en — пустые).
-  `ctest` 15/15, `nix build .#lufus` зелёный. **Не закоммичено.**
+  `ctest` 15/15, `nix build .#lufus` зелёный. **Закоммичено** (c9aad34).
 
 ### 6.12 Иконки не отображались: не хватало SVG-плагина образа Qt (2026-10-13)
 - Симптом: кнопки рядом со списком накопителей «будто без иконок» — на деле
@@ -523,12 +524,66 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
   подхватывается в рантайме.
 - Проверено: `nix build .#lufus` — в `QT_PLUGIN_PATH` появился
   `<qtsvg>/lib/qt-6/plugins`, qtsvg в замыкании; проба иконки зелёная (16×16);
-  `ctest` 15/15. **Не закоммичено.**
+  `ctest` 15/15. **Закоммичено** (c9aad34).
+
+### 6.13 Linux Live BIOS/MBR: «isolinux.bin missing or corrupt» (2026-10-13)
+- Симптом: после записи Linux Mint (MBR + BIOS) виртуалка не находит загрузочный
+  раздел, BIOS печатает `isolinux.bin missing or corrupt`.
+- Причина: `IsoWriter::buildTables` для BIOS копировала **гибридный MBR образа**
+  (первые 440 байт ISO — `isohdpfx.bin`). Это код isolinux, рассчитанный на
+  ISO9660-раскладку: он ищет `isolinux.bin` по «boot info table» (LBA+контрольная
+  сумма, вписанные mkisofs). После распаковки на FAT32 таблица указывает в пустоту
+  → именно эта строка (проверено `strings isohdpfx.bin`). Раньше проверка BIOS
+  Syslinux на железе не проводилась — баг жил с самого начала (исправлен и
+  проверен, см. §6.14).
+- Решение: для BIOS-цели в LBA0 пишется **цепной MBR из поставки syslinux** —
+  `mbr.bin` (схема MBR) или `gptmbr.bin` (GPT). Он передаёт управление VBR
+  активного раздела, который ставит `syslinux --install`. Гибридный MBR образа
+  используется только как fallback (не-Linux / Syslinux недоступен).
+- Код: `SyslinuxTool::mbrBootstrap(bool gpt)` (читает `mbr.bin`/`gptmbr.bin` из
+  share-каталога syslinux, 440 байт); `IsoWriter::buildTables(..., bool
+  syslinuxBios = false)`; в `run()` флаг = `target==Bios && isLive && bootloader
+  ∈ {syslinux, isolinux}`. `#include "core/SyslinuxTool.h"` в `IsoWriter.cpp`.
+- AppImage: `build-appimage.sh` дополнительно копирует `mbr.bin`/`gptmbr.bin` в
+  `usr/share/syslinux` (на Ubuntu они в `modules/bios`).
+- Тест `tst_isomode::biosLinuxLiveWritesSyslinuxChainMbr` (MBR и GPT): LBA0 ==
+  `mbrBootstrap()`, 0x55AA, активный раздел, и гибридный MBR туда **не** попадает.
+- Проверено: `ctest` 15/15, `nix build .#lufus` зелёный. **Не закоммичено.**
+- Замечание: цветной GRUB-only Live (Fedora) в BIOS по-прежнему не проверен —
+  для него цепной MBR syslinux не пишется (bootloader `grub`), MBR ставит сам
+  `grub-install`. См. §9.
+
+### 6.14 Linux Live BIOS: «No configuration file found» (2026-10-13)
+- Симптом (после фикса §6.13): цепной MBR грузится, Syslinux стартует, но печатает
+  `syslinux: No configuration file found` и не показывает меню.
+- Причина: `syslinux --install` устанавливает **SYSLINUX**, а он ищет конфиг под
+  именем `syslinux.cfg` (в EFI-режимах — `syslx64.cfg`/`syslia32.cfg`; на
+  syslinux 4.00+ ещё `extlinux.conf`). Имя `isolinux.cfg` принадлежит **ISOLINUX**
+  и SYSLINUX его не читает. Mint кладёт `isolinux/isolinux.cfg` → конфиг «теряется».
+  (Подтверждено в сгенерированном `ldlinux.sys`: внутри сидят каталог установки
+  `/isolinux` и суффикс `.cfg`; вики Syslinux: «SYSLINUX defaults to searching for
+  the configuration file in the installed directory».)
+- Решение: `SyslinuxTool::ensureConfig(mountPoint, directory, log)` — если
+  `<dir>/syslinux.cfg` нет, а `<dir>/isolinux.cfg` есть, копирует последний в
+  `syslinux.cfg`. Существующий `syslinux.cfg` не трогает; при отсутствии обоих —
+  не ошибка (журнал-предупреждение). Вызывается из `BootloaderInstaller::stage()`
+  сразу после `installModules()`, т.е. при **смонтированном** разделе и **после**
+  `BootConfigPatcher` — копия наследует пропатченную метку/persistence.
+- Тест `tst_isomode::syslinuxConfigDerivedFromIsolinux`: создание копии,
+  идемпотентность (готовый `syslinux.cfg` не перезаписывается), пустой каталог,
+  отказ на небезопасном пути. Не требует бинаря syslinux.
+- Проверено: `ctest` 15/15, `nix build .#lufus` зелёный. **Не закоммичено.**
+- **Проверено на железе:** владелец записал Linux Mint в ISO-режиме (MBR + BIOS) —
+  загрузочное меню Syslinux появляется (2026-10-13).
+- Переводы: 3 новых сообщения `lufsus::SyslinuxTool` («No syslinux/isolinux config
+  found…», «Created syslinux.cfg…», «Failed to create syslinux.cfg…») в `.ts` ещё
+  не внесены — English fallback (как и в прошлых правках). `.ts` = 513 сообщений.
 
 ## 7. Linux Live (single-volume, Syslinux BIOS, persistence)
 
 Статус: **завершено по коду**, тесты зелёные; Mint в ISO-режиме проверен на
-железе. Для GRUB-only Live (Fedora) BIOS-загрузка через GRUB **реализована**
+железе (в т.ч. загрузка **BIOS + MBR**: Syslinux MBR + `syslinux.cfg`, 2026-10-13).
+Для GRUB-only Live (Fedora) BIOS-загрузка через GRUB **реализована**
 (`grub-install --target=i386-pc`, модули `boot/grub2/i386-pc`,
 `GrubTool::installBios`), но **на железе не проверялась** — для таких образов
 надёжнее DD (решение владельца).
@@ -570,10 +625,11 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
   `LiveImageInfo::syslinuxVersion`), `IsoImage::detectLinuxLive`,
   `parseSyslinuxVersion`. `IsoLayout::describe()` оставлен (используется в
   `tst_isomode.cpp`). 15 файлов, −119 строк; `ctest` 15/15, `nix build` зелёный.
-  **Не закоммичено.**
+  **Закоммичено** (c9aad34).
 - [x] Пустой носитель → корректная разметка MBR/GPT (2026-10-08).
 - [x] Windows: установка, аппаратные проверки, локальная учётка (2026-10-08).
-- [ ] Legacy BIOS boot (гибридный MBR / Syslinux / GRUB BIOS) на старом железе.
+- [x] Legacy BIOS boot **Syslinux** (Mint, MBR + BIOS) — проверено владельцем
+  2026-10-13. GRUB BIOS (Fedora) — всё ещё не проверен.
 - [x] DD-режим: `.img`/`.dd` + побайтовая верификация (**проверено владельцем,
   2026-10-10**).
 - [ ] Флешка с битыми секторами → BlockChecker.
@@ -589,8 +645,12 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
 
 ## 9. Известные риски и ограничения
 
-1. **Гибридный MBR для BIOS / GRUB BIOS** — самый рискованный участок ISO-режима.
-   При отсутствии гибридных данных запись продолжается с предупреждением.
+1. **Загрузка BIOS в ISO-режиме.** Для Linux Live Syslinux пишется цепной MBR из
+   поставки syslinux (`mbr.bin`/`gptmbr.bin`) + копия `isolinux.cfg` в
+   `syslinux.cfg` — проверено на железе (Mint, MBR + BIOS). Гибридный MBR образа
+   (`isohdpfx`/`isohdppx`) используется только как fallback (не-Linux или syslinux
+   недоступен) — при отсутствии гибридных данных запись продолжается с
+   предупреждением. GRUB BIOS (Fedora) по-прежнему не проверен на железе (см. §9.6).
 2. **Комбинации ФС и загрузчика** — NTFS/ext4 не читаются Windows для legacy;
    предупреждения, без жёстких запретов.
 3. **Переносимость AppImage = glibc той базы, где шла сборка.** Nix-сборка

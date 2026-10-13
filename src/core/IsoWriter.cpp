@@ -9,6 +9,7 @@
 #include "core/PartitionTable.h"
 #include "core/Persistence.h"
 #include "core/RawWriter.h"
+#include "core/SyslinuxTool.h"
 #include "core/windows/WindowsApplier.h"
 #include "core/windows/WindowsCustomizer.h"
 
@@ -252,7 +253,7 @@ bool IsoWriter::writeAt(const QString &devicePath, const quint64 offset, const Q
 }
 
 IsoWriter::TableSet IsoWriter::buildTables(const IsoLayout &layout, const QString &imagePath,
-                                           QString *error)
+                                           QString *error, const bool syslinuxBios)
 {
   TableSet tables;
 
@@ -305,15 +306,32 @@ IsoWriter::TableSet IsoWriter::buildTables(const IsoLayout &layout, const QStrin
   }
 
   //--- Гибридная MBR нужна обеим схемам: без неё legacy BIOS не увидит загрузчик ---
-  if (layout.target == TargetSystem::Bios && layout.hybridMbrAvailable) {
-    QString mbrError;
-    const QByteArray hybrid = PartitionTable::hybridMbrFrom(imagePath, &mbrError);
-    if (hybrid.size() == 512) {
+  if (layout.target == TargetSystem::Bios) {
+    //--- Linux Live с Syslinux: гибридный MBR образа (isohdpfx) — это код isolinux,
+    //    который ищет isolinux.bin в ISO-раскладке. После распаковки на FAT32 он
+    //    падает с «isolinux.bin missing or corrupt». Вместо него пишем цепной MBR
+    //    из поставки syslinux: он передаёт управление VBR активного раздела,
+    //    который ставит `syslinux --install`. ---
+    QByteArray bootstrap;
+    if (syslinuxBios) {
+      bootstrap = SyslinuxTool::mbrBootstrap(layout.scheme == PartitionScheme::Gpt);
+    }
+    if (bootstrap.size() == 440 && tables.primary.size() >= 512) {
       QByteArray table = tables.primary.left(512);
-      table.replace(0, 440, hybrid.left(440));
+      table.replace(0, 440, bootstrap);
       table[510] = char(0x55);
       table[511] = char(0xAA);
       tables.primary.replace(0, 512, table);
+    } else if (layout.hybridMbrAvailable) {
+      QString mbrError;
+      const QByteArray hybrid = PartitionTable::hybridMbrFrom(imagePath, &mbrError);
+      if (hybrid.size() == 512) {
+        QByteArray table = tables.primary.left(512);
+        table.replace(0, 440, hybrid.left(440));
+        table[510] = char(0x55);
+        table[511] = char(0xAA);
+        tables.primary.replace(0, 512, table);
+      }
     }
   }
 
@@ -471,7 +489,13 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
 
   //--- Этап 4: таблица разделов ---
   QString tableError;
-  const TableSet tables = buildTables(layout, job.imagePath, &tableError);
+  //--- Linux Live с Syslinux/isolinux в BIOS: в LBA0 пойдёт цепной MBR syslinux,
+  //    а не гибридный MBR образа (иначе BIOS ищет isolinux.bin в ISO-раскладке) ---
+  const QString liveBootloader = isoInfo.bootloader.toLower();
+  const bool syslinuxBios = job.target == TargetSystem::Bios && isoInfo.isLive
+                            && (liveBootloader == QLatin1String("syslinux")
+                                || liveBootloader == QLatin1String("isolinux"));
+  const TableSet tables = buildTables(layout, job.imagePath, &tableError, syslinuxBios);
   if (tables.isEmpty()) {
     result.error = tableError;
     return result;

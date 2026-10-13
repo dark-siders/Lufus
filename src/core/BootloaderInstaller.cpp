@@ -177,6 +177,17 @@ BootloaderInstaller::Result BootloaderInstaller::stage(const Input &input, const
             result.error = modules.error;
             return result;
         }
+
+        //--- SYSLINUX ищет syslinux.cfg, а образы кладут isolinux.cfg: без этой
+        //    копии загрузчик печатает «No configuration file found». Патч метки/
+        //    persistence (BootConfigPatcher) уже применён к isolinux.cfg, поэтому
+        //    копия унаследует актуальные значения. ---
+        const SyslinuxTool::Result config = SyslinuxTool::ensureConfig(input.mountPoint, directory, log);
+        result.log << config.log;
+        if (!config.ok) {
+            result.error = config.error;
+            return result;
+        }
     }
 
     result.ok = true;

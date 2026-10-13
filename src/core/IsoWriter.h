@@ -56,8 +56,11 @@ public:
     bool isEmpty() const { return primary.isEmpty(); }
   };
 
-  /// Сборка таблицы разделов по плану: MBR с активным разделом либо GPT с защитной MBR
-  static TableSet buildTables(const IsoLayout &layout, const QString &imagePath, QString *error);
+  /// Сборка таблицы разделов по плану: MBR с активным разделом либо GPT с защитной MBR.
+  /// syslinuxBios: Linux Live с Syslinux в BIOS — в LBA0 пишется цепной MBR
+  /// syslinux (mbr.bin/gptmbr.bin), иначе гибридный MBR образа.
+  static TableSet buildTables(const IsoLayout &layout, const QString &imagePath, QString *error,
+                              bool syslinuxBios = false);
 
   /// Проверка задания до записи: образ есть, носитель не системный, места хватает
   static QString preflight(const WriteJob &job, const IsoImageInfo *isoInfo);

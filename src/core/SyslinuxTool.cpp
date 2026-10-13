@@ -100,6 +100,27 @@ QString SyslinuxTool::shareDirectory(const QString &executablePath)
   return QString();
 }
 
+QByteArray SyslinuxTool::mbrBootstrap(bool gpt)
+{
+  const Info info = locate();
+  if (!info.valid() || info.shareDir.isEmpty()) {
+    return QByteArray();
+  }
+
+  //--- gptmbr.bin: цепной загрузчик для GPT, mbr.bin — для MBR ---
+  const QString name = gpt ? QStringLiteral("gptmbr.bin") : QStringLiteral("mbr.bin");
+
+  QFile file(QDir(info.shareDir).filePath(name));
+  if (!file.open(QIODevice::ReadOnly)) {
+    return QByteArray();
+  }
+  const QByteArray data = file.read(440);
+  if (data.size() != 440) {
+    return QByteArray();
+  }
+  return data;
+}
+
 QString SyslinuxTool::version(const QString &executablePath)
 {
   if (executablePath.isEmpty()) {
@@ -270,6 +291,59 @@ SyslinuxTool::Result SyslinuxTool::installModules(const QString &mountPoint, con
   if (log != nullptr) {
     log(QCoreApplication::translate("lufsus::SyslinuxTool", "Syslinux modules copied: %1")
             .arg(copied));
+  }
+
+  result.ok = true;
+  return result;
+}
+
+SyslinuxTool::Result SyslinuxTool::ensureConfig(const QString &mountPoint, const QString &directory,
+                                                const LogFn &log)
+{
+  Result result;
+
+  if (mountPoint.isEmpty() || !isSafeDirectory(directory)) {
+    result.error = QCoreApplication::translate("lufsus::SyslinuxTool", "Unsafe syslinux directory: %1")
+                       .arg(directory);
+    return result;
+  }
+
+  const QString normalized = normalizeDirectory(directory);
+  QString relative = normalized;
+  while (relative.startsWith(QLatin1Char('/'))) {
+    relative.remove(0, 1);
+  }
+  const QString targetDir = relative.isEmpty() ? mountPoint
+                                               : QDir(mountPoint).filePath(relative);
+
+  const QString syslinuxCfg = QDir(targetDir).filePath(QStringLiteral("syslinux.cfg"));
+  if (QFileInfo::exists(syslinuxCfg)) {
+    //--- Конфиг уже под именем SYSLINUX (Arch/дистрибутивы с syslinux.cfg) ---
+    result.ok = true;
+    return result;
+  }
+
+  const QString isolinuxCfg = QDir(targetDir).filePath(QStringLiteral("isolinux.cfg"));
+  if (!QFileInfo::exists(isolinuxCfg)) {
+    //--- Конфига нет: не ошибка, но BIOS-меню может не появиться ---
+    if (log != nullptr) {
+      log(QCoreApplication::translate("lufsus::SyslinuxTool",
+                                      "No syslinux/isolinux config found in %1")
+              .arg(normalized));
+    }
+    result.ok = true;
+    return result;
+  }
+
+  if (!QFile::copy(isolinuxCfg, syslinuxCfg)) {
+    result.error = QCoreApplication::translate(
+        "lufsus::SyslinuxTool", "Failed to create syslinux.cfg from isolinux.cfg");
+    return result;
+  }
+
+  if (log != nullptr) {
+    log(QCoreApplication::translate("lufsus::SyslinuxTool",
+                                    "Created syslinux.cfg from isolinux.cfg"));
   }
 
   result.ok = true;

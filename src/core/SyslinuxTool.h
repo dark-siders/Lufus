@@ -1,6 +1,7 @@
 //--- Обёртка над syslinux/extlinux: поиск, версия, установка на FAT-раздел ---
 #pragma once
 
+#include <QByteArray>
 #include <QString>
 #include <QStringList>
 #include <functional>
@@ -47,6 +48,22 @@ public:
   /// Выравнивает версии .c32 с устанавливаемым ldlinux.c32 (как Rufus).
   static Result installModules(const QString &mountPoint, const QString &directory,
                                const LogFn &log = {});
+
+  /// SYSLINUX ищет конфиг под именем syslinux.cfg (isolinux.cfg — имя
+  /// ISOLINUX, у SYSLINUX оно не читается). Дистрибутивы (Mint/Ubuntu и др.)
+  /// кладут isolinux.cfg, поэтому при установке BIOS-загрузчика копируем его
+  /// в syslinux.cfg в том же каталоге. Вызывать при СМОНТИРОВАННОМ разделе и
+  /// после BootConfigPatcher, чтобы копия унаследовала правки метки/persistence.
+  /// Существующий syslinux.cfg не перезаписывается.
+  static Result ensureConfig(const QString &mountPoint, const QString &directory,
+                             const LogFn &log = {});
+
+  /// Загрузочный код MBR из поставки syslinux: mbr.bin для MBR-схемы и
+  /// gptmbr.bin для GPT. Это цепной загрузчик — он передаёт управление
+  /// загрузочному сектору активного раздела, а не читает isolinux.bin из
+  /// ISO-раскладки (как isohdpfx из гибридного образа). Возвращает 440 байт
+  /// для LBA0 или пустой массив, если syslinux недоступен.
+  static QByteArray mbrBootstrap(bool gpt);
 
   /// Проверка каталога внутри ФС: ведущий «/», без «..» и управляющих символов
   static bool isSafeDirectory(const QString &directory);

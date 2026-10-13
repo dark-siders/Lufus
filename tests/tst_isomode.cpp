@@ -5,6 +5,7 @@
 #include "core/IsoImage.h"
 #include "core/IsoWriter.h"
 #include "core/PartitionTable.h"
+#include "core/SyslinuxTool.h"
 #include "core/windows/UnattendOptions.h"
 #include "core/windows/WindowsCustomizer.h"
 #include "core/windows/WindowsImage.h"
@@ -138,6 +139,8 @@ private slots:
   void gptTypeGuidFollowsPartitionRole();
   void planWindowsLargeInstallUsesNtfsAndUefiNtfs();
   void planWindowsLargeInstallBiosWarns();
+  void biosLinuxLiveWritesSyslinuxChainMbr();
+  void syslinuxConfigDerivedFromIsolinux();
 };
 
 //--- CRC32 ---
@@ -1348,6 +1351,111 @@ void TestIsoMode::gptTypeGuidFollowsPartitionRole()
     QVERIFY(!layout.partitions.at(0).rawImage);
     // Раздел занимает почти весь диск
     QVERIFY(layout.partitions.at(0).sizeBytes > disk * 90 / 100);
+  }
+
+//--- Регрессия: Linux Live (Mint и подобные) в BIOS/MBR. В LBA0 должен идти
+  //    цепной MBR syslinux, а не гибридный MBR образа: гибридный — это код
+  //    isolinux (isohdpfx), который ищет isolinux.bin в ISO-раскладке и на
+  //    FAT32-распаковке падает с «isolinux.bin missing or corrupt». ---
+  void TestIsoMode::biosLinuxLiveWritesSyslinuxChainMbr()
+  {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString image = dir.filePath(QStringLiteral("t.iso"));
+    IsoImageBuilder::write(image, IsoImageBuilder::Options{
+                                      .volumeLabel = QStringLiteral("MINT"),
+                                      .volumeSpaceSectors = 4000,
+                                      .elTorito = true,
+                                      .hybrid = true,
+                                  });
+
+    const quint64 disk = 8ull * 1024 * 1024 * 1024;
+    const quint64 iso = 2ull * 1024 * 1024 * 1024;
+
+    //--- MBR + BIOS + Linux Live ---
+    const IsoLayout mbr = IsoLayoutPlanner::plan(
+        PartitionScheme::Mbr, TargetSystem::Bios, FileSystemKind::Fat32, 4096, disk, iso,
+        true, true, 0, QStringLiteral("MINT"), false, true);
+    QVERIFY(mbr.ok());
+    QVERIFY(mbr.partitions.at(0).bootable);
+
+    QString error;
+    const IsoWriter::TableSet tables = IsoWriter::buildTables(mbr, image, &error, true);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QCOMPARE(tables.primary.size(), 512);
+
+    const QByteArray chain = SyslinuxTool::mbrBootstrap(false);
+    if (chain.size() != 440) {
+      QSKIP("syslinux (mbr.bin) недоступен в этом окружении");
+    }
+    QCOMPARE(tables.primary.left(440), chain); // LBA0 = цепной MBR syslinux
+    QCOMPARE(quint8(tables.primary[510]), 0x55);
+    QCOMPARE(quint8(tables.primary[511]), 0xAA);
+    QCOMPARE(quint8(tables.primary[446]), 0x80); // активный раздел
+
+    //--- Гибридный MBR образа (isohdpfx) сюда попасть не должен ---
+    const QByteArray hybrid = PartitionTable::hybridMbrFrom(image, &error);
+    QCOMPARE(hybrid.size(), 512);
+    QVERIFY(tables.primary.left(440) != hybrid.left(440));
+
+    //--- GPT: цепной загрузчик берётся из gptmbr.bin ---
+    const IsoLayout gpt = IsoLayoutPlanner::plan(
+        PartitionScheme::Gpt, TargetSystem::Bios, FileSystemKind::Fat32, 4096, disk, iso,
+        true, true, 0, QStringLiteral("MINT"), false, true);
+    QVERIFY(gpt.ok());
+    const IsoWriter::TableSet gptTables = IsoWriter::buildTables(gpt, image, &error, true);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    const QByteArray gptChain = SyslinuxTool::mbrBootstrap(true);
+    if (gptChain.size() == 440) {
+      QCOMPARE(gptTables.primary.left(440), gptChain);
+    }
+    QVERIFY2(PartitionTable::parseGpt(gptTables.primary, nullptr, nullptr, &error), qPrintable(error));
+  }
+
+//--- Регрессия: SYSLINUX ищет config по имени syslinux.cfg, а образы (Mint и
+  //    др.) кладут isolinux.cfg — без копии загрузчик печатает «No configuration
+  //    file found». Проверяем создание копии, идемпотентность и приоритет уже
+  //    существующего syslinux.cfg. ---
+  void TestIsoMode::syslinuxConfigDerivedFromIsolinux()
+  {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString root = dir.path();
+
+    QDir().mkpath(root + QStringLiteral("/isolinux"));
+    const QByteArray content("default live\nlabel live\n  kernel /casper/vmlinuz\n");
+    {
+      QFile cfg(root + QStringLiteral("/isolinux/isolinux.cfg"));
+      QVERIFY(cfg.open(QIODevice::WriteOnly));
+      cfg.write(content);
+    }
+
+    //--- Копия создаётся из isolinux.cfg ---
+    SyslinuxTool::Result first = SyslinuxTool::ensureConfig(root, QStringLiteral("/isolinux"), nullptr);
+    QVERIFY2(first.ok, qPrintable(first.error));
+    QVERIFY(QFileInfo::exists(root + QStringLiteral("/isolinux/syslinux.cfg")));
+    QCOMPARE(readWholeFile(root + QStringLiteral("/isolinux/syslinux.cfg")), content);
+
+    //--- Повторный вызов не перезаписывает уже существующий syslinux.cfg ---
+    {
+      QFile edited(root + QStringLiteral("/isolinux/syslinux.cfg"));
+      QVERIFY(edited.open(QIODevice::WriteOnly | QIODevice::Truncate));
+      edited.write("custom\n");
+    }
+    SyslinuxTool::Result second = SyslinuxTool::ensureConfig(root, QStringLiteral("/isolinux"), nullptr);
+    QVERIFY2(second.ok, qPrintable(second.error));
+    QCOMPARE(readWholeFile(root + QStringLiteral("/isolinux/syslinux.cfg")), QByteArray("custom\n"));
+
+    //--- Нет конфига вовсе: не ошибка, ничего не создаётся ---
+    QDir().mkpath(root + QStringLiteral("/syslinux"));
+    SyslinuxTool::Result empty = SyslinuxTool::ensureConfig(root, QStringLiteral("/syslinux"), nullptr);
+    QVERIFY2(empty.ok, qPrintable(empty.error));
+    QVERIFY(!QFileInfo::exists(root + QStringLiteral("/syslinux/syslinux.cfg")));
+
+    //--- Небезопасный каталог отвергается ---
+    SyslinuxTool::Result unsafe =
+        SyslinuxTool::ensureConfig(root, QStringLiteral("/../etc"), nullptr);
+    QVERIFY(!unsafe.ok);
   }
 
 QTEST_MAIN(TestIsoMode)
