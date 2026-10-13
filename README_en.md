@@ -28,6 +28,7 @@
 | **Write Modes** | ISO (partition + extract), DD-RAW (bit-for-bit copy) |
 | **Partition Schemes** | MBR (4 primary), GPT (with backup GPT) |
 | **Target Systems** | BIOS (legacy), UEFI (with ESP), hybrid images |
+| **Windows Support** | Windows 10 / 11 (tested: 24H2, 25H2, 26H2) |
 | **Filesystems** | FAT32, NTFS, exFAT, ext4 (with cluster size validation) |
 | **Protection** | System disk blocking, LVM/RAID/LUKS, active swap; confirmation for internal disks |
 | **Media Check** | Read/write block test, destructive mode, bad sector map |

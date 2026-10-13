@@ -48,6 +48,8 @@ Byte-for-byte copy of image to media. Use for:
 
 ## Windows Modifications (Windows 10/11)
 
+> **Tested:** Windows 11 24H2, 25H2, 26H2 (installation completes fully, bypasses work).
+
 When a Windows 10/11 ISO is selected (ISO with `sources/install.wim|esd` and `sources/boot.wim`), a **Customize Windows installation?** dialog appears before writing (like Rufus WUE). All modifications are applied **offline** to the image on the media — the source ISO is untouched.
 
 | Option | Effect | Mechanism |
