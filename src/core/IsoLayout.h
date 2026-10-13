@@ -22,6 +22,7 @@ struct PlannedPartition {
   bool wholeContent = false;    ///< Раздел несёт весь образ (Windows один том); isEsp,
                                 ///< но в GPT — Basic Data, а не ESP
   bool extractContent = true;   ///< Сюда распаковывается содержимое образа
+  bool rawImage = false;        ///< Раздел получает готовый образ байтами (UEFI:NTFS), без mkfs
   QString label;
 
   QString devicePath;           ///< Заполняется при применении плана: /dev/sdb1
@@ -68,7 +69,8 @@ public:
                         const QString &volumeLabel = QString(),
                         bool windowsIso = false,
                         bool linuxIso = false,
-                        quint64 persistenceBytes = 0);
+                        quint64 persistenceBytes = 0,
+                        bool windowsInstallExceeds4GiB = false);
 
   /// Сколько байт отдать разделу с содержимым: содержимое плюс запас
   /// Объём раздела с содержимым образа: сам образ, запас под ФС и хвост носителя
@@ -77,6 +79,9 @@ public:
 
   /// Размер ESP под загрузчики: как в Rufus, 512 МиБ с округлением вниз
   static constexpr quint64 kEspBytes = 512ull * 1024ull * 1024ull;
+
+  /// Размер FAT-раздела с загрузчиком UEFI:NTFS: ровно образ uefi-ntfs.img (1 МиБ)
+  static constexpr quint64 kUefiNtfsBytes = 1ull * 1024ull * 1024ull;
 
   /// Минимальный резерв под Windows-трансформации (appraiserres + unattend + hive)
   static constexpr quint64 kMinTransformReserveBytes = 256ull * 1024ull * 1024ull;

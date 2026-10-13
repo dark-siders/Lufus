@@ -1,5 +1,7 @@
 #include "core/windows/WindowsImage.h"
 
+#include "core/IsoExtractor.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -102,6 +104,30 @@ void parseEiCfg(const QByteArray &data, WindowsImageInfo &info)
   }
 }
 
+/// Разбор sources\\idwbinfo.txt: строка `BuildNumber=22631`.
+///
+/// Нужен там, где ei.cfg отсутствует (25H2/26H2): без номера сборки образ
+/// подписывается как «Windows 10», и не включается обход сетевой учётной записи.
+void parseIdwbinfo(const QByteArray &data, WindowsImageInfo &info)
+{
+  static const QRegularExpression separators(QStringLiteral("\r\n|\n|\r"));
+  const QStringList lines = QString::fromUtf8(data).split(separators);
+  for (const QString &rawLine : lines) {
+    const QString line = rawLine.trimmed();
+    if (line.isEmpty() || line.startsWith(QLatin1Char(';')) || line.startsWith(QLatin1Char('['))) {
+      continue;
+    }
+    const int eq = line.indexOf(QLatin1Char('='));
+    if (eq <= 0) {
+      continue;
+    }
+    const QString key = line.left(eq).trimmed();
+    if (key.compare(QLatin1String("BuildNumber"), Qt::CaseInsensitive) == 0) {
+      info.build = parseBuildNumber(line.mid(eq + 1));
+    }
+  }
+}
+
 /// Общие выводы после разбора: вид образа, необходимость обхода OOBE, замечания
 void finalize(WindowsImageInfo &info)
 {
@@ -153,10 +179,10 @@ void noteSources(WindowsImageInfo &info, const QString &path, quint64 size, bool
   }
 }
 
-/// Чтение ei.cfg через 7z: x -so пишет содержимое файла в stdout
-QByteArray readEiCfgVia7z(const QString &program, const QString &imagePath)
+/// Чтение маленького файла из образа через 7z: x -so пишет содержимое в stdout.
+/// Имена перебираются как есть — регистр в UDF/ISO9660 может отличаться.
+QByteArray readFileVia7z(const QString &program, const QString &imagePath, const QStringList &names)
 {
-  const QStringList names{QStringLiteral("ei.cfg"), QStringLiteral("EI.CFG")};
   for (const QString &name : names) {
     QProcess process;
     process.start(program, {QStringLiteral("x"), QStringLiteral("-so"), imagePath, name});
@@ -181,7 +207,8 @@ QByteArray readEiCfgVia7z(const QString &program, const QString &imagePath)
 /// Нужен для UDF-образов Windows: в nixpkgs libarchive собран без поддержки
 /// UDF, а ISO9660-часть таких образов пуста — libarchive видит только корень.
 /// 7z читает UDF нормально. Возвращает false, если 7z недоступен.
-bool scanVia7z(const QString &imagePath, WindowsImageInfo &info, QByteArray &eiCfg)
+bool scanVia7z(const QString &imagePath, WindowsImageInfo &info, QByteArray &eiCfg,
+               QByteArray &idwbinfo)
 {
   const QString program = QStandardPaths::findExecutable(QStringLiteral("7z"));
   if (program.isEmpty()) {
@@ -209,7 +236,12 @@ bool scanVia7z(const QString &imagePath, WindowsImageInfo &info, QByteArray &eiC
     if (regular) {
       info.contentSize += size;
       if (normalized == QLatin1String("ei.cfg") && eiCfg.isEmpty()) {
-        eiCfg = readEiCfgVia7z(program, imagePath);
+        eiCfg = readFileVia7z(program, imagePath,
+                              {QStringLiteral("ei.cfg"), QStringLiteral("EI.CFG")});
+      } else if (normalized == QLatin1String("sources/idwbinfo.txt") && idwbinfo.isEmpty()) {
+        idwbinfo = readFileVia7z(program, imagePath,
+                                 {QStringLiteral("sources/idwbinfo.txt"),
+                                  QStringLiteral("SOURCES/IDWBINFO.TXT")});
       }
     }
     noteSources(info, normalized, size, regular);
@@ -264,7 +296,8 @@ QByteArray readEntryData(struct archive *source, qint64 limit)
   return data;
 }
 
-bool scanIso(const QString &imagePath, WindowsImageInfo &info, QByteArray &eiCfg)
+bool scanIso(const QString &imagePath, WindowsImageInfo &info, QByteArray &eiCfg,
+             QByteArray &idwbinfo)
 {
   struct archive *source = archive_read_new();
   if (source == nullptr) {
@@ -295,6 +328,11 @@ bool scanIso(const QString &imagePath, WindowsImageInfo &info, QByteArray &eiCfg
 
     if (path == QLatin1String("ei.cfg")) {
       eiCfg = readEntryData(source, kEiCfgLimit);
+      continue;
+    }
+
+    if (path == QLatin1String("sources/idwbinfo.txt")) {
+      idwbinfo = readEntryData(source, kEiCfgLimit);
       continue;
     }
 
@@ -336,16 +374,39 @@ WindowsImageInfo WindowsImage::inspectIso(const QString &imagePath, QString *err
 #if defined(LUFUS_HAVE_LIBARCHIVE)
   WindowsImageInfo info;
   QByteArray eiCfg;
-  if (!scanIso(imagePath, info, eiCfg)) {
+  QByteArray idwbinfo;
+  if (!scanIso(imagePath, info, eiCfg, idwbinfo)) {
     return fail(QCoreApplication::translate("lufsus::WindowsImage", "failed to read the image: %1")
                     .arg(imagePath));
   }
-  if (info.contentSize == 0) {
-    //--- libarchive без UDF видит UDF-образы Windows пустыми (ISO9660-часть
-    //     без файлов) — обходим через 7z. Если и его нет, остаётся пустой
-    //     результат, и образ не будет распознан как Windows ---
-    scanVia7z(imagePath, info, eiCfg);
+
+  //--- libarchive не читает UDF, а ISO9660-часть UDF-образов Windows либо пуста
+  //    (24H2), либо содержит только маркер README.TXT (25H2/26H2). Если признак
+  //    Windows (sources/install.wim|esd) так и не нашёлся, перечитываем образ
+  //    через 7z, который UDF понимает. Пустой результат без UDF тоже уходит в
+  //    7z — так было и раньше. ---
+  const bool isoFoundWindows = info.hasInstallWim || info.hasInstallEsd;
+  if (info.contentSize == 0
+      || (IsoExtractor::imageHasUdf(imagePath) && !isoFoundWindows)) {
+    WindowsImageInfo via7z;
+    QByteArray eiCfg7z;
+    QByteArray idwbinfo7z;
+    if (scanVia7z(imagePath, via7z, eiCfg7z, idwbinfo7z)) {
+      const bool via7zFound = via7z.hasInstallWim || via7z.hasInstallEsd
+                              || via7z.hasBootWim;
+      if (via7zFound || info.contentSize == 0) {
+        info = via7z;
+        if (!eiCfg7z.isEmpty()) {
+          eiCfg = eiCfg7z;
+        }
+        if (!idwbinfo7z.isEmpty()) {
+          idwbinfo = idwbinfo7z;
+        }
+      }
+    }
   }
+
+  parseIdwbinfo(idwbinfo, info);
   parseEiCfg(eiCfg, info);
   finalize(info);
   if (error != nullptr) {
@@ -408,6 +469,14 @@ WindowsImageInfo WindowsImage::inspectDirectory(const QString &rootDir)
     QFile file(eiCfg.filePath());
     if (file.open(QIODevice::ReadOnly)) {
       parseEiCfg(file.read(kEiCfgLimit), info);
+    }
+  }
+
+  const QFileInfo idwbinfo(QDir(rootDir).filePath(QStringLiteral("sources/idwbinfo.txt")));
+  if (idwbinfo.exists() && idwbinfo.isFile() && idwbinfo.size() <= kEiCfgLimit) {
+    QFile file(idwbinfo.filePath());
+    if (file.open(QIODevice::ReadOnly)) {
+      parseIdwbinfo(file.read(kEiCfgLimit), info);
     }
   }
 

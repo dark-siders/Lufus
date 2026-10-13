@@ -15,6 +15,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
@@ -121,6 +122,43 @@ bool rereadPartitionTable(const QString &devicePath, QString *error)
     *error = QCoreApplication::translate("lufsus::IsoWriter", "Failed to reread the partition table of %1: %2")
                  .arg(devicePath, QString::fromLocal8Bit(strerror(savedErrno)));
   }
+  return ok;
+}
+
+/// Затирание начала диска нулями.
+///
+/// От прошлых записей в зазоре перед первым разделом остаются подписи
+/// ISO9660/UDF/чужих ФС. Прошивка или Windows Setup могут принять носитель за
+/// оптический диск и потребовать драйвер носителя («media driver is missing»).
+/// Rufus затирает начало диска по той же причине.
+bool wipeDiskStart(const QString &devicePath, quint64 bytes, QString *error)
+{
+  if (bytes == 0) {
+    return true;
+  }
+
+  const int fd = ::open(QFile::encodeName(devicePath).constData(), O_WRONLY | O_CLOEXEC);
+  if (fd < 0) {
+    if (error != nullptr) {
+      *error = QCoreApplication::translate("lufsus", "Failed to open device for writing: %1")
+                   .arg(QString::fromLocal8Bit(strerror(errno)));
+    }
+    return false;
+  }
+
+  const QByteArray zeros(1024 * 1024, '\0');
+  bool ok = true;
+  quint64 done = 0;
+  while (done < bytes) {
+    const quint64 chunk = qMin<quint64>(quint64(zeros.size()), bytes - done);
+    if (!writeAll(fd, zeros.constData(), chunk, done, error)) {
+      ok = false;
+      break;
+    }
+    done += chunk;
+  }
+  ::fsync(fd);
+  ::close(fd);
   return ok;
 }
 
@@ -235,7 +273,11 @@ IsoWriter::TableSet IsoWriter::buildTables(const IsoLayout &layout, const QStrin
     for (const PlannedPartition &partition : layout.partitions) {
       MbrPartition entry;
       entry.bootable = partition.bootable;
-      entry.type = PartitionTable::mbrTypeFor(partition.kind);
+      //--- Настоящий ESP (не единый Windows-том) в MBR — тип 0xEF: прошивка
+      //    ищет EFI-раздел по этому типу. Единый Windows-том остаётся FAT32 LBA ---
+      entry.type = (partition.isEsp && !partition.wholeContent)
+                       ? quint8(0xEF)
+                       : PartitionTable::mbrTypeFor(partition.kind);
       entry.firstLba = partition.firstLba;
       entry.sectors = partition.sectors;
       mbrParts.append(entry);
@@ -310,11 +352,16 @@ QString IsoWriter::preflight(const WriteJob &job, const IsoImageInfo *isoInfo)
   if (isoInfo != nullptr && isoInfo->valid) {
     contentBytes = IsoImage::contentBytes(*isoInfo);
   }
+  const quint64 uefiBootBytes =
+      job.target == TargetSystem::Uefi
+          ? (job.isWindows && job.windowsInstallExceeds4GiB ? IsoLayoutPlanner::kUefiNtfsBytes
+                                                            : IsoLayoutPlanner::kEspBytes)
+          : 0;
   const quint64 needed =
       IsoLayoutPlanner::contentPartitionBytes(contentBytes + job.persistenceBytes, diskBytes,
                                               job.transformReserveBytes)
       + IsoLayoutPlanner::kAlignment
-      + (job.target == TargetSystem::Uefi ? IsoLayoutPlanner::kEspBytes : 0);
+      + uefiBootBytes;
   if (needed >= diskBytes) {
     return QCoreApplication::translate("lufsus", "Device is too small: about %1 MB needed, %2 MB available")
         .arg(needed / (1024 * 1024))
@@ -376,7 +423,8 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
   IsoLayout layout = IsoLayoutPlanner::plan(job.scheme, job.target, job.fileSystem, job.clusterSize,
                                             diskBytes, IsoImage::contentBytes(isoInfo), isoInfo.bootable,
                                             isoInfo.hybrid, job.transformReserveBytes, job.volumeLabel,
-                                            job.isWindows, isoInfo.isLive, job.persistenceBytes);
+                                            job.isWindows, isoInfo.isLive, job.persistenceBytes,
+                                            job.windowsInstallExceeds4GiB);
   result.layout = layout;
   for (const QString &note : layout.notes) {
     step(5, note);
@@ -399,6 +447,25 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
   });
   if (!unmount.ok) {
     result.error = unmount.error;
+    return result;
+  }
+
+  //--- Этап 3.5: затирание начала диска. До первого раздела остаются подписи
+  //    ISO9660/UDF/ФС от прошлых записей; прошивка или Windows Setup могут
+  //    принять носитель за оптический диск («media driver is missing»). ---
+  quint64 firstPartitionLba = 0;
+  for (const PlannedPartition &partition : layout.partitions) {
+    if (partition.firstLba > 0 && (firstPartitionLba == 0 || partition.firstLba < firstPartitionLba)) {
+      firstPartitionLba = partition.firstLba;
+    }
+  }
+  if (firstPartitionLba == 0) {
+    firstPartitionLba = IsoLayoutPlanner::kAlignment / GptLayout::kSectorSize;
+  }
+  const quint64 wipeBytes = firstPartitionLba * GptLayout::kSectorSize;
+  step(9, QCoreApplication::translate("lufsus::IsoWriter",
+              "Clearing the beginning of the device (%1 KiB)...").arg(wipeBytes / 1024));
+  if (!wipeDiskStart(job.devicePath, wipeBytes, &result.error)) {
     return result;
   }
 
@@ -451,6 +518,31 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
 
     if (!waitForPartitionNode(partition.devicePath, &result.error)) {
       return result;
+    }
+
+    //--- Готовый образ раздела (UEFI:NTFS): пишем байтами, без mkfs и
+    //    распаковки — образ уже содержит FAT-ФС с загрузчиком. ---
+    if (partition.rawImage) {
+      QFile raw(QStringLiteral(":/uefi/uefi-ntfs.img"));
+      if (!raw.open(QIODevice::ReadOnly)) {
+        result.error = QCoreApplication::translate("lufsus::IsoWriter",
+            "Cannot read the UEFI:NTFS boot image from resources");
+        return result;
+      }
+      const QByteArray blob = raw.readAll();
+      if (quint64(blob.size()) > partition.sizeBytes) {
+        result.error = QCoreApplication::translate("lufsus::IsoWriter",
+            "UEFI:NTFS boot image (%1 bytes) does not fit into the partition (%2 bytes)")
+            .arg(blob.size()).arg(partition.sizeBytes);
+        return result;
+      }
+      step(base + 10, QCoreApplication::translate("lufsus::IsoWriter",
+                   "Writing the UEFI:NTFS bootloader (%1 bytes)...").arg(blob.size()));
+      if (!writeAt(job.devicePath, partition.offsetBytes, blob, &result.error)) {
+        return result;
+      }
+      result.bytesWritten += partition.sizeBytes;
+      continue;
     }
 
     //--- Раздел мог быть автоматически примонтирован udev/udisks после reread.
@@ -511,9 +603,9 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     const auto extractorLog = [&result](const QString &line) { result.log.append(line); };
     const IsoExtractor::Result extracted =
         transforms.empty()
-            ? IsoExtractor::extract(job.imagePath, mountPoint, extractorLog, prefix)
+            ? IsoExtractor::extract(job.imagePath, mountPoint, extractorLog, prefix, job.fileSystem)
             : IsoExtractor::extractWithTransforms(job.imagePath, mountPoint, transforms,
-                                                  extractorLog, prefix);
+                                                  extractorLog, prefix, job.fileSystem);
     if (!extracted.ok) {
       result.error = extracted.error;
       MountGuard::unmount(mountPoint, true);
@@ -647,13 +739,29 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
       }
     }
 
-    const bool synced = [&]() {
-      QProcess sync;
-      sync.start(QStringLiteral("sync"), {QStringLiteral("-f"), mountPoint});
-      return sync.waitForFinished(120000);
-    }();
+    //--- Сброс кэша на носитель и НЕленивое размонтирование. `umount -l`
+    //    возвращает управление немедленно и не ждёт, пока драйвер ФС
+    //    зафиксирует метаданные: у NTFS остаётся несинхронный $MFTMirr и
+    //    «грязный» том, из-за чего Windows Setup не читает установочные файлы
+    //    («A media driver your computer needs is missing»). Даём sync время и
+    //    размонтируем честно; отложенно — только аварийный откат. ---
+    step(base + 5, QCoreApplication::translate("lufsus::IsoWriter",
+                 "Flushing data to the device..."));
 
-    const MountGuard::Result unmounted = MountGuard::unmount(mountPoint, true);
+    QProcess sync;
+    sync.start(QStringLiteral("sync"), {QStringLiteral("-f"), mountPoint});
+    const bool synced = sync.waitForFinished(30 * 60 * 1000);
+    if (!synced && sync.state() != QProcess::NotRunning) {
+      sync.kill();
+      sync.waitForFinished(2000);
+    }
+
+    MountGuard::Result unmounted = MountGuard::unmount(mountPoint, false);
+    if (!unmounted.ok) {
+      step(base + 5, QCoreApplication::translate("lufsus::IsoWriter",
+                   "Warning: clean unmount failed (%1), falling back to lazy unmount").arg(unmounted.error));
+      unmounted = MountGuard::unmount(mountPoint, true);
+    }
     QDir(mountPoint).rmdir(mountPoint);
 
     if (!synced) {

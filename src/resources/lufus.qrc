@@ -11,6 +11,7 @@
     <file>icons/usb-drive.svg</file>
     <file>styles/lufus.qss</file>
     <file>styles/lufus-dark.qss</file>
+    <file>uefi/uefi-ntfs.img</file>
     <file>translations/lufus_ru.qm</file>
     <file>translations/lufus_en.qm</file>
   </qresource>

@@ -32,12 +32,12 @@
         <translation>Задание содержит небезопасный путь преобразования</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+55"/>
         <source>Malformed job JSON: %1</source>
         <translation>Некорректный JSON задания: %1</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>Job contains a malformed transformation</source>
         <translation>Задание содержит испорченное преобразование</translation>
     </message>
@@ -104,6 +104,26 @@
     </message>
     <message>
         <location line="+32"/>
+        <source>7z is not installed</source>
+        <translation>7z не установлен</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Failed to launch 7z: %1</source>
+        <translation>Не удалось запустить 7z: %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>7z did not finish within 30 minutes</source>
+        <translation>7z не завершился за 30 минут</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>7z exited with code %1</source>
+        <translation>7z завершился с кодом %1</translation>
+    </message>
+    <message>
+        <location line="+30"/>
         <source>Failed to create the libarchive object</source>
         <translation>Не удалось создать объект libarchive</translation>
     </message>
@@ -148,7 +168,7 @@
         <translation>Чтение образа прервано: %1</translation>
     </message>
     <message>
-        <location line="+83"/>
+        <location line="+76"/>
         <source>Failed to create destination directory: %1</source>
         <translation>Не удалось создать каталог назначения: %1</translation>
     </message>
@@ -158,7 +178,12 @@
         <translation>Не удалось перейти в каталог %1</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+15"/>
+        <source>Cannot extract the UDF image (7z failed): %1</source>
+        <translation>Не удалось распаковать UDF-образ (сбой 7z): %1</translation>
+    </message>
+    <message>
+        <location line="+23"/>
         <source>libarchive extracted 0 files (prefix %1), trying bsdtar</source>
         <translation>libarchive извлёк 0 файлов (префикс %1), пробую bsdtar</translation>
     </message>
@@ -173,27 +198,22 @@
         <translation>bsdtar извлёк 0 файлов для префикса %1, пробую p7zip</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="-248"/>
         <source>Contents extracted with 7z</source>
         <translation>Содержимое извлечено с помощью 7z</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+260"/>
         <source>Extraction failed. libarchive: %1. bsdtar: %2. 7z: %3</source>
         <translation>Извлечение не удалось. libarchive: %1. bsdtar: %2. 7z: %3</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-2"/>
         <source>Extraction failed: %1</source>
         <translation>Извлечение не удалось: %1</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Extraction failed. libarchive: %1. bsdtar: %2</source>
-        <translation>Извлечение не удалось. libarchive: %1. bsdtar: %2</translation>
-    </message>
-    <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Contents extracted with bsdtar</source>
         <translation>Содержимое извлечено через bsdtar</translation>
     </message>
@@ -268,7 +288,7 @@
         <translation>Не удалось создать временный каталог монтирования в %1</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="+50"/>
+        <location filename="../../core/IsoWriter.cpp" line="+51"/>
         <source>device returned 0 bytes</source>
         <translation>устройство вернуло 0 байт</translation>
     </message>
@@ -288,7 +308,7 @@
         <translation>Не удалось открыть носитель для записи: %1</translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+82"/>
         <source>Failed to build the partition table</source>
         <translation>Не удалось собрать таблицу разделов</translation>
     </message>
@@ -313,7 +333,7 @@
         <translation>Не удалось определить размер носителя: %1</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+18"/>
         <source>Device is too small: about %1 MB needed, %2 MB available</source>
         <translation>Носитель слишком мал: нужно около %1 МБ, доступно %2 МБ</translation>
     </message>
@@ -353,7 +373,7 @@
         <translation>Не удалось определить размер носителя</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Warning: %1</source>
         <translation>Предупреждение: %1</translation>
     </message>
@@ -378,7 +398,7 @@
         <translation>MBR</translation>
     </message>
     <message>
-        <location line="+237"/>
+        <location line="+262"/>
         <source>Warning: failed to flush partition data to the device</source>
         <translation>Предупреждение: не удалось сбросить данные раздела на носитель</translation>
     </message>
@@ -408,7 +428,7 @@
         <translation>Готово: разделов %1, записано %2 байт</translation>
     </message>
     <message>
-        <location filename="../../core/BootConfigPatcher.cpp" line="+226"/>
+        <location filename="../../core/BootConfigPatcher.cpp" line="+224"/>
         <source>Patched boot config: %1</source>
         <translation>Загрузочный конфиг исправлен: %1</translation>
     </message>
@@ -575,7 +595,7 @@
 <context>
     <name>lufsus::BootloaderInstaller</name>
     <message>
-        <location filename="../../core/BootloaderInstaller.cpp" line="+22"/>
+        <location filename="../../core/BootloaderInstaller.cpp" line="+24"/>
         <source>BIOS bootloader is only installed for the BIOS target</source>
         <translation>BIOS-загрузчик устанавливается только для целевой системы BIOS</translation>
     </message>
@@ -586,31 +606,51 @@
     </message>
     <message>
         <location line="+7"/>
-        <source>No supported BIOS bootloader found in the image (Syslinux/isolinux)</source>
-        <translation>В образе не найден поддерживаемый BIOS-загрузчик (Syslinux/isolinux)</translation>
+        <source>No supported BIOS bootloader found in the image (Syslinux/isolinux/grub)</source>
+        <translation>В образе не найден поддерживаемый BIOS-загрузчик (Syslinux/isolinux/grub)</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+73"/>
+        <source>Bootloader directory not found: skipping bootloader modules</source>
+        <translation>Каталог загрузчика не найден: модули загрузчика пропускаются</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Preparing %1 in %2 for %3</source>
+        <translation>Подготовка %1 в %2 для %3</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Found GRUB modules at %1</source>
+        <translation>Модули GRUB найдены в %1</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Warning: GRUB i386-pc modules not found in image</source>
+        <translation>Предупреждение: модули GRUB i386-pc не найдены в образе</translation>
+    </message>
+    <message>
+        <location line="-115"/>
         <source>Unsupported BIOS bootloader: %1</source>
         <translation>Неподдерживаемый BIOS-загрузчик: %1</translation>
     </message>
     <message>
-        <location line="+68"/>
-        <source>Bootloader directory not found: skipping Syslinux modules</source>
-        <translation>Каталог загрузчика не найден: модули Syslinux пропущены</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Preparing Syslinux in %1 for %2</source>
-        <translation>Подготовка Syslinux в %1 для %2</translation>
-    </message>
-    <message>
-        <location line="+9"/>
+        <location line="+123"/>
         <source>Warning: syslinux is not installed: legacy BIOS boot will not be available</source>
         <translation>Предупреждение: syslinux не установлен: загрузка в режиме legacy BIOS будет недоступна</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+61"/>
+        <source>GRUB directory not found in partition root</source>
+        <translation>Каталог GRUB не найден в корне раздела</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>GRUB BIOS boot sector installed on %1</source>
+        <translation>Загрузочный сектор GRUB BIOS установлен на %1</translation>
+    </message>
+    <message>
+        <location line="+25"/>
         <source>Syslinux boot sector installed on %1</source>
         <translation>Загрузочный сектор Syslinux установлен на %1</translation>
     </message>
@@ -744,6 +784,74 @@
     </message>
 </context>
 <context>
+    <name>lufsus::GrubTool</name>
+    <message>
+        <location filename="../../core/GrubTool.cpp" line="+32"/>
+        <source>%1 not found in PATH</source>
+        <translation>%1 не найден в PATH</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Failed to start %1: %2</source>
+        <translation>Не удалось запустить %1: %2</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Cancelled</source>
+        <translation>Отменено</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>%1 exited with code %2</source>
+        <translation>%1 завершился с кодом %2</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Source GRUB modules directory not found: %1</source>
+        <translation>Каталог исходных модулей GRUB не найден: %1</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Failed to create target GRUB modules directory: %1</source>
+        <translation>Не удалось создать целевой каталог модулей GRUB: %1</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>No GRUB modules found in %1</source>
+        <translation>Модули GRUB не найдены в %1</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Failed to copy %1</source>
+        <translation>Не удалось скопировать %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Copied %1 GRUB modules to %2</source>
+        <translation>Скопировано модулей GRUB: %1 в %2</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>grub-install or grub-mkimage not found in PATH</source>
+        <translation>grub-install или grub-mkimage не найдены в PATH</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Installing GRUB BIOS on %1 (boot-directory=%2)</source>
+        <translation>Установка GRUB BIOS на %1 (boot-directory=%2)</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>grub-install failed</source>
+        <translation>grub-install завершился с ошибкой</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>GRUB BIOS installed successfully</source>
+        <translation>GRUB BIOS успешно установлен</translation>
+    </message>
+</context>
+<context>
     <name>lufsus::ImageOptionsPanel</name>
     <message>
         <location filename="../../ui/ImageOptionsPanel.cpp" line="+36"/>
@@ -870,12 +978,12 @@
 <context>
     <name>lufsus::IsoExtractor</name>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="-122"/>
+        <location filename="../../core/IsoExtractor.cpp" line="-107"/>
         <source>Image not found: %1</source>
         <translation>Образ не найден: %1</translation>
     </message>
     <message>
-        <location line="+164"/>
+        <location line="+149"/>
         <location line="+109"/>
         <source>Failed to create directory %1</source>
         <translation>Не удалось создать каталог %1</translation>
@@ -945,7 +1053,7 @@
 <context>
     <name>lufsus::IsoImage</name>
     <message>
-        <location filename="../../core/IsoImage.cpp" line="+107"/>
+        <location filename="../../core/IsoImage.cpp" line="+88"/>
         <source>image not found: %1</source>
         <translation>образ не найден: %1</translation>
     </message>
@@ -975,7 +1083,7 @@
         <translation>неподдерживаемая версия дескриптора тома: %1</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+12"/>
         <source>PVD reports zero volume space size</source>
         <translation>PVD сообщает нулевой размер тома</translation>
     </message>
@@ -996,7 +1104,7 @@
 <context>
     <name>lufsus::IsoLayoutPlanner</name>
     <message>
-        <location line="+121"/>
+        <location line="+131"/>
         <source>ESP</source>
         <translation>ESP</translation>
     </message>
@@ -1011,7 +1119,7 @@
         <translation>Носитель слишком мал для ESP и раздела с содержимым: создан один раздел, загрузка UEFI может не работать</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+22"/>
         <source>Main</source>
         <translation>Основной</translation>
     </message>
@@ -1021,7 +1129,12 @@
         <translation>Носитель слишком мал для раздела с содержимым образа</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
+        <source>UEFI:NTFS</source>
+        <translation>UEFI:NTFS</translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Windows image: using a single FAT32 partition so that the boot manager and the boot image share the same volume</source>
         <translation>Windows-образ: используется один FAT32-раздел, чтобы загрузчик и образ загрузки лежали на одном томе</translation>
     </message>
@@ -1029,6 +1142,21 @@
         <location line="+4"/>
         <source>Windows boot files require FAT32: the whole image is written to a FAT32 partition</source>
         <translation>Загрузочные файлы Windows требуют FAT32: весь образ записывается в FAT32-раздел</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Windows image: the install image is larger than 4 GB, using NTFS</source>
+        <translation>Windows-образ: установочный образ больше 4 ГБ, используется NTFS</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>UEFI boot from NTFS uses the UEFI:NTFS bootloader (FAT32, %1)</source>
+        <translation>Загрузка UEFI из NTFS выполняется загрузчиком UEFI:NTFS (FAT32, %1)</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>BIOS boot from NTFS is not guaranteed: prefer the UEFI target</source>
+        <translation>Загрузка BIOS из NTFS не гарантируется: предпочтительна цель UEFI</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -1114,26 +1242,41 @@
 <context>
     <name>lufsus::IsoWriter</name>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="-614"/>
+        <location filename="../../core/IsoWriter.cpp" line="-649"/>
         <location line="+23"/>
         <source>Failed to reread the partition table of %1: %2</source>
         <translation>Не удалось перечитать таблицу разделов %1: %2</translation>
     </message>
     <message>
         <location line="+53"/>
-        <location line="+124"/>
+        <location line="+128"/>
         <source>Invalid device path: %1</source>
         <translation>Некорректный путь носителя: %1</translation>
     </message>
     <message>
-        <location line="-87"/>
+        <location line="-91"/>
         <source>Failed to write partition table to %1: %2</source>
         <translation>Не удалось записать таблицу разделов в %1: %2</translation>
     </message>
     <message>
-        <location line="+236"/>
+        <location line="+246"/>
         <source>Partition %1/%2: %3 (%4)</source>
         <translation>Раздел %1/%2: %3 (%4)</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Cannot read the UEFI:NTFS boot image from resources</source>
+        <translation>Не удалось прочитать образ загрузчика UEFI:NTFS из ресурсов</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>UEFI:NTFS boot image (%1 bytes) does not fit into the partition (%2 bytes)</source>
+        <translation>Образ загрузчика UEFI:NTFS (%1 байт) не помещается в раздел (%2 байт)</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Writing the UEFI:NTFS bootloader (%1 bytes)...</source>
+        <translation>Запись загрузчика UEFI:NTFS (%1 байт)…</translation>
     </message>
     <message>
         <location line="+90"/>
@@ -1249,13 +1392,13 @@
     <message>
         <location line="+1"/>
         <location line="+317"/>
-        <location line="+275"/>
+        <location line="+279"/>
         <location line="+32"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
     <message>
-        <location line="-621"/>
+        <location line="-625"/>
         <source>Starting %1 %2</source>
         <translation>Запуск %1 %2</translation>
     </message>
@@ -1266,136 +1409,136 @@
     </message>
     <message>
         <location line="+27"/>
-        <location line="+800"/>
+        <location line="+804"/>
         <source>Boot selection:</source>
         <translation>Выбор загрузки:</translation>
     </message>
     <message>
-        <location line="-797"/>
+        <location line="-801"/>
         <location line="+13"/>
-        <location line="+791"/>
+        <location line="+795"/>
         <location line="+15"/>
         <source>ISO Image file</source>
         <translation>Образ ISO</translation>
     </message>
     <message>
-        <location line="-818"/>
+        <location line="-822"/>
         <location line="+14"/>
-        <location line="+790"/>
+        <location line="+794"/>
         <location line="+15"/>
         <source>Raw disk image (DD)</source>
         <translation>Образ диска DD (побайтово)</translation>
     </message>
     <message>
-        <location line="-818"/>
-        <location line="+809"/>
+        <location line="-822"/>
+        <location line="+813"/>
         <source>ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte.</source>
         <translation>ISO: образ распаковывается, носитель получает таблицу разделов и файловую систему. DD: образ копируется байт в байт.</translation>
     </message>
     <message>
-        <location line="-802"/>
-        <location line="+804"/>
+        <location line="-806"/>
+        <location line="+808"/>
         <source>Other boot options</source>
         <translation>Другие параметры загрузки</translation>
     </message>
     <message>
-        <location line="-793"/>
-        <location line="+796"/>
+        <location line="-797"/>
+        <location line="+800"/>
         <source>Theme</source>
         <translation>Тема</translation>
     </message>
     <message>
-        <location line="-788"/>
-        <location line="+794"/>
+        <location line="-792"/>
+        <location line="+798"/>
         <source>System</source>
         <translation>Системная</translation>
     </message>
     <message>
-        <location line="-788"/>
-        <location line="+789"/>
+        <location line="-792"/>
+        <location line="+793"/>
         <source>Light</source>
         <translation>Светлая</translation>
     </message>
     <message>
-        <location line="-783"/>
-        <location line="+784"/>
+        <location line="-787"/>
+        <location line="+788"/>
         <source>Dark</source>
         <translation>Тёмная</translation>
     </message>
     <message>
-        <location line="-773"/>
-        <location line="+766"/>
+        <location line="-777"/>
+        <location line="+770"/>
         <source>Language</source>
         <translation>Язык</translation>
     </message>
     <message>
-        <location line="-760"/>
-        <location line="+770"/>
+        <location line="-764"/>
+        <location line="+774"/>
         <source>System language</source>
         <translation>Системный</translation>
     </message>
     <message>
-        <location line="-758"/>
+        <location line="-762"/>
         <source>English</source>
         <translation>English</translation>
     </message>
     <message>
         <location line="+11"/>
-        <location line="+751"/>
+        <location line="+755"/>
         <source>Clear log</source>
         <translation>Очистить журнал</translation>
     </message>
     <message>
-        <location line="-750"/>
-        <location line="+751"/>
+        <location line="-754"/>
+        <location line="+755"/>
         <source>Show full log...</source>
         <translation>Показать журнал целиком...</translation>
     </message>
     <message>
-        <location line="-748"/>
-        <location line="+753"/>
+        <location line="-752"/>
+        <location line="+757"/>
         <source>SELECT</source>
         <translation>ОБРАЗ</translation>
     </message>
     <message>
-        <location line="-726"/>
-        <location line="+687"/>
+        <location line="-730"/>
+        <location line="+691"/>
         <source>Status:</source>
         <translation>Состояние:</translation>
     </message>
     <message>
-        <location line="-663"/>
-        <location line="+412"/>
+        <location line="-667"/>
+        <location line="+416"/>
         <location line="+37"/>
         <location line="+254"/>
         <source>READY</source>
         <translation>ГОТОВО</translation>
     </message>
     <message>
-        <location line="-699"/>
+        <location line="-703"/>
         <source>Write the image to the device</source>
         <translation>Записать образ на носитель</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+668"/>
+        <location line="+672"/>
         <source>Additional actions</source>
         <translation>Дополнительные действия</translation>
     </message>
     <message>
-        <location line="-664"/>
-        <location line="+683"/>
+        <location line="-668"/>
+        <location line="+687"/>
         <source>Check device for bad blocks...</source>
         <translation>Проверить носитель на битые блоки...</translation>
     </message>
     <message>
-        <location line="-679"/>
-        <location line="+680"/>
+        <location line="-683"/>
+        <location line="+684"/>
         <source>Show internal disks</source>
         <translation>Показывать внутренние диски</translation>
     </message>
     <message>
-        <location line="-675"/>
+        <location line="-679"/>
         <source>Disks installed inside the computer case will appear in the list.
 Writing to them requires confirmation.</source>
         <translation>В списке появятся диски, установленные внутри корпуса.
@@ -1502,7 +1645,7 @@ Writing to them requires confirmation.</source>
         <translation>В режиме DD опции Windows недоступны: образ будет скопирован без изменений</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+37"/>
         <source>Windows options unavailable</source>
         <translation>Опции Windows недоступны</translation>
     </message>
@@ -1824,7 +1967,7 @@ Continue?</source>
         <translation>  —  %1 из %2</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+29"/>
         <source>ETA: %1</source>
         <translation>Осталось: %1</translation>
     </message>
@@ -1966,7 +2109,7 @@ Continue?</source>
         <translation>%1 завершился аварийно</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+66"/>
         <source>Registry tool %1 not found in PATH. Needed to disable the TPM, Secure Boot and RAM checks. Install the &apos;chntpw&apos; package.</source>
         <translation>Утилита реестра %1 не найдена в PATH. Нужна, чтобы отключить проверки TPM, Secure Boot и объёма ОЗУ. Установите пакет «chntpw».</translation>
     </message>
@@ -2027,12 +2170,12 @@ Continue?</source>
     <name>lufsus::RootAuthority</name>
     <message>
         <location filename="../../core/RootAuthority.cpp" line="+102"/>
-        <location line="+118"/>
+        <location line="+137"/>
         <source>Write cancelled</source>
         <translation>Запись отменена</translation>
     </message>
     <message>
-        <location line="-114"/>
+        <location line="-133"/>
         <source>Privileged process crashed</source>
         <translation>Привилегированный процесс аварийно завершился</translation>
     </message>
@@ -2043,17 +2186,17 @@ Continue?</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+31"/>
+        <location line="+50"/>
         <source>Failed to launch pkexec: %1</source>
         <translation>Не удалось запустить pkexec: %1</translation>
     </message>
     <message>
-        <location line="-29"/>
+        <location line="-48"/>
         <source>Process error: %1</source>
         <translation>Ошибка процесса: %1</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+55"/>
         <source>Process is not running</source>
         <translation>Процесс не запущен</translation>
     </message>
@@ -2204,13 +2347,12 @@ Continue?</source>
         <location line="+22"/>
         <location line="+23"/>
         <location line="+87"/>
-        <location line="+29"/>
-        <location line="+54"/>
+        <location line="+58"/>
         <source>WIM file not found: %1</source>
         <translation>файл WIM не найден: %1</translation>
     </message>
     <message>
-        <location line="-201"/>
+        <location line="-176"/>
         <source>Failed to read the WIM description</source>
         <translation>не удалось прочитать описание WIM</translation>
     </message>
@@ -2236,12 +2378,11 @@ Continue?</source>
     </message>
     <message>
         <location line="+22"/>
-        <location line="+29"/>
         <source>Failed to create directory: %1</source>
         <translation>не удалось создать каталог: %1</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+34"/>
         <source>Source file is not set for %1</source>
         <translation>не задан исходный файл для %1</translation>
     </message>
@@ -2306,7 +2447,7 @@ Continue?</source>
         <translation>Не удалось извлечь %1 из %2: %3</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+9"/>
         <source>Extracted %1 from %2</source>
         <translation>Извлечено %1 из %2</translation>
     </message>
@@ -2334,7 +2475,7 @@ Continue?</source>
 <context>
     <name>lufsus::WindowsCustomizer</name>
     <message>
-        <location filename="../../core/windows/WindowsCustomizer.cpp" line="+37"/>
+        <location filename="../../core/windows/WindowsCustomizer.cpp" line="+39"/>
         <source>boot.wim not found: TPM/Secure Boot/RAM requirements cannot be bypassed offline</source>
         <translation>boot.wim не найден: требования TPM/Secure Boot/ОЗУ нельзя обойти офлайн</translation>
     </message>
@@ -2362,7 +2503,7 @@ Continue?</source>
 <context>
     <name>lufsus::WindowsImage</name>
     <message>
-        <location filename="../../core/windows/WindowsImage.cpp" line="+115"/>
+        <location filename="../../core/windows/WindowsImage.cpp" line="+141"/>
         <source>sources/boot.wim not found: the hardware requirements bypass will not work</source>
         <translation>sources/boot.wim не найден: обход требований к оборудованию не сработает</translation>
     </message>
@@ -2372,22 +2513,22 @@ Continue?</source>
         <translation>образ установки больше 4 ГБ: требуется раздел NTFS</translation>
     </message>
     <message>
-        <location line="+212"/>
+        <location line="+224"/>
         <source>image not found: %1</source>
         <translation>образ не найден: %1</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>failed to read the image: %1</source>
         <translation>не удалось прочитать образ: %1</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+38"/>
         <source>Windows detection requires libarchive: rebuild with LUFUS_WITH_LIBARCHIVE</source>
         <translation>для определения Windows нужен libarchive: пересоберите с LUFUS_WITH_LIBARCHIVE</translation>
     </message>
     <message>
-        <location line="+65"/>
+        <location line="+73"/>
         <source>not a Windows installation image</source>
         <translation>это не установочный образ Windows</translation>
     </message>
@@ -2561,7 +2702,7 @@ Continue?</source>
 <context>
     <name>main</name>
     <message>
-        <location filename="../../main.cpp" line="+328"/>
+        <location filename="../../main.cpp" line="+275"/>
         <source>Image not found: %1</source>
         <translation>Образ не найден: %1</translation>
     </message>
@@ -2581,7 +2722,7 @@ Continue?</source>
         <translation>Запись запрещена: %1</translation>
     </message>
     <message>
-        <location line="+174"/>
+        <location line="+235"/>
         <source>Найдено битых блоков: %1</source>
         <translation>Найдено битых блоков: %1</translation>
     </message>

@@ -28,6 +28,12 @@ struct WriteJob {
   /// (как Rufus), а не в ESP + контент-раздел.
   bool isWindows = false;
 
+  /// install.wim/esd у Windows-образа больше предела FAT32 (4 ГиБ). В этом
+  /// случае вместо единого FAT32-тома используется больший NTFS-раздел, а
+  /// прошивке UEFI помогает загрузчик UEFI:NTFS с отдельного маленького FAT
+  /// (схема Rufus). Для образов, помещающихся в FAT32, — false.
+  bool windowsInstallExceeds4GiB = false;
+
   bool verifyAfterWrite = true;         ///< Обратное чтение после записи
   bool formatOnWrite = true;            ///< Переформатировать носитель перед записью
 

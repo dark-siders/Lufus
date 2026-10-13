@@ -11,6 +11,9 @@
 , syslinux
 , grub2
 , e2fsprogs
+, dosfstools
+, ntfs3g
+, exfatprogs
 , makeWrapper
 }:
 
@@ -58,15 +61,21 @@ stdenv.mkDerivation (finalAttrs: {
     #--- mkfs.ext4/mkfs.ext2 нужны и для ФС ext4, и для файла постоянного
     #    хранилища casper-rw ---
     e2fsprogs
+    #--- mkfs.vfat (FAT32), mkntfs/ntfs-3g (NTFS + крупные Windows-образы),
+    #    mkfs.exfat (exFAT) ---
+    dosfstools
+    ntfs3g
+    exfatprogs
   ];
 
   postFixup = ''
-    #--- wimlib-imagex, reged, bsdtar, 7z, syslinux и grub-install нужны воркеру
-    #    в момент записи, а не только на этапе сборки: без PATH они не находятся,
-    #    а pkexec чистит окружение. 7z к тому же — единственная читалка UDF-образов
-    #    Windows (libarchive в nixpkgs собран без UDF) ---
+    #--- wimlib-imagex, reged, bsdtar, 7z, syslinux, grub-install, mkfs.* и
+    #    ntfs-3g нужны воркеру в момент записи, а не только на этапе сборки: без
+    #    PATH они не находятся, а pkexec чистит окружение. 7z к тому же —
+    #    единственная читалка UDF-образов Windows (libarchive в nixpkgs собран
+    #    без UDF), ntfs-3g — для NTFS-раздела крупных Windows-образов. ---
     wrapProgram $out/bin/lufus \
-      --prefix PATH : ${lib.makeBinPath [ wimlib chntpw libarchive p7zip syslinux grub2 e2fsprogs ]}
+      --prefix PATH : ${lib.makeBinPath [ wimlib chntpw libarchive p7zip syslinux grub2 e2fsprogs dosfstools ntfs3g exfatprogs ]}
   '';
 
   cmakeFlags = [

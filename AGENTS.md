@@ -316,6 +316,63 @@ Linux Mint в ISO-режиме — OK; DD-режим (`.img`/`.dd` + вериф�
   диск) пропускается — GUI уже подтвердил. `checkLimits` оставлен как есть.
 - `ctest` 15/15 зелёный.
 
+### 6.5 Крупные Windows-образы (>4 ГиБ): NTFS + UEFI:NTFS (2026-10-12)
+- Проблема: 25H2/26H2 содержат `sources/install.wim` 6.5–7.8 ГиБ, а FAT32 не
+  держит файл больше 4 ГиБ. Прошлый прогон 25H2: FAT32-раздел не вместил
+  `install.wim`, распаковка упала на пустой ISO9660-части (135 байт маркера
+  README.TXT), но запись отчиталась как успешная.
+- Решение (схема Rufus): для UEFI-образа Windows с install-файлом > 4 ГиБ —
+  большой **NTFS**-раздел со всем содержимым + маленький **FAT (1 МиБ)** с
+  загрузчиком **UEFI:NTFS** (`EFI:NTFS`-loaders + драйвер `EFI/Rufus/ntfs_x64.efi`),
+  который учит прошивку UEFI читать NTFS. В GPT контент — Basic Data, загрузчик —
+  ESP; в MBR контент — 0x07, настоящий ESP — 0xEF. Образы, помещающиеся в FAT32
+  (24H2, install.esd 3.77 ГБ), по-прежнему идут в единый FAT32-том.
+- BIOS + крупный Windows → NTFS без UEFI:NTFS, с предупреждением (загрузка BIOS
+  из NTFS не гарантируется). 7z-распаковка UDF теперь **жёстко падает** при
+  ошибке — иначе записывался пустой ISO9660-корень и рапортовался успех.
+- Реализация: `PlannedPartition::rawImage`, ветка планировщика по флагу
+  `windowsInstallExceeds4GiB` (`WriteJob`, JSON), запись `uefi-ntfs.img` из qrc
+  байтами по смещению раздела (`IsoWriter`), MBR-ESP 0xEF в `buildTables`,
+  чтение номера сборки из `sources/idwbinfo.txt` (25H2/26H2 без ei.cfg).
+- Вендоринг: `src/resources/uefi/uefi-ntfs.img` (sha256 `72683fa1…`, из Rufus,
+  GPLv3) + запись в `lufus.qrc`; в `default.nix` и AppImage добавлены
+  `dosfstools`/`ntfs3g`/`exfatprogs` (mkfs.*, ntfs-3g). Тесты `tst_isomode`,
+  `tst_windowsinfo` дополнены. `ctest` 15/15, `nix build` зелёный.
+
+### 6.6 FAT32 + `install.wim` > 4 ГиБ: сплит ДО распаковки (2026-10-13)
+- Симптом: запись 25H2 в режиме FAT32 падала с
+  `Cannot extract the UDF image (7z failed): ERROR: E_FAIL`.
+- Причина: 7z пытался извлечь `sources/install.wim` (6.12 ГиБ) **прямо в
+  FAT32**-раздел, а FAT32 не принимает файл больше 4 ГиБ. Прежний «сплит после
+  распаковки» до этого шага просто не доходил (а до правки планировщика падал
+  ещё раньше — на `wimlib-imagex split: No space left on device` из-за
+  маленького раздела).
+- Решение — резать WIM **во время** распаковки (как Rufus, режим split WIM):
+  - `IsoExtractor::extract()` получил параметр `FileSystemKind`;
+  - при `Fat32` и пустом префиксе через `WindowsImage::inspectIso()` находится
+    крупный установочный образ (`install.wim|esd` > 4 ГиБ);
+  - он исключается из основной распаковки (`7z -x!<путь>`, `bsdtar --exclude`,
+    фильтр записей в libarchive);
+  - отдельно извлекается во временный каталог (`QTemporaryDir`, обычно `/tmp`),
+    там `wimlib-imagex split … 4000` режет его на части, и готовые
+    `install.swm`/`install2.swm` кладутся в `sources/` носителя
+    (`performWimSplit`). Временный каталог удаляется сам.
+  - `extractWithTransforms()` больше не сплитит сам, а передаёт `fileSystem` в
+    `extract()`; оба no-transform и transform пути в `IsoWriter` его передают.
+- Планировщик: `windowsFat32OneVolume = windowsIso && mainFs == Fat32` — при
+  **явном** FAT32 (и UEFI, и BIOS) один FAT32-том на весь диск; `windowsNtfs` —
+  только когда ФС не FAT32. Схема NTFS + UEFI:NTFS остаётся для авто/не-FAT32.
+- Проверено без устройства (harness на реальном `Win11_25H2.iso`): извлечены все
+  файлы кроме `install.wim`, получены `install.swm` 3.89 ГиБ + `install2.swm`
+  2.20 ГиБ (обе < 4 ГиБ). `ctest` 15/15, `nix build` зелёный.
+- `nix run .#lufus` работает **без** `nix develop`: wrapper несёт PATH с
+  `7z`/`wimlib-imagex`/`reged`/`mkfs.*`. GUI проверен запуском.
+- Заодно: в `IsoWriter` `sync -f` ждёт до 30 мин (не убивается по 120 с), а
+  размонтирование — неленивое с откатом на lazy (лечит «грязный» NTFS-том,
+  `$MFTMirr does not match $MFT`).
+- Новые строки в `.ts` пока не переведены (при следующей правке — `lupdate`).
+  **Не закоммичено.**
+
 ## 7. Linux Live (single-volume, Syslinux BIOS, persistence)
 
 Статус: **завершено по коду**, тесты зелёные; Mint в ISO-режиме проверен на

@@ -1,5 +1,7 @@
 #include "core/IsoExtractor.h"
 
+#include "core/windows/WindowsImage.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
@@ -8,6 +10,7 @@
 #include <QProcess>
 #include <QStandardPaths>
 #include <QStringList>
+#include <QTemporaryDir>
 
 #if defined(LUFUS_HAVE_LIBARCHIVE)
 #include <archive.h>
@@ -22,7 +25,8 @@ constexpr qint64 kBlockSize = 64 * 1024;
 
 IsoExtractor::Result runBsdtar(const QString &imagePath,
                               const QString &destinationDir,
-                              const QString &prefix)
+                              const QString &prefix,
+                              const QStringList &excludePaths)
 {
   IsoExtractor::Result result;
   result.usedProgram = QStringLiteral("bsdtar");
@@ -43,6 +47,16 @@ IsoExtractor::Result runBsdtar(const QString &imagePath,
     for (const QString &variant : variants) {
       arguments << QStringLiteral("--include") << variant;
       arguments << QStringLiteral("--include") << variant + QStringLiteral("/*");
+    }
+  }
+
+  //--- Исключения нужны при сплите крупного install.wim: FAT32 не примет файл
+  //    больше 4 ГиБ, поэтому он распаковывается отдельно во временный каталог.
+  //    Шаблон bsdtar сверяется с путём целиком; перебираем регистр написания. ---
+  for (const QString &exclude : excludePaths) {
+    const QStringList variants{exclude, exclude.toLower(), exclude.toUpper()};
+    for (const QString &variant : variants) {
+      arguments << QStringLiteral("--exclude") << variant;
     }
   }
 
@@ -81,12 +95,84 @@ IsoExtractor::Result runBsdtar(const QString &imagePath,
   return result;
 }
 
+/// Распаковка через 7z: основной путь для UDF-образов и последняя попытка
+/// после libarchive/bsdtar. 7z читает UDF, который nixpkgs-libarchive не умеет.
+IsoExtractor::Result run7z(const QString &imagePath,
+                           const QString &destinationDir,
+                           const QString &prefix,
+                           const IsoExtractor::LogFn &log,
+                           const QStringList &excludePaths)
+{
+  IsoExtractor::Result result;
+  result.usedProgram = QStringLiteral("7z");
+
+  const QString program = QStandardPaths::findExecutable(QStringLiteral("7z"));
+  if (program.isEmpty()) {
+    result.error = QCoreApplication::translate("lufsus", "7z is not installed");
+    return result;
+  }
+
+  QProcess process;
+  // Не используем setWorkingDirectory — 7z может некорректно работать
+  // с точками монтирования как с рабочей директорией.
+  QStringList args{QStringLiteral("x"), QStringLiteral("-y"),
+                   QStringLiteral("-o") + destinationDir, imagePath};
+  if (!prefix.isEmpty()) {
+    const QStringList variants{prefix, prefix.toLower(), prefix.toUpper()};
+    for (const QString &variant : variants) {
+      args << variant << variant + QStringLiteral("/*");
+    }
+  }
+
+  //--- Исключения нужны при сплите крупного install.wim: FAT32 не примет файл
+  //    больше 4 ГиБ, поэтому он распаковывается отдельно во временный каталог.
+  //    Синтаксис 7z: -x!<путь> ---
+  for (const QString &exclude : excludePaths) {
+    args << QStringLiteral("-x!") + exclude;
+  }
+
+  process.start(program, args);
+  if (!process.waitForStarted(10000)) {
+    result.error = QCoreApplication::translate("lufsus", "Failed to launch 7z: %1").arg(process.errorString());
+    return result;
+  }
+  if (!process.waitForFinished(30 * 60 * 1000)) {
+    process.kill();
+    process.waitForFinished(2000);
+    result.error = QCoreApplication::translate("lufsus", "7z did not finish within 30 minutes");
+    return result;
+  }
+  if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+    result.error = QString::fromLocal8Bit(process.readAllStandardError()).trimmed();
+    if (result.error.isEmpty()) {
+      result.error = process.errorString();
+    }
+    if (result.error.isEmpty()) {
+      result.error = QCoreApplication::translate("lufsus", "7z exited with code %1").arg(process.exitCode());
+    }
+    return result;
+  }
+
+  QDirIterator it(destinationDir, QDir::Files, QDirIterator::Subdirectories);
+  while (it.hasNext()) {
+    it.next();
+    result.files += 1;
+    result.bytes += it.fileInfo().size();
+  }
+  result.ok = true;
+  if (log) {
+    log(QCoreApplication::translate("lufsus", "Contents extracted with 7z"));
+  }
+  return result;
+}
+
 #if defined(LUFUS_HAVE_LIBARCHIVE)
 
 IsoExtractor::Result runLibarchive(const QString &imagePath,
                                    const QString &destinationDir,
                                    const IsoExtractor::LogFn &log,
-                                   const QString &prefix)
+                                   const QString &prefix,
+                                   const QStringList &excludePaths)
 {
   IsoExtractor::Result result;
   result.usedProgram = QStringLiteral("libarchive");
@@ -126,7 +212,18 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
   while ((status = archive_read_next_header(source, &entry)) == ARCHIVE_OK) {
     const QString name = QString::fromUtf8(archive_entry_pathname_utf8(entry));
     if (!prefix.isEmpty() && !name.startsWith(prefix, Qt::CaseInsensitive)) {
-      archive_read_data_skip(source);
+      continue;
+    }
+    //--- Крупный install.wim исключаем: он распаковывается отдельно, чтобы
+    //    не упереться в предел файла FAT32 в 4 ГиБ ---
+    bool excluded = false;
+    for (const QString &exclude : excludePaths) {
+      if (name.compare(exclude, Qt::CaseInsensitive) == 0) {
+        excluded = true;
+        break;
+      }
+    }
+    if (excluded) {
       continue;
     }
 
@@ -194,17 +291,13 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
 #endif // LUFUS_HAVE_LIBARCHIVE
 
 } // namespace
-
-#if defined(LUFUS_HAVE_LIBARCHIVE)
-namespace {
-
 /// Есть ли в образе дескриптор UDF («NSR02»/«NSR03» в VRS после ISO9660).
 ///
-/// nixpkgs-libarchive собран без UDF и видит UDF-образы Windows пустыми:
-/// без этой проверки пустой результат принимался бы за честную пустоту
-/// (например, в синтетических тестовых образах без файлов), и запись
-/// молча продолжилась бы с пустым разделом.
-bool imageHasUdf(const QString &imagePath)
+/// nixpkgs-libarchive собран без UDF и видит UDF-образы Windows почти пустыми:
+/// в ISO9660-корне остаётся лишь маркер README.TXT (25H2/26H2) либо пусто
+/// (24H2). Без этой проверки такой результат принимался бы за честную
+/// распаковку, и на носитель попадал бы один README.TXT вместо содержимого.
+bool IsoExtractor::imageHasUdf(const QString &imagePath)
 {
   QFile file(imagePath);
   if (!file.open(QIODevice::ReadOnly)) {
@@ -218,8 +311,114 @@ bool imageHasUdf(const QString &imagePath)
   return head.contains("NSR02") || head.contains("NSR03");
 }
 
-} // namespace
-#endif
+/// Извлечь крупный install.wim|esd из образа во временный каталог и разбить его
+/// на .swm-части в sources/ раздела назначения.
+///
+/// FAT32 не принимает файл больше 4 ГиБ, поэтому 7z при прямой распаковке
+/// install.wim на FAT32 падает с E_FAIL. Файл сначала извлекается во временный
+/// каталог на обычной ФС (обычно /tmp), там сплитится wimlib-imagex на части по
+/// ~3.91 ГиБ, и уже готовые .swm кладутся на носитель.
+///
+/// Возвращает пустую строку при успехе, иначе текст ошибки.
+QString performWimSplit(const QString &imagePath,
+                        const QString &memberPath,
+                        const QString &destinationDir,
+                        const IsoExtractor::LogFn &log)
+{
+  const QString sevenZip = QStandardPaths::findExecutable(QStringLiteral("7z"));
+  if (sevenZip.isEmpty()) {
+    return QCoreApplication::translate("lufsus", "7z is not installed");
+  }
+  const QString wimlib = QStandardPaths::findExecutable(QStringLiteral("wimlib-imagex"));
+  if (wimlib.isEmpty()) {
+    return QCoreApplication::translate(
+        "lufsus", "wimlib-imagex not found: install wimlib (required for WIM splitting on FAT32)");
+  }
+
+  QTemporaryDir stage;
+  if (!stage.isValid()) {
+    return QCoreApplication::translate(
+        "lufsus", "Failed to create a temporary directory for WIM splitting");
+  }
+
+  //--- 1. Извлекаем только установочный образ во временный каталог ---
+  if (log) {
+    log(QCoreApplication::translate("lufsus", "Extracting %1 for splitting...").arg(memberPath));
+  }
+  {
+    QProcess extract;
+    extract.start(sevenZip, {QStringLiteral("x"), QStringLiteral("-y"),
+                             QStringLiteral("-o") + stage.path(), imagePath, memberPath});
+    if (!extract.waitForStarted(10000)) {
+      return QCoreApplication::translate("lufsus", "Failed to launch 7z: %1").arg(extract.errorString());
+    }
+    if (!extract.waitForFinished(30 * 60 * 1000)) {
+      extract.kill();
+      extract.waitForFinished(2000);
+      return QCoreApplication::translate("lufsus", "7z did not finish within 30 minutes");
+    }
+    if (extract.exitStatus() != QProcess::NormalExit || extract.exitCode() != 0) {
+      const QString err = QString::fromLocal8Bit(extract.readAllStandardError()).trimmed();
+      return QCoreApplication::translate("lufsus", "Failed to extract %1: %2")
+          .arg(memberPath, err.isEmpty() ? extract.errorString() : err);
+    }
+  }
+
+  const QString staged = stage.path() + QLatin1Char('/') + memberPath;
+  if (!QFileInfo::exists(staged)) {
+    return QCoreApplication::translate("lufsus", "The extracted %1 was not found").arg(memberPath);
+  }
+
+  //--- 2. Сплит на части по 4000 МБ ≈ 3.91 ГиБ (безопасно под предел FAT32) ---
+  if (log) {
+    const qint64 sz = QFileInfo(staged).size();
+    log(QCoreApplication::translate("lufsus", "Splitting %1 (%2 MiB) into parts...")
+            .arg(memberPath)
+            .arg(sz / (1024 * 1024)));
+  }
+  if (!QDir().mkpath(destinationDir + QStringLiteral("/sources"))) {
+    return QCoreApplication::translate("lufsus", "Failed to create the sources directory on the device");
+  }
+  const QString outputBase = destinationDir + QStringLiteral("/sources/install.swm");
+
+  //--- Возможные остатки от прошлой попытки (частичный сплит) ---
+  {
+    const QDir out(destinationDir + QStringLiteral("/sources"));
+    const QStringList oldParts =
+        out.entryList(QStringList() << QStringLiteral("install*.swm"), QDir::Files);
+    for (const QString &f : oldParts) {
+      QFile::remove(out.absoluteFilePath(f));
+    }
+  }
+
+  {
+    QProcess split;
+    split.start(wimlib, {QStringLiteral("split"), staged, outputBase, QStringLiteral("4000")});
+    if (!split.waitForStarted(10000)) {
+      return QCoreApplication::translate("lufsus", "Failed to launch wimlib-imagex: %1").arg(split.errorString());
+    }
+    if (!split.waitForFinished(60 * 60 * 1000)) {
+      split.kill();
+      split.waitForFinished(2000);
+      return QCoreApplication::translate("lufsus", "wimlib-imagex split did not finish within 60 minutes");
+    }
+    if (split.exitStatus() != QProcess::NormalExit || split.exitCode() != 0) {
+      const QString err = QString::fromLocal8Bit(split.readAllStandardError()).trimmed();
+      return QCoreApplication::translate("lufsus", "wimlib-imagex split failed: %1")
+          .arg(err.isEmpty() ? split.errorString() : err);
+    }
+  }
+
+  if (log) {
+    const QDir out(destinationDir + QStringLiteral("/sources"));
+    const QStringList parts = out.entryList(QStringList() << QStringLiteral("install*.swm"), QDir::Files);
+    for (const QString &p : parts) {
+      const qint64 sz = QFileInfo(out.absoluteFilePath(p)).size();
+      log(QCoreApplication::translate("lufsus", "  %1 (%2 MiB)").arg(p).arg(sz / (1024 * 1024)));
+    }
+  }
+  return QString();
+}
 
 bool IsoExtractor::libarchiveAvailable()
 {
@@ -250,7 +449,8 @@ bool IsoExtractor::isSafeEntryPath(const QString &path)
 IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
                                            const QString &destinationDir,
                                            const LogFn &log,
-                                           const QString &prefix)
+                                           const QString &prefix,
+                                           FileSystemKind fileSystem)
 {
   Result result;
 
@@ -266,6 +466,27 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
     return result;
   }
 
+  //--- FAT32 не принимает файл больше 4 ГиБ. Если у Windows-образа
+  //    install.wim|esd крупнее, распаковать его на носитель напрямую нельзя
+  //    (7z падает с E_FAIL). Такой файл исключаем из основной распаковки,
+  //    отдельно извлекаем во временный каталог, сплитим на .swm и кладём
+  //    части в sources/ носителя — как Rufus в режиме разбиения WIM. ---
+  QString installMember;
+  if (fileSystem == FileSystemKind::Fat32 && prefix.isEmpty()) {
+    QString winError;
+    const WindowsImageInfo winInfo = WindowsImage::inspectIso(imagePath, &winError);
+    if (winInfo.installImageExceeds4GiB && !winInfo.installImagePath.isEmpty()) {
+      installMember = winInfo.installImagePath;
+    }
+  }
+  const QStringList excludePaths =
+      installMember.isEmpty() ? QStringList{} : QStringList{installMember};
+  if (!installMember.isEmpty() && log) {
+    log(QCoreApplication::translate(
+            "lufsus", "%1 is larger than 4 GiB; it will be split into .swm parts for FAT32")
+            .arg(installMember));
+  }
+
   //--- Смена каталога: libarchive пишет относительно текущего каталога ---
   const QString oldCwd = QDir::currentPath();
   if (!QDir::setCurrent(destinationDir)) {
@@ -273,8 +494,55 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
     return result;
   }
 
+  //--- Финализация распаковки: разбиение крупного установочного образа.
+  //    Части .swm не попадают в прежний подсчёт файлов, поэтому пересчитываем. ---
+  const auto finish = [&](Result &res) -> Result & {
+    if (!res.ok || installMember.isEmpty()) {
+      return res;
+    }
+    const QString splitError = performWimSplit(imagePath, installMember, destinationDir, log);
+    if (!splitError.isEmpty()) {
+      res.ok = false;
+      res.error = splitError;
+      if (log) {
+        log(res.error);
+      }
+      return res;
+    }
+    QDirIterator it(destinationDir, QDir::Files, QDirIterator::Subdirectories);
+    res.files = 0;
+    res.bytes = 0;
+    while (it.hasNext()) {
+      it.next();
+      res.files += 1;
+      res.bytes += it.fileInfo().size();
+    }
+    return res;
+  };
+
+  //--- UDF-образы Windows (24H2/25H2/26H2 и подобные): реальное содержимое
+  //    лежит в UDF, а ISO9660-часть либо пуста (24H2), либо содержит только
+  //    маркер README.TXT (25H2/26H2). nixpkgs-libarchive UDF не читает, поэтому
+  //    для UDF идём только в 7z. Откат на libarchive/bsdtar запрещён: они
+  //    «успешно» распакуют пустой ISO9660-корень (135 байт маркера), и запись
+  //    будет отчитаться как выполненная, хотя содержимого на носителе нет. ---
+  if (IsoExtractor::imageHasUdf(imagePath)) {
+    Result udf = run7z(imagePath, destinationDir, prefix, log, excludePaths);
+    QDir::setCurrent(oldCwd);
+    if (!udf.ok) {
+      result.ok = false;
+      result.error = QCoreApplication::translate("lufsus",
+          "Cannot extract the UDF image (7z failed): %1").arg(udf.error);
+      if (log) {
+        log(result.error);
+      }
+      return result;
+    }
+    return finish(udf);
+  }
+
 #if defined(LUFUS_HAVE_LIBARCHIVE)
-  result = runLibarchive(imagePath, destinationDir, log, prefix);
+  result = runLibarchive(imagePath, destinationDir, log, prefix, excludePaths);
 
   //--- Если libarchive ничего не извлёк, пустой результат не принимаем как
   //    успешный, но только когда это не честная пустота образа:
@@ -296,7 +564,7 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
   //--- Восстановление каталога ---
   QDir::setCurrent(oldCwd);
   if (result.ok) {
-    return result;
+    return finish(result);
   }
   if (log) {
     log(QCoreApplication::translate("lufsus", "libarchive failed (%1), trying bsdtar").arg(result.error));
@@ -306,7 +574,7 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
   //--- Восстановление каталога перед fallback ---
   QDir::setCurrent(oldCwd);
 
-  Result fallback = runBsdtar(imagePath, destinationDir, prefix);
+  Result fallback = runBsdtar(imagePath, destinationDir, prefix, excludePaths);
   if (!fallback.ok || fallback.files == 0) {
     if (fallback.ok) {
       if (log) {
@@ -315,50 +583,14 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
       fallback.ok = false;
     }
     // попробуем 7z
-    const QString p7z = QStandardPaths::findExecutable(QStringLiteral("7z"));
-    if (!p7z.isEmpty()) {
-      Result r7;
-      r7.usedProgram = QStringLiteral("7z");
-      QProcess proc;
-      proc.setWorkingDirectory(destinationDir);
-      QStringList args{QStringLiteral("x"), QStringLiteral("-y"), QStringLiteral("-o") + destinationDir, imagePath};
-      if (!prefix.isEmpty()) {
-        const QStringList variants{prefix, prefix.toLower(), prefix.toUpper()};
-        for (const QString &v : variants) {
-          args << v << v + QStringLiteral("/*");
-        }
-      }
-      proc.start(p7z, args);
-      if (proc.waitForStarted(10000) && proc.waitForFinished(30*60*1000) &&
-          proc.exitStatus()==QProcess::NormalExit && proc.exitCode()==0) {
-        // подсчитаем файлы грубо
-        QDirIterator it(destinationDir, QDir::Files, QDirIterator::Subdirectories);
-        while (it.hasNext()) {
-          it.next();
-          r7.files++;
-          r7.bytes += it.fileInfo().size();
-        }
-        if (!prefix.isEmpty()) {
-          // можно оставить как есть (применим трансформации по префиксу)
-        }
-        r7.ok = true;
-        if (log) log(QCoreApplication::translate("lufsus", "Contents extracted with 7z"));
-        return r7;
-      } else if (!proc.errorString().isEmpty() || proc.exitCode()!=0) {
-        r7.error = QString::fromLocal8Bit(proc.readAllStandardError()).trimmed();
-        if (r7.error.isEmpty()) r7.error = proc.errorString();
-      }
-      if (!r7.ok) {
-        if (result.error.isEmpty()) fallback.error = r7.error;
-        else fallback.error = QCoreApplication::translate("lufsus","Extraction failed. libarchive: %1. bsdtar: %2. 7z: %3").arg(result.error,fallback.error,r7.error);
-        return fallback;
-      }
+    Result r7 = run7z(imagePath, destinationDir, prefix, log, excludePaths);
+    if (r7.ok) {
+      return finish(r7);
     }
     if (result.error.isEmpty()) {
-      fallback.error = QCoreApplication::translate("lufsus", "Extraction failed: %1").arg(fallback.error);
+      fallback.error = QCoreApplication::translate("lufsus", "Extraction failed: %1").arg(r7.error);
     } else {
-      fallback.error = QCoreApplication::translate("lufsus", "Extraction failed. libarchive: %1. bsdtar: %2")
-                           .arg(result.error, fallback.error);
+      fallback.error = QCoreApplication::translate("lufsus", "Extraction failed. libarchive: %1. bsdtar: %2. 7z: %3").arg(result.error, fallback.error, r7.error);
     }
     return fallback;
   }
@@ -370,7 +602,7 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
       log(QCoreApplication::translate("lufsus", "Contents extracted with bsdtar (prefix %1)").arg(prefix));
     }
   }
-  return fallback;
+  return finish(fallback);
 }
 
 QString IsoExtractor::describe(const Result &result)
@@ -562,12 +794,15 @@ QString applyTransforms(const QString &destinationDir,
 } // namespace
 
 IsoExtractor::Result IsoExtractor::extractWithTransforms(const QString &imagePath,
-                                                         const QString &destinationDir,
-                                                         const std::vector<Transform> &transforms,
-                                                         const LogFn &log,
-                                                         const QString &prefix)
+                                                          const QString &destinationDir,
+                                                          const std::vector<Transform> &transforms,
+                                                          const LogFn &log,
+                                                          const QString &prefix,
+                                                          FileSystemKind fileSystem)
 {
-  Result result = extract(imagePath, destinationDir, log, prefix);
+  //--- Разбиение крупного install.wim для FAT32 выполняет сам extract():
+  //    файл нельзя распаковать на носитель напрямую (предел 4 ГиБ). ---
+  Result result = extract(imagePath, destinationDir, log, prefix, fileSystem);
   if (!result.ok) {
     return result;
   }

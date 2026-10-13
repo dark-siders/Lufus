@@ -62,6 +62,7 @@ private slots:
   void noWindowsFiles();
   void missingBootWimAddsNote();
   void eiCfgBuildFormats();
+  void idwbinfoBuildNumber();
   void inspectsExtractedDirectory();
   void missingDirectory();
   void missingImage();
@@ -221,6 +222,40 @@ void TestWindowsInfo::eiCfgBuildFormats()
   QVERIFY(info.isWindows);
   QCOMPARE(info.build, 0);
   QVERIFY(!info.needsOnlineAccountBypass);
+}
+
+//--- Номер сборки без ei.cfg: берём из sources/idwbinfo.txt (25H2/26H2) ---
+void TestWindowsInfo::idwbinfoBuildNumber()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString image = dir.filePath(QStringLiteral("idwbinfo.iso"));
+
+  IsoImageBuilder::Options options = windowsIso(QByteArray());
+  options.files.removeAll(QStringLiteral("ei.cfg"));
+  options.files.append(QStringLiteral("sources/idwbinfo.txt"));
+  options.fileContents.clear();
+  options.fileContents.insert(QStringLiteral("sources/idwbinfo.txt"),
+                              QByteArrayLiteral("[Channel]\nRetail\n[BuildInfo]\nBuildNumber=26200\n"));
+  QVERIFY(IsoImageBuilder::write(image, options));
+
+  const WindowsImageInfo info = WindowsImage::inspectIso(image);
+  QVERIFY(info.isWindows);
+  QCOMPARE(info.build, 26200);
+  QVERIFY(info.isWindows11);
+  QVERIFY(info.needsOnlineAccountBypass);
+
+  //--- Каталог: тот же разбор через sources/idwbinfo.txt ---
+  QTemporaryDir directory;
+  QVERIFY(directory.isValid());
+  QVERIFY(QDir(directory.path()).mkpath(QStringLiteral("sources")));
+  QFile file(QDir(directory.path()).filePath(QStringLiteral("sources/idwbinfo.txt")));
+  QVERIFY(file.open(QIODevice::WriteOnly));
+  file.write(QByteArrayLiteral("BuildNumber=22631\n"));
+  file.close();
+  const WindowsImageInfo dirInfo = WindowsImage::inspectDirectory(directory.path());
+  QVERIFY(dirInfo.valid);
+  QCOMPARE(dirInfo.build, 22631);
 }
 
 void TestWindowsInfo::inspectsExtractedDirectory()
