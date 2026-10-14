@@ -141,9 +141,9 @@
 | «Носитель мал» | Флешка меньше размера образа + 10% запаса на ФС + резерв под модификации |
 | «Запись запрещена» | Выбран системный диск или диск с активным swap |
 | «pkexec не найден» | Установите `polkit` + `polkit-kde-agent` / `polkit-gnome` |
-| «appimagetool не найден» | Используйте `--docker` (сборка + linuxdeploy в контейнере) |
+| «Нет доступа к docker» | Сборка `.deb` идёт в контейнере (`scripts/build-deb.sh`) — нужен docker |
 | Ошибка верификации DD | Флешка может иметь битые блоки → проверьте «Проверить на битые блоки» |
-| «Windows options unavailable» | Отсутствует `wimlib-imagex` или `reged` — установите пакеты или используйте Nix/AppImage |
+| «Windows options unavailable» | Отсутствует `wimlib-imagex` или `reged` — поставьте `.deb` (зависимости подтянутся) или используйте Nix |
 
 ---
 
@@ -175,20 +175,18 @@ lufus --demo-devices
 
 ---
 
-## Сборка AppImage
+## Сборка .deb
 
 ```bash
-# Только AppDir
-./scripts/build-appimage.sh --appdir-only
+# Сборка пакета в контейнере Ubuntu 22.04 (dpkg-buildpackage + debhelper)
+./scripts/build-deb.sh
 
-# Через Docker (сборка + linuxdeploy в Ubuntu 22.04)
-./scripts/build-appimage.sh --docker
-
-# Без очистки
-./scripts/build-appimage.sh --no-clean
+# Без очистки build-deb
+./scripts/build-deb.sh --no-clean
 ```
 
-Результат: `build-appimage/lufus-<version>-x86_64.AppImage`
+Результат: `build-deb/lufus_<version>-1_amd64.deb`.
+Установка: `sudo apt install ./build-deb/lufus_<version>-1_amd64.deb`.
 
 ---
 

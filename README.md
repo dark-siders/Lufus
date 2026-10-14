@@ -102,25 +102,22 @@ cmake --build build
 
 ---
 
-## Сборка AppImage
+## Сборка .deb
 
 ```bash
-# Только AppDir (для проверки)
-./scripts/build-appimage.sh --appdir-only
+# Сборка пакета (Ubuntu 22.04 в контейнере, dpkg-buildpackage + debhelper)
+./scripts/build-deb.sh
 
-# Полный AppImage через Docker (сборка + linuxdeploy в Ubuntu 22.04)
-./scripts/build-appimage.sh --docker
-
-# Без очистки кэша
-./scripts/build-appimage.sh --no-clean
-
-# Переносимая сборка (Ubuntu 22.04, glibc 2.35 + упаковка в Docker)
-./scripts/build-appimage-portable.sh
+# Не очищать build-deb перед сборкой
+./scripts/build-deb.sh --no-clean
 ```
 
-Скрипт создаёт `build-appimage/lufus-<version>-x86_64.AppImage` с excludelist для системных библиотек.
+Пакет собирается в контейнере Ubuntu 22.04 (glibc 2.35), поэтому `.deb` совместим
+с Ubuntu 22.04+ и Debian 12+. Результат — `build-deb/lufus_<version>-1_amd64.deb`.
+Внешние утилиты (wimlib, 7z, reged, mkfs.\*, syslinux, GRUB) объявлены в
+`Depends` пакета и подтягиваются автоматически. Для сборки нужен доступ к docker.
 
-Ограничения переносимости (glibc, FUSE, роль docker) — в [docs/appimage.md](docs/appimage.md).
+Установка: `sudo apt install ./build-deb/lufus_<version>-1_amd64.deb`.
 
 ---
 
@@ -149,8 +146,8 @@ src/
   ui/            # Qt Widgets: главное окно, селектор устройств, панель прогресса, persistence, лог
   resources/     # Иконки, стили (QSS), переводы (ru/en), uefi-ntfs образ
 tests/           # Qt Test: CRC32, GPT/MBR, ISO9660, ФС, фильтры, DD, блоки, Windows, Syslinux, persistence
-packaging/       # .desktop, metainfo, polkit policy, иконка, AppRun, Dockerfile сборки AppImage
-scripts/         # build-appimage*.sh
+packaging/       # .desktop, metainfo, polkit policy, иконка, Dockerfile сборки deb
+scripts/         # build-deb.sh
 docs/            # Документация (ru/en)
 ```
 

@@ -102,25 +102,23 @@ cmake --build build
 
 ---
 
-## AppImage Build
+## .deb Build
 
 ```bash
-# AppDir only (for inspection)
-./scripts/build-appimage.sh --appdir-only
+# Build the package (Ubuntu 22.04 container, dpkg-buildpackage + debhelper)
+./scripts/build-deb.sh
 
-# Full AppImage via Docker (build + linuxdeploy inside Ubuntu 22.04)
-./scripts/build-appimage.sh --docker
-
-# Without cleaning cache
-./scripts/build-appimage.sh --no-clean
-
-# Portable build (Ubuntu 22.04, glibc 2.35 + packaging in Docker)
-./scripts/build-appimage-portable.sh
+# Do not clean build-deb before building
+./scripts/build-deb.sh --no-clean
 ```
 
-Script creates `build-appimage/lufus-<version>-x86_64.AppImage` with excludelist for system libraries.
+The package is built in an Ubuntu 22.04 container (glibc 2.35), so the `.deb` is
+compatible with Ubuntu 22.04+ and Debian 12+. Result —
+`build-deb/lufus_<version>-1_amd64.deb`. External helpers (wimlib, 7z, reged,
+mkfs.\*, syslinux, GRUB) are declared in the package `Depends` and pulled in
+automatically. Docker access is required to build.
 
-Portability limitations (glibc, FUSE, the role of Docker) — see [docs/appimage_en.md](docs/appimage_en.md).
+Install: `sudo apt install ./build-deb/lufus_<version>-1_amd64.deb`.
 
 ---
 
@@ -149,8 +147,8 @@ src/
   ui/            # Qt Widgets: main window, device selector, progress panel, persistence, log
   resources/     # Icons, styles (QSS), translations (ru/en), uefi-ntfs image
 tests/           # Qt Test: CRC32, GPT/MBR, ISO9660, FS, filters, DD, blocks, Windows, Syslinux, persistence
-packaging/       # .desktop, metainfo, polkit policy, icon, AppRun, Dockerfile for AppImage build
-scripts/         # build-appimage*.sh
+packaging/       # .desktop, metainfo, polkit policy, icon, Dockerfile for deb build
+scripts/         # build-deb.sh
 docs/            # Documentation (ru/en)
 ```
 

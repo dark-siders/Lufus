@@ -223,14 +223,13 @@ ctest --test-dir build --output-on-failure
 
 ---
 
-## AppImage
+## Упаковка (.deb)
 
-Скрипт `scripts/build-appimage.sh`:
-- Собирает через `cmake --install DESTDIR=AppDir`
-- Excludelist: glibc, libstdc++, libgcc, libpthread, librt, libdl, libm, ld-linux
-- **Bundles wimlib-imagex и reged** в `usr/bin` + их приватные библиотеки в `usr/lib` (префикс имени, чтобы не конфликтовать с Qt)
-- Упаковка: хостовый `appimagetool`, а `--docker` делегирует переносимой сборке (`linuxdeploy` + Qt-плагин в Ubuntu 22.04)
-- Результат: `lufus-<version>-x86_64.AppImage`
+Скрипт `scripts/build-deb.sh`:
+- Сборка в контейнере Ubuntu 22.04 (glibc 2.35) через `dpkg-buildpackage` + `debhelper` — совместимость с Ubuntu 22.04+ и Debian 12+
+- `debian/rules` опирается на `install()`-правила CMake (бинарь, `.desktop`, metainfo, polkit policy, man-страница, иконка)
+- Внешние утилиты (wimlib, 7z, reged, `mkfs.*`, syslinux, GRUB) объявлены в `Depends` и подтягиваются автоматически
+- Результат: `build-deb/lufus_<version>-1_amd64.deb`
 
 ---
 

@@ -1,0 +1,51 @@
+Source: lufus
+Section: utils
+Priority: optional
+Maintainer: darkside <dark_siders@users.noreply.gitlab.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ cmake (>= 3.21),
+ ninja-build,
+ pkg-config,
+ libarchive-dev,
+ qt6-base-dev,
+ qt6-l10n-tools,
+ libqt6svg6,
+ libgl-dev,
+ libopengl-dev,
+ libglx-dev,
+Standards-Version: 4.6.0
+Rules-Requires-Root: no
+Homepage: https://gitlab.com/dark_siders/lufus
+
+Package: lufus
+Architecture: any
+Depends:
+ ${shlibs:Depends},
+ ${misc:Depends},
+ libqt6svg6,
+ util-linux,
+ pkexec | policykit-1,
+ p7zip-full,
+ libarchive-tools,
+ wimtools,
+ chntpw,
+ dosfstools,
+ ntfs-3g,
+ exfatprogs,
+ e2fsprogs,
+ syslinux,
+ syslinux-common,
+ mtools,
+ grub-common,
+ grub-pc-bin,
+Description: native Rufus-like ISO/IMG writer for USB drives
+ Lufus writes ISO and IMG images to USB drives: device selection with
+ protection against writing to system disks, MBR/GPT partition scheme,
+ BIOS/UEFI target system, FAT32/NTFS/ext4/exFAT filesystems, byte-for-byte
+ DD mode and bad-block checking of the media.
+ .
+ External helpers used at write time are pulled in automatically:
+ wimlib-imagex and 7z for Windows images and UDF extraction, reged for
+ offline registry edits, mkfs.vfat/ntfs/ext4/exfat for filesystem creation,
+ syslinux and GRUB for legacy BIOS boot of Linux Live images.

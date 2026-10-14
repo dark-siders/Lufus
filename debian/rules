@@ -1,0 +1,23 @@
+#!/usr/bin/make -f
+#--- Правила сборки deb-пакета lufus ---
+#   Сборка опирается на install()-правила CMake (бинарь, .desktop, metainfo,
+#   иконка, polkit-политика, man-страница).
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+	dh_auto_configure -- \
+		-G Ninja \
+		-DLUFUS_WITH_LIBARCHIVE=ON \
+		-DLUFUS_BUILD_TESTS=ON
+
+override_dh_auto_install:
+	dh_auto_install --destdir=debian/lufus
+
+#--- При генераторе Ninja dh_auto_test запускает «ninja test», а не ctest,
+#    поэтому ctest-специфичный --output-on-failure через аргументы не проходит.
+#    Показываем вывод упавших тестов переменной окружения CTEST_OUTPUT_ON_FAILURE,
+#    которую читает ctest, вызванный целью «test». ---
+override_dh_auto_test:
+	CTEST_OUTPUT_ON_FAILURE=1 dh_auto_test

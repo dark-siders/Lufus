@@ -223,14 +223,13 @@ All 15 test suites green.
 
 ---
 
-## AppImage
+## Packaging (.deb)
 
-Script `scripts/build-appimage.sh`:
-- Builds via `cmake --install DESTDIR=AppDir`
-- Excludelist: glibc, libstdc++, libgcc, libpthread, librt, libdl, libm, ld-linux
-- **Bundles wimlib-imagex and reged** into `usr/bin` + their private libs into `usr/lib` (name-prefixed to avoid Qt conflicts)
-- Packaging: host `appimagetool`, while `--docker` delegates to the portable build (`linuxdeploy` + Qt plugin inside Ubuntu 22.04)
-- Result: `lufus-<version>-x86_64.AppImage`
+Script `scripts/build-deb.sh`:
+- Built in an Ubuntu 22.04 container (glibc 2.35) via `dpkg-buildpackage` + `debhelper` — compatible with Ubuntu 22.04+ and Debian 12+
+- `debian/rules` relies on the CMake `install()` rules (binary, `.desktop`, metainfo, polkit policy, man page, icon)
+- External helpers (wimlib, 7z, reged, `mkfs.*`, syslinux, GRUB) are declared in `Depends` and pulled in automatically
+- Result: `build-deb/lufus_<version>-1_amd64.deb`
 
 ---
 

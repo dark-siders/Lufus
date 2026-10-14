@@ -18,7 +18,7 @@ MBR/GPT, целевая система BIOS/UEFI, ФС FAT32/NTFS/ext4/exFAT, п
 | Стек | C++17 + Qt 6 Widgets, без QML |
 | Режимы записи | `ISO` (разметка + распаковка образа) и `DD-RAW` (побайтовая запись), переключатель в UI |
 | Привилегии | `pkexec` + polkit-action; job передаётся привилегированному процессу через stdin |
-| Упаковка | `CMakeLists.txt` + скрипт AppImage + `flake.nix`/`default.nix` для NixOS |
+| Упаковка | `CMakeLists.txt` + `.deb` (`debian/`, `scripts/build-deb.sh`) + `flake.nix`/`default.nix` для NixOS |
 | Внешний вид | Компоновка Rufus 1:1, собственные иконка/лого/название |
 | Имена | бинарь/пакет `lufus`, APP_ID `org.lufus.Lufus`; C++ неймспейс — `lufsus` (намеренно, для совместимости тестов) |
 | Windows-опции | Паритет с Rufus: unattend + офлайн-правка реестра в `boot.wim`. Выбор редакции, ESD→WIM и удаление OneDrive/Outlook — НЕ делаем |
@@ -28,12 +28,17 @@ MBR/GPT, целевая система BIOS/UEFI, ФС FAT32/NTFS/ext4/exFAT, п
 
 ## 2. Каналы распространения
 
-1. **AppImage** (основной переносимый канал) — `scripts/build-appimage.sh`
-   (сборка на хосте) и `scripts/build-appimage-portable.sh` (переносимая сборка
-   в контейнере Ubuntu 22.04: glibc 2.35 + упаковка `linuxdeploy` + Qt-плагин).
+1. **`.deb`** (основной канал для обычных дистрибутивов) — `scripts/build-deb.sh`
+   + `debian/`, сборка в контейнере Ubuntu 22.04 (`packaging/docker/Dockerfile.deb`,
+   glibc 2.35) через `dpkg-buildpackage` + `debhelper`; совместим с Ubuntu 22.04+
+   и Debian 12+. Внешние утилиты объявлены в `Depends`.
 2. **NixOS/nixpkgs** — `default.nix` (нативная сборка) и `flake.nix`
    (`nixpkgs-nixos-26.05`, только stable-канал, без unstable).
-3. Дистрибутивные пакеты (`.deb`/`.rpm`) — вне текущего объёма.
+3. `.rpm` — вне текущего объёма.
+
+> AppImage **снят с поддержки** (2026-10-13): владелец проверил `.deb` на железе,
+> канал переключён на `.deb`. `packaging/docker/Dockerfile.appimage` оставлен на
+> случай возврата, но скрипты/AppRun/документация AppImage удалены.
 
 ## 3. Структура репозитория
 
@@ -44,9 +49,13 @@ AGENTS.md                          — этот журнал
 src/core/           — системная логика (устройства, права, запись, ФС, разметка)
 src/ui/             — интерфейс Qt Widgets
 src/resources/      — стиль, иконки, переводы
-packaging/appimage/ — AppRun, .desktop, metainfo, polkit policy
-packaging/docker/   — Dockerfile.appimage (переносимая сборка)
-scripts/            — build-appimage*.sh и помощники
+debian/             — упаковка .deb (control, rules, changelog, copyright)
+packaging/desktop/  — .desktop-шаблон
+packaging/metainfo/ — AppStream metainfo
+packaging/polkit/   — polkit policy (.in)
+packaging/icons/    — иконка приложения
+packaging/docker/   — Dockerfile.deb (сборочный образ)
+scripts/            — build-deb.sh
 tests/              — модульные тесты (Qt Test)
 docs/               — документация (ru/en)
 ```
@@ -579,6 +588,27 @@ DD-режим (`.img`/`.dd` + верификация) — OK.
   found…», «Created syslinux.cfg…», «Failed to create syslinux.cfg…») в `.ts` ещё
   не внесены — English fallback (как и в прошлых правках). `.ts` = 513 сообщений.
 
+### 6.15 Отказ от AppImage в пользу `.deb` (2026-10-14)
+- Решение владельца: `.deb` проверен на железе и работает, канал распространения
+  переключён с AppImage на `.deb`.
+- Удалено: `scripts/build-appimage.sh`, `scripts/build-appimage-portable.sh`,
+  `packaging/appimage/` (AppRun + устаревший `org.lufus.Lufus.policy`),
+  `docs/appimage.md`, `docs/appimage_en.md`.
+- `CMakeLists.txt`: убрана опция `LUFUS_INSTALL_APPRUN` и install-блок AppRun;
+  комментарий у `LUFUS_APP_NAME` почищен от упоминания AppRun.
+- `packaging/desktop/lufus.desktop.in`: убрана строка `X-AppImage-Version`.
+- `src/core/RootAuthority.cpp`: удалена AppImage-ветка (`APPIMAGE` /
+  `APPIMAGE_EXTRACT_AND_RUN` / обход FUSE) — воркер всегда запускается через
+  `applicationPath()`, что совпадает с `exec.path` polkit-политики.
+- `.gitignore`: убраны `build-appimage/` и `*.AppImage` (две группы).
+  `.dockerignore`: переписан под deb-сборщик (исключены `build-deb/`, `*.deb`).
+- Документация (ru+en): README, `docs/usage`, `docs/architecture` — секция
+  AppImage заменена на сборку `.deb` (`scripts/build-deb.sh`); обновлена
+  структура репозитория и таблица troubleshooting.
+- `packaging/docker/Dockerfile.appimage` **сохранён** (на случай возврата), но
+  больше нигде не используется.
+- Проверка: `ctest` 15/15, `nix build .#lufus` зелёный. **Не закоммичено.**
+
 ## 7. Linux Live (single-volume, Syslinux BIOS, persistence)
 
 Статус: **завершено по коду**, тесты зелёные; Mint в ISO-режиме проверен на
@@ -636,11 +666,9 @@ DD-режим (`.img`/`.dd` + верификация) — OK.
 - [ ] Разные ФС (FAT32/NTFS/exFAT/ext4) запись+чтение; размеры кластеров
   (авто/ручной) → корректность mkfs.
 - [ ] Реальный persistence-сеанс (Ubuntu/Debian/Mint) на железе.
-- [x] AppImage: переносимая сборка (Ubuntu 22.04, linuxdeploy + Qt-плагин) —
-  собрана и запускается в целевом окружении Ubuntu 22.04 (**2026-10-10**);
-  `build-appimage/lufus-1.0.0-x86_64.AppImage`, `--appimage-extract-and-run --help`.
-  AppStream-имя согласовано (ссылка `lufus.appdata.xml` в AppDir), категории
-  `.desktop` — `System;Filesystem;`. Детали — `docs/appimage.md`.
+- [x] `.deb`: сборка в контейнере Ubuntu 22.04 (`scripts/build-deb.sh`) —
+  проверен владельцем на железе (**2026-10-14**). AppImage снят с поддержки
+  (2026-10-13, см. §6.15). Категории `.desktop` — `System;Filesystem;`.
 - [ ] Автообновление (проверка версии на GitLab).
 
 ## 9. Известные риски и ограничения
@@ -653,12 +681,11 @@ DD-режим (`.img`/`.dd` + верификация) — OK.
    предупреждением. GRUB BIOS (Fedora) по-прежнему не проверен на железе (см. §9.6).
 2. **Комбинации ФС и загрузчика** — NTFS/ext4 не читаются Windows для legacy;
    предупреждения, без жёстких запретов.
-3. **Переносимость AppImage = glibc той базы, где шла сборка.** Nix-сборка
-   (~2.42) не стартует на старых дистрибутивах. Поэтому для Ubuntu 22.04+ есть
-   отдельный сборочный контейнер со старой glibc (Ubuntu 22.04 / glibc 2.35) —
-   `packaging/docker/Dockerfile.appimage` + `scripts/build-appimage-portable.sh`
-   (сборка **внутри** контейнера + упаковка `linuxdeploy`). `--docker` в
-   `build-appimage.sh` делегирует этому скрипту. Подробно — `docs/appimage.md`.
+3. **Переносимость `.deb` = glibc базы сборки** (Ubuntu 22.04, glibc 2.35):
+   пакет совместим с Ubuntu 22.04+ и Debian 12+. Nix-сборка (~2.42) на старых
+   дистрибутивах не стартует. Сборочный образ — `packaging/docker/Dockerfile.deb`
+   (`dpkg-buildpackage` + `debhelper`), запускается `scripts/build-deb.sh`.
+   AppImage снят с поддержки (2026-10-13).
 4. **Windows-модификации зависят от `wimlib-imagex` и `reged`** — без них панель
    отключается с пояснением (`WindowsApplier::missingReason()`).
 5. **Обход учётки Microsoft не гарантирован** — Microsoft меняет поведение OOBE;

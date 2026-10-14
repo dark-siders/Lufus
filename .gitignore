@@ -1,7 +1,5 @@
 # Build directories
 build/
-build-appimage/
-*.AppImage
 result/
 result-*
 
@@ -54,9 +52,15 @@ coverage/
 *.temp
 *.bak
 
-# AppImage build
-build-appimage/
-*.AppImage
+# deb build
+build-deb/
+*.deb
+debian/files
+debian/*.substvars
+debian/debhelper-build-stamp
+debian/.debhelper/
+debian/lufus/
+obj-*/
 
 # Qt Creator
 *.pro.user

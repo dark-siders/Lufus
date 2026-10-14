@@ -141,9 +141,9 @@ Switch: **Settings** button (gear icon) → **Theme** → System / Light / Dark 
 | "Media too small" | Stick smaller than image size + 10% FS overhead + modification reserve |
 | "Write forbidden" | System disk or disk with active swap selected |
 | "pkexec not found" | Install `polkit` + `polkit-kde-agent` / `polkit-gnome` |
-| "appimagetool not found" | Use `--docker` (build + linuxdeploy in container) |
+| "Docker access denied" | The `.deb` build runs in a container (`scripts/build-deb.sh`) — Docker is required |
 | DD verification error | Stick may have bad blocks → run "Check for bad blocks" |
-| "Windows options unavailable" | Missing `wimlib-imagex` or `reged` — install packages or use Nix/AppImage |
+| "Windows options unavailable" | Missing `wimlib-imagex` or `reged` — install the `.deb` (dependencies pulled in) or use Nix |
 
 ---
 
@@ -175,20 +175,18 @@ lufus --demo-devices
 
 ---
 
-## AppImage Build
+## .deb Build
 
 ```bash
-# AppDir only
-./scripts/build-appimage.sh --appdir-only
+# Build the package in an Ubuntu 22.04 container (dpkg-buildpackage + debhelper)
+./scripts/build-deb.sh
 
-# Via Docker (build + linuxdeploy in Ubuntu 22.04)
-./scripts/build-appimage.sh --docker
-
-# Without clean
-./scripts/build-appimage.sh --no-clean
+# Without cleaning build-deb
+./scripts/build-deb.sh --no-clean
 ```
 
-Result: `build-appimage/lufus-<version>-x86_64.AppImage`
+Result: `build-deb/lufus_<version>-1_amd64.deb`.
+Install: `sudo apt install ./build-deb/lufus_<version>-1_amd64.deb`.
 
 ---
 

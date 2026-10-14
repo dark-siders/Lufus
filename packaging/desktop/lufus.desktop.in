@@ -11,4 +11,3 @@ Categories=System;Filesystem;
 Keywords=iso;usb;boot;образ;запись;флешка;dd;gpt;mbr;uefi;bios;
 StartupNotify=true
 StartupWMClass=lufus
-X-AppImage-Version=@PROJECT_VERSION@

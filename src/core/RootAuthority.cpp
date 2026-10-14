@@ -122,28 +122,11 @@ void RootAuthority::setupProcess()
     const QString program = pkexecPath();
     QStringList arguments = { QStringLiteral("--disable-internal-agent") };
 
-    //--- AppImage монтируется через FUSE, а FUSE по умолчанию запрещает доступ
-    //     другим пользователям, включая root. Поэтому бинарь внутри
-    //     /tmp/.mount_* под pkexec запустить нельзя (pkexec вернёт 127 ещё до
-    //     запроса пароля). В этом случае запускаем сам .AppImage — обычный файл,
-    //     который root читает, — и просим рантайм распаковаться вместо FUSE
-    //     через APPIMAGE_EXTRACT_AND_RUN. AppRun прокидывает аргументы дальше,
-    //     а RUNPATH $ORIGIN/../lib позволяет воркеру найти библиотеки и с
-    //     очищенным pkexec окружением. ---
-    const QString appImage = qEnvironmentVariable("APPIMAGE");
-    if (!appImage.isEmpty()) {
-        QString envProgram = QStandardPaths::findExecutable(QStringLiteral("env"));
-        if (envProgram.isEmpty()) {
-            envProgram = QStringLiteral("/usr/bin/env");
-        }
-        arguments << envProgram
-                  << QStringLiteral("APPIMAGE_EXTRACT_AND_RUN=1")
-                  << appImage
-                  << QStringLiteral("--privileged-worker");
-    } else {
-        arguments << applicationPath()
-                  << QStringLiteral("--privileged-worker");
-    }
+    //--- Воркер запускается тем же бинарём, что и GUI: pkexec спрашивает
+    //     политику по пути исполняемого файла, а он должен совпадать с
+    //     .policy (exec.path). ---
+    arguments << applicationPath()
+              << QStringLiteral("--privileged-worker");
 
     //--- pkexec чистит окружение, поэтому каталог журнала передаём явным
     //     аргументом: без него воркер под root писал бы в /root/.local/share,

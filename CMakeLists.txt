@@ -27,8 +27,8 @@ endif()
 include(GNUInstallDirs)
 
 #--- Точка входа приложения ---#
-# ВАЖНО: путь к бинарю используется в AppRun и в main.cpp для самоповторного
-# запуска через pkexec, поэтому имя фиксировано.
+# ВАЖНО: путь к бинарю используется в main.cpp для самоповторного запуска через
+# pkexec, поэтому имя фиксировано.
 set(LUFUS_APP_NAME "lufus")
 set(LUFUS_APP_ID "org.lufus.Lufus")
 set(LUFUS_DISPLAY_NAME "Lufus")
@@ -286,13 +286,6 @@ install(FILES ${LUFUS_PACKAGEDIR}/${LUFUS_APP_ID}.policy
 )
 install(FILES ${LUFUS_PACKAGEDIR}/${LUFUS_APP_NAME}.1
   DESTINATION ${CMAKE_INSTALL_MANDIR}/man1
-)
-install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/packaging/appimage/AppRun
-  DESTINATION ${CMAKE_INSTALL_BINDIR}
-  RENAME AppRun
-  PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
-    GROUP_READ GROUP_EXECUTE
-    WORLD_READ WORLD_EXECUTE
 )
 
 #--- Модульные тесты ---#
