@@ -278,8 +278,8 @@ install(FILES ${LUFUS_PACKAGEDIR}/${LUFUS_APP_NAME}.desktop
 install(FILES ${LUFUS_PACKAGEDIR}/${LUFUS_APP_ID}.metainfo.xml
   DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo
 )
-install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/packaging/icons/${LUFUS_APP_ID}.svg
-  DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/packaging/icons/${LUFUS_APP_ID}.png
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps
 )
 install(FILES ${LUFUS_PACKAGEDIR}/${LUFUS_APP_ID}.policy
   DESTINATION ${CMAKE_INSTALL_DATADIR}/polkit-1/actions
