@@ -20,6 +20,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `AboutDialog` / `BlockCheckDialog` | О программе / проверка битых блоков |
 | `PersistencePanel` | Опция persistence (файл `casper-rw`) для Ubuntu/Debian/Mint Live |
 | `WindowsOptionsPanel` | Диалог «Настроить установку Windows?» — параметры WUE |
+| `DownloadDialog` | Мастер загрузки образа (Windows/UEFI Shell): версия→выпуск→издание→язык→архитектура, прогресс, отмена |
 
 ---
 
@@ -56,6 +57,18 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `WindowsCustomizer` | Оркестратор: входные опции → план `TransformAction` (LabConfig, appraiserres rename, unattend в boot.wim или Panther), оценка прироста, проверка размера носителя |
 | `WindowsApplier` | Исполнение WIM-правок на примонтированном разделе: группировка по WIM, извлечение hive/ unattend во временный каталог, `RegistryHive::applyDwords`, `WimTool::update` одной командой на образ, отмена, верификация |
 | `UnattendOptions` | Сохранение/загрузка опций Windows (без пароля) в `QSettings` |
+
+---
+
+### 3a. Загрузка образов — `src/core/download/`
+
+| Модуль | Назначение |
+|--------|------------|
+| `WindowsIsoCatalog` | Каталог версий/выпусков/изданий (productEditionId) и построение URL цепочки Microsoft; константы (org_id, profile, instanceId); парсеры SKU/ссылок/ov-df/архитектур UEFI Shell |
+| `WindowsIsoService` | Асинхронная цепочка запросов к API Microsoft (locale-check → ov-df → getsku → links), слияние языков, сигналы `languagesReady`/`linksReady`/`failed`; ветка UEFI Shell без сессий |
+| `HttpClient` (абстракция) | Интерфейс GET с referer/no-redirect/callback — позволяет подменять сеть в тестах |
+| `QNetworkHttpClient` | Реализация на `QNetworkAccessManager` (UA, Referer, redirect policy) |
+| `FileDownloader` | Скачивание файла с прогрессом/отменой, запись во временный `.part` + rename |
 
 **План преобразований (`TransformAction`)** сериализуется в `WriteJob`, передаётся в привилегированный воркер через JSON stdin, и там исполняется:
 
@@ -190,6 +203,7 @@ RootAuthority parses → MainWindow signals (progress, log, finished)
 | **Windows >4 GB** | **Авто: NTFS + UEFI:NTFS** (GPT: контент=Basic Data, загрузчик=ESP; MBR: контент=0x07, ESP=0xEF). Если **явно выбрана FAT32** — WIM split на лету (`install.swm` < 4 ГБ) в `/tmp` → `sources/` |
 | **Linux Live** | UEFI: **single-volume FAT32** (ESP+LiveOS на одном разделе, тип Basic Data). BIOS: Syslinux (модули .c32); для GRUB-only (Fedora) — GRUB BIOS (`grub-install --target=i386-pc`), на железе не проверен. Persistence: `casper-rw` (ext4/ext2) в корне FAT32 |
 | **Theme** | QSS + runtime dark/light/system switching, QSettings persistence |
+| **Загрузка образов** | Каталог Microsoft зашит (как Fido), асинхронная цепочка запросов; `HttpClient` — абстракция для тестов; UEFI Shell тянется с GitHub |
 | **i18n** | lupdate + lrelease, английский = source, русский в `.ts`, runtime switch |
 
 ---

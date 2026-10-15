@@ -29,6 +29,7 @@
 | **Схемы разделов** | MBR (4 primary), GPT (с резервной копией) |
 | **Целевые системы** | BIOS (legacy), UEFI (с ESP), гибридные образы |
 | **Поддержка Windows** | Windows 10 / 11 (протестировано: 24H2, 25H2, 26H2) |
+| **Загрузка образов** | Встроенный загрузчик: официальные ISO Windows (10/11) и UEFI Shell (с GitHub) |
 | **Файловые системы** | FAT32, NTFS, exFAT, ext4 (с валидацией размера кластера) |
 | **Persistence** | `casper-rw` (ext4/ext2) для Ubuntu/Debian/Mint Live, 1–4032 МиБ |
 | **Windows >4 ГБ** | Авто: NTFS + UEFI:NTFS; при FAT32 — WIM split на лету (`install.swm`) |
@@ -68,13 +69,13 @@ cmake --build build
 ./build/lufus
 ```
 
-**Зависимости:** Qt 6 (Core, Gui, Widgets, Concurrent), libarchive, util-linux, dosfstools, ntfs3g, exfatprogs, e2fsprogs, polkit; для Windows — wimlib, chntpw; для Linux Live — syslinux, grub2; для UDF — p7zip (7z).
+**Зависимости:** Qt 6 (Core, Gui, Widgets, Concurrent, Network), libarchive, util-linux, dosfstools, ntfs3g, exfatprogs, e2fsprogs, polkit; для Windows — wimlib, chntpw; для Linux Live — syslinux, grub2; для UDF — p7zip (7z).
 
 ---
 
 ## Использование
 
-1. **Выберите образ** — кнопка `SELECT` (`.iso`, `.img`, `.dd`, `.raw`, `.vhd`, `.vmdk`)
+1. **Выберите образ** — кнопка `SELECT` (`.iso`, `.img`, `.dd`, `.raw`, `.vhd`, `.vmdk`) или встроенный загрузчик (кнопка `Загрузить` рядом с `SELECT`)
 2. **Выберите USB-накопитель** — в списке устройств (системные диски защищены)
 3. **Настройте параметры** (для ISO-режима):
    - Схема разделов: MBR / GPT

@@ -14,6 +14,7 @@
 #include "ui/AboutDialog.h"
 #include "ui/BlockCheckDialog.h"
 #include "ui/DeviceSelector.h"
+#include "ui/DownloadDialog.h"
 #include "ui/ImageOptionsPanel.h"
 #include "ui/LogDialog.h"
 #include "ui/LogDock.h"
@@ -204,6 +205,12 @@ void MainWindow::buildUi()
   m_selectButton->setObjectName(QStringLiteral("selectButton"));
   m_selectButton->setMinimumWidth(110);
 
+  //--- Кнопка загрузки образа (аналог Rufus Download): активна в ISO-режиме ---
+  m_downloadButton = new QPushButton(tr("Download"), central);
+  m_downloadButton->setObjectName(QStringLiteral("downloadButton"));
+  m_downloadButton->setIcon(QIcon(QStringLiteral(":/icons/download.svg")));
+  m_downloadButton->setToolTip(tr("Download a Windows or UEFI Shell image"));
+
   m_imageSizeLabel = new QLabel(central);
   m_imageSizeLabel->setObjectName(QStringLiteral("imageSizeLabel"));
   m_imageSizeLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
@@ -214,6 +221,7 @@ void MainWindow::buildUi()
   bootRow->setSpacing(4);
   bootRow->addWidget(m_bootCaption);
   bootRow->addWidget(m_bootCombo, 1);
+  bootRow->addWidget(m_downloadButton);
   bootRow->addWidget(m_selectButton);
   bootRow->addWidget(m_imageSizeLabel);
 
@@ -286,6 +294,7 @@ void MainWindow::buildUi()
   statusBar()->addPermanentWidget(status);
 
   connect(m_selectButton, &QPushButton::clicked, this, &MainWindow::onSelectImage);
+  connect(m_downloadButton, &QPushButton::clicked, this, &MainWindow::onDownloadImage);
   connect(m_bootCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onBootModeChanged);
   connect(m_options, &ImageOptionsPanel::optionsChanged, this, &MainWindow::onOptionsChanged);
   connect(m_persistence, &PersistencePanel::optionsChanged, this, &MainWindow::onOptionsChanged);
@@ -345,6 +354,15 @@ void MainWindow::onSelectImage()
   applySelectedImage(fileName, /*logIt=*/true);
 }
 
+void MainWindow::onDownloadImage()
+{
+  DownloadDialog dialog(this);
+  if (dialog.exec() == QDialog::Accepted && !dialog.downloadedPath().isEmpty()) {
+    log(LogLevel::Info, tr("Downloaded image: %1").arg(dialog.downloadedPath()));
+    applySelectedImage(dialog.downloadedPath(), /*logIt=*/true);
+  }
+}
+
 //--- Обновляет подписи, параметры и доступность кнопки START под выбранный образ.
 //--- Используется и при ручном выборе, и при восстановлении из настроек. ---
 void MainWindow::applySelectedImage(const QString &fileName, bool logIt)
@@ -372,6 +390,10 @@ void MainWindow::onBootModeChanged()
 {
   const bool ddMode = currentMode() == WriteMode::DdRaw;
   m_options->setDdMode(ddMode);
+  //--- Загрузка образов доступна только в ISO-режиме (как в Rufus) ---
+  if (m_downloadButton) {
+    m_downloadButton->setEnabled(!ddMode);
+  }
   updatePersistenceSupport();
   m_modeLabel->setText(writeModeName(currentMode()));
 
@@ -905,6 +927,8 @@ void MainWindow::retranslateUi()
          "DD: the image is copied byte for byte."));
   m_settingsButton->setText(tr("Settings"));
   m_settingsButton->setToolTip(tr("Theme, language and log settings"));
+  m_downloadButton->setText(tr("Download"));
+  m_downloadButton->setToolTip(tr("Download a Windows or UEFI Shell image"));
 
   if (m_themeMenu) m_themeMenu->setTitle(tr("Theme"));
   if (m_languageMenu) m_languageMenu->setTitle(tr("Language"));

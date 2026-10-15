@@ -36,7 +36,7 @@ set(LUFUS_DISPLAY_NAME "Lufus")
 option(LUFUS_WITH_LIBARCHIVE "Собирать с поддержкой libarchive (распаковка ISO)" ON)
 option(LUFUS_BUILD_TESTS "Собирать модульные тесты" ON)
 
-find_package(Qt6 6.2 REQUIRED COMPONENTS Core Gui Widgets Concurrent)
+find_package(Qt6 6.2 REQUIRED COMPONENTS Core Gui Widgets Concurrent Network)
 #--- Параллельное чтение носителя в BlockChecker построено на std::thread ---
 find_package(Threads REQUIRED)
 
@@ -129,6 +129,11 @@ set(LUFUS_SOURCES
   src/core/windows/WindowsApplier.cpp
   src/core/windows/UnattendOptions.cpp
 
+  src/core/download/WindowsIsoCatalog.cpp
+  src/core/download/WindowsIsoService.cpp
+  src/core/download/QNetworkHttpClient.cpp
+  src/core/download/FileDownloader.cpp
+
   src/ui/MainWindow.cpp
   src/ui/DeviceSelector.cpp
   src/ui/ImageOptionsPanel.cpp
@@ -139,6 +144,7 @@ set(LUFUS_SOURCES
   src/ui/BlockCheckDialog.cpp
   src/ui/WindowsOptionsPanel.cpp
   src/ui/PersistencePanel.cpp
+  src/ui/DownloadDialog.cpp
 
   src/resources/lufus.qrc
 )
@@ -187,6 +193,12 @@ set(LUFUS_HEADERS
   src/ui/BlockCheckDialog.h
   src/ui/WindowsOptionsPanel.h
   src/ui/PersistencePanel.h
+  src/ui/DownloadDialog.h
+
+  src/core/download/WindowsIsoCatalog.h
+  src/core/download/WindowsIsoService.h
+  src/core/download/QNetworkHttpClient.h
+  src/core/download/FileDownloader.h
 )
 
 #--- Переводы (.ts -> .qm) ---
@@ -226,6 +238,7 @@ target_link_libraries(${LUFUS_APP_NAME} PRIVATE
   Qt6::Gui
   Qt6::Widgets
   Qt6::Concurrent
+  Qt6::Network
   Threads::Threads
 )
 

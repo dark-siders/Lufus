@@ -357,6 +357,24 @@ target_compile_options(tst_registry PRIVATE -O0)
 
 add_test(NAME registry COMMAND tst_registry)
 
+#--- tst_windowsisodownload: каталог и цепочка запросов загрузки Windows ---#
+qt_add_executable(tst_windowsisodownload
+  tst_windowsisodownload.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/download/WindowsIsoCatalog.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/download/WindowsIsoService.cpp
+)
+
+target_include_directories(tst_windowsisodownload PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+)
+
+target_link_libraries(tst_windowsisodownload PRIVATE
+  Qt6::Test
+  Qt6::Core
+)
+
+add_test(NAME windowsisodownload COMMAND tst_windowsisodownload)
+
 #--- tst_i18n: каталоги переводов и совпадение контекстов с .ts ---
 qt_add_executable(tst_i18n
   tst_i18n.cpp

@@ -609,6 +609,46 @@ DD-режим (`.img`/`.dd` + верификация) — OK.
   больше нигде не используется.
 - Проверка: `ctest` 15/15, `nix build .#lufus` зелёный. **Не закоммичено.**
 
+### 6.16 Встроенная загрузка Windows- и UEFI Shell-образов (2026-10-15)
+- Решение владельца: добавить загрузку ISO прямо в приложение (аналог кнопки
+  Download в Rufus, механизм — как у Fido). Охват: **Windows 11/10** (официальные
+  ISO Microsoft) + **UEFI Shell 2.2/2.0** (с GitHub `pbatard/UEFI-Shell`).
+  Linux-дистрибутивы НЕ качаются (Rufus их тоже не качает).
+- Точка входа — отдельная **текстовая кнопка «Загрузить»/«Download»** рядом с
+  `SELECT` (`MainWindow::m_downloadButton`, `QPushButton` с иконкой
+  `icons/download.svg` и подписью), доступна только в ISO-режиме. После загрузки
+  образ **автоматически подставляется** в окно (`applySelectedImage`).
+- Правка 2026-10-15: сначала кнопка была иконкой-`QToolButton` (16×16, stroke
+  `#4a4a4a`, без рамки) — визуально терялась на тёмном фоне рядом с ярким `SELECT`,
+  владелец «не видел» её. Заменена на `QPushButton` с текстом (рамка темы QSS
+  делает её явной). lupdate: 545 сообщений (ru — 0 unfinished, en — source).
+- Новый модуль `src/core/download/`:
+  - `WindowsIsoCatalog` — зашитый каталог (as Fido v1.71): Win11 `26H2`
+    Home/Pro/Edu `[3813,3816]` (+ China-варианты `[3814,3817]/[3815,3818]`),
+    Win10 `22H2 v1` `2618` (+ China `2378`); UEFI Shell 2.2/2.0. Строит URL
+    цепочки, парсит SKU/ссылки/ov-df/архитектуры.
+  - `WindowsIsoService` — async-цепочка: locale-check → `vlscppe` tags →
+    `ov-df/mdt.js` (w, rticks) → `ov-df` ответ → `getskuinformationbyproductedition`
+    → `GetProductDownloadLinksBySku` (Referer на страницу Windows). Отдельная
+    сессия/guid на каждый productEditionId, языки сливаются. UEFI Shell — без
+    сессий (языки локальны, ссылка из `Version.xml`).
+  - `HttpClient` (абстракция) + `QNetworkHttpClient` (реальная сеть на `QNetworkAccessManager`).
+  - `FileDownloader` — скачивание с прогрессом/отменой, `.part` + rename.
+- UI: `DownloadDialog` — мастер Версия→Выпуск→Издание→Язык→Архитектура→Download,
+  прогресс-бар, save-диалог.
+- CMake: `Qt6::Network` (компонент уже в `qtbase`, новых пакетов не нужно) и новые
+  исходники. `lufus.qrc` — добавлена `icons/download.svg`.
+- Тест `tests/tst_windowsisodownload.cpp` (фейковый `HttpClient`): каталог, URL,
+  парсеры SKU/ссылок/ov-df/UEFI-архитектур, обнаружение бана (`Errors[0].Type==9`
+  → `715-123130`), end-to-end Windows- и UEFI Shell-цепочки. Итог: **16/16** наборов.
+- i18n: `lupdate -no-obsolete` — 545 сообщений; `lufus_ru.ts` переведён (0
+  unfinished, +31 новых строк), `lufus_en.ts` — пустые (source-язык).
+- Документация (ru+en): README, `docs/usage`, `docs/architecture` — раздел
+  «Загрузка образов из интернета».
+- Проверка: `ctest` 16/16, `nix build .#lufus` зелёный. **Не закоммичено.**
+- Риски: Microsoft может изменить API/забанить IP по IP; каталог ID требует
+  ручного обновления при новых релизах; проверки User-Agent.
+
 ## 7. Linux Live (single-volume, Syslinux BIOS, persistence)
 
 Статус: **завершено по коду**, тесты зелёные; Mint в ISO-режиме проверен на

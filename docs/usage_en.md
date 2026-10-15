@@ -2,7 +2,7 @@
 
 ## Quick Start
 
-1. **Download an image** (`.iso`, `.img`, `.dd`, `.raw`, `.vhd`, `.vmdk`)
+1. **Download an image** (`.iso`, `.img`, `.dd`, `.raw`, `.vhd`, `.vmdk`) — manually or with the built-in downloader (button next to `SELECT`, see "Downloading images from the internet")
 2. **Insert a USB stick** (at least 2 GB for most images)
 3. **Launch lufus**
 4. **Click `SELECT`** → choose the image file
@@ -16,6 +16,19 @@
 7. **Click `READY`** → enter password (pkexec)
 8. **Wait for completion** (progress, speed, log)
 9. **Done!** USB is ready to boot
+
+---
+
+## Downloading images from the internet
+
+The **Download** button next to `SELECT` opens the built-in image downloader (similar to Rufus). Available:
+
+- **Windows 11 / Windows 10** — official Microsoft ISOs. Pick version, release, edition, language and architecture; the edition and language lists are fetched from the Microsoft server.
+- **UEFI Shell 2.2 / 2.0** — images from GitHub `pbatard/UEFI-Shell` (x64/ia32).
+
+Order: **Version → Release → Edition → Language → Architecture → Download**. The app obtains direct links, downloads the image with progress and cancel support, and on completion **automatically loads** it into the window (like `SELECT`). The button is available only in ISO mode.
+
+> **Network required.** Windows downloads go through the Microsoft API (like Fido/Rufus). The edition catalog is hard-coded and updated with new releases. Microsoft may temporarily rate-limit by IP (error `715-123130`) — try again later.
 
 ---
 

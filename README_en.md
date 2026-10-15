@@ -29,6 +29,7 @@
 | **Partition Schemes** | MBR (4 primary), GPT (with backup GPT) |
 | **Target Systems** | BIOS (legacy), UEFI (with ESP), hybrid images |
 | **Windows Support** | Windows 10 / 11 (tested: 24H2, 25H2, 26H2) |
+| **Image Download** | Built-in downloader: official Windows ISOs (10/11) and UEFI Shell (from GitHub) |
 | **Filesystems** | FAT32, NTFS, exFAT, ext4 (with cluster size validation) |
 | **Persistence** | `casper-rw` (ext4/ext2) for Ubuntu/Debian/Mint Live, 1–4032 MiB |
 | **Windows >4 GB** | Auto: NTFS + UEFI:NTFS; if FAT32 chosen — on-the-fly WIM split (`install.swm`) |
@@ -68,13 +69,13 @@ cmake --build build
 ./build/lufus
 ```
 
-**Dependencies:** Qt 6 (Core, Gui, Widgets, Concurrent), libarchive, util-linux, dosfstools, ntfs3g, exfatprogs, e2fsprogs, polkit; for Windows — wimlib, chntpw; for Linux Live — syslinux, grub2; for UDF — p7zip (7z).
+**Dependencies:** Qt 6 (Core, Gui, Widgets, Concurrent, Network), libarchive, util-linux, dosfstools, ntfs3g, exfatprogs, e2fsprogs, polkit; for Windows — wimlib, chntpw; for Linux Live — syslinux, grub2; for UDF — p7zip (7z).
 
 ---
 
 ## Usage
 
-1. **Select image** — `SELECT` button (`.iso`, `.img`, `.dd`, `.raw`, `.vhd`, `.vmdk`)
+1. **Select image** — `SELECT` button (`.iso`, `.img`, `.dd`, `.raw`, `.vhd`, `.vmdk`) or the built-in downloader (`Download` button next to `SELECT`)
 2. **Select USB drive** — from device list (system disks protected)
 3. **Configure options** (ISO mode):
    - Partition scheme: MBR / GPT
