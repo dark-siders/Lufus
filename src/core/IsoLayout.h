@@ -77,6 +77,15 @@ public:
   static quint64 contentPartitionBytes(quint64 isoBytes, quint64 diskBytes);
   static quint64 contentPartitionBytes(quint64 isoBytes, quint64 diskBytes, quint64 extraReserveBytes);
 
+  /// План для режима «Non bootable»: один раздел на весь диск под выбранную ФС,
+  /// без образа, ESP и загрузчика. target жёстко UEFI — иначе сборка таблицы
+  /// попыталась бы вписать гибридный MBR.
+  static IsoLayout planFormat(const PartitionScheme scheme,
+                              const FileSystemKind mainFs,
+                              const quint32 mainClusterSize,
+                              const quint64 diskBytes,
+                              const QString &volumeLabel);
+
   /// Размер ESP под загрузчики: как в Rufus, 512 МиБ с округлением вниз
   static constexpr quint64 kEspBytes = 512ull * 1024ull * 1024ull;
 

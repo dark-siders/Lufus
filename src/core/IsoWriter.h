@@ -26,6 +26,8 @@ public:
     QString error;
     IsoLayout layout;
     quint64 bytesWritten = 0;
+    bool verified = false;             ///< Обратное чтение выполнено и пройдено
+    quint64 bytesVerified = 0;
     QStringList log;
     QStringList warnings;
   };
@@ -35,6 +37,9 @@ public:
 
   /// Полный цикл записи ISO: носитель очищается от разметки, получает разделы и содержимое
   static Result run(const WriteJob &job, const ProgressFn &progress = {}, const CancelFn &cancelled = {});
+
+  /// Режим «Non bootable»: разметка + один раздел на весь диск + ФС, без образа
+  static Result runFormat(const WriteJob &job, const ProgressFn &progress = {}, const CancelFn &cancelled = {});
 
   /// Перевод плана преобразований в форму, понятную распаковщику.
   ///

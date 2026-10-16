@@ -96,7 +96,8 @@ quint32 FilesystemFormatter::maxClusterSize(FileSystemKind kind)
 {
   switch (kind) {
   case FileSystemKind::Fat32:
-    return 32768;
+    //--- 64 КБ разрешено (как в Rufus): mkfs.vfat -s 128; нужно Nintendo Switch ---
+    return 65536;
   case FileSystemKind::Ntfs:
     return 65536;
   case FileSystemKind::Ext4:

@@ -6,6 +6,7 @@
 #include "core/IsoWriter.h"
 #include "core/PartitionTable.h"
 #include "core/SyslinuxTool.h"
+#include "core/WriteVerifier.h"
 #include "core/windows/UnattendOptions.h"
 #include "core/windows/WindowsCustomizer.h"
 #include "core/windows/WindowsImage.h"
@@ -141,6 +142,11 @@ private slots:
   void planWindowsLargeInstallBiosWarns();
   void biosLinuxLiveWritesSyslinuxChainMbr();
   void syslinuxConfigDerivedFromIsolinux();
+  void planFormatOnePartitionWholeDisk();
+  void planFormatLabelRespectsFileSystem();
+  void formatTablesHaveNoBootCode();
+  void verifyRegionsDetectMismatch();
+  void verifyFilesystemSignatureProbe();
 };
 
 //--- CRC32 ---
@@ -969,6 +975,12 @@ void TestIsoMode::formatCommandsMatchFileSystem()
   QVERIFY(fat.arguments.contains(QStringLiteral("8")));      // 4096 байт кластера = 8 секторов
   QVERIFY(fat.arguments.last() == request.devicePath);
 
+  //--- 64 КБ кластер нужен Nintendo Switch: 65536 байт = 128 секторов ---
+  request.clusterSize = 65536;
+  FormatCommand fat64 = FilesystemFormatter::buildCommand(request);
+  QVERIFY(fat64.ok());
+  QVERIFY(fat64.arguments.contains(QStringLiteral("128")));
+
   request.kind = FileSystemKind::Ntfs;
   request.clusterSize = 4096;
   FormatCommand ntfs = FilesystemFormatter::buildCommand(request);
@@ -999,8 +1011,10 @@ void TestIsoMode::clusterValidationPerFileSystem()
   request.kind = FileSystemKind::Fat32;
   request.clusterSize = 3000;   // не степень двойки
   QVERIFY(!FilesystemFormatter::buildCommand(request).ok());
-  request.clusterSize = 65536; // вне диапазона FAT32
+  request.clusterSize = 131072; // вне диапазона FAT32 (максимум 64 КБ)
   QVERIFY(!FilesystemFormatter::buildCommand(request).ok());
+  request.clusterSize = 65536;  // 64 КБ — верхняя граница (Nintendo Switch)
+  QVERIFY(FilesystemFormatter::buildCommand(request).ok());
   request.clusterSize = 32768;
   QVERIFY(FilesystemFormatter::buildCommand(request).ok());
 
@@ -1145,6 +1159,52 @@ void TestIsoMode::planExt4WarnsAboutWindows()
   QVERIFY(layout.warnings.join(QStringLiteral(" ")).contains(QStringLiteral("ext4")));
 }
 
+//--- Режим «Non bootable»: один раздел на весь диск под выбранную ФС, без образа,
+//    ESP и загрузчика; target жёстко UEFI, чтобы в MBR не попал гибридный загрузчик. ---
+void TestIsoMode::planFormatOnePartitionWholeDisk()
+{
+  const quint64 disk = 16ull * 1024 * 1024 * 1024;
+
+  const IsoLayout mbr = IsoLayoutPlanner::planFormat(PartitionScheme::Mbr, FileSystemKind::Fat32,
+                                                     4096, disk, QStringLiteral("L"));
+  QVERIFY(mbr.ok());
+  QCOMPARE(mbr.target, TargetSystem::Uefi);
+  QCOMPARE(mbr.partitions.size(), 1);
+  const PlannedPartition &mbrPart = mbr.partitions.at(0);
+  QCOMPARE(mbrPart.kind, FileSystemKind::Fat32);
+  QVERIFY(!mbrPart.isEsp);
+  QVERIFY(!mbrPart.wholeContent);
+  QVERIFY(!mbrPart.bootable);
+  QCOMPARE(mbrPart.firstLba, IsoLayoutPlanner::kAlignment / GptLayout::kSectorSize);
+  //--- MBR без резервной копии: раздел дотягивается до конца диска ---
+  QCOMPARE(mbrPart.firstLba + mbrPart.sectors, mbr.diskSectors);
+
+  const IsoLayout gpt = IsoLayoutPlanner::planFormat(PartitionScheme::Gpt, FileSystemKind::Ntfs,
+                                                     4096, disk, QStringLiteral("DATA"));
+  QVERIFY(gpt.ok());
+  QCOMPARE(gpt.partitions.size(), 1);
+  const PlannedPartition &gptPart = gpt.partitions.at(0);
+  QCOMPARE(gptPart.kind, FileSystemKind::Ntfs);
+  //--- Хвост не заходит в резервную копию GPT ---
+  QVERIFY(gptPart.firstLba + gptPart.sectors - 1 <= GptLayout::lastUsableLba(gpt.diskSectors));
+}
+
+void TestIsoMode::planFormatLabelRespectsFileSystem()
+{
+  const quint64 disk = 4ull * 1024 * 1024 * 1024;
+  const QString longLabel = QString(40, QLatin1Char('A'));
+
+  const IsoLayout fat = IsoLayoutPlanner::planFormat(PartitionScheme::Mbr, FileSystemKind::Fat32,
+                                                     4096, disk, longLabel);
+  QCOMPARE(fat.partitions.at(0).label.size(), 11);  // FAT32 держит 11 символов
+
+  //--- NTFS/exFAT держат заметно больше: метку не режем до FAT32-предела ---
+  const IsoLayout ntfs = IsoLayoutPlanner::planFormat(PartitionScheme::Mbr, FileSystemKind::Ntfs,
+                                                      4096, disk, longLabel);
+  QCOMPARE(fat.partitions.at(0).label.size(), fileSystemOption(FileSystemKind::Fat32).maxLabelLength);
+  QCOMPARE(fat.partitions.at(0).label.size(), 11);  // FAT32 держит 11 символов
+}
+
 void TestIsoMode::partitionPathUsesPForNvme()
 {
   QString error;
@@ -1213,6 +1273,24 @@ void TestIsoMode::tablesRoundTripForBothSchemes()
     QCOMPARE(backupParts.at(i).firstLba, primaryParts.at(i).firstLba);
     QCOMPARE(backupParts.at(i).lastLba, primaryParts.at(i).lastLba);
   }
+}
+
+//--- Регрессия: в режиме форматирования таблица не должна нести код загрузчика
+//    или активный раздел. target=UEFI в плане, поэтому гибридный MBR не вписывается. ---
+void TestIsoMode::formatTablesHaveNoBootCode()
+{
+  const quint64 disk = 16ull * 1024 * 1024 * 1024;
+  QString error;
+
+  const IsoLayout layout = IsoLayoutPlanner::planFormat(PartitionScheme::Mbr, FileSystemKind::Fat32,
+                                                        4096, disk, QStringLiteral("DATA"));
+  const IsoWriter::TableSet tables = IsoWriter::buildTables(layout, QString(), &error, false);
+  QVERIFY2(error.isEmpty(), qPrintable(error));
+  QCOMPARE(tables.primary.size(), 512);
+  QCOMPARE(quint8(tables.primary[446]), 0x00);                 // раздел не активен
+  QCOMPARE(quint8(tables.primary[450]), 0x0B);                 // FAT32
+  QCOMPARE(tables.primary.left(440), QByteArray(440, '\0'));   // кода загрузчика нет
+  QVERIFY(tables.backup.isEmpty());                            // у MBR резервной копии нет
 }
 
 //--- Регрессия: тип GPT-раздела выбирается по роли, а не по ФС. Единый Windows-том
@@ -1457,6 +1535,108 @@ void TestIsoMode::gptTypeGuidFollowsPartitionRole()
         SyslinuxTool::ensureConfig(root, QStringLiteral("/../etc"), nullptr);
     QVERIFY(!unsafe.ok);
   }
+
+//--- Обратное чтение: сверка записанных регионов и сигнатур ФС ---
+
+void TestIsoMode::verifyRegionsDetectMismatch()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString path = dir.filePath(QStringLiteral("device.img"));
+  {
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadWrite));
+    file.write(QByteArray(1024 * 1024, '\0'));
+    file.seek(0);
+    file.write(QByteArray(512, 'T'));
+    file.seek(4096);
+    file.write(QByteArray("UEFI:NTFS-BLOB"));
+  }
+
+  QVector<WriteVerifier::Region> regions;
+  regions.append({0, QByteArray(512, 'T'), QStringLiteral("partition table")});
+  regions.append({4096, QByteArray("UEFI:NTFS-BLOB"), QStringLiteral("uefi-ntfs")});
+
+  const WriteVerifier::Result ok = WriteVerifier::verify(path, regions);
+  QVERIFY2(ok.ok, qPrintable(ok.error));
+  QVERIFY(!ok.mismatch);
+  QCOMPARE(ok.bytesVerified, quint64(512 + 14));
+
+  //--- Портим один байт внутри региона — проверка обязана заметить ---
+  {
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadWrite));
+    file.seek(5);
+    file.write("X");
+  }
+  const WriteVerifier::Result bad = WriteVerifier::verify(path, regions);
+  QVERIFY(!bad.ok);
+  QVERIFY(bad.mismatch);
+
+  //--- Чтение за пределами файла = короткое чтение ---
+  QVector<WriteVerifier::Region> tooFar;
+  tooFar.append({2 * 1024 * 1024, QByteArray("q"), QStringLiteral("tail")});
+  const WriteVerifier::Result shortRead = WriteVerifier::verify(path, tooFar);
+  QVERIFY(!shortRead.ok);
+  QVERIFY(shortRead.mismatch);
+
+  //--- Нечего проверять — успех ---
+  const WriteVerifier::Result none = WriteVerifier::verify(path, {});
+  QVERIFY(none.ok);
+}
+
+void TestIsoMode::verifyFilesystemSignatureProbe()
+{
+  QByteArray fat(2048, '\0');
+  fat.replace(0x52, 8, QByteArrayLiteral("FAT32   "));
+  QVERIFY(WriteVerifier::matchesFilesystemSignature(fat, FileSystemKind::Fat32));
+  QVERIFY(!WriteVerifier::matchesFilesystemSignature(fat, FileSystemKind::Ntfs));
+
+  QByteArray ntfs(2048, '\0');
+  ntfs.replace(3, 8, QByteArrayLiteral("NTFS    "));
+  QVERIFY(WriteVerifier::matchesFilesystemSignature(ntfs, FileSystemKind::Ntfs));
+  QVERIFY(!WriteVerifier::matchesFilesystemSignature(ntfs, FileSystemKind::Fat32));
+
+  QByteArray exfat(2048, '\0');
+  exfat.replace(3, 8, QByteArrayLiteral("EXFAT   "));
+  QVERIFY(WriteVerifier::matchesFilesystemSignature(exfat, FileSystemKind::Exfat));
+
+  QByteArray ext4(2048, '\0');
+  ext4[0x438] = char(0xEF);
+  ext4[0x439] = 0x53;
+  QVERIFY(WriteVerifier::matchesFilesystemSignature(ext4, FileSystemKind::Ext4));
+  QVERIFY(!WriteVerifier::matchesFilesystemSignature(ntfs, FileSystemKind::Ext4));
+
+  //--- Короткий буфер не может нести сигнатуру ---
+  QVERIFY(!WriteVerifier::matchesFilesystemSignature(QByteArray(16, '\0'), FileSystemKind::Fat32));
+
+  //--- Проверка реального «раздела» на файле-носителе ---
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString path = dir.filePath(QStringLiteral("device.img"));
+  const quint64 partitionOffset = 1024 * 1024;
+  {
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadWrite));
+    file.write(QByteArray(4 * 1024 * 1024, '\0'));
+    QByteArray sector(2048, '\0');
+    sector.replace(0x52, 8, QByteArrayLiteral("FAT32   "));
+    file.seek(qint64(partitionOffset));
+    file.write(sector);
+  }
+
+  QVector<WriteVerifier::FilesystemProbe> probes;
+  probes.append({partitionOffset, FileSystemKind::Fat32, QStringLiteral("USB")});
+  const WriteVerifier::Result ok = WriteVerifier::verify(path, {}, probes);
+  QVERIFY2(ok.ok, qPrintable(ok.error));
+  QCOMPARE(ok.bytesVerified, quint64(2048));
+
+  QVector<WriteVerifier::FilesystemProbe> wrong;
+  wrong.append({partitionOffset, FileSystemKind::Ntfs, QStringLiteral("USB")});
+  const WriteVerifier::Result bad = WriteVerifier::verify(path, {}, wrong);
+  QVERIFY(!bad.ok);
+  QVERIFY(bad.mismatch);
+}
 
 QTEST_MAIN(TestIsoMode)
 #include "tst_isomode.moc"

@@ -45,6 +45,7 @@ private Q_SLOTS:
   void onDeviceSelected(bool valid);
   void onSelectImage();
   void onDownloadImage();
+  void showChecksums();
   void onBootModeChanged();
   void onOptionsChanged();
   void onStartClicked();
@@ -91,6 +92,7 @@ private:
   QPushButton *m_settingsButton = nullptr;
   QPushButton *m_selectButton = nullptr;
   QPushButton *m_downloadButton = nullptr;
+  QPushButton *m_checksumButton = nullptr;
   QLabel *m_imageSizeLabel = nullptr;
   ImageOptionsPanel *m_options = nullptr;
   PersistencePanel *m_persistence = nullptr;

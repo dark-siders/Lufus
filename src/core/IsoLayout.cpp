@@ -358,4 +358,57 @@ const quint64 reserved = scheme == PartitionScheme::Gpt
   return layout;
 }
 
+IsoLayout IsoLayoutPlanner::planFormat(const PartitionScheme scheme,
+                                       const FileSystemKind mainFs,
+                                       const quint32 mainClusterSize,
+                                       const quint64 diskBytes,
+                                       const QString &volumeLabel)
+{
+  IsoLayout layout;
+  layout.scheme = scheme;
+  //--- Загрузчика нет, поэтому цель неактуальна. Ставим Uefi, чтобы buildTables
+  //    не добавлял гибридный MBR и активный раздел (он делает это для Bios). ---
+  layout.target = TargetSystem::Uefi;
+  layout.diskSectors = PartitionTable::sectorsForBytes(diskBytes);
+
+  const quint64 alignment = kAlignment / GptLayout::kSectorSize;
+  //--- GPT держит в конце резервную копию таблицы; MBR — ничего ---
+  const quint64 reserved = scheme == PartitionScheme::Gpt ? GptLayout::kBackupSectors : 0;
+  if (layout.diskSectors <= alignment + reserved) {
+    layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner",
+                        "Device is too small for a partition");
+    return layout;
+  }
+
+  PlannedPartition partition;
+  partition.name = QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Main");
+  partition.kind = mainFs;
+  partition.firstLba = alignment;
+  partition.sectors = layout.diskSectors - alignment - reserved;
+  partition.offsetBytes = partition.firstLba * GptLayout::kSectorSize;
+  partition.sizeBytes = partition.sectors * GptLayout::kSectorSize;
+  partition.bootable = false;
+  partition.isEsp = false;
+  partition.wholeContent = false;
+  partition.extractContent = false;
+  partition.rawImage = false;
+
+  //--- Метка: предел зависит от ФС (FAT32 — 11, exFAT — 15, NTFS — 32) ---
+  const int maxLabel = fileSystemOption(mainFs).maxLabelLength;
+  const QString trimmed = volumeLabel.left(maxLabel);
+  partition.label = trimmed.isEmpty() ? QStringLiteral("LUF") : trimmed;
+
+  layout.partitions.append(partition);
+
+  if (mainClusterSize != 0) {
+    layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Main partition cluster size: %1")
+                        .arg(humanSize(mainClusterSize));
+  }
+
+  layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner", "Device usage: %1 of %2")
+                     .arg(humanSize(layout.usedBytes()), humanSize(diskBytes));
+
+  return layout;
+}
+
 } // namespace lufsus

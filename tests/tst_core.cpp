@@ -71,6 +71,36 @@ private Q_SLOTS:
     QCOMPARE(targetSystemName(TargetSystem::Uefi), QStringLiteral("UEFI"));
     QCOMPARE(writeModeName(WriteMode::Iso), QStringLiteral("ISO mode"));
     QCOMPARE(writeModeName(WriteMode::DdRaw), QStringLiteral("DD mode"));
+    QCOMPARE(writeModeName(WriteMode::Format), QStringLiteral("Non bootable"));
+  }
+
+  void formatJobRoundTrip()
+  {
+    //--- Режим «Non bootable»: образ не нужен, но devicePath обязателен ---
+    WriteJob job;
+    job.mode = WriteMode::Format;
+    job.devicePath = QStringLiteral("/dev/sdb");
+    job.scheme = PartitionScheme::Gpt;
+    job.fileSystem = FileSystemKind::Ntfs;
+    job.clusterSize = 4096;
+    job.volumeLabel = QStringLiteral("DATA");
+
+    QString error;
+    const WriteJob parsed = WriteJob::fromJson(job.toJson(), &error);
+
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QCOMPARE(parsed.mode, WriteMode::Format);
+    QVERIFY(parsed.imagePath.isEmpty());
+    QCOMPARE(parsed.fileSystem, FileSystemKind::Ntfs);
+    QCOMPARE(parsed.volumeLabel, job.volumeLabel);
+  }
+
+  void formatJobSerializesModeKey()
+  {
+    WriteJob job;
+    job.mode = WriteMode::Format;
+    job.devicePath = QStringLiteral("/dev/sdb");
+    QVERIFY(job.toJson().contains(QStringLiteral("\"mode\":\"format\"")));
   }
 
   void jobRoundTrip()

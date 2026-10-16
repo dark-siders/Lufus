@@ -269,9 +269,10 @@ int runPrivilegedWorker()
   QTextStream output(stdout);
   QJsonObject event;
 
-  //--- Ревалидация задания в привилегированном процессе (оба режима: DD и ISO) ---
+  //--- Ревалидация задания в привилегированном процессе (DD, ISO и форматирование) ---
   QString revalError;
-  if (!QFileInfo::exists(job.imagePath)) {
+  const bool needsImage = job.mode != lufsus::WriteMode::Format;
+  if (needsImage && !QFileInfo::exists(job.imagePath)) {
     revalError = QCoreApplication::translate("main", "Image not found: %1").arg(job.imagePath);
   } else if (!QFileInfo::exists(job.devicePath)) {
     revalError = QCoreApplication::translate("main", "Device not found: %1").arg(job.devicePath);
@@ -367,32 +368,36 @@ int runPrivilegedWorker()
     return result.error.isEmpty() ? 0 : 4;
   }
 
-  //--- Режим ISO: используем IsoWriter ---
-  const lufsus::IsoWriter::Result result = lufsus::IsoWriter::run(
-      job,
-      [&output, &job](const lufsus::IsoWriter::Stage &stage) {
-        QJsonObject progress;
-        progress.insert(QStringLiteral("event"), QStringLiteral("progress"));
-        progress.insert(QStringLiteral("stage"), [stage]() {
-          if (stage.percent < 10) return QStringLiteral("analysing");
-          if (stage.percent < 20) return QStringLiteral("unmounting");
-          if (stage.percent < 30) return QStringLiteral("partition_table");
-          if (stage.percent < 50) return QStringLiteral("filesystem");
-          if (stage.percent < 70) return QStringLiteral("copying");
-          if (stage.percent < 90) return QStringLiteral("mounting");
-          if (stage.percent < 95) return QStringLiteral("finalising");
-          return QStringLiteral("done");
-        }());
-        progress.insert(QStringLiteral("done"), double(stage.percent));
-        progress.insert(QStringLiteral("total"), double(100));
-        progress.insert(QStringLiteral("speed"), double(0));
-        progress.insert(QStringLiteral("message"), stage.message);
-        progress.insert(QStringLiteral("device"), job.devicePath);
-        output << QString::fromUtf8(QJsonDocument(progress).toJson(QJsonDocument::Compact)) << Qt::endl;
-        output.flush();
-      },
-      [&cancelRequested]() { return cancelRequested.load(); }
-  );
+  //--- Режимы ISO и форматирование: используем IsoWriter. Прогресс-эмиттер общий:
+  //    формат держит проценты в диапазонах analysing/unmounting/partition_table/
+  //    filesystem, поэтому UI не рисует несуществующие этапы копирования. ---
+  const auto isoProgress = [&output, &job](const lufsus::IsoWriter::Stage &stage) {
+    QJsonObject progress;
+    progress.insert(QStringLiteral("event"), QStringLiteral("progress"));
+    progress.insert(QStringLiteral("stage"), [stage]() {
+      if (stage.percent < 10) return QStringLiteral("analysing");
+      if (stage.percent < 20) return QStringLiteral("unmounting");
+      if (stage.percent < 30) return QStringLiteral("partition_table");
+      if (stage.percent < 50) return QStringLiteral("filesystem");
+      if (stage.percent < 70) return QStringLiteral("copying");
+      if (stage.percent < 90) return QStringLiteral("mounting");
+      if (stage.percent < 95) return QStringLiteral("finalising");
+      return QStringLiteral("done");
+    }());
+    progress.insert(QStringLiteral("done"), double(stage.percent));
+    progress.insert(QStringLiteral("total"), double(100));
+    progress.insert(QStringLiteral("speed"), double(0));
+    progress.insert(QStringLiteral("message"), stage.message);
+    progress.insert(QStringLiteral("device"), job.devicePath);
+    output << QString::fromUtf8(QJsonDocument(progress).toJson(QJsonDocument::Compact)) << Qt::endl;
+    output.flush();
+  };
+  const auto isoCancel = [&cancelRequested]() { return cancelRequested.load(); };
+
+  const lufsus::IsoWriter::Result result =
+      job.mode == lufsus::WriteMode::Format
+          ? lufsus::IsoWriter::runFormat(job, isoProgress, isoCancel)
+          : lufsus::IsoWriter::run(job, isoProgress, isoCancel);
 
   //--- Ошибку пишем в журнал сразу, до отчёта: если воркера в этот момент
   //    убьют (GUI закрылся, pkexec оборвал канал), причина всё равно останется ---
@@ -400,11 +405,21 @@ int runPrivilegedWorker()
     lufsus::ErrorLog::write(lufsus::LogLevel::Error, result.error);
   }
 
+  //--- Строки итога (например, «Verification passed: N bytes») отдаём в журнал
+  //    отдельными log-событиями: иначе они лежат только в result.log и в GUI не видны ---
+  for (const QString &line : result.log) {
+    QJsonObject logEvent;
+    logEvent.insert(QStringLiteral("event"), QStringLiteral("log"));
+    logEvent.insert(QStringLiteral("message"), line);
+    logEvent.insert(QStringLiteral("device"), job.devicePath);
+    output << QString::fromUtf8(QJsonDocument(logEvent).toJson(QJsonDocument::Compact)) << Qt::endl;
+  }
+
   event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
                                                               : QStringLiteral("error"));
   event.insert(QStringLiteral("written"), double(result.bytesWritten));
   event.insert(QStringLiteral("total"), double(result.bytesWritten));
-  event.insert(QStringLiteral("verified"), false);
+  event.insert(QStringLiteral("verified"), result.verified);
   event.insert(QStringLiteral("elapsed"), double(0));
   event.insert(QStringLiteral("device"), job.devicePath);
   if (!result.error.isEmpty()) {

@@ -22,6 +22,9 @@ public:
   void setActive(bool active);
   /// В режиме DD параметры разметки не применяются
   void setDdMode(bool ddMode);
+  /// Режим «Non bootable»: target system выключен, ФС ограничен читаемыми
+  /// Windows (FAT32/NTFS/exFAT, без ext4)
+  void setFormatMode(bool formatMode);
 
   void setVolumeLabel(const QString &label);
   QString volumeLabel() const;
@@ -42,6 +45,7 @@ Q_SIGNALS:
 
 private:
   void rebuildClusterSizes();
+  void fillFileSystems();
   void updateLabelLimit();
   void showInfo(const QString &text);
 
@@ -61,6 +65,7 @@ private:
 
   bool m_active = false;
   bool m_ddMode = false;
+  bool m_formatMode = false;
 };
 
 } // namespace lufsus

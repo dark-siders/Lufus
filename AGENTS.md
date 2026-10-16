@@ -16,7 +16,7 @@ MBR/GPT, целевая система BIOS/UEFI, ФС FAT32/NTFS/ext4/exFAT, п
 | Вопрос | Решение |
 |---|---|
 | Стек | C++17 + Qt 6 Widgets, без QML |
-| Режимы записи | `ISO` (разметка + распаковка образа) и `DD-RAW` (побайтовая запись), переключатель в UI |
+| Режимы записи | `ISO` (разметка + распаковка образа), `DD-RAW` (побайтовая запись), `Non bootable` (только разметка + форматирование без образа), переключатель в UI |
 | Привилегии | `pkexec` + polkit-action; job передаётся привилегированному процессу через stdin |
 | Упаковка | `CMakeLists.txt` + `.deb` (`debian/`, `scripts/build-deb.sh`) + `flake.nix`/`default.nix` для NixOS |
 | Внешний вид | Компоновка Rufus 1:1, собственные иконка/лого/название |
@@ -376,6 +376,9 @@ DD-режим (`.img`/`.dd` + верификация) — OK.
 - Проверено без устройства (harness на реальном `Win11_25H2.iso`): извлечены все
   файлы кроме `install.wim`, получены `install.swm` 3.89 ГиБ + `install2.swm`
   2.20 ГиБ (обе < 4 ГиБ). `ctest` 15/15, `nix build` зелёный.
+- **Проверено на железе (2026-10-16, владелец):** запись **26H2** в режиме
+  **GPT + UEFI + FAT32 явно** проходит штатно (сплит `install.wim` → `.swm`),
+  образ загружается и устанавливается.
 - `nix run .#lufus` работает **без** `nix develop`: wrapper несёт PATH с
   `7z`/`wimlib-imagex`/`reged`/`mkfs.*`. GUI проверен запуском.
 - Заодно: в `IsoWriter` `sync -f` ждёт до 30 мин (не убивается по 120 с), а
@@ -641,6 +644,8 @@ DD-режим (`.img`/`.dd` + верификация) — OK.
 - Тест `tests/tst_windowsisodownload.cpp` (фейковый `HttpClient`): каталог, URL,
   парсеры SKU/ссылок/ov-df/UEFI-архитектур, обнаружение бана (`Errors[0].Type==9`
   → `715-123130`), end-to-end Windows- и UEFI Shell-цепочки. Итог: **16/16** наборов.
+- **Проверено на железе (2026-10-16):** загрузка Windows ISO работает (владелец).
+  UEFI Shell 2.0 — тоже (скачан, ~1.8 МБ).
 - i18n: `lupdate -no-obsolete` — 545 сообщений; `lufus_ru.ts` переведён (0
   unfinished, +31 новых строк), `lufus_en.ts` — пустые (source-язык).
 - Документация (ru+en): README, `docs/usage`, `docs/architecture` — раздел
@@ -648,6 +653,117 @@ DD-режим (`.img`/`.dd` + верификация) — OK.
 - Проверка: `ctest` 16/16, `nix build .#lufus` зелёный. **Не закоммичено.**
 - Риски: Microsoft может изменить API/забанить IP по IP; каталог ID требует
   ручного обновления при новых релизах; проверки User-Agent.
+
+### 6.17 Режим «Non bootable» (форматирование без образа) (2026-10-16)
+- План: `docs/plans/non-bootable.md` (согласован 2026-10-15, закоммичен в
+  `27ce4d5`; там же — итог реализации).
+- Третий пункт комбо «Boot selection» рядом с ISO/DD — форматирование носителя
+  без образа и загрузчика (как Rufus Non bootable).
+- **Ядро:** `WriteMode::Format` (`Types.h`), `writeModeName` → «Non bootable»
+  (`Types.cpp`). JSON-ключ `"format"` (`Job.cpp`); `fromJson` для `Format` не
+  требует `imagePath` (при заданном imageSize/трансформациях — по-прежнему
+  ошибки). Сообщения о недопустимости transforms/persistence обобщены на
+  «only supported in ISO mode» (было «not supported in DD mode»).
+- **Раскладка:** новый `IsoLayoutPlanner::planFormat(scheme, mainFs,
+  clusterSize, diskBytes, volumeLabel)` — один раздел на весь диск (выравнивание
+  1 МиБ; GPT минус `kBackupSectors`), без ESP. `target` жёстко **UEFI**, чтобы
+  `buildTables` не вписал гибридный/цепной MBR. Метка режется по
+  `fileSystemOption(kind).maxLabelLength` (FAT32 11, NTFS/exFAT 32 — не хардкод 11).
+- **Запись:** `IsoWriter::runFormat(job, progress, cancel)` — unmount →
+  `wipeDiskStart` → `buildTables(layout, /*imagePath=*/QString(), …, false)` →
+  запись primary/backup → `rereadPartitionTable` → `FilesystemFormatter::run`.
+  MBR пишется без boot-code и без активного раздела; ext4 отклоняется с понятным
+  сообщением. Проценты держатся в analysing/unmounting/partition_table/filesystem,
+  чтобы UI не рисовал этапы копирования.
+- **FAT32 64 КБ (Nintendo Switch):** верхняя граница кластера поднята с 32 КБ до
+  64 КБ (`FilesystemFormatter::maxClusterSize`, тест `formatCommandsMatchFileSystem`
+  → `mkfs.vfat -F 32 -s 128`). Если носитель так мал, что при выбранном кластере
+  выходит <65525 кластеров, `runFormat` пишет понятное предупреждение (строка
+  `lufsus::IsoWriter`) вместо сырого отказа mkfs. ISO-кламп FAT32 до 4096
+  (`IsoWriter.cpp`, путь распаковки) не трогали — он не влияет на Non bootable.
+- **Воркер:** `main.cpp` — в ревалидации `needsImage = mode != Format`;
+  format-ветка рядом с ISO использует общий прогресс-эмиттер. **Ветку в
+  `WriteWorker` не добавляли** — это мёртвый код (нигде не инстанцируется).
+- **UI:** `BootMode::Format`; третий пункт в `buildUi`/`retranslateUi`;
+  `currentMode()`; `onBootModeChanged` (лог, подпись «Format only», download и
+  SELECT off, `setActive(formatMode || !imagePath.isEmpty())`, чтобы разметка/ФС/метка
+  были активны без образа); `applyStartButtonState` (START без образа);
+  `onStartClicked` (лог «Starting formatting of %1», без Windows-диалога);
+  `currentJob` (`persistenceBytes=0`); `updatePersistenceSupport` (сообщение для
+  формата); `reportCompatibility` только для ISO. В `ImageOptionsPanel` —
+  `setFormatMode`: target выключен, из списка ФС убран ext4 (при уходе из режима
+  возвращается).
+- **Тесты:** `tst_core` (`writeModeName`, `formatJobRoundTrip`,
+  `formatJobSerializesModeKey`); `tst_isomode` (`planFormatOnePartitionWholeDisk`,
+  `planFormatLabelRespectsFileSystem`, `formatTablesHaveNoBootCode`). Итог:
+  **16/16** наборов, `nix build .#lufus` зелёный.
+- i18n: `lupdate -no-obsolete` — **560** сообщений (ru — 0 unfinished, +17 новых;
+  en — пустые). Документация (ru+en): README, `docs/usage`, `docs/architecture`,
+  план. **Не закоммичено.**
+- Ограничения: на железе не проверялось; exFAT-метка в проекте ограничена 32
+  символами (`fileSystemOption`), хотя в FAT32 — 11 (не трогали).
+
+### 6.18 Контрольные суммы образа и верификация после ISO-записи (2026-10-16)
+- Владелец выбрал первые быстрые победы паритета (§8.1): **#1 контрольные суммы**
+  и **#6 verify после ISO-записи**; плюс — таблица статуса функций в README.
+- **#1 ядро:** `src/core/ImageChecksum.{h,cpp}` — `enum class ChecksumAlgorithm
+  {Md5,Sha1,Sha256}`; `compute(path, ProgressFn, CancelFn)` читает файл блоками
+  4 МиБ за **один проход**, считая три `QCryptographicHash` одновременно
+  (память не растёт, поддерживается отмена). `Result{ok,cancelled,error,bytes,
+  md5,sha1,sha256}`; хелперы `digest`, `algorithmName`, `algorithmForHexLength`
+  (32→Md5, 40→Sha1, 64→Sha256 — для авто-сверки с эталоном).
+- **#1 UI:** `src/ui/ChecksumDialog.{h,cpp}` — `QFutureWatcher` +
+  `QtConcurrent::run`, прогресс через `QMetaObject::invokeMethod`; поля MD5/SHA-1/
+  SHA-256 с кнопками Copy и поле «Эталон» (подбор алгоритма по длине, статус
+  «%1 совпадает/не совпадает»). Кнопка `MainWindow::m_checksumButton` (иконка
+  `:/icons/checksum.svg`) в строке выбора образа рядом с `SELECT`, активна только
+  при выбранном образе и не в Non bootable; слот `showChecksums()`.
+  Ресурс `src/resources/icons/checksum.svg` добавлен в `src/resources/lufus.qrc`.
+- **#6 ядро:** `src/core/WriteVerifier.{h,cpp}` — `Region{offset,data,label}`,
+  `FilesystemProbe{offset,kind,label}`, `Result{ok,cancelled,mismatch,
+  bytesVerified,error}`; `verify()` перечитывает записанное и сравнивает;
+  `matchesFilesystemSignature()` проверяет сигнатуры ФС: FAT32 — `mid(0x52,5)`,
+  NTFS — `mid(3,4)`, exFAT — `mid(3,5)`, ext4 — магия `0x53EF` по `0x438`
+  (поэтому `kProbeBytes = 2048`, а не 512).
+- **#6 интеграция:** `IsoWriter::Result` получил `bool verified` и
+  `quint64 bytesVerified`. В `IsoWriter.cpp` — helper `verifyWritten()` (анонимный
+  namespace), сбор `verifyRegions`/`verifyProbes` в `run()` (таблицы разделов,
+  backup GPT, образ UEFI:NTFS, пробы ФС разделов) и `runFormat()` (таблицы +
+  проба раздела), вызов перед `step(100)`. В ISO-режиме байтовое сравнение
+  контента невозможно (он распаковывается) — поэтому verify = обратное чтение
+  **собственных raw-регионов** + проверка сигнатур ФС разделов. В DD — по-прежнему
+  `RawWriter` (полная побайтовая сверка).
+- **Прогресс:** verify занимает 97–99% (`97 + done*2/total`), стадия
+  «Verifying written data…», финал «Verification passed: %1 bytes».
+- **Тесты:** `tests/tst_checksum.cpp` (эталонные векторы пустой/«abc», отсутствующий
+  файл, отмена, прогресс, хелперы); `tst_isomode` — `verifyRegionsDetectMismatch`,
+  `verifyFilesystemSignatureProbe`. Новые цели/исходники в `CMakeLists.txt` и
+  `tests/CMakeLists.txt` (`WriteVerifier.cpp` в `LUFUS_CORE_SOURCES`, target
+  `tst_checksum`). Итог: **17/17** наборов, `nix build .#lufus` зелёный.
+- i18n: `lupdate -no-obsolete` — **591** сообщение (+31 новых);
+  `lufus_ru.ts` заполнен (0 unfinished; скрипт `/tmp/opencode/fill_ts.py`),
+  `lufus_en.ts` пустые (source).
+- Документация (ru+en): README (раздел **Статус возможностей»/«Feature Status»**
+  с легендой ✅/🟡/—), `docs/usage` (разделы «Контрольные суммы образа» и
+  «Проверка после записи»), `docs/architecture` (модули `ImageChecksum`,
+  `WriteVerifier`, `ChecksumDialog`, тест `tst_checksum`).
+- Тесты: `ctest` **17/17**. **Не закоммичено.**
+- **Проверено на железе (2026-10-16, владелец):** контрольные суммы считаются
+  (счёт MD5/SHA-1/SHA-256 в GUI работает).
+- **Фикс видимости verify (2026-10-16):** результат проверки после записи не
+  попадал в журнал. Причина: `IsoWriter::Result::log` (строка «Verification
+  passed: N bytes») нигде не выводился, а в ISO-ветке `src/main.cpp` флаг
+  `verified` был захардкожен `false` (поле в UI не используется, поэтому
+  заметно не было). Исправлено: `main.cpp` шлёт каждую строку `result.log`
+  отдельным `log`-событием (`RootAuthority` уже транслирует его в `logMessage`
+  → журнал GUI), а `verified` пробрасывается как `result.verified`.
+- **Проверено на железе (2026-10-16, владелец):** в журнале после записи
+  появляется строка `INFO Verification passed: 38400 bytes` (обратное чтение
+  собственных регионов + сигнатуры ФС прошло). Ряд «Верификация после ISO-записи»
+  переведён в ✅ в README (ru/en).
+- Ограничения: verify в ISO-режиме не побайтовый (см. выше);
+  `ChecksumDialog` считает суммы выбранного образа, не содержимого записанного
+  носителя.
 
 ## 7. Linux Live (single-volume, Syslinux BIOS, persistence)
 
@@ -702,14 +818,68 @@ DD-режим (`.img`/`.dd` + верификация) — OK.
   2026-10-13. GRUB BIOS (Fedora) — всё ещё не проверен.
 - [x] DD-режим: `.img`/`.dd` + побайтовая верификация (**проверено владельцем,
   2026-10-10**).
-- [ ] Флешка с битыми секторами → BlockChecker.
+- [x] Проверка битых блоков — прогон на исправном носителе (2026-10-16,
+  владелец): битых секторов не найдено. Заведомо «убитая» флешка — не проверялась.
 - [ ] Разные ФС (FAT32/NTFS/exFAT/ext4) запись+чтение; размеры кластеров
   (авто/ручной) → корректность mkfs.
 - [ ] Реальный persistence-сеанс (Ubuntu/Debian/Mint) на железе.
+- [ ] Режим «Non bootable»: форматирование FAT32/NTFS/exFAT, чтение носителя
+  Windows/Linux (на железе не проверялось).
 - [x] `.deb`: сборка в контейнере Ubuntu 22.04 (`scripts/build-deb.sh`) —
   проверен владельцем на железе (**2026-10-14**). AppImage снят с поддержки
   (2026-10-13, см. §6.15). Категории `.desktop` — `System;Filesystem;`.
 - [ ] Автообновление (проверка версии на GitLab).
+
+### 8.1 Кандидаты функций Rufus (обсуждается, 2026-10-16)
+
+Инвентаризация паритета с Rufus и список переносимого. Статус — **не
+согласовано**, только как задел; по коду ничего не проверялось.
+
+Уже паритет: ISO/DD/Non-bootable, MBR/GPT, BIOS/UEFI, FAT32/NTFS/exFAT (+64 КБ),
+кластер/метка, проверка битых блоков (разрушающая), verify в DD, Windows
+UX/unattend, UEFI:NTFS для >4 ГиБ, Linux persistence (casper), загрузка
+Windows/UEFI Shell, журнал + Save log, темы/i18n, `.deb`/nix.
+
+Отсутствует в коде (проверено grep’ом): FreeDOS, Windows To
+Go, autorun-иконки, полное форматирование, автообновление, persistence кроме
+casper. **Реализовано** (см. §6.18): контрольные суммы (#1), verify в ISO-режиме
+(#6).
+
+**Низкая сложность (быстрые победы).** Рекомендуемый порядок: 2 → 3 → 4.
+1. ~~Контрольные суммы образа (MD5/SHA-1/SHA-256)~~ — **сделано (§6.18).**
+2. Автопроверка обновлений — запрос к GitLab releases API, ненавязчивое
+   уведомление (уже висит в §8).
+3. Расширенная метка + иконка тома (`autorun.inf` + `.ico`) — аналог Rufus
+   «Create extended label and icon files».
+4. Быстрое vs полное форматирование в Non bootable — тумблер; полное =
+   обнуление раздела через `RawWriter`.
+5. Кнопка «Save log» из главного окна (сейчас только внутри диалога журнала).
+
+Средняя сложность:
+6. ~~Verify после ISO-записи (обратное чтение)~~ — **сделано (§6.18)** через
+   `WriteVerifier` (в DD — по-прежнему побайтово `RawWriter`).
+7. FreeDOS / MS-DOS загрузочный носитель — вендорить файлы FreeDOS + Syslinux;
+   Rufus/Fido дополнительно скачивает FreeDOS.
+8. Persistence для большего числа дистрибутивов (Fedora Live overlay,
+   Debian live `persistence.conf`); сейчас только casper.
+9. Безопасное стирание носителя (нули/случайные данные).
+
+Высокая сложность:
+10. Windows To Go — apply WIM + `bcdboot` + отдельные разделы.
+11. Advanced format (логический сектор 512e/4Kn) — нишевое.
+
+Осознанно НЕ делаем (решения владельца): выбор редакции и ESD→WIM, удаление
+OneDrive/Outlook, меню QoL, AppImage.
+
+Рекомендуемый порядок следующих шагов: #2 (автообновление) → #3 (метка/иконка
+тома) → #4 (быстрое/полное форматирование) → #5 (Save log в окне).
+
+Подробный бэклог по отсутствующим функциям (задел «на подумать», не
+согласован) вынесен в план: `docs/plans/rufus-parity-backlog.md`. Там же §9 —
+отложенный фикс определения номера сборки Windows: на 26H2 журнал пишет
+«Windows 10» (в `sources/idwbinfo.txt` нет `BuildNumber`; номер сборки есть в
+PE-версии `sources/setup.exe`). Косметика: `build` влияет только на
+`WindowsImage::describe()`.
 
 ## 9. Известные риски и ограничения
 

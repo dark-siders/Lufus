@@ -32,6 +32,16 @@ Order: **Version → Release → Edition → Language → Architecture → Downl
 
 ---
 
+## Image checksums
+
+The **Checksum** button next to `SELECT` computes the selected image's checksums: **MD5**, **SHA-1** and **SHA-256** in a single pass (the file is read in blocks, memory stays flat; you can cancel). The button is enabled when an image is selected (unavailable in Non bootable mode).
+
+- The **Expected** field accepts a vendor-published checksum — the algorithm is detected by length (32/40/64 hex characters) and the comparison result is shown immediately.
+- The **Copy** button next to each field puts the checksum on the clipboard.
+- Checksums are computed locally; the image is never uploaded.
+
+---
+
 ## Write Modes
 
 ### ISO Mode (default)
@@ -49,6 +59,8 @@ Parses ISO9660/El Torito, creates partition table, formats filesystem, extracts 
 
 > **Windows images >4 GB (25H2/26H2):** if `install.wim` > 4 GB, lufus **automatically** selects **NTFS + UEFI:NTFS** scheme (large NTFS partition + small FAT partition with UEFI:NTFS bootloader). Works for both UEFI and BIOS (NTFS only, with warning). If you **explicitly** choose FAT32 — WIM is split on-the-fly (`install.swm`, `install2.swm` < 4 GB) **during extraction** (like Rufus).
 
+> **Verify after write.** At the end of ISO mode (and Non bootable mode) lufus reads back what it wrote itself — partition tables and ready-made partition images (for example, the UEFI:NTFS bootloader) — and confirms that the partitions received a valid filesystem. This catches write failures and failed formatting. A full byte-for-byte comparison of the image contents is impossible in ISO mode: the contents are extracted onto a filesystem rather than copied as-is (byte-level verification is available in DD mode).
+
 ---
 
 ### DD Mode (Raw)
@@ -58,6 +70,22 @@ Byte-for-byte copy of image to media. Use for:
 - Disk-to-disk cloning
 
 > **Dangerous:** DD overwrites EVERYTHING on the media without structure validation.
+
+---
+
+### Non bootable Mode
+
+The media is only partitioned and formatted — no image, no ESP and no bootloader (like
+Rufus with `Non bootable` selected, "Boot selection: Non bootable"). Handy for quickly
+preparing a flash drive for data.
+
+- **Partition scheme:** MBR or GPT (the "Partition scheme" switch stays active)
+- **Filesystem:** FAT32, NTFS or exFAT (ext4 is unavailable in this mode — Windows cannot read it)
+- **Cluster and volume label:** available; the label length limit depends on the filesystem (FAT32 — 11, NTFS/exFAT — 32 characters). FAT32 supports clusters up to **64 KB** (needed for a Nintendo Switch microSD: MBR + FAT32 + 64 KB)
+- **Target system** is not used (there is no bootloader) and is disabled
+- The **START** button is active without an image — selecting a device is enough
+
+> Persistence and Windows modifications are unavailable in this mode (there is no image).
 
 ---
 

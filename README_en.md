@@ -25,7 +25,7 @@
 
 | Category | Details |
 |----------|---------|
-| **Write Modes** | ISO (partition + extract), DD-RAW (bit-for-bit copy) |
+| **Write Modes** | ISO (partition + extract), DD-RAW (bit-for-bit copy), Non bootable (partition and format only) |
 | **Partition Schemes** | MBR (4 primary), GPT (with backup GPT) |
 | **Target Systems** | BIOS (legacy), UEFI (with ESP), hybrid images |
 | **Windows Support** | Windows 10 / 11 (tested: 24H2, 25H2, 26H2) |
@@ -41,6 +41,42 @@
 
 > [!WARNING] DD Mode is dangerous!
 > Bit-for-bit copy overwrites EVERYTHING on target without structure validation. Use only for pre-partitioned disk images (`.img`, `.dd`, `.raw`, `.vhd`, `.vmdk`) or disk cloning.
+
+---
+
+## Feature Status
+
+Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented but not yet verified on hardware; — not implemented.
+
+| Feature | Status | Note |
+|---------|--------|------|
+| ISO write (partition + extract) | ✅ | |
+| DD-RAW + verification | ✅ | |
+| Non bootable (format only) | 🟡 | Not verified on hardware |
+| MBR and GPT | ✅ | |
+| BIOS and UEFI targets | ✅ | |
+| FAT32 / NTFS / exFAT | ✅ | |
+| ext4 | 🟡 | Write/read not verified on hardware |
+| FAT32 64 KB cluster (Nintendo Switch) | 🟡 | |
+| Image checksums (MD5/SHA-1/SHA-256) | ✅ | |
+| Verify after ISO write | ✅ | |
+| Windows 10/11: unattend, bypasses, local account | ✅ | |
+| Windows >4 GiB: NTFS + UEFI:NTFS | ✅ | |
+| Windows >4 GiB: FAT32 + split WIM | ✅ | |
+| Linux Live: UEFI single-volume | ✅ | |
+| Linux Live: BIOS (Syslinux) | ✅ | |
+| Linux Live: BIOS (GRUB, Fedora) | 🟡 | DD is more reliable |
+| Persistence `casper-rw` | 🟡 | Real session not verified |
+| Bad block check | ✅ | Verified on healthy media; not yet on a failing USB drive |
+| System disk protection | ✅ | |
+| Built-in Windows ISO download | ✅ | |
+| Built-in UEFI Shell download | ✅ | |
+| Themes (dark/light/system) | ✅ | |
+| Localization ru/en | ✅ | |
+| `.deb` package | ✅ | |
+| NixOS package | ✅ | |
+
+Not implemented: FreeDOS/MS-DOS, Windows To Go, autorun icons, auto-update, full format, persistence other than casper, secure erase, advanced format (512e/4Kn).
 
 ---
 

@@ -151,7 +151,15 @@ ClusterSizeOption defaultClusterSize(FileSystemKind kind)
 
 QString writeModeName(WriteMode mode)
 {
-  return mode == WriteMode::Iso ? QStringLiteral("ISO mode") : QStringLiteral("DD mode");
+  switch (mode) {
+  case WriteMode::Iso:
+    return QStringLiteral("ISO mode");
+  case WriteMode::DdRaw:
+    return QStringLiteral("DD mode");
+  case WriteMode::Format:
+    return QStringLiteral("Non bootable");
+  }
+  return QString();
 }
 
 QString partitionSchemeName(PartitionScheme scheme)

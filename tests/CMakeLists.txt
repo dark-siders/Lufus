@@ -31,6 +31,7 @@ set(LUFUS_CORE_SOURCES
   ${CMAKE_SOURCE_DIR}/src/core/IsoExtractor.cpp
   ${CMAKE_SOURCE_DIR}/src/core/IsoLayout.cpp
   ${CMAKE_SOURCE_DIR}/src/core/IsoWriter.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/WriteVerifier.cpp
   ${CMAKE_SOURCE_DIR}/src/core/SyslinuxTool.cpp
   ${CMAKE_SOURCE_DIR}/src/core/GrubTool.cpp
   ${CMAKE_SOURCE_DIR}/src/core/BootloaderInstaller.cpp
@@ -374,6 +375,24 @@ target_link_libraries(tst_windowsisodownload PRIVATE
 )
 
 add_test(NAME windowsisodownload COMMAND tst_windowsisodownload)
+
+#--- tst_checksum: контрольные суммы образа за один проход ---#
+qt_add_executable(tst_checksum
+  tst_checksum.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/ImageChecksum.cpp
+)
+
+target_include_directories(tst_checksum PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+)
+
+target_link_libraries(tst_checksum PRIVATE
+  Qt6::Test
+  Qt6::Core
+  Qt6::Concurrent
+)
+
+add_test(NAME checksum COMMAND tst_checksum)
 
 #--- tst_i18n: каталоги переводов и совпадение контекстов с .ts ---
 qt_add_executable(tst_i18n

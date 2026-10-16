@@ -6,6 +6,7 @@
   <qresource prefix="/">
     <file>icons/arrow-down.svg</file>
     <file>icons/arrow-up.svg</file>
+    <file>icons/checksum.svg</file>
     <file>icons/download.svg</file>
     <file>icons/gear.svg</file>
     <file>icons/hard-drive.svg</file>

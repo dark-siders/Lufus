@@ -1,6 +1,30 @@
 # План: режим «Non bootable» (форматирование без образа)
 
-Дата: 2026-10-15. Статус: согласовано, не реализовано.
+Дата: 2026-10-15. Статус: **реализовано** (код + тесты), на железе не проверялось.
+
+## Реализация (итог)
+
+- `WriteMode::Format`, ключ JSON `"format"`, `writeModeName` → «Non bootable».
+- `IsoLayoutPlanner::planFormat()` — один раздел на весь диск, target жёстко UEFI
+  (чтобы `buildTables` не вписал гибридный MBR); метка режется по пределу ФС из
+  `fileSystemOption()`.
+- FAT32: верхняя граница кластера поднята с 32 КБ до **64 КБ**
+  (`FilesystemFormatter::maxClusterSize`), `mkfs.vfat -F 32 -s 128` — как в Rufus,
+  нужно Nintendo Switch. Если при выбранном кластере выходит <65525 кластеров
+  (слишком маленький носитель), `runFormat` выдаёт понятное предупреждение вместо
+  сырого отказа mkfs.
+- `IsoWriter::runFormat()` — unmount → затирание начала → `buildTables` (пустой
+  путь образа, без активного раздела/кода) → `rereadPartitionTable` → mkfs.
+- `main.cpp`: проверка образа пропускается для `Format`; ветка
+  `runFormat` рядом с ISO (общий прогресс-эмиттер).
+- UI: третий пункт комбо, `setFormatMode()` (target выключен, ФС без ext4),
+  START без образа, `currentJob` без image/persistence.
+- **Deviation:** ветка в `WriteWorker` не добавлялась — это мёртвый код (нигде не
+  инстанцируется); вся логика в `IsoWriter::runFormat` + `main.cpp`.
+- Тесты: `tst_core` (имя, round-trip без образа), `tst_isomode`
+  (`planFormatOnePartitionWholeDisk`, `planFormatLabelRespectsFileSystem`,
+  `formatTablesHaveNoBootCode`). Итог: 16/16 наборов, `nix build` зелёный.
+
 
 ## Мотивация (Rufus)
 

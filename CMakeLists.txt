@@ -111,6 +111,8 @@ set(LUFUS_SOURCES
   src/core/IsoExtractor.cpp
   src/core/IsoLayout.cpp
   src/core/IsoWriter.cpp
+  src/core/WriteVerifier.cpp
+  src/core/ImageChecksum.cpp
   src/core/BootConfigPatcher.cpp
   src/core/SyslinuxTool.cpp
   src/core/GrubTool.cpp
@@ -142,6 +144,7 @@ set(LUFUS_SOURCES
   src/ui/LogDialog.cpp
   src/ui/AboutDialog.cpp
   src/ui/BlockCheckDialog.cpp
+  src/ui/ChecksumDialog.cpp
   src/ui/WindowsOptionsPanel.cpp
   src/ui/PersistencePanel.cpp
   src/ui/DownloadDialog.cpp
@@ -167,6 +170,8 @@ set(LUFUS_HEADERS
   src/core/IsoExtractor.h
   src/core/IsoLayout.h
   src/core/IsoWriter.h
+  src/core/WriteVerifier.h
+  src/core/ImageChecksum.h
   src/core/SyslinuxTool.h
   src/core/GrubTool.h
   src/core/BootloaderInstaller.h
@@ -191,6 +196,7 @@ set(LUFUS_HEADERS
   src/ui/LogDialog.h
   src/ui/AboutDialog.h
   src/ui/BlockCheckDialog.h
+  src/ui/ChecksumDialog.h
   src/ui/WindowsOptionsPanel.h
   src/ui/PersistencePanel.h
   src/ui/DownloadDialog.h

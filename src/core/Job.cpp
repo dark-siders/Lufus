@@ -16,7 +16,15 @@ namespace lufsus {
 namespace {
 QString writeModeKey(WriteMode mode)
 {
-  return mode == WriteMode::Iso ? QStringLiteral("iso") : QStringLiteral("dd");
+  switch (mode) {
+  case WriteMode::Iso:
+    return QStringLiteral("iso");
+  case WriteMode::DdRaw:
+    return QStringLiteral("dd");
+  case WriteMode::Format:
+    return QStringLiteral("format");
+  }
+  return QStringLiteral("iso");
 }
 
 WriteMode writeModeFromKey(const QString &key, bool *ok)
@@ -26,6 +34,9 @@ WriteMode writeModeFromKey(const QString &key, bool *ok)
   }
   if (key == QLatin1String("dd")) {
     return WriteMode::DdRaw;
+  }
+  if (key == QLatin1String("format")) {
+    return WriteMode::Format;
   }
   *ok = false;
   return WriteMode::Iso;
@@ -324,19 +335,19 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
   if (job.devicePath.isEmpty() || !job.devicePath.startsWith(QLatin1String("/dev/"))) {
     return fail(QCoreApplication::translate("Job", "Job contains an invalid device path"));
   }
-  if (job.imagePath.isEmpty()) {
+  if (job.imagePath.isEmpty() && job.mode != WriteMode::Format) {
     return fail(QCoreApplication::translate("Job", "Job does not specify an image path"));
   }
   if (job.mode != WriteMode::Iso && !job.transforms.isEmpty()) {
-    //--- В режиме DD образ копируется побайтово: файлы в нём не разбираются,
-    //    и модификации были бы не выполненной работой, а тихим no-op ---
+    //--- В режиме DD образ копируется побайтово, а в режиме форматирования
+    //    образа нет вовсе: модификации были бы не выполненной работой, а тихим no-op ---
     return fail(QCoreApplication::translate("Job",
-                   "Image transformations are not supported in DD mode"));
+                   "Image transformations are only supported in ISO mode"));
   }
   if (job.mode != WriteMode::Iso && job.persistenceBytes > 0) {
-    //--- Persistence требует разметки и распаковки образа: в DD это no-op ---
+    //--- Persistence требует разметки и распаковки образа: в DD/форматировании no-op ---
     return fail(QCoreApplication::translate("Job",
-                   "Persistence is not supported in DD mode"));
+                   "Persistence is only supported in ISO mode"));
   }
   if (job.transforms.isEmpty() && job.transformReserveBytes > 0) {
     return fail(QCoreApplication::translate("Job",

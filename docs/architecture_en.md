@@ -18,6 +18,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 | `ProgressPanel` | Progress bar, speed, ETA, stage messages |
 | `LogDock` / `LogDialog` | Operation log (Info/Warning/Error/Success levels) |
 | `AboutDialog` / `BlockCheckDialog` | About / bad block check |
+| `ChecksumDialog` | Image checksums (MD5/SHA-1/SHA-256), copy and compare with an expected value |
 | `PersistencePanel` | Persistence option (`casper-rw` file) for Ubuntu/Debian/Mint Live |
 | `WindowsOptionsPanel` | "Customize Windows installation?" dialog — WUE options |
 | `DownloadDialog` | Image download wizard (Windows/UEFI Shell): version→release→edition→language→architecture, progress, cancel |
@@ -35,7 +36,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 | `BlockChecker` | Parallel block read (up to 32 threads), bad sector map, destructive mode |
 | `PartitionTable` | MBR (4 primary), GPT (primary + backup), CRC32, mixed-endian GUID, hybrid MBR |
 | `IsoImage` | ISO9660 PVD, El Torito boot catalog, hybrid MBR, content size estimation |
-| `IsoLayout` / `IsoWriter` | Planning: Windows UEFI (ESP + main) / BIOS, **Linux Live single-volume** (single FAT32 partition, isEsp+wholeContent), GPT/MBR/hybrid write, ESP extraction, backup GPT, **NTFS + UEFI:NTFS** for Windows >4 GB |
+| `IsoLayout` / `IsoWriter` | Planning: Windows UEFI (ESP + main) / BIOS, **Linux Live single-volume** (single FAT32 partition, isEsp+wholeContent), **Non bootable** (one partition over the whole disk), GPT/MBR/hybrid write, ESP extraction, backup GPT, **NTFS + UEFI:NTFS** for Windows >4 GB, read-back of what was written (`WriteVerifier`) |
 | `FilesystemFormatter` | `mkfs.vfat/ntfs/ext4/exfat`, cluster validation, label, process execution |
 | `MountGuard` | Safe unmount/mount, protected mount points, temp directories |
 | `IsoExtractor` | libarchive (ISO9660) + bsdtar fallback, EFI prefix filter, path safety, UDF via 7z, extraction with transforms and WIM split |
@@ -43,6 +44,8 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 | `SyslinuxTool` / `BootloaderInstaller` / `GrubTool` | Linux Live BIOS bootloaders: Syslinux install (+`.c32` modules), staging to root and boot sector install, GRUB BIOS |
 | `BootConfigPatcher` | Idempotent boot parameter patching (`persistent`, `CDLABEL` label) |
 | `Persistence` | Create/clear `casper-rw` (ext4, fallback ext2), size limits |
+| `ImageChecksum` | Image checksums (MD5/SHA-1/SHA-256) in a single pass, with progress and cancel |
+| `WriteVerifier` | Read-back after write: region comparison (partition tables, ready-made images) and partition filesystem signatures |
 
 ---
 
@@ -104,6 +107,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 │                    runPrivilegedWorker()                    │
 │  - Revalidation: image path, device, SystemDiskFilter       │
 │  - ISO:  IsoWriter::run(job, progress_cb, cancel_cb)        │
+│  - Non bootable: IsoWriter::runFormat(job, ...)             │
 │  - DD:   RawWriter::run(opts, progress_cb, cancel_cb)       │
 │  - JSON events: progress (stage, done/total/speed/msg)      │
 │    done / error                                             │
@@ -139,6 +143,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 | `tst_i18n.cpp` | Translation catalogs, contexts, resources |
 | `tst_syslinux.cpp` | Syslinux: install, modules, CDLABEL patch, BIOS bootloader |
 | `tst_persistence.cpp` | Persistence: casper-rw creation, size limits, boot config patch |
+| `tst_checksum.cpp` | Checksums: MD5/SHA-1/SHA-256 reference vectors, cancel, progress, algorithm detection |
 
 ---
 

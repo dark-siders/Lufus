@@ -18,6 +18,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `ProgressPanel` | Прогресс-бар, скорость, ETA, сообщения этапов |
 | `LogDock` / `LogDialog` | Журнал операций (уровни Info/Warning/Error/Success) |
 | `AboutDialog` / `BlockCheckDialog` | О программе / проверка битых блоков |
+| `ChecksumDialog` | Контрольные суммы образа (MD5/SHA-1/SHA-256), копирование и сверка с эталоном |
 | `PersistencePanel` | Опция persistence (файл `casper-rw`) для Ubuntu/Debian/Mint Live |
 | `WindowsOptionsPanel` | Диалог «Настроить установку Windows?» — параметры WUE |
 | `DownloadDialog` | Мастер загрузки образа (Windows/UEFI Shell): версия→выпуск→издание→язык→архитектура, прогресс, отмена |
@@ -35,7 +36,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `BlockChecker` | Параллельное чтение блоков (до 32 потоков), карта битых секторов, разрушающий режим |
 | `PartitionTable` | MBR (4 primary), GPT (primary + backup), CRC32, GUID mixed-endian, гибридный MBR |
 | `IsoImage` | Парсинг ISO9660 PVD, El Torito boot catalog, hybrid MBR, оценка размера содержимого |
-| `IsoLayout` / `IsoWriter` | Планирование: Windows UEFI (ESP + main) / BIOS, **Linux Live single-volume** (один FAT32-том, isEsp+wholeContent), запись GPT/MBR/hybrid, ESP extraction, backup GPT, **NTFS + UEFI:NTFS** для Windows >4 ГБ |
+| `IsoLayout` / `IsoWriter` | Планирование: Windows UEFI (ESP + main) / BIOS, **Linux Live single-volume** (один FAT32-том, isEsp+wholeContent), **Non bootable** (один раздел на весь диск), запись GPT/MBR/hybrid, ESP extraction, backup GPT, **NTFS + UEFI:NTFS** для Windows >4 ГБ, обратное чтение записанного (`WriteVerifier`) |
 | `FilesystemFormatter` | `mkfs.vfat/ntfs/ext4/exfat`, валидация кластера, метка, выполнение процессов |
 | `MountGuard` | Безопасное размонтирование/монтирование, защищённые точки, временные каталоги |
 | `IsoExtractor` | libarchive (ISO9660) + bsdtar fallback, EFI prefix filter, path safety, UDF через 7z, распаковка с трансформациями и WIM split |
@@ -43,6 +44,8 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `SyslinuxTool` / `BootloaderInstaller` / `GrubTool` | BIOS-загрузчики Linux Live: установка Syslinux (+модули `.c32`), staging в корень и установка boot-сектора, GRUB BIOS |
 | `BootConfigPatcher` | Идемпотентная правка загрузочных параметров (`persistent`, метка `CDLABEL`) |
 | `Persistence` | Создание/очистка `casper-rw` (ext4, fallback ext2), лимиты размера |
+| `ImageChecksum` | Контрольные суммы образа (MD5/SHA-1/SHA-256) за один проход, с прогрессом и отменой |
+| `WriteVerifier` | Обратное чтение после записи: сверка регионов (таблицы разделов, готовые образы) и сигнатур ФС разделов |
 
 ---
 
@@ -104,6 +107,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 │                    runPrivilegedWorker()                    │
 │  - Ревалидация: путь образа, устройство, SystemDiskFilter  │
 │  - ISO:  IsoWriter::run(job, progress_cb, cancel_cb)       │
+│  - Non bootable: IsoWriter::runFormat(job, ...)            │
 │  - DD:   RawWriter::run(opts, progress_cb, cancel_cb)      │
 │  - JSON события: progress (stage, done/total/speed/msg)    │
 │    done / error                                             │
@@ -139,6 +143,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `tst_i18n.cpp` | Каталоги переводов, контексты, ресурсы |
 | `tst_syslinux.cpp` | Syslinux: install, modules, CDLABEL patch, BIOS bootloader |
 | `tst_persistence.cpp` | Persistence: casper-rw creation, size limits, boot config patch |
+| `tst_checksum.cpp` | Контрольные суммы: эталонные векторы MD5/SHA-1/SHA-256, отмена, прогресс, подбор алгоритма |
 
 ---
 

@@ -13,6 +13,7 @@
 #include "lufus/LufusVersion.h"
 #include "ui/AboutDialog.h"
 #include "ui/BlockCheckDialog.h"
+#include "ui/ChecksumDialog.h"
 #include "ui/DeviceSelector.h"
 #include "ui/DownloadDialog.h"
 #include "ui/ImageOptionsPanel.h"
@@ -46,7 +47,8 @@ namespace {
 
 enum class BootMode {
   Iso,
-  DdRaw
+  DdRaw,
+  Format
 };
 
 } // namespace
@@ -125,7 +127,8 @@ void MainWindow::buildUi()
   m_bootCombo->setObjectName(QStringLiteral("bootCombo"));
   m_bootCombo->addItem(tr("ISO Image file"), int(BootMode::Iso));
   m_bootCombo->addItem(tr("Raw disk image (DD)"), int(BootMode::DdRaw));
-  m_bootCombo->setToolTip(tr("ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte."));
+  m_bootCombo->addItem(tr("Non bootable"), int(BootMode::Format));
+  m_bootCombo->setToolTip(tr("ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte. Non bootable: the device is only partitioned and formatted."));
 
   //--- Кнопка «Настройки»: тема, язык и журнал (в нижней строке окна) ---
   m_settingsButton = new QPushButton(tr("Settings"), central);
@@ -211,6 +214,13 @@ void MainWindow::buildUi()
   m_downloadButton->setIcon(QIcon(QStringLiteral(":/icons/download.svg")));
   m_downloadButton->setToolTip(tr("Download a Windows or UEFI Shell image"));
 
+  //--- Контрольные суммы выбранного образа (аналог кнопки CHECK у Rufus) ---
+  m_checksumButton = new QPushButton(tr("Checksum"), central);
+  m_checksumButton->setObjectName(QStringLiteral("checksumButton"));
+  m_checksumButton->setIcon(QIcon(QStringLiteral(":/icons/checksum.svg")));
+  m_checksumButton->setToolTip(tr("Show MD5, SHA-1 and SHA-256 checksums of the image"));
+  m_checksumButton->setEnabled(false);
+
   m_imageSizeLabel = new QLabel(central);
   m_imageSizeLabel->setObjectName(QStringLiteral("imageSizeLabel"));
   m_imageSizeLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
@@ -223,6 +233,7 @@ void MainWindow::buildUi()
   bootRow->addWidget(m_bootCombo, 1);
   bootRow->addWidget(m_downloadButton);
   bootRow->addWidget(m_selectButton);
+  bootRow->addWidget(m_checksumButton);
   bootRow->addWidget(m_imageSizeLabel);
 
   //--- Панель образа ---
@@ -295,6 +306,7 @@ void MainWindow::buildUi()
 
   connect(m_selectButton, &QPushButton::clicked, this, &MainWindow::onSelectImage);
   connect(m_downloadButton, &QPushButton::clicked, this, &MainWindow::onDownloadImage);
+  connect(m_checksumButton, &QPushButton::clicked, this, &MainWindow::showChecksums);
   connect(m_bootCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onBootModeChanged);
   connect(m_options, &ImageOptionsPanel::optionsChanged, this, &MainWindow::onOptionsChanged);
   connect(m_persistence, &PersistencePanel::optionsChanged, this, &MainWindow::onOptionsChanged);
@@ -363,6 +375,15 @@ void MainWindow::onDownloadImage()
   }
 }
 
+void MainWindow::showChecksums()
+{
+  if (m_imagePath.isEmpty()) {
+    return;
+  }
+  ChecksumDialog dialog(m_imagePath, this);
+  dialog.exec();
+}
+
 //--- Обновляет подписи, параметры и доступность кнопки START под выбранный образ.
 //--- Используется и при ручном выборе, и при восстановлении из настроек. ---
 void MainWindow::applySelectedImage(const QString &fileName, bool logIt)
@@ -373,6 +394,9 @@ void MainWindow::applySelectedImage(const QString &fileName, bool logIt)
 
   m_options->setVolumeLabel(info.completeBaseName());
   m_imageSizeLabel->setText(formatSize(m_imageSize));
+  if (m_checksumButton) {
+    m_checksumButton->setEnabled(currentMode() != WriteMode::Format);
+  }
 
   if (logIt) {
     log(LogLevel::Info, tr("Selected image: %1 (%2)").arg(info.fileName(), formatSize(m_imageSize)));
@@ -388,18 +412,44 @@ void MainWindow::applySelectedImage(const QString &fileName, bool logIt)
 
 void MainWindow::onBootModeChanged()
 {
-  const bool ddMode = currentMode() == WriteMode::DdRaw;
+  const WriteMode mode = currentMode();
+  const bool ddMode = mode == WriteMode::DdRaw;
+  const bool formatMode = mode == WriteMode::Format;
   m_options->setDdMode(ddMode);
+  m_options->setFormatMode(formatMode);
+  //--- В режиме формата образа нет, но разметка/ФС/метка всё равно нужны ---
+  m_options->setActive(formatMode || !m_imagePath.isEmpty());
+  //--- Подпись под устройством: в режиме формата образа нет ---
+  if (formatMode) {
+    m_imageSizeLabel->setText(tr("Format only"));
+  } else if (!m_imagePath.isEmpty()) {
+    m_imageSizeLabel->setText(formatSize(m_imageSize));
+  } else {
+    m_imageSizeLabel->clear();
+  }
   //--- Загрузка образов доступна только в ISO-режиме (как в Rufus) ---
   if (m_downloadButton) {
-    m_downloadButton->setEnabled(!ddMode);
+    m_downloadButton->setEnabled(!ddMode && !formatMode);
+  }
+  //--- В режиме формата образ не выбирается: кнопка SELECT не нужна ---
+  if (m_selectButton) {
+    m_selectButton->setEnabled(!formatMode);
+  }
+  //--- Контрольные суммы считаются только для выбранного образа ---
+  if (m_checksumButton) {
+    m_checksumButton->setEnabled(!formatMode && !m_imagePath.isEmpty());
   }
   updatePersistenceSupport();
-  m_modeLabel->setText(writeModeName(currentMode()));
+  m_modeLabel->setText(writeModeName(mode));
 
   if (ddMode) {
     log(LogLevel::Info, tr("DD mode: the image will be copied to the device unchanged; "
                            "partition and filesystem settings are not applied"));
+  } else if (formatMode) {
+    log(LogLevel::Info, tr("Non bootable mode: the device will get a %1 partition table "
+                           "and a %2 filesystem")
+                           .arg(partitionSchemeName(m_options->scheme()),
+                                fileSystemName(m_options->fileSystem())));
   } else {
     log(LogLevel::Info, tr("ISO mode: the device will get a %1 partition table, a %2 filesystem "
                            "and the image contents")
@@ -407,18 +457,22 @@ void MainWindow::onBootModeChanged()
                                 fileSystemName(m_options->fileSystem())));
   }
 
-  reportCompatibility();
   applyStartButtonState();
+  reportCompatibility();
 }
 
 void MainWindow::updatePersistenceSupport()
 {
   if (m_imagePath.isEmpty() || currentMode() != WriteMode::Iso) {
+    const WriteMode mode = currentMode();
     m_persistence->setActive(false);
     m_persistence->setSupport(
-        false, currentMode() == WriteMode::DdRaw
+        false,
+        mode == WriteMode::Format
+            ? tr("Persistence is not available in non-bootable mode")
+            : (mode == WriteMode::DdRaw
                    ? tr("Persistence is not available in DD mode")
-                   : tr("Select a bootable image to enable persistence"));
+                   : tr("Select a bootable image to enable persistence")));
     return;
   }
 
@@ -453,10 +507,21 @@ void MainWindow::updatePersistenceLimits()
 
 void MainWindow::onOptionsChanged()
 {
+  const WriteMode mode = currentMode();
+  if (mode == WriteMode::Format) {
+    log(LogLevel::Info, tr("Settings: %1, %2, cluster %3 bytes, label \u00ab%4\u00bb")
+                             .arg(partitionSchemeName(m_options->scheme()),
+                                  fileSystemName(m_options->fileSystem()))
+                             .arg(m_options->clusterSize())
+                             .arg(m_options->volumeLabel()));
+    m_imageSizeLabel->setText(tr("Format only"));
+    applyStartButtonState();
+    return;
+  }
   if (m_imagePath.isEmpty()) {
     return;
   }
-  if (currentMode() == WriteMode::Iso) {
+  if (mode == WriteMode::Iso) {
     log(LogLevel::Info, tr("Settings: %1, %2, %3, cluster %4 bytes, label \u00ab%5\u00bb")
                              .arg(partitionSchemeName(m_options->scheme()),
                                   m_options->target() == TargetSystem::Uefi
@@ -623,7 +688,11 @@ void MainWindow::onStartClicked()
   connect(m_startButton, &QPushButton::clicked, this, &MainWindow::cancelWrite);
 
   m_progress->applyProgress({WriteStage::Analysing, 0, 0, 0, tr("Starting write...")});
-  log(LogLevel::Info, tr("Starting write: %1 → %2").arg(prepared.imagePath, prepared.devicePath));
+  if (prepared.mode == WriteMode::Format) {
+    log(LogLevel::Info, tr("Starting formatting of %1").arg(prepared.devicePath));
+  } else {
+    log(LogLevel::Info, tr("Starting write: %1 → %2").arg(prepared.imagePath, prepared.devicePath));
+  }
 
   m_rootAuthority->start(prepared);
 }
@@ -690,8 +759,10 @@ void MainWindow::showBadBlocks(const DeviceInfo &device)
 
 void MainWindow::applyStartButtonState()
 {
+  const bool formatMode = currentMode() == WriteMode::Format;
   const bool deviceReady = m_deviceSelector->isSelectionWritable();
-  const bool imageReady = !m_imagePath.isEmpty();
+  //--- В режиме формата образ не нужен: пишем только разметку и ФС ---
+  const bool imageReady = formatMode || !m_imagePath.isEmpty();
   m_startButton->setEnabled(deviceReady && imageReady);
   m_startButton->setText(tr("READY"));
 
@@ -714,8 +785,14 @@ void MainWindow::updateDriveSizeLabel()
 
 WriteMode MainWindow::currentMode() const
 {
-  return m_bootCombo->currentData().toInt() == int(BootMode::DdRaw) ? WriteMode::DdRaw
-                                                                    : WriteMode::Iso;
+  switch (m_bootCombo->currentData().toInt()) {
+  case int(BootMode::DdRaw):
+    return WriteMode::DdRaw;
+  case int(BootMode::Format):
+    return WriteMode::Format;
+  default:
+    return WriteMode::Iso;
+  }
 }
 
 void MainWindow::log(LogLevel level, const QString &message)
@@ -725,7 +802,7 @@ void MainWindow::log(LogLevel level, const QString &message)
 
 void MainWindow::reportCompatibility()
 {
-  if (m_imagePath.isEmpty() || currentMode() == WriteMode::DdRaw) {
+  if (m_imagePath.isEmpty() || currentMode() != WriteMode::Iso) {
     return;
   }
   const QString warning = m_options->compatibilityWarning();
@@ -745,7 +822,8 @@ WriteJob MainWindow::currentJob() const
   job.fileSystem = m_options->fileSystem();
   job.clusterSize = m_options->clusterSize();
   job.volumeLabel = m_options->volumeLabel();
-  job.persistenceBytes = m_persistence->bytes();
+  //--- В режиме формата образа нет: persistence и модификации неприменимы ---
+  job.persistenceBytes = job.mode == WriteMode::Iso ? m_persistence->bytes() : 0;
   if (m_deviceSelector->hasSelection()) {
     const DeviceInfo device = m_deviceSelector->selectedDevice();
     job.devicePath = device.path;
@@ -918,6 +996,7 @@ void MainWindow::retranslateUi()
   m_bootCombo->clear();
   m_bootCombo->addItem(tr("ISO Image file"), int(BootMode::Iso));
   m_bootCombo->addItem(tr("Raw disk image (DD)"), int(BootMode::DdRaw));
+  m_bootCombo->addItem(tr("Non bootable"), int(BootMode::Format));
   int index = m_bootCombo->findData(boot);
   m_bootCombo->setCurrentIndex(index >= 0 ? index : 0);
   m_bootCombo->blockSignals(false);
@@ -929,6 +1008,8 @@ void MainWindow::retranslateUi()
   m_settingsButton->setToolTip(tr("Theme, language and log settings"));
   m_downloadButton->setText(tr("Download"));
   m_downloadButton->setToolTip(tr("Download a Windows or UEFI Shell image"));
+  m_checksumButton->setText(tr("Checksum"));
+  m_checksumButton->setToolTip(tr("Show MD5, SHA-1 and SHA-256 checksums of the image"));
 
   if (m_themeMenu) m_themeMenu->setTitle(tr("Theme"));
   if (m_languageMenu) m_languageMenu->setTitle(tr("Language"));

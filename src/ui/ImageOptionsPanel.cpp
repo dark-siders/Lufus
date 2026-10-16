@@ -47,10 +47,7 @@ ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
 
   m_fileSystemCombo = new QComboBox(this);
   m_fileSystemCombo->setToolTip(tr("Filesystem on target device"));
-  const auto &options = fileSystemOptions();
-  for (const FileSystemOption &option : options) {
-    m_fileSystemCombo->addItem(option.label, int(option.kind));
-  }
+  fillFileSystems();
 
   m_clusterCombo = new QComboBox(this);
   m_clusterCombo->setToolTip(tr("Cluster size"));
@@ -147,7 +144,8 @@ void ImageOptionsPanel::setActive(bool active)
   const bool optionsEnabled = active && !m_ddMode;
   m_optionsCaption->setEnabled(optionsEnabled);
   m_schemeCombo->setEnabled(optionsEnabled);
-  m_targetCombo->setEnabled(optionsEnabled);
+  //--- В режиме формата целевая система не нужна: загрузчика нет ---
+  m_targetCombo->setEnabled(optionsEnabled && !m_formatMode);
   m_fileSystemCombo->setEnabled(optionsEnabled);
   m_clusterCombo->setEnabled(optionsEnabled);
   m_fileSystemInfo->setEnabled(optionsEnabled);
@@ -159,6 +157,24 @@ void ImageOptionsPanel::setActive(bool active)
 void ImageOptionsPanel::setDdMode(bool ddMode)
 {
   m_ddMode = ddMode;
+  setActive(m_active);
+}
+
+void ImageOptionsPanel::setFormatMode(bool formatMode)
+{
+  if (m_formatMode == formatMode) {
+    return;
+  }
+  m_formatMode = formatMode;
+
+  //--- Список ФС перестраиваем (в формате нет ext4): удерживаем сигналы,
+  //    чтобы не рассылать optionsChanged во время переключения режима ---
+  m_fileSystemCombo->blockSignals(true);
+  fillFileSystems();
+  m_fileSystemCombo->blockSignals(false);
+
+  rebuildClusterSizes();
+  updateLabelLimit();
   setActive(m_active);
 }
 
@@ -207,6 +223,27 @@ QString ImageOptionsPanel::compatibilityWarning() const
     return tr("exFAT has no bootloader: Windows will not boot from such a partition.");
   }
   return QString();
+}
+
+void ImageOptionsPanel::fillFileSystems()
+{
+  const int previous = m_fileSystemCombo->currentData().toInt();
+
+  m_fileSystemCombo->clear();
+  for (const FileSystemOption &option : fileSystemOptions()) {
+    //--- ext4 пропускаем в режиме формата: Windows его не читает (как в Rufus) ---
+    if (m_formatMode && option.kind == FileSystemKind::Ext4) {
+      continue;
+    }
+    m_fileSystemCombo->addItem(option.label, int(option.kind));
+  }
+
+  int index = m_fileSystemCombo->findData(previous);
+  if (index < 0) {
+    //--- Прежний выбор исчез из списка (был ext4): откатываемся на FAT32 ---
+    index = m_fileSystemCombo->findData(int(FileSystemKind::Fat32));
+  }
+  m_fileSystemCombo->setCurrentIndex(index >= 0 ? index : 0);
 }
 
 void ImageOptionsPanel::rebuildClusterSizes()
@@ -271,9 +308,7 @@ void ImageOptionsPanel::retranslate()
   fillCombo(m_targetCombo, {{int(TargetSystem::Bios), tr("BIOS (or UEFI)")},
                             {int(TargetSystem::Uefi), tr("UEFI (non CSM)")}});
 
-  for (const FileSystemOption &option : fileSystemOptions()) {
-    m_fileSystemCombo->addItem(option.label, int(option.kind));
-  }
+  fillFileSystems();
 
   int index = m_schemeCombo->findData(scheme);
   m_schemeCombo->setCurrentIndex(index >= 0 ? index : 0);
