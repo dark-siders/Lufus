@@ -1602,8 +1602,8 @@ void TestIsoMode::verifyFilesystemSignatureProbe()
   QVERIFY(WriteVerifier::matchesFilesystemSignature(exfat, FileSystemKind::Exfat));
 
   QByteArray ext4(2048, '\0');
-  ext4[0x438] = char(0xEF);
-  ext4[0x439] = 0x53;
+  ext4[0x438] = 0x53;
+  ext4[0x439] = char(0xEF);
   QVERIFY(WriteVerifier::matchesFilesystemSignature(ext4, FileSystemKind::Ext4));
   QVERIFY(!WriteVerifier::matchesFilesystemSignature(ntfs, FileSystemKind::Ext4));
 

@@ -206,7 +206,7 @@ RootAuthority parses → MainWindow signals (progress, log, finished)
 | **unattend** | Single XML with all options; path (boot.wim vs Panther) by PE-section presence |
 | **appraiserres** | Rename + zero-file — like Rufus |
 | **Windows >4 GB** | **Auto: NTFS + UEFI:NTFS** (GPT: content=Basic Data, bootloader=ESP; MBR: content=0x07, ESP=0xEF). If **FAT32 explicitly chosen** — on-the-fly WIM split (`install.swm` < 4 GB) in `/tmp` → `sources/` |
-| **Linux Live** | UEFI: **single-volume FAT32** (ESP+LiveOS on one partition, Basic Data type). BIOS: Syslinux (.c32 modules); for GRUB-only (Fedora) — GRUB BIOS (`grub-install --target=i386-pc`), not tested on hardware. Persistence: `casper-rw` (ext4/ext2) at FAT32 root |
+| **Linux Live** | UEFI: **single-volume FAT32** (ESP+LiveOS on one partition, Basic Data type). BIOS: Syslinux (.c32 modules); for GRUB-only (openSUSE) — GRUB BIOS (`grub-install --target=i386-pc` to the whole disk), tested on hardware. Persistence: `casper-rw` (ext4/ext2) at FAT32 root |
 | **Theme** | QSS + runtime dark/light/system switching, QSettings persistence |
 | **Image download** | Microsoft catalog hard-coded (like Fido), async request chain; `HttpClient` is an abstraction for tests; UEFI Shell pulled from GitHub |
 | **i18n** | lupdate + lrelease, English = source, Russian in `.ts`, runtime switch |

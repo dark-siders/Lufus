@@ -167,7 +167,11 @@ MountGuard::Result MountGuard::mount(const QString &devicePath,
   if (kind == FileSystemKind::Ntfs || kind == FileSystemKind::Exfat) {
     options << QStringLiteral("uid=0") << QStringLiteral("gid=0");
   }
-  options << QStringLiteral("umask=0077");   // ФС должна остаться доступна только root
+  //--- umask — опция FAT/NTFS/exFAT; ядро ext4 её не понимает и отвергает mount.
+  //    Для ext4 оставляем только rw (доступ всё равно root-only на время записи). ---
+  if (kind != FileSystemKind::Ext4) {
+    options << QStringLiteral("umask=0077");   // ФС должна остаться доступна только root
+  }
   arguments << options.join(QLatin1Char(',')) << devicePath << mountPoint;
 
   QString error;

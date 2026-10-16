@@ -97,7 +97,7 @@
 ### BIOS-загрузка (Syslinux / GRUB)
 Для legacy BIOS используется **Syslinux** (`syslinux --install --force --directory`). Модули `.c32` берутся из `share/syslinux` (nixpkgs). После записи раздела загрузочный сектор устанавливается отдельно. Токен `CDLABEL` в `syslinux.cfg` патчится под метку тома (если не совпадает). Без `syslinux` в PATH — предупреждение, запись продолжается.
 
-> **Fedora Live (GRUB-only, без isolinux):** BIOS-загрузка через **GRUB реализована** (`grub-install --target=i386-pc`, модули `boot/grub2/i386-pc`, `GrubTool::installBios`), но **на реальном железе не проверялась**. Для таких образов надёжнее использовать DD-режим.
+> **GRUB-only Live (openSUSE, Fedora без isolinux):** BIOS-загрузка через **GRUB** (`grub-install --target=i386-pc` на весь диск, модули из образа `boot/grub2/i386-pc`, конфиг в `$prefix/grub/grub.cfg`) — проверена на железе (openSUSE Tumbleweed, MBR + BIOS). Для Fedora Live всё равно надёжнее DD-режим.
 
 ---
 

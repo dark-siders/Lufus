@@ -18,6 +18,7 @@ public:
     FileSystemKind fileSystem = FileSystemKind::Fat32;
     QString mountPoint;               ///< Смонтированный раздел с содержимым образа
     QString partitionPath;            ///< /dev/sdb1
+    QString diskPath;                 ///< /dev/sdb — весь носитель (цель grub-install)
     QString directory;                ///< Каталог загрузчика внутри ФС, заполняет stage()
   };
 
@@ -39,6 +40,11 @@ public:
 
   /// Каталог загрузчика в образе: «/isolinux», «/syslinux», «/» или пусто
   static QString bootloaderDirectory(const QString &mountPoint);
+
+  /// Каталог GRUB в образе: «/boot/grub2», «/boot/grub» или пусто.
+  /// GRUB BIOS не требует копирования модулей: содержимое образа (включая
+  /// i386-pc) уже распаковано на раздел, а загрузочный код ставит grub-install.
+  static QString grubDirectory(const QString &mountPoint);
 
   /// Скопировать модули Syslinux в смонтированный раздел (до размонтирования)
   static Result stage(const Input &input, const LogFn &log = {}, const CancelFn &cancelled = {});

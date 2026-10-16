@@ -206,7 +206,7 @@ RootAuthority parses → MainWindow signals (progress, log, finished)
 | **unattend** | Один XML со всеми пунктами; путь (boot.wim vs Panther) — по наличию PE-секции |
 | **appraiserres** | Rename + zero-file — как у Rufus |
 | **Windows >4 GB** | **Авто: NTFS + UEFI:NTFS** (GPT: контент=Basic Data, загрузчик=ESP; MBR: контент=0x07, ESP=0xEF). Если **явно выбрана FAT32** — WIM split на лету (`install.swm` < 4 ГБ) в `/tmp` → `sources/` |
-| **Linux Live** | UEFI: **single-volume FAT32** (ESP+LiveOS на одном разделе, тип Basic Data). BIOS: Syslinux (модули .c32); для GRUB-only (Fedora) — GRUB BIOS (`grub-install --target=i386-pc`), на железе не проверен. Persistence: `casper-rw` (ext4/ext2) в корне FAT32 |
+| **Linux Live** | UEFI: **single-volume FAT32** (ESP+LiveOS на одном разделе, тип Basic Data). BIOS: Syslinux (модули .c32); для GRUB-only (openSUSE) — GRUB BIOS (`grub-install --target=i386-pc` на весь диск), проверен на железе. Persistence: `casper-rw` (ext4/ext2) в корне FAT32 |
 | **Theme** | QSS + runtime dark/light/system switching, QSettings persistence |
 | **Загрузка образов** | Каталог Microsoft зашит (как Fido), асинхронная цепочка запросов; `HttpClient` — абстракция для тестов; UEFI Shell тянется с GitHub |
 | **i18n** | lupdate + lrelease, английский = source, русский в `.ts`, runtime switch |

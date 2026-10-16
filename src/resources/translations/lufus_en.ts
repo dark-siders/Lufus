@@ -681,7 +681,7 @@
     </message>
     <message>
         <location filename="../../core/BootloaderInstaller.cpp" line="28"/>
-        <source>Syslinux install requires FAT32</source>
+        <source>BIOS bootloader install requires FAT32</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1625,12 +1625,12 @@
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="811"/>
-        <source>Syslinux boot files staged for BIOS boot</source>
+        <source>BIOS bootloader files staged</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="814"/>
-        <source>Warning: Syslinux boot files were not staged</source>
+        <source>Warning: BIOS bootloader files were not staged</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1650,12 +1650,12 @@
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="868"/>
-        <source>Installing the Syslinux boot sector...</source>
+        <source>Installing the BIOS boot sector...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="879"/>
-        <source>Syslinux boot sector installed</source>
+        <source>BIOS boot sector installed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

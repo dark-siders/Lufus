@@ -137,6 +137,13 @@ GrubTool::Result GrubTool::copyModules(const QString &sourceDir, const QString &
 GrubTool::Result GrubTool::installBios(const QString &devicePath, const QString &bootDirectory,
                                        const LogFn &log, const CancelFn &cancelled)
 {
+    return installBios(devicePath, bootDirectory, QString(), log, cancelled);
+}
+
+GrubTool::Result GrubTool::installBios(const QString &devicePath, const QString &bootDirectory,
+                                       const QString &modulesDirectory, const LogFn &log,
+                                       const CancelFn &cancelled)
+{
     Result result;
 
     if (!available()) {
@@ -148,12 +155,20 @@ GrubTool::Result GrubTool::installBios(const QString &devicePath, const QString 
         log(QCoreApplication::translate("lufsus::GrubTool", "Installing GRUB BIOS on %1 (boot-directory=%2)").arg(devicePath, bootDirectory));
     }
 
+    QStringList args{
+        QStringLiteral("--target=i386-pc"),
+        QStringLiteral("--boot-directory=") + bootDirectory,
+        QStringLiteral("--no-floppy"),
+    };
+    if (!modulesDirectory.isEmpty()) {
+        //--- Модули i386-pc из самого образа: core.img собирается grub-mkimage
+        //    ровно той версии GRUB, что и в образе. ---
+        args << (QStringLiteral("--directory=") + modulesDirectory);
+    }
+    args << devicePath;
+
     QString output, error;
-    const bool ok = runProcess(QStringLiteral("grub-install"),
-                               {QStringLiteral("--target=i386-pc"),
-                                QStringLiteral("--boot-directory=") + bootDirectory,
-                                QStringLiteral("--no-floppy"),
-                                devicePath},
+    const bool ok = runProcess(QStringLiteral("grub-install"), args,
                                log, cancelled, &output, &error);
     if (!ok) {
         result.error = error.isEmpty() ? QCoreApplication::translate("lufsus::GrubTool", "grub-install failed") : error;

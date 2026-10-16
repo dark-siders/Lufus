@@ -97,7 +97,7 @@ For Linux Live (Mint, Ubuntu, Debian, openSUSE, etc.) in UEFI, a **single FAT32 
 ### BIOS boot (Syslinux / GRUB)
 For legacy BIOS, **Syslinux** is used (`syslinux --install --force --directory`). `.c32` modules come from `share/syslinux` (nixpkgs). After writing the partition, the boot sector is installed separately. The `CDLABEL` token in `syslinux.cfg` is patched to match the volume label (if mismatched). Without `syslinux` in PATH — warning, write continues.
 
-> **Fedora Live (GRUB-only, no isolinux):** BIOS boot via **GRUB is implemented** (`grub-install --target=i386-pc`, `boot/grub2/i386-pc` modules, `GrubTool::installBios`), but **has not been tested on real hardware**. For such images, DD mode is the safer choice.
+> **GRUB-only Live (openSUSE, Fedora without isolinux):** BIOS boot via **GRUB** (`grub-install --target=i386-pc` to the whole disk, modules from the image `boot/grub2/i386-pc`, config copied to `$prefix/grub/grub.cfg`) is tested on hardware (openSUSE Tumbleweed, MBR + BIOS). For Fedora Live, DD mode is still the safer choice.
 
 ---
 

@@ -681,8 +681,8 @@
     </message>
     <message>
         <location filename="../../core/BootloaderInstaller.cpp" line="28"/>
-        <source>Syslinux install requires FAT32</source>
-        <translation>Для установки Syslinux требуется FAT32</translation>
+        <source>BIOS bootloader install requires FAT32</source>
+        <translation>Для установки BIOS-загрузчика требуется FAT32</translation>
     </message>
     <message>
         <location filename="../../core/BootloaderInstaller.cpp" line="35"/>
@@ -1625,13 +1625,13 @@
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="811"/>
-        <source>Syslinux boot files staged for BIOS boot</source>
-        <translation>Загрузочные файлы Syslinux подготовлены для BIOS</translation>
+        <source>BIOS bootloader files staged</source>
+        <translation>Загрузочные файлы BIOS подготовлены</translation>
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="814"/>
-        <source>Warning: Syslinux boot files were not staged</source>
-        <translation>Предупреждение: загрузочные файлы Syslinux не подготовлены</translation>
+        <source>Warning: BIOS bootloader files were not staged</source>
+        <translation>Предупреждение: загрузочные файлы BIOS не подготовлены</translation>
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="819"/>
@@ -1650,13 +1650,13 @@
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="868"/>
-        <source>Installing the Syslinux boot sector...</source>
-        <translation>Установка загрузочного сектора Syslinux…</translation>
+        <source>Installing the BIOS boot sector...</source>
+        <translation>Установка загрузочного сектора BIOS…</translation>
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="879"/>
-        <source>Syslinux boot sector installed</source>
-        <translation>Загрузочный сектор Syslinux установлен</translation>
+        <source>BIOS boot sector installed</source>
+        <translation>Загрузочный сектор BIOS установлен</translation>
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="935"/>

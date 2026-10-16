@@ -33,7 +33,7 @@
 | **Filesystems** | FAT32, NTFS, exFAT, ext4 (with cluster size validation) |
 | **Persistence** | `casper-rw` (ext4/ext2) for Ubuntu/Debian/Mint Live, 1–4032 MiB |
 | **Windows >4 GB** | Auto: NTFS + UEFI:NTFS; if FAT32 chosen — on-the-fly WIM split (`install.swm`) |
-| **Linux Live** | UEFI: single-volume FAT32; BIOS: Syslinux; GRUB-only (Fedora) — GRUB BIOS implemented but not tested on hardware (use DD) |
+| **Linux Live** | UEFI: single-volume FAT32; BIOS: Syslinux/GRUB |
 | **Protection** | System disk blocking, LVM/RAID/LUKS, active swap; confirmation for internal disks |
 | **Media Check** | Read/write block test, destructive mode, bad sector map |
 | **UI** | Qt 6 Widgets, Rufus-like layout, dark/light/system theme |
@@ -52,12 +52,12 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 |---------|--------|------|
 | ISO write (partition + extract) | ✅ | |
 | DD-RAW + verification | ✅ | |
-| Non bootable (format only) | 🟡 | Not verified on hardware |
+| Non bootable (format only) | ✅ | |
 | MBR and GPT | ✅ | |
 | BIOS and UEFI targets | ✅ | |
 | FAT32 / NTFS / exFAT | ✅ | |
-| ext4 | 🟡 | Write/read not verified on hardware |
-| FAT32 64 KB cluster (Nintendo Switch) | 🟡 | |
+| ext4 | ✅ | Fedora Everything, GPT + UEFI, 4 KB cluster |
+| FAT32 64 KB cluster (Nintendo Switch) | ✅ | |
 | Image checksums (MD5/SHA-1/SHA-256) | ✅ | |
 | Verify after ISO write | ✅ | |
 | Windows 10/11: unattend, bypasses, local account | ✅ | |
@@ -65,7 +65,7 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 | Windows >4 GiB: FAT32 + split WIM | ✅ | |
 | Linux Live: UEFI single-volume | ✅ | |
 | Linux Live: BIOS (Syslinux) | ✅ | |
-| Linux Live: BIOS (GRUB, Fedora) | 🟡 | DD is more reliable |
+| Linux Live: BIOS (GRUB) | ✅ | GRUB-only Live (openSUSE tested on hardware) |
 | Persistence `casper-rw` | 🟡 | Real session not verified |
 | Bad block check | ✅ | Verified on healthy media; not yet on a failing USB drive |
 | System disk protection | ✅ | |

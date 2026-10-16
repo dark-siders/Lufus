@@ -33,7 +33,7 @@
 | **Файловые системы** | FAT32, NTFS, exFAT, ext4 (с валидацией размера кластера) |
 | **Persistence** | `casper-rw` (ext4/ext2) для Ubuntu/Debian/Mint Live, 1–4032 МиБ |
 | **Windows >4 ГБ** | Авто: NTFS + UEFI:NTFS; при FAT32 — WIM split на лету (`install.swm`) |
-| **Linux Live** | UEFI: single-volume FAT32; BIOS: Syslinux; GRUB-only (Fedora) — GRUB BIOS реализован, но не проверен на железе (надёжнее DD) |
+| **Linux Live** | UEFI: single-volume FAT32; BIOS: Syslinux/GRUB |
 | **Защита** | Блокировка системных дисков, LVM/RAID/LUKS, активный swap; подтверждение для внутренних дисков |
 | **Проверка носителя** | Чтение/запись блоков, разрушающий режим, карта битых секторов |
 | **Интерфейс** | Qt 6 Widgets, компоновка как в Rufus, тёмная/светлая/системная тема |
@@ -52,12 +52,12 @@
 |-------------|:------:|------------|
 | Запись ISO (разметка + распаковка) | ✅ | |
 | DD-RAW с обратной верификацией | ✅ | |
-| Non bootable (только разметка и формат) | 🟡 | На железе не проверялось |
+| Non bootable (только разметка и формат) | ✅ | |
 | MBR и GPT | ✅ | |
 | Целевые системы BIOS и UEFI | ✅ | |
 | FAT32 / NTFS / exFAT | ✅ | |
-| ext4 | 🟡 | Запись и чтение на железе не проверялись |
-| Кластер FAT32 64 КБ (Nintendo Switch) | 🟡 | |
+| ext4 | ✅ | Fedora Everything, GPT + UEFI, кластер 4 КБ |
+| Кластер FAT32 64 КБ (Nintendo Switch) | ✅ | |
 | Контрольные суммы образа (MD5/SHA-1/SHA-256) | ✅ | |
 | Верификация после ISO-записи | ✅ | |
 | Windows 10/11: unattend, обход проверок, локальная учётка | ✅ | |
@@ -65,7 +65,7 @@
 | Windows >4 ГиБ: FAT32 + split WIM | ✅ | |
 | Linux Live: UEFI single-volume | ✅ | |
 | Linux Live: BIOS (Syslinux) | ✅ | |
-| Linux Live: BIOS (GRUB, Fedora) | 🟡 | Надёжнее DD |
+| Linux Live: BIOS (GRUB) | ✅ | GRUB-only Live (openSUSE проверен на железе) |
 | Persistence `casper-rw` | 🟡 | Реальный сеанс не проверялся |
 | Проверка битых блоков | ✅ | Проверено на исправном носителе; на заведомо «убитой» флешке не проверялась |
 | Защита системных дисков | ✅ | |

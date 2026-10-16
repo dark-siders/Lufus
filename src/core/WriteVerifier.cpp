@@ -23,9 +23,10 @@ bool WriteVerifier::matchesFilesystemSignature(const QByteArray &sector, FileSys
   case FileSystemKind::Exfat:
     return sector.size() >= 11 && sector.mid(3, 5) == QByteArrayLiteral("EXFAT");
   case FileSystemKind::Ext4:
-    //--- Магия ext2/3/4 0x53EF (LE) в суперблоке по смещению 0x438 ---
-    return sector.size() >= 0x43A && quint8(sector[0x438]) == 0xEF
-           && quint8(sector[0x439]) == 0x53;
+    //--- Магия ext2/3/4 0xEF53 в суперблоке по смещению 0x438; на диске
+    //    little-endian, т.е. сначала 0x53, затем 0xEF ---
+    return sector.size() >= 0x43A && quint8(sector[0x438]) == 0x53
+           && quint8(sector[0x439]) == 0xEF;
   }
   return false;
 }

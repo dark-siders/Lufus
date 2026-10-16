@@ -560,8 +560,13 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
   //    распаковывается библиотекой, поэтому его проверяем по сигнатуре ФС. ---
   QVector<WriteVerifier::Region> verifyRegions;
   QVector<WriteVerifier::FilesystemProbe> verifyProbes;
-  verifyRegions.append(
-      {0, tables.primary, QCoreApplication::translate("lufsus::IsoWriter", "partition table")});
+  const QString liveBootloaderVerify = isoInfo.bootloader.toLower();
+  const bool grubBiosVerify = job.target == TargetSystem::Bios && isoInfo.isLive
+                              && liveBootloaderVerify == QLatin1String("grub");
+  if (!grubBiosVerify) {
+    verifyRegions.append(
+        {0, tables.primary, QCoreApplication::translate("lufsus::IsoWriter", "partition table")});
+  }
   if (!tables.backup.isEmpty()) {
     verifyRegions.append({tables.backupOffset, tables.backup,
                           QCoreApplication::translate("lufsus::IsoWriter", "backup partition table")});
@@ -569,10 +574,13 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
 
   //--- Этап 5: создание ФС и распаковка содержимого по разделам ---
   const int partitionCount = layout.partitions.size();
-  //--- BIOS-загрузчик Linux Live: модули Syslinux копируются на смонтированный
-  //    раздел, а загрузочный сектор ставится после его размонтирования ---
+  //--- BIOS-загрузчик Linux Live: модули (Syslinux/GRUB) копируются на
+  //    смонтированный раздел, а загрузочный сектор ставится после
+  //    размонтирования. Для GRUB сохраняем и ФС: grub-install нужно видеть
+  //    файловую систему (search.fs_uuid в core.img). ---
   QString biosInstallPartition;
   QString biosInstallDirectory;
+  FileSystemKind biosInstallFilesystem = FileSystemKind::Fat32;
   bool biosInstallPending = false;
   for (int i = 0; i < partitionCount; ++i) {
     if (isCancelled()) {
@@ -777,9 +785,9 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
       }
     }
 
-    //--- BIOS-загрузчик Linux Live (Syslinux): копируем модули .c32 на раздел,
-    //    пока он смонтирован. Сам загрузочный сектор пишется после размонтирования,
-    //    иначе syslinux не получит монопольный доступ к разделу. ---
+    //--- BIOS-загрузчик Linux Live (Syslinux/isolinux/GRUB): модули копируются
+    //    на раздел, пока он смонтирован. Сам загрузочный сектор пишется после
+    //    размонтирования, иначе загрузчик не получит монопольный доступ. ---
     if (isContentPartition && job.target == TargetSystem::Bios && isoInfo.isLive) {
       BootloaderInstaller::Input boot;
       boot.distroId = isoInfo.distroId;
@@ -788,6 +796,7 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
       boot.fileSystem = partition.kind;
       boot.mountPoint = mountPoint;
       boot.partitionPath = partition.devicePath;
+      boot.diskPath = job.devicePath;
 
       const auto bootLog = [&result](const QString &line) { result.log.append(line); };
       QString skipReason;
@@ -808,11 +817,12 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
           biosInstallPartition = partition.devicePath;
           biosInstallDirectory = staged.directory;
           biosInstallPending = true;
+          biosInstallFilesystem = partition.kind;
           step(base + 13, QCoreApplication::translate("lufsus::IsoWriter",
-                       "Syslinux boot files staged for BIOS boot"));
+                       "BIOS bootloader files staged"));
         } else {
           step(base + 13, QCoreApplication::translate("lufsus::IsoWriter",
-                       "Warning: Syslinux boot files were not staged"));
+                       "Warning: BIOS bootloader files were not staged"));
         }
       } else if (!skipReason.isEmpty()) {
         result.warnings << skipReason;
@@ -853,7 +863,7 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
       return result;
     }
 
-    //--- Раздел размонтирован: можно ставить загрузочный сектор Syslinux ---
+    //--- Раздел размонтирован: можно ставить BIOS-загрузочный сектор ---
     if (biosInstallPending && biosInstallPartition == partition.devicePath) {
       biosInstallPending = false;
       if (isCancelled()) {
@@ -863,10 +873,12 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
       boot.distroId = isoInfo.distroId;
       boot.bootloader = isoInfo.bootloader;
       boot.partitionPath = partition.devicePath;
+      boot.diskPath = job.devicePath;
+      boot.fileSystem = biosInstallFilesystem;
       boot.directory = biosInstallDirectory;
       const auto bootLog = [&result](const QString &line) { result.log.append(line); };
       step(base + 16, QCoreApplication::translate("lufsus::IsoWriter",
-                   "Installing the Syslinux boot sector..."));
+                   "Installing the BIOS boot sector..."));
       const BootloaderInstaller::Result installed =
           BootloaderInstaller::installBootSector(boot, bootLog, isCancelled);
       if (installed.cancelled) {
@@ -877,7 +889,7 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
         return result;
       }
       step(base + 17, QCoreApplication::translate("lufsus::IsoWriter",
-                   "Syslinux boot sector installed"));
+                   "BIOS boot sector installed"));
     }
 
     result.log.append(IsoExtractor::describe(extracted));

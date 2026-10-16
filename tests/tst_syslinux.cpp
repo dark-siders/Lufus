@@ -38,6 +38,9 @@ private slots:
   void supportsRequiresBiosFat32Isolinux();
   void bootloaderDirectoryLocatesIsolinux();
   void bootloaderDirectoryFallsBackToSyslinux();
+  void grubDirectoryLocatesBootGrub2();
+  void grubDirectoryFallsBackToBootGrub();
+  void stageMarksGrubApplied();
 
   void detectsLinuxLiveDistroAndBootloader();
   void layoutForcesFat32ForLinuxBios();
@@ -124,6 +127,53 @@ void TestSyslinux::bootloaderDirectoryFallsBackToSyslinux()
   QTemporaryDir empty;
   QVERIFY(empty.isValid());
   QVERIFY(BootloaderInstaller::bootloaderDirectory(empty.path()).isEmpty());
+}
+
+void TestSyslinux::grubDirectoryLocatesBootGrub2()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("boot/grub2/i386-pc"))));
+  QFile cfg(dir.filePath(QStringLiteral("boot/grub2/grub.cfg")));
+  QVERIFY(cfg.open(QIODevice::WriteOnly));
+  cfg.write("config\n");
+  cfg.close();
+
+  QCOMPARE(BootloaderInstaller::grubDirectory(dir.path()),
+           QStringLiteral("/boot/grub2"));
+}
+
+void TestSyslinux::grubDirectoryFallsBackToBootGrub()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("boot/grub/i386-pc"))));
+
+  QCOMPARE(BootloaderInstaller::grubDirectory(dir.path()),
+           QStringLiteral("/boot/grub"));
+}
+
+void TestSyslinux::stageMarksGrubApplied()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("boot/grub2/i386-pc"))));
+  QFile cfg(dir.filePath(QStringLiteral("boot/grub2/grub.cfg")));
+  QVERIFY(cfg.open(QIODevice::WriteOnly));
+  cfg.write("insmod part_msdos\n");
+  cfg.close();
+
+  BootloaderInstaller::Input input;
+  input.mountPoint = dir.path();
+  input.distroId = QStringLiteral("openSUSE");
+  input.bootloader = QStringLiteral("grub");
+  input.target = TargetSystem::Bios;
+  input.fileSystem = FileSystemKind::Fat32;
+
+  const BootloaderInstaller::Result result = BootloaderInstaller::stage(input, nullptr, nullptr);
+  QVERIFY(result.ok);
+  QVERIFY(result.applied);
+  QCOMPARE(result.directory, QStringLiteral("/boot/grub2"));
 }
 
 void TestSyslinux::detectsLinuxLiveDistroAndBootloader()

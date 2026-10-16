@@ -71,20 +71,24 @@ static bool patchLine(const QString &line, const QString &isoLabel, const QStrin
   return false;
 }
 
-//--- Строка командной строки ядра: сюда casper добавляет токен `persistent` ---
+//--- Строка командной строки ядра: сюда casper добавляет токен `persistent`.
+//    Разделитель после ключевого слова может быть пробелом или табом
+//    (GRUB-конфиги Mint используют `linux<TAB>/casper/vmlinuz`) ---
 static bool isKernelLine(const QString &line)
 {
   static const char *keywords[] = {
-    "linux ",
-    "linuxefi ",
-    "append ",
-    "options ",
-    "$linux ",
+    "linux",
+    "linuxefi",
+    "append",
+    "options",
+    "$linux",
     nullptr
   };
   const QString trimmed = line.trimmed();
   for (int k = 0; keywords[k]; ++k) {
-    if (trimmed.startsWith(QLatin1String(keywords[k]))) {
+    const QString keyword = QString::fromLatin1(keywords[k]);
+    if (trimmed.startsWith(keyword)
+        && (trimmed.size() == keyword.size() || trimmed.at(keyword.size()).isSpace())) {
       return true;
     }
   }
@@ -117,12 +121,20 @@ static bool addPersistentOption(const QString &line, QString *patchedLine)
   if (!isKernelLine(line) || hasPersistentToken(line)) {
     return false;
   }
-  //--- В Ubuntu после аргументов идёт `---`: токен ставим перед ним ---
+  //--- После аргументов может идти разделитель `---` (Ubuntu) или `--` (Mint):
+  //    токен ставим перед ним, чтобы casper прочитал его из командной строки ---
+  int sepPos = -1;
   if (line.endsWith(QLatin1String("---"))) {
-    const int pos = line.lastIndexOf(QLatin1String("---"));
-    const QString before = line.left(pos);
-    *patchedLine = (before.endsWith(QLatin1Char(' ')) ? before : before + QLatin1Char(' '))
-                   + QStringLiteral("persistent ") + line.mid(pos);
+    sepPos = line.size() - 3;
+  } else if (line.endsWith(QLatin1String("--"))) {
+    sepPos = line.size() - 2;
+  }
+  if (sepPos >= 0) {
+    const QString before = line.left(sepPos);
+    *patchedLine = (before.endsWith(QLatin1Char(' ')) || before.endsWith(QLatin1Char('\t'))
+                    ? before
+                    : before + QLatin1Char(' '))
+                   + QStringLiteral("persistent ") + line.mid(sepPos);
   } else {
     *patchedLine = line + QStringLiteral(" persistent");
   }
