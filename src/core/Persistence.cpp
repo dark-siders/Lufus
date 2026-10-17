@@ -23,6 +23,12 @@ bool Persistence::isCasper(const QString &distroId)
   return distroId == QLatin1String("ubuntu");
 }
 
+const QString &Persistence::storeFileName()
+{
+  static const QString name = QStringLiteral("writable");
+  return name;
+}
+
 Persistence::Result Persistence::createStore(const QString &mountPoint, quint64 sizeBytes,
                                              const LogFn &log, const CancelFn &cancelled)
 {
@@ -40,7 +46,7 @@ Persistence::Result Persistence::createStore(const QString &mountPoint, quint64 
     return result;
   }
 
-  const QString filePath = QDir(mountPoint).filePath(QStringLiteral("casper-rw"));
+  const QString filePath = QDir(mountPoint).filePath(storeFileName());
   QFile file(filePath);
   if (!file.open(QIODevice::WriteOnly)) {
     result.error = QCoreApplication::translate("lufsus::Persistence", "Failed to create persistence file: %1")
@@ -59,7 +65,7 @@ Persistence::Result Persistence::createStore(const QString &mountPoint, quint64 
     log(QCoreApplication::translate("lufsus::Persistence", "Created persistence file: %1").arg(filePath));
   }
 
-  //--- ext4 поверх файла: casper монтирует casper-rw как файловую систему образа ---
+  //--- ext4 поверх файла: casper монтирует его как файловую систему образа ---
   QString tool = QStandardPaths::findExecutable(QStringLiteral("mkfs.ext4"));
   if (tool.isEmpty()) {
     tool = QStandardPaths::findExecutable(QStringLiteral("mkfs.ext2"));
@@ -77,7 +83,7 @@ Persistence::Result Persistence::createStore(const QString &mountPoint, quint64 
 
   QProcess process;
   process.start(tool, {QStringLiteral("-F"), QStringLiteral("-q"),
-                       QStringLiteral("-L"), QStringLiteral("casper-rw"), filePath});
+                       QStringLiteral("-L"), storeFileName(), filePath});
   if (!process.waitForStarted(30000)) {
     result.error = QCoreApplication::translate("lufsus::Persistence", "Failed to start %1").arg(tool);
     return result;

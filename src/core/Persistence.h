@@ -1,4 +1,6 @@
-//--- Persistence для Linux Live (casper): файл casper-rw с ext4 в корне раздела ---
+//--- Persistence для Linux Live (casper): файл с ext4 в корне раздела.
+//    Начиная с Ubuntu 20.04 / Mint 20 casper ищет файл с именем `writable`
+//    (старое имя `casper-rw` используется только для раздела с меткой casper-rw) ---
 #pragma once
 
 #include "core/Types.h"
@@ -30,9 +32,13 @@ public:
   static constexpr quint64 kFat32LimitBytes = 4ull * 1024ull * 1024ull * 1024ull;
   static constexpr quint64 kFat32MarginBytes = 64ull * 1024ull * 1024ull;
   static constexpr quint64 kMinBytes = 1ull * 1024ull * 1024ull;
+
+  /// Имя файла persistence, которое ищет casper (Ubuntu 20.04+/Mint 20+).
+  static const QString &storeFileName();
+
   static quint64 maxBytes(FileSystemKind kind);
 
-  /// Создаёт файл `casper-rw` в корне смонтированного раздела и размечает его ext4
+  /// Создаёт файл `writable` в корне смонтированного раздела и размечает его ext4
   static Result createStore(const QString &mountPoint, quint64 sizeBytes,
                             const LogFn &log = nullptr, const CancelFn &cancelled = nullptr);
 };

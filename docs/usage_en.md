@@ -103,15 +103,15 @@ For legacy BIOS, **Syslinux** is used (`syslinux --install --force --directory`)
 
 ## Persistence (Ubuntu/Debian/Mint)
 
-When writing Linux Live in ISO mode, **Persistence** is available (`casper-rw` file at FAT32 root):
+When writing Linux Live in ISO mode, **Persistence** is available (`writable` file at FAT32 root):
 
 - Format: **ext4** (fallback ext2)
 - Size: **1…4032 MiB** (step 256 MiB), limit = 4 GB − 64 MiB (FAT32 limit)
 - Configuration: UI panel (appears for casper images), disabled in DD mode
-- Boot parameters (`grub.cfg` / `syslinux.cfg`) get `persistent` appended before trailing `---` (idempotent)
+- Boot parameters (`grub.cfg` / `syslinux.cfg`) get `persistent` appended before trailing `---` (Ubuntu) or `--` (Mint) — idempotent
 - File created/cleared on each write
 
-> **Verify:** boot from stick, create a file in `/home`, reboot — file persists.
+> **Tested:** Ubuntu/Mint Live — changes (a created folder) survive reboots.
 
 ---
 

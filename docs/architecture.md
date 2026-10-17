@@ -19,7 +19,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `LogDock` / `LogDialog` | Журнал операций (уровни Info/Warning/Error/Success) |
 | `AboutDialog` / `BlockCheckDialog` | О программе / проверка битых блоков |
 | `ChecksumDialog` | Контрольные суммы образа (MD5/SHA-1/SHA-256), копирование и сверка с эталоном |
-| `PersistencePanel` | Опция persistence (файл `casper-rw`) для Ubuntu/Debian/Mint Live |
+| `PersistencePanel` | Опция persistence (файл `writable`) для Ubuntu/Debian/Mint Live |
 | `WindowsOptionsPanel` | Диалог «Настроить установку Windows?» — параметры WUE |
 | `DownloadDialog` | Мастер загрузки образа (Windows/UEFI Shell): версия→выпуск→издание→язык→архитектура, прогресс, отмена |
 
@@ -43,7 +43,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `IsoImageBuilder` | Синтетический ISO9660 для тестов (path tables, nested dirs, both-endian) |
 | `SyslinuxTool` / `BootloaderInstaller` / `GrubTool` | BIOS-загрузчики Linux Live: установка Syslinux (+модули `.c32`), staging в корень и установка boot-сектора, GRUB BIOS |
 | `BootConfigPatcher` | Идемпотентная правка загрузочных параметров (`persistent`, метка `CDLABEL`) |
-| `Persistence` | Создание/очистка `casper-rw` (ext4, fallback ext2), лимиты размера |
+| `Persistence` | Создание/очистка файла `writable` (ext4, fallback ext2), лимиты размера |
 | `ImageChecksum` | Контрольные суммы образа (MD5/SHA-1/SHA-256) за один проход, с прогрессом и отменой |
 | `WriteVerifier` | Обратное чтение после записи: сверка регионов (таблицы разделов, готовые образы) и сигнатур ФС разделов |
 
@@ -142,7 +142,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `tst_windowsoptionspanel.cpp` | UI валидация, сохранение/загрузка, пароль только в памяти |
 | `tst_i18n.cpp` | Каталоги переводов, контексты, ресурсы |
 | `tst_syslinux.cpp` | Syslinux: install, modules, CDLABEL patch, BIOS bootloader |
-| `tst_persistence.cpp` | Persistence: casper-rw creation, size limits, boot config patch |
+| `tst_persistence.cpp` | Persistence: creation of `writable`, size limits, boot config patch |
 | `tst_checksum.cpp` | Контрольные суммы: эталонные векторы MD5/SHA-1/SHA-256, отмена, прогресс, подбор алгоритма |
 
 ---
@@ -206,7 +206,7 @@ RootAuthority parses → MainWindow signals (progress, log, finished)
 | **unattend** | Один XML со всеми пунктами; путь (boot.wim vs Panther) — по наличию PE-секции |
 | **appraiserres** | Rename + zero-file — как у Rufus |
 | **Windows >4 GB** | **Авто: NTFS + UEFI:NTFS** (GPT: контент=Basic Data, загрузчик=ESP; MBR: контент=0x07, ESP=0xEF). Если **явно выбрана FAT32** — WIM split на лету (`install.swm` < 4 ГБ) в `/tmp` → `sources/` |
-| **Linux Live** | UEFI: **single-volume FAT32** (ESP+LiveOS на одном разделе, тип Basic Data). BIOS: Syslinux (модули .c32); для GRUB-only (openSUSE) — GRUB BIOS (`grub-install --target=i386-pc` на весь диск), проверен на железе. Persistence: `casper-rw` (ext4/ext2) в корне FAT32 |
+| **Linux Live** | UEFI: **single-volume FAT32** (ESP+LiveOS на одном разделе, тип Basic Data). BIOS: Syslinux (модули .c32); для GRUB-only (openSUSE) — GRUB BIOS (`grub-install --target=i386-pc` на весь диск), проверен на железе. Persistence: файл `writable` (ext4/ext2) в корне FAT32 |
 | **Theme** | QSS + runtime dark/light/system switching, QSettings persistence |
 | **Загрузка образов** | Каталог Microsoft зашит (как Fido), асинхронная цепочка запросов; `HttpClient` — абстракция для тестов; UEFI Shell тянется с GitHub |
 | **i18n** | lupdate + lrelease, английский = source, русский в `.ts`, runtime switch |

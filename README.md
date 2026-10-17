@@ -31,7 +31,7 @@
 | **Поддержка Windows** | Windows 10 / 11 (протестировано: 24H2, 25H2, 26H2) |
 | **Загрузка образов** | Встроенный загрузчик: официальные ISO Windows (10/11) и UEFI Shell (с GitHub) |
 | **Файловые системы** | FAT32, NTFS, exFAT, ext4 (с валидацией размера кластера) |
-| **Persistence** | `casper-rw` (ext4/ext2) для Ubuntu/Debian/Mint Live, 1–4032 МиБ |
+| **Persistence** | файл `writable` (ext4/ext2) для Ubuntu/Debian/Mint Live, 1–4032 МиБ |
 | **Windows >4 ГБ** | Авто: NTFS + UEFI:NTFS; при FAT32 — WIM split на лету (`install.swm`) |
 | **Linux Live** | UEFI: single-volume FAT32; BIOS: Syslinux/GRUB |
 | **Защита** | Блокировка системных дисков, LVM/RAID/LUKS, активный swap; подтверждение для внутренних дисков |
@@ -66,7 +66,7 @@
 | Linux Live: UEFI single-volume | ✅ | |
 | Linux Live: BIOS (Syslinux) | ✅ | |
 | Linux Live: BIOS (GRUB) | ✅ | GRUB-only Live (openSUSE проверен на железе) |
-| Persistence `casper-rw` | 🟡 | Реальный сеанс не проверялся |
+| Persistence (`writable`) | ✅ | Ubuntu/Mint Live: сеанс сохраняется между загрузками |
 | Проверка битых блоков | ✅ | Проверено на исправном носителе; на заведомо «убитой» флешке не проверялась |
 | Защита системных дисков | ✅ | |
 | Встроенная загрузка Windows ISO | ✅ | |

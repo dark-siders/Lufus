@@ -19,7 +19,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 | `LogDock` / `LogDialog` | Operation log (Info/Warning/Error/Success levels) |
 | `AboutDialog` / `BlockCheckDialog` | About / bad block check |
 | `ChecksumDialog` | Image checksums (MD5/SHA-1/SHA-256), copy and compare with an expected value |
-| `PersistencePanel` | Persistence option (`casper-rw` file) for Ubuntu/Debian/Mint Live |
+| `PersistencePanel` | Persistence option (`writable` file) for Ubuntu/Debian/Mint Live |
 | `WindowsOptionsPanel` | "Customize Windows installation?" dialog — WUE options |
 | `DownloadDialog` | Image download wizard (Windows/UEFI Shell): version→release→edition→language→architecture, progress, cancel |
 
@@ -43,7 +43,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 | `IsoImageBuilder` | Synthetic ISO9660 for tests (path tables, nested dirs, both-endian) |
 | `SyslinuxTool` / `BootloaderInstaller` / `GrubTool` | Linux Live BIOS bootloaders: Syslinux install (+`.c32` modules), staging to root and boot sector install, GRUB BIOS |
 | `BootConfigPatcher` | Idempotent boot parameter patching (`persistent`, `CDLABEL` label) |
-| `Persistence` | Create/clear `casper-rw` (ext4, fallback ext2), size limits |
+| `Persistence` | Create/clear the `writable` file (ext4, fallback ext2), size limits |
 | `ImageChecksum` | Image checksums (MD5/SHA-1/SHA-256) in a single pass, with progress and cancel |
 | `WriteVerifier` | Read-back after write: region comparison (partition tables, ready-made images) and partition filesystem signatures |
 
@@ -142,7 +142,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 | `tst_windowsoptionspanel.cpp` | UI validation, save/load, password only in memory |
 | `tst_i18n.cpp` | Translation catalogs, contexts, resources |
 | `tst_syslinux.cpp` | Syslinux: install, modules, CDLABEL patch, BIOS bootloader |
-| `tst_persistence.cpp` | Persistence: casper-rw creation, size limits, boot config patch |
+| `tst_persistence.cpp` | Persistence: creation of `writable`, size limits, boot config patch |
 | `tst_checksum.cpp` | Checksums: MD5/SHA-1/SHA-256 reference vectors, cancel, progress, algorithm detection |
 
 ---
@@ -206,7 +206,7 @@ RootAuthority parses → MainWindow signals (progress, log, finished)
 | **unattend** | Single XML with all options; path (boot.wim vs Panther) by PE-section presence |
 | **appraiserres** | Rename + zero-file — like Rufus |
 | **Windows >4 GB** | **Auto: NTFS + UEFI:NTFS** (GPT: content=Basic Data, bootloader=ESP; MBR: content=0x07, ESP=0xEF). If **FAT32 explicitly chosen** — on-the-fly WIM split (`install.swm` < 4 GB) in `/tmp` → `sources/` |
-| **Linux Live** | UEFI: **single-volume FAT32** (ESP+LiveOS on one partition, Basic Data type). BIOS: Syslinux (.c32 modules); for GRUB-only (openSUSE) — GRUB BIOS (`grub-install --target=i386-pc` to the whole disk), tested on hardware. Persistence: `casper-rw` (ext4/ext2) at FAT32 root |
+| **Linux Live** | UEFI: **single-volume FAT32** (ESP+LiveOS on one partition, Basic Data type). BIOS: Syslinux (.c32 modules); for GRUB-only (openSUSE) — GRUB BIOS (`grub-install --target=i386-pc` to the whole disk), tested on hardware. Persistence: `writable` file (ext4/ext2) at FAT32 root |
 | **Theme** | QSS + runtime dark/light/system switching, QSettings persistence |
 | **Image download** | Microsoft catalog hard-coded (like Fido), async request chain; `HttpClient` is an abstraction for tests; UEFI Shell pulled from GitHub |
 | **i18n** | lupdate + lrelease, English = source, Russian in `.ts`, runtime switch |

@@ -1,9 +1,9 @@
-//--- tst_persistence: файл casper-rw, токен `persistent` и резерв в разметке ---
+//--- tst_persistence: файл `writable`, токен `persistent` и резерв в разметке ---
 // Проверяем:
 //   1. правила Persistence (casper-дистрибутивы, предел FAT32);
 //   2. дописывание токена `persistent` в командную строку ядра;
 //   3. резерв места под файл persistence в IsoLayoutPlanner;
-//   4. реальное создание ext4-файла casper-rw, если mkfs.ext4 доступен.
+//   4. реальное создание ext4-файла, если mkfs.ext4 доступен.
 
 #include "core/BootConfigPatcher.h"
 #include "core/IsoLayout.h"
@@ -49,6 +49,7 @@ private slots:
   void maxBytesForFileSystem();
 
   void bootConfigAddsPersistentToken();
+  void bootConfigAddsPersistentToTabbedLine();
   void bootConfigDoesNotDuplicatePersistent();
   void bootConfigLeavesNonKernelLines();
   void bootConfigPatchesLabels();
@@ -97,6 +98,34 @@ void TestPersistence::bootConfigAddsPersistentToken()
   QVERIFY(patched.open(QIODevice::ReadOnly));
   const QString text = QString::fromUtf8(patched.readAll());
   QVERIFY2(text.contains(QStringLiteral("splash persistent ---")), qPrintable(text));
+}
+
+void TestPersistence::bootConfigAddsPersistentToTabbedLine()
+{
+  //--- Mint: строку ядра отделяет ТАБ, а не пробел; хвост завершается `--` ---
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("boot/grub"))));
+  const QString cfgPath = dir.filePath(QStringLiteral("boot/grub/grub.cfg"));
+  QFile cfg(cfgPath);
+  QVERIFY(cfg.open(QIODevice::WriteOnly));
+  cfg.write("menuentry \"Start Linux Mint\" {\n"
+            "\tlinux\t/casper/vmlinuz file=/cdrom/preseed/linuxmint.seed "
+            "boot=casper iso-scan/filename=${iso_path} quiet splash --\n"
+            "\tinitrd\t/casper/initrd.lz\n"
+            "}\n");
+  cfg.close();
+
+  const BootConfigPatcher::Result result = BootConfigPatcher::patch(
+      dir.path(), QStringLiteral("Linux Mint 22.3"), QStringLiteral("LIVE"), nullptr,
+      /*addPersistent=*/true);
+  QCOMPARE(result.filesPatched, 1);
+
+  QFile patched(cfgPath);
+  QVERIFY(patched.open(QIODevice::ReadOnly));
+  const QString text = QString::fromUtf8(patched.readAll());
+  QVERIFY2(text.contains(QStringLiteral("splash persistent --")), qPrintable(text));
+  QCOMPARE(text.count(QStringLiteral("persistent")), 1);
 }
 
 void TestPersistence::bootConfigDoesNotDuplicatePersistent()
@@ -205,7 +234,7 @@ void TestPersistence::createsStoreWhenToolsAvailable()
   const Persistence::Result result = Persistence::createStore(mount.path(), size);
   QVERIFY2(result.ok, qPrintable(result.error));
 
-  const QString filePath = mount.filePath(QStringLiteral("casper-rw"));
+  const QString filePath = mount.filePath(Persistence::storeFileName());
   QVERIFY(QFile::exists(filePath));
   QCOMPARE(QFileInfo(filePath).size(), qint64(size));
 }

@@ -34,7 +34,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 #   chntpw              — reged (офлайн-правка реестра)
 #   ntfs-3g             — mkfs.ntfs/mkntfs/ntfs-3g (NTFS-раздел крупных образов)
 #   dosfstools          — mkfs.vfat (FAT32)
-#   e2fsprogs           — mkfs.ext4/ext2 (ext4 и casper-rw persistence)
+#   e2fsprogs           — mkfs.ext4/ext2 (ext4 и persistence-файл `writable`)
 #   exfatprogs          — mkfs.exfat (exFAT)
 #   syslinux +          — BIOS-загрузчик Linux Live (syslinux + модули *.c32)
 #   syslinux-common

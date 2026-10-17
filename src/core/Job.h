@@ -44,9 +44,10 @@ struct WriteJob {
   /// Оценка прироста содержимого от преобразований — резерв в разметке носителя
   quint64 transformReserveBytes = 0;
 
-  /// Persistence для casper-образов (Ubuntu/Debian/Mint): файл `casper-rw`
-  /// с файловой системой ext4 в корне контентного раздела плюс токен
-  /// `persistent` в командной строке ядра. Ноль — функция выключена.
+  /// Persistence для casper-образов (Ubuntu/Debian/Mint): файл `writable`
+  /// (имя, которое ищет casper 20.04+/Mint 20+) с файловой системой ext4 в
+  /// корне контентного раздела плюс токен `persistent` в командной строке
+  /// ядра. Ноль — функция выключена.
   quint64 persistenceBytes = 0;
 
   QString toJson() const;

@@ -1461,7 +1461,7 @@
     </message>
     <message>
         <location filename="../../core/IsoLayout.cpp" line="299"/>
-        <source>Persistence file: %1 (ext4 image casper-rw inside the content partition)</source>
+        <source>Persistence file: %1 (ext4 image `writable` inside the content partition)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1615,7 +1615,7 @@
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="744"/>
-        <source>Creating the persistence file (casper-rw, %1)...</source>
+        <source>Creating the persistence file (%1, %2)...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

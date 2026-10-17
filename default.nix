@@ -64,7 +64,7 @@ stdenv.mkDerivation (finalAttrs: {
     syslinux
     grub2
     #--- mkfs.ext4/mkfs.ext2 нужны и для ФС ext4, и для файла постоянного
-    #    хранилища casper-rw ---
+    #    хранилища (файл `writable`) ---
     e2fsprogs
     #--- mkfs.vfat (FAT32), mkntfs/ntfs-3g (NTFS + крупные Windows-образы),
     #    mkfs.exfat (exFAT) ---

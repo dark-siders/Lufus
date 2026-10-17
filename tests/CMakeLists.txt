@@ -201,7 +201,7 @@ endif()
 
 add_test(NAME syslinux COMMAND tst_syslinux)
 
-#--- tst_persistence: файл casper-rw, токен persistent и резерв разметки ---
+#--- tst_persistence: файл `writable`, токен persistent и резерв разметки ---
 qt_add_executable(tst_persistence
   tst_persistence.cpp
   ${LUFUS_CORE_SOURCES}

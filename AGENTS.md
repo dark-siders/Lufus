@@ -77,6 +77,7 @@ docs/                 — документация (ru/en) и plans/
 - Windows 10/11: unattend, обход проверок, локальная учётка; UEFI + Secure Boot.
 - Windows >4 ГиБ: NTFS + UEFI:NTFS; FAT32 + split WIM (26H2, GPT + UEFI).
 - Linux Live: UEFI single-volume; BIOS (Syslinux, Mint, MBR); BIOS GRUB-only (openSUSE, ✅ на железе).
+- Persistence Linux Live (Ubuntu/Mint, файл `writable`): сохранение сеанса между загрузками.
 - Контрольные суммы (MD5/SHA-1/SHA-256) и verify после ISO-записи.
 - Проверка битых блоков (на исправном носителе).
 - Защита системных дисков; встроенная загрузка Windows ISO и UEFI Shell.
@@ -86,7 +87,6 @@ docs/                 — документация (ru/en) и plans/
 ### 4.2 На железе не проверялось (🟡)
 - **Матрица ФС × размеры кластеров** (авто/ручной) — проверен только ext4 кластер 4 КБ.
 - **Linux Live: BIOS (GRUB, openSUSE)** — проверено на железе (openSUSE: GRUB-only Live, ✅). Для GRUB-only Fedora всё равно надёжнее DD (недостаточно данных в ISO для проверки).
-- **Persistence `casper-rw`** (реальный сеанс).
 - Проверка битых блоков на заведомо «убитой» флешке (на исправной — ✅).
 
 ### 4.3 Не реализовано
@@ -227,9 +227,12 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   после демонтирования); токен `CDLABEL` патчится только при несовпадении меток;
   без `syslinux` в PATH — предупреждение, запись продолжается.
 - **Persistence (Ubuntu/Debian/Mint):** `Persistence::createStore()` — файл
-  `casper-rw` (ext4, fallback ext2) в корне FAT32; предел FAT32 — 4 ГиБ минус
+  `writable` (ext4, fallback ext2) в корне FAT32; имя `writable` задаёт
+  `Persistence::storeFileName()` (casper 20.04+/Mint 20+ ищет именно его;
+  `casper-rw` — только для раздела с такой меткой); предел FAT32 — 4 ГиБ минус
   64 МиБ; `Job::persistenceBytes` (+JSON, запрет вне ISO); `BootConfigPatcher::patch`
-  дописывает `persistent` (идемпотентно); `IsoLayoutPlanner` резервирует место;
+  дописывает `persistent` (идемпотентно, поддерживает и `---`, и `--`,
+  и таб-разделитель); `IsoLayoutPlanner` резервирует место;
   `PersistencePanel` (1…4032 МиБ, только casper).
 - **GRUB BIOS:** `grub-install --target=i386-pc` (на весь диск), модули из образа (`boot/grub2/i386-pc`), конфиг копируется в `$prefix/grub/grub.cfg` (prefix = `($root)/grub`). Проверено на железе (openSUSE Tumbleweed, MBR + BIOS).
 
@@ -326,6 +329,20 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   (prefix = `($root)/grub`), исключение региона сектора 0 из verify для GRUB BIOS.
   Шаги UI обобщены («BIOS bootloader/BIOS boot sector»). Проверено на железе:
   openSUSE Tumbleweed GNOME Live, MBR + BIOS — запись и загрузка.
+- **9.19 Persistence Mint: имя файла и таб-разделитель (2026-10-17).** Тест Mint 22.3
+  (GPT + UEFI + FAT32) не сохранял сеанс. Разбор `casper/initrd.lz` Mint 22.3
+  (zstd-архив) показал две причины: (1) `root_persistence_label` в casper 20.04+/Mint 20+
+  по умолчанию ищет файл **`writable`**, а `casper-rw` — только если есть **раздел**
+  с такой меткой; Lufus создавал `casper-rw` → `find_cow_device` не находил файл;
+  (2) `BootConfigPatcher::isKernelLine()` требовал пробел после `linux`, а UEFI-конфиг
+  Mint (`boot/grub/grub.cfg`) использует **таб** (`linux\t/casper/vmlinuz … --`) →
+  токен `persistent` не дописывался. Фикс: `Persistence::storeFileName()` = `writable`
+  (файл и метка ext4), `isKernelLine()` принимает любой пробельный разделитель,
+  `addPersistentOption()` обрабатывает и `---` (Ubuntu), и `--` (Mint). Итог: в
+  `boot/grub/grub.cfg` дописывается `persistent`, casper находит файл `writable`.
+  Добавлен тест `bootConfigAddsPersistentToTabbedLine`. Проверено на железе:
+  Mint 22.3 (GPT + UEFI + FAT32) — сеанс (созданная папка) сохраняется между
+  перезагрузками.
 
 ## 10. Известные риски и ограничения
 

@@ -1,4 +1,4 @@
-//--- Панель persistence: файл casper-rw для casper-образов (Ubuntu/Debian/Mint) ---
+//--- Панель persistence: файл для casper-образов (Ubuntu/Debian/Mint) ---
 #pragma once
 
 #include <QWidget>

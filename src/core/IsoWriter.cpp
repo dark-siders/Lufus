@@ -737,9 +737,10 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
                    "Windows modifications applied: %1 image(s) patched").arg(applied.patchedWims));
     }
 
-    //--- Persistence (casper-rw): файл с ext4 в корне контентного раздела и
-    //    токен `persistent` в конфигах ядра. Rufus делает то же самое, только
-    //    для casper-образов (Ubuntu/Debian/Mint). ---
+    //--- Persistence (casper): файл с ext4 в корне контентного раздела и
+    //    токен `persistent` в командной строке ядра. Casper 20.04+/Mint 20+
+    //    ищет файл с именем `writable` (см. Persistence::storeFileName);
+    //    старое имя `casper-rw` — только для раздела с такой меткой. ---
     const bool persistenceEnabled =
         isContentPartition && job.persistenceBytes > 0 && isoInfo.isLive
         && Persistence::isCasper(isoInfo.distroId);
@@ -750,7 +751,8 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
         return abort();
       }
       step(base + 14, QCoreApplication::translate("lufsus::IsoWriter",
-                   "Creating the persistence file (casper-rw, %1)...")
+                   "Creating the persistence file (%1, %2)...")
+                   .arg(Persistence::storeFileName())
                    .arg(job.persistenceBytes / (1024 * 1024)));
       const Persistence::Result store =
           Persistence::createStore(mountPoint, job.persistenceBytes,

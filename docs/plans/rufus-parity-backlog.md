@@ -78,7 +78,7 @@
 
 - **Rufus:** persistence не только для casper (Ubuntu/Debian/Mint) — Fedora Live
   (overlay), Debian live (`persistence.conf`).
-- **Lufus:** сейчас только `casper-rw`. Добавить:
+- **Lufus:** сейчас только casper-файл (`writable`). Добавить:
   - Fedora Live: файл-хранилище overlay + параметр ядра `rd.live.overlay`;
   - Debian live: `persistence.conf` в разделе + параметр `persistence`.
 - **Где:** `src/core/Persistence.*`, `BootConfigPatcher`, UI-панель, детект

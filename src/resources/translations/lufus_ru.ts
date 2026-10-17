@@ -1461,8 +1461,8 @@
     </message>
     <message>
         <location filename="../../core/IsoLayout.cpp" line="299"/>
-        <source>Persistence file: %1 (ext4 image casper-rw inside the content partition)</source>
-        <translation>Файл постоянного хранилища: %1 (образ ext4 casper-rw внутри раздела с содержимым)</translation>
+        <source>Persistence file: %1 (ext4 image `writable` inside the content partition)</source>
+        <translation>Файл постоянного хранилища: %1 (образ ext4 `writable` внутри раздела с содержимым)</translation>
     </message>
     <message>
         <location filename="../../core/IsoLayout.cpp" line="303"/>
@@ -1615,8 +1615,8 @@
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="744"/>
-        <source>Creating the persistence file (casper-rw, %1)...</source>
-        <translation>Создание файла постоянного хранилища (casper-rw, %1)…</translation>
+        <source>Creating the persistence file (%1, %2)...</source>
+        <translation>Создание файла постоянного хранилища (%1, %2)…</translation>
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="775"/>

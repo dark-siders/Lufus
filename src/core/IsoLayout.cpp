@@ -297,7 +297,7 @@ const quint64 reserved = scheme == PartitionScheme::Gpt
 
   if (persistenceBytes > 0) {
     layout.notes << QCoreApplication::translate("lufsus::IsoLayoutPlanner",
-                     "Persistence file: %1 (ext4 image casper-rw inside the content partition)")
+                     "Persistence file: %1 (ext4 image `writable` inside the content partition)")
                      .arg(humanSize(persistenceBytes));
     if (mainBytes < contentWithPersistence(isoBytes, persistenceBytes)) {
       layout.warnings << QCoreApplication::translate("lufsus::IsoLayoutPlanner",
