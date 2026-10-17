@@ -1,3 +1,17 @@
+lufus (1.1.2-1) unstable; urgency=medium
+
+  * Built-in image download: Windows 11/10 (official Microsoft ISO) and
+    UEFI Shell 2.2/2.0, with a step-by-step download wizard.
+  * Non-bootable mode: partition and format the drive without a bootloader.
+  * Post-write verification: MD5/SHA-1/SHA-256 checksums and raw region /
+    filesystem signature verification.
+  * Linux Live: fix MBR+BIOS bootloader (Syslinux/GRUB BIOS), boot config
+    patching (tab separator and `--`), ext4 write verification.
+  * Persistence fixes for Ubuntu/Mint Live (file named `writable`).
+  * Packaging migrated to `.deb`; documentation updated (ru/en).
+
+ -- darkside <dark_siders@users.noreply.gitlab.com>  Sat, 17 Oct 2026 12:00:00 +0300
+
 lufus (1.0.1-1) unstable; urgency=medium
 
   * Initial Debian packaging: CMake install rules wrapped by debhelper,

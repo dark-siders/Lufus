@@ -5,7 +5,7 @@
 <h1 align="center">lufus — Native ISO/IMG to USB Writer for Linux</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.1-blue?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/Version-1.1.2-blue?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-green?style=flat-square" alt="License">
   <img src="https://img.shields.io/badge/OS-Linux-orange?style=flat-square&logo=linux&logoColor=white" alt="OS">
   <img src="https://img.shields.io/badge/Language-C%2B%2B_17/Qt_6-blue?style=flat-square&logo=c%2B%2B&logoColor=white" alt="Language">

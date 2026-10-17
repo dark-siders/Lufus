@@ -31,9 +31,11 @@
   </categories>
 
   <releases>
-    <release version="@PROJECT_VERSION@" date="2026-01-01">
+    <release version="@PROJECT_VERSION@" date="2026-10-17">
       <description>
-        <p>Первая версия: интерфейс и каркас системной части.</p>
+        <p>Встроенная загрузка образов Windows и UEFI Shell, режим «Non bootable»,
+        контрольные суммы и проверка записи, исправления загрузки Linux Live
+        (MBR + BIOS) и persistence.</p>
       </description>
     </release>
   </releases>
