@@ -101,6 +101,8 @@ QList<DeviceInfo> DeviceEnumerator::demoDevices()
   usb1.size = 15631539456ULL;
   usb1.removable = true;
   usb1.writable = true;
+  usb1.logicalSectorSize = 512;
+  usb1.physicalSectorSize = 4096;
 
   DeviceInfo usb2;
   usb2.path = QStringLiteral("/dev/sdc");
@@ -117,6 +119,8 @@ QList<DeviceInfo> DeviceEnumerator::demoDevices()
   usb2.fileSystems << QStringLiteral("vfat");
   usb2.partitionScheme = QStringLiteral("dos");
   usb2.partitionPaths << QStringLiteral("/dev/sdc1");
+  usb2.logicalSectorSize = 512;
+  usb2.physicalSectorSize = 512;
 
   DeviceInfo system;
   system.path = QStringLiteral("/dev/nvme0n1");
@@ -132,6 +136,8 @@ QList<DeviceInfo> DeviceEnumerator::demoDevices()
   system.fileSystems << QStringLiteral("btrfs");
   system.partitionScheme = QStringLiteral("gpt");
   system.partitionPaths << QStringLiteral("/dev/nvme0n1p1") << QStringLiteral("/dev/nvme0n1p2");
+  system.logicalSectorSize = 512;
+  system.physicalSectorSize = 4096;
 
   return {usb1, usb2, system};
 }
@@ -151,6 +157,13 @@ SysfsProbe DeviceEnumerator::readSysfs(const QString &sysfsRoot, const QString &
   probe.model = readSysfsText(base + QStringLiteral("/device/model"));
   probe.subsystem = QFileInfo(QFileInfo(base + QStringLiteral("/subsystem")).symLinkTarget())
                         .fileName();
+  //--- Advanced format: логический сектор задаёт адресацию LBA (512 у 512e,
+  //    4096 у 4Kn), физический — фактический размер стирания. Отсутствие файла
+  //    означает 0 (неизвестно) ---
+  probe.logicalSectorSize =
+      quint32(readSysfsNumber(base + QStringLiteral("/queue/logical_block_size")));
+  probe.physicalSectorSize =
+      quint32(readSysfsNumber(base + QStringLiteral("/queue/physical_block_size")));
   return probe;
 }
 
@@ -234,6 +247,17 @@ QList<DeviceInfo> DeviceEnumerator::parseLsblk(const QByteArray &json, const QLi
     if (info.size == 0 && probe.sizeBytes > 0) {
       info.size = probe.sizeBytes;
     }
+    //--- lsblk отдаёт LOG-SEC/PHY-SEC; sysfs — резерв, если поля пустые ---
+    info.logicalSectorSize =
+        quint32(disk.value(QStringLiteral("log-sec")).toDouble());
+    info.physicalSectorSize =
+        quint32(disk.value(QStringLiteral("phy-sec")).toDouble());
+    if (info.logicalSectorSize == 0) {
+      info.logicalSectorSize = probe.logicalSectorSize;
+    }
+    if (info.physicalSectorSize == 0) {
+      info.physicalSectorSize = probe.physicalSectorSize;
+    }
 
     const QJsonArray children = disk.value(QStringLiteral("children")).toArray();
     for (const QJsonValue &partValue : children) {
@@ -314,7 +338,7 @@ DeviceEnumerator::Result DeviceEnumerator::probeDevices(const Options &options)
       QStringLiteral("lsblk"),
       {QStringLiteral("--json"), QStringLiteral("--bytes"), QStringLiteral("--paths"),
        QStringLiteral("--output"),
-       QStringLiteral("NAME,MAJ:MIN,TYPE,PTTYPE,MODEL,VENDOR,SERIAL,SIZE,TRAN,RM,RO,MOUNTPOINT,FSTYPE,PARTTYPE,PKNAME")},
+       QStringLiteral("NAME,MAJ:MIN,TYPE,PTTYPE,MODEL,VENDOR,SERIAL,SIZE,TRAN,RM,RO,MOUNTPOINT,FSTYPE,PARTTYPE,PKNAME,LOG-SEC,PHY-SEC")},
       &error);
   if (output.isEmpty()) {
     result.error = error.isEmpty() ? QStringLiteral("lsblk не вернул данных") : error;

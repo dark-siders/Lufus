@@ -18,6 +18,8 @@ public:
     quint64 expectedRdev = 0;
     /// true — случайные данные из /dev/urandom, иначе нули
     bool randomData = false;
+    /// Размер блока в буферном режиме (регулярные файлы/тесты). Для блочного
+    /// узла используется O_DIRECT с блоком 1 МиБ — см. SecureErase.cpp
     quint64 blockSize = 4ull * 1024ull * 1024ull;
   };
 

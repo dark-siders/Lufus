@@ -1,13 +1,12 @@
 # AGENTS.md — журнал проекта lufus
 
-Нативный аналог Rufus для Linux: запись ISO/IMG на USB-накопители, схема разделов
-MBR/GPT, целевая система BIOS/UEFI, ФС FAT32/NTFS/ext4/exFAT, проверка носителя
-на битые блоки. Компоновка интерфейса Rufus 1:1, но иконка, логотип и название —
-свои (проект не связан с Rufus/Aibo и не использует его товарные знаки).
+Нативный аналог Rufus для Linux: запись ISO/IMG на USB, схема MBR/GPT, BIOS/UEFI,
+ФС FAT32/NTFS/ext4/exFAT, проверка на битые блоки. Компоновка Rufus 1:1, но
+иконка/лого/название свои (проект не связан с Rufus/Aibo, чужие товарные знаки не
+используются).
 
 > Рабочий журнал: решения, статус, ключевые уроки. Правки в
-> `~/.config/opencode/AGENTS.md` (глобальный файл) — отдельно, по явному
-> разрешению владельца.
+> `~/.config/opencode/AGENTS.md` (глобальный) — отдельно, по явному разрешению.
 
 ---
 
@@ -24,7 +23,7 @@ MBR/GPT, целевая система BIOS/UEFI, ФС FAT32/NTFS/ext4/exFAT, п
 | Windows-опции | Паритет с Rufus: unattend + офлайн-правка реестра в `boot.wim`. Выбор редакции, ESD→WIM и удаление OneDrive/Outlook — НЕ делаем |
 | Linux Live | Mint/Ubuntu/Debian в ISO-режиме (single-volume + persistence); BIOS-загрузка Syslinux, для GRUB-only (openSUSE) GRUB BIOS реализован и проверен на железе |
 | Лицензия | GPL-3.0-or-later |
-| CI | GitLab CI (`.gitlab-ci.yml`): `nix flake check` + сборка в devShell + `ctest` + `nix build .#lufus`; добавлен 2026-10-19 (раньше решение было «не на текущем этапе», владелец пересмотрел) |
+| CI | GitLab CI (`.gitlab-ci.yml`): `nix flake check` + сборка в devShell + `ctest` + `nix build .#lufus`; добавлен 2026-10-19 (был отложен, владелец пересмотрел) |
 
 ## 2. Каналы распространения
 
@@ -68,41 +67,41 @@ docs/                 — документация (ru/en) и plans/
 
 ## 4. Актуальный статус
 
-Единая таблица статуса — в README, раздел «Статус возможностей» (ru+en). Сводка:
+Единая таблица — в README, раздел «Статус возможностей» (ru+en). Журнал прогонов на
+железе — `docs/testing.md`. Сводка:
 
 ### 4.1 Проверено на реальном железе
-- Запись ISO (разметка + распаковка); DD-RAW с обратной верификацией.
-- Non bootable (только разметка и формат); кластер FAT32 64 КБ (Nintendo Switch).
-- MBR и GPT; целевые системы BIOS и UEFI; ФС FAT32 / NTFS / exFAT.
-- ext4 — запись + verify (Fedora Everything, GPT + UEFI, кластер 4 КБ).
-- Windows 10/11: unattend, обход проверок, локальная учётка; UEFI + Secure Boot.
-- Windows >4 ГиБ: NTFS + UEFI:NTFS; FAT32 + split WIM (26H2, GPT + UEFI).
-- Linux Live: UEFI single-volume; BIOS (Syslinux, Mint, MBR); BIOS GRUB-only (openSUSE, ✅ на железе).
-- Persistence Linux Live (Ubuntu/Mint, файл `writable`): сохранение сеанса между загрузками.
-- Контрольные суммы (MD5/SHA-1/SHA-256) и verify после ISO-записи.
-- Проверка битых блоков (на исправном носителе).
-- Защита системных дисков; встроенная загрузка Windows ISO и UEFI Shell.
-- Темы (тёмная/светлая/системная); локализация ru/en.
-- Упаковка `.deb` (контейнер Ubuntu 22.04) и пакет NixOS.
+- Запись ISO (разметка + распаковка); DD-RAW с обратной верификацией; Non bootable.
+- MBR и GPT; BIOS и UEFI; FAT32 / NTFS / exFAT; ext4 (Fedora Everything, GPT+UEFI, 4 КБ).
+- Кластер FAT32 64 КБ (Nintendo Switch); быстрое и полное форматирование (FAT32).
+- Windows 10/11: unattend, обход проверок, локальная учётка, UEFI + Secure Boot;
+  Windows >4 ГиБ: NTFS + UEFI:NTFS и FAT32 + split WIM (26H2, GPT + UEFI).
+- Linux Live: UEFI single-volume; BIOS (Syslinux, Mint, MBR); BIOS GRUB-only (openSUSE).
+- Persistence (Ubuntu/Mint, файл `writable`); контрольные суммы и verify; проверка
+  битых блоков (на исправном носителе); защита системных дисков; встроенная загрузка
+  Windows ISO и UEFI Shell; темы (тёмная/светлая/системная); локализация ru/en;
+  упаковка `.deb` и пакет NixOS.
 
 ### 4.2 На железе не проверялось (🟡)
-- **Матрица ФС × размеры кластеров** (авто/ручной) — проверен только ext4 кластер 4 КБ.
-- **Linux Live: BIOS (GRUB, openSUSE)** — проверено на железе (openSUSE: GRUB-only Live, ✅). Для GRUB-only Fedora всё равно надёжнее DD (недостаточно данных в ISO для проверки).
-- Проверка битых блоков на заведомо «убитой» флешке (на исправной — ✅).
-- **Третья волна** (§9.22): безопасное стирание (режим Erase), метка/иконка тома
-  (`autorun.inf` + `.ico`), «Save log» из окна; очистка при отмене (§9.21) — тоже
-  без проверки на железе.
+- **Матрица ФС × размеры кластеров** (авто/ручной) — проверен только ext4 4 КБ.
+- Проверка битых блоков на заведомо «убитой» флешке.
+- **Третья волна** (§9.22): метка/иконка тома
+  (`autorun.inf` + `.ico`), «Save log»; очистка при отмене (§9.21). Безопасное
+  стирание (Erase) проверено на железе — нули и случайные данные, отмена (§9.25).
+- **Четвёртая волна** (§9.23): advanced format (512e/4Kn) — код и тесты зелёные;
+  полное форматирование и его отмена проверены на железе (§9.24).
+- **Пятая волна** (§9.26): байтовый прогресс распаковки ISO + живой журнал — код и
+  тесты зелёные; на железе — в рамках прогонов ISO.
 
 ### 4.3 Не реализовано
-FreeDOS/MS-DOS, Windows To Go, автообновление (проверка версии на GitLab), полное
-форматирование, persistence кроме casper, advanced format (512e/4Kn).
+FreeDOS/MS-DOS, Windows To Go, автообновление (проверка версии на GitLab),
+persistence кроме casper.
 
 ### 4.4 Планы (не согласовано)
-Бэклог паритета с Rufus и порядок шагов — `docs/plans/rufus-parity-backlog.md`;
-план режима Non bootable — `docs/plans/non-bootable.md`. Выполнено из бэклога:
-метка/иконка тома (`autorun.inf`+`.ico`), «Save log» из окна, безопасное стирание
-(§9.22). Ориентир по оставшемуся: автообновление → быстрое/полное форматирование →
-persistence шире casper. Решения «не делаем» — в §1 и §7.
+Бэклог паритета с Rufus — `docs/plans/rufus-parity-backlog.md`; план Non bootable —
+`docs/plans/non-bootable.md`. Выполнено: метка/иконка тома, «Save log», безопасное
+стирание (§9.22), быстрое/полное форматирование, advanced format (§9.23).
+Ориентир: автообновление → persistence шире casper → Windows To Go. «Не делаем» — §1, §7.
 
 ## 5. Сборка и тесты
 
@@ -110,23 +109,20 @@ persistence шире casper. Решения «не делаем» — в §1 и 
 ```
 nix develop
 cmake -S . -B build -G Ninja && cmake --build build
-ctest --test-dir build --output-on-failure      # сейчас 17/17
+ctest --test-dir build --output-on-failure      # 16/16 (syslinux пропускается)
 nix build .#lufus                                # пакет
 ```
 - Имя `LUFUS_APP_NAME`/`LUFUS_APP_ID` задаётся в `CMakeLists.txt`.
 - `nix build` иногда падает ICE gcc — лечится `--max-jobs 1 --cores 2`.
 - **В `nix build` попадают только git-индексированные файлы** (`git add -N`);
   `build/` исключён.
-- CI (`.gitlab-ci.yml`): два job'а на `nixos/nix` — `flake-check`
-  (`nix flake check --no-build`) и `build-and-test` (devShell + cmake/ninja +
-  ctest + `nix build`). `--all-systems` не используется: syslinux (зависимость)
-  не поддерживает aarch64. Тесты гоняются с `QT_QPA_PLATFORM=offscreen`.
-- Исходный язык приложения — **английский**, русский только в `lufus_ru.ts`
-  (591 сообщение, 0 непереведённых; `lufus_en.ts` — пустые). Сборка `.qm`
-  автоматическая (`lrelease` + цель `lufus_translations`).
-- Иконки: `QIcon(":/icons/*.svg")` требует imageformat-плагин `qtsvg`
-  (`libqsvg.so`). Он добавлен в `default.nix`, devShell (`flake.nix`) и deb-образ;
-  без него все SVG молча рисуются пустыми.
+- CI (`.gitlab-ci.yml`): `flake-check` (`nix flake check --no-build`) и
+  `build-and-test` (devShell + cmake/ninja + ctest + `nix build`). `--all-systems`
+  не используется: syslinux не поддерживает aarch64. Тесты — `QT_QPA_PLATFORM=offscreen`.
+- Исходный язык приложения — **английский**, русский только в `lufus_ru.ts`;
+  сборка `.qm` автоматическая (`lrelease` + цель `lufus_translations`).
+- Иконки: `QIcon(":/icons/*.svg")` требует плагин `qtsvg` (`libqsvg.so`) — добавлен
+  в `default.nix`, devShell и deb-образ; без него SVG молча пустые.
 
 ## 6. Ядро и архитектура
 
@@ -248,210 +244,237 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
 
 В хронологии. Все перечисленные правки закоммичены (если не сказано иное).
 
-- **9.1 UDF-распаковка и PATH воркера (2026-10-07).** Windows11.iso — UDF-only;
-  libarchive в nixpkgs собран без UDF → fallback на 7z (только при непустом
-  префиксе или UDF-сигнатуре `NSR02`/`NSR03`, чтобы честно-пустые синтетические
-  ISO не уходили в 7z). pkexec чистит окружение → `--worker-path` + `qputenv(PATH)`,
-  headless-флаги раньше value-флагов. `default.nix` — `p7zip`.
+- **9.1 UDF-распаковка и PATH воркера (2026-10-07).** Windows11.iso — UDF-only, а
+  libarchive в nixpkgs без UDF → fallback на 7z (только при непустом префиксе или
+  UDF-сигнатуре `NSR02`/`NSR03`, чтобы пустые синтетические ISO не уходили в 7z).
+  pkexec чистит окружение → `--worker-path` + `qputenv(PATH)`, headless-флаги раньше
+  value-флагов. `default.nix` — `p7zip`.
 - **9.2 Тип GPT-раздела (0x80300001).** Setup падал до выбора языка: весь контент
-  помечался ESP-типом, а Windows перечисляет тома только для Microsoft Basic Data.
-  Фикс `PartitionTable::gptTypeGuidFor` — ESP-тип только для настоящего ESP
-  (`isEsp && !wholeContent`); контент → Basic Data, ext4 → linux; MBR-FAT32 — `0x0B`.
-  Проверено на железе. Secure Boot: `bootx64.efi` совпадает с ISO.
-- **9.3 Boot Index.** Модификации писались в образ 1, а `boot.wim` содержит 2 образа
-  (WinPE + Setup), загрузочный индекс = 2. Фикс `WimTool::bootIndex()` —
-  читается перед правкой; 0→образ 1, ошибка → фатальна.
+  был ESP-типом, а Windows перечисляет тома только для Basic Data. Фикс
+  `PartitionTable::gptTypeGuidFor` — ESP только для настоящего ESP (`isEsp &&
+  !wholeContent`); контент → Basic Data, ext4 → linux; MBR-FAT32 — `0x0B`. Проверено.
+- **9.3 Boot Index.** Правки писались в образ 1, а `boot.wim` содержит 2 образа
+  (WinPE + Setup), загрузочный = 2. Фикс `WimTool::bootIndex()`: читается перед
+  правкой; 0→образ 1, ошибка фатальна.
 - **9.4 Структурные дефекты unattend (oobeSystem).** Падение после 2-й перезагрузки
-  (~77/94%). Локали вынесены в компонент `Microsoft-Windows-International-Core`;
-  удалены `StartPanelOff` и `HideLocalAccountScreen`. Проверено на железе.
+  (~77/94%). Локали вынесены в `Microsoft-Windows-International-Core`; удалены
+  `StartPanelOff` и `HideLocalAccountScreen`. Проверено.
 - **9.5 Windows 11 24H2: падение на 58% (specialize).** Дублирующий
-  `RunSynchronousCommand` с LabConfig в `specialize` ронял установку. Убран;
-  LabConfig делает офлайн-правка `SYSTEM`; возвращён `HideOnlineAccountScreens` в
-  `OOBE`. Проверено на железе. Диагностика: `C:\Windows\Panther\UnattendGC\setuperr.log`.
-- **9.6 Ревалидация системного носителя в DD.** Блок ревалидации стоял **после**
-  ветки `DdRaw` — root-процесс не проверял, что носитель не системный. Поднят выше;
-  жёсткий отказ только на `isForbidden()`, «спросить» пропускается (GUI подтвердил).
+  `RunSynchronousCommand` с LabConfig в `specialize` ронял установку. Убран; LabConfig
+  делает офлайн-правка `SYSTEM`; возвращён `HideOnlineAccountScreens` в `OOBE`.
+  Проверено. Диагностика: `C:\Windows\Panther\UnattendGC\setuperr.log`.
+- **9.6 Ревалидация системного носителя в DD.** Блок ревалидации стоял **после** ветки
+  `DdRaw` → root-процесс не проверял системный носитель. Поднят выше; жёсткий отказ
+  только на `isForbidden()`, «спросить» пропускается (GUI подтвердил).
 - **9.7 Крупные Windows (>4 ГиБ): NTFS + UEFI:NTFS.** FAT32 не держит файл >4 ГиБ.
-  Схема: большой NTFS-раздел со всем контентом + FAT (1 МиБ) с загрузчиком
-  UEFI:NTFS (`EFI/Rufus/ntfs_x64.efi`). В GPT контент — Basic Data, загрузчик — ESP;
-  в MBR контент — `0x07`, ESP — `0xEF`. Вендоринг `src/resources/uefi/uefi-ntfs.img`
-  (из Rufus, GPLv3). BIOS + крупный Windows → NTFS без UEFI:NTFS с предупреждением.
+  Схема: большой NTFS-раздел со всем контентом + FAT (1 МиБ) с загрузчиком UEFI:NTFS
+  (`EFI/Rufus/ntfs_x64.efi`). GPT: контент — Basic Data, загрузчик — ESP; MBR: контент —
+  `0x07`, ESP — `0xEF`. Вендоринг `src/resources/uefi/uefi-ntfs.img` (из Rufus, GPLv3).
+  BIOS + крупный Windows → NTFS без UEFI:NTFS с предупреждением.
 - **9.8 FAT32 + `install.wim` >4 ГиБ: сплит ДО распаковки.** 7z не мог извлечь
   `install.wim` прямо в FAT32. Режем WIM **во время** распаковки: файл исключается
-  из основной распаковки (`-x!`, `--exclude`, фильтр записей), извлекается в
-  staging, `wimlib-imagex split … 4000`, готовые `install.swm` кладутся в
-  `sources/`. Планировщик: `windowsFat32OneVolume` при **явном** FAT32 — один
-  FAT32-том на весь диск. Проверено на железе (26H2, GPT + UEFI + FAT32).
-- **9.9 Staging-каталог для сплита.** `/tmp` (tmpfs) не вмещал многогигабайтный
-  образ. `selectStagingParent()` выбирает по `QStorageInfo::bytesAvailable`:
-  каталог ISO → `/var/tmp` → `$TMPDIR` → `$HOME` (FAT32-кандидаты отбрасываются);
-  нужно `installImageSize` + 512 МиБ, иначе понятная ошибка вместо `errno=28`.
-  Заодно: `sync -f` ждёт до 30 мин; размонтирование неленивое с откатом на lazy.
-- **9.10 Полировка UI (несколько правок).** Настройки (тема/язык/журнал) — отдельной кнопкой
-  «Настройки»/«Settings» (иконка `gear.svg`). Дубль проверки битых блоков убран
-  (осталась кнопка-щит над списком). «Показать системные диски» — переключатель в
-  строке выбора устройства (`hard-drive.svg`). «Show all disks» заменена на
+  (`-x!`, `--exclude`, фильтр записей), извлекается в staging,
+  `wimlib-imagex split … 4000`, готовые `install.swm` — в `sources/`. Планировщик:
+  `windowsFat32OneVolume` при **явном** FAT32 — один FAT32-том на весь диск. Проверено
+  (26H2, GPT + UEFI + FAT32).
+- **9.9 Staging-каталог для сплита.** `/tmp` (tmpfs) не вмещал многогигабайтный образ.
+  `selectStagingParent()` выбирает по `QStorageInfo::bytesAvailable`: каталог ISO →
+  `/var/tmp` → `$TMPDIR` → `$HOME` (FAT32 отбрасываются); нужно `installImageSize` +
+  512 МиБ, иначе понятная ошибка вместо `errno=28`. Заодно: `sync -f` ждёт до 30 мин;
+  размонтирование неленивое с откатом на lazy.
+- **9.10 Полировка UI.** Настройки (тема/язык/журнал) — кнопкой «Настройки»/«Settings»
+  (`gear.svg`). Дубль проверки битых блоков убран (осталась кнопка-щит над списком).
+  «Показать системные диски» — переключатель (`hard-drive.svg`); «Show all disks» →
   «Refresh list» (`refresh.svg`).
 - **9.11 Иконки не отображались.** Не хватало qtsvg-плагина (`libqsvg.so`) — см. §5.
 - **9.12 Linux Live BIOS: chain MBR.** BIOS-цель копировала **гибридный MBR образа**
-  (код isolinux, ищет `isolinux.bin` по boot-info-table) → «isolinux.bin missing or
+  (код isolinux ищет `isolinux.bin` по boot-info-table) → «isolinux.bin missing or
   corrupt». Фикс: в LBA0 пишется цепной MBR из поставки syslinux
   (`SyslinuxTool::mbrBootstrap()` — `mbr.bin`/`gptmbr.bin`, 440 байт); гибридный —
-  только fallback. Проверено на железе.
+  только fallback. Проверено.
 - **9.13 Linux Live BIOS: «No configuration file found».** SYSLINUX ищет
-  `syslinux.cfg`, а Mint кладёт `isolinux.cfg` (это имя ISOLINUX). Фикс:
-  `SyslinuxTool::ensureConfig()` копирует `isolinux.cfg` → `syslinux.cfg` при
-  отсутствии последнего (при смонтированном разделе, после `BootConfigPatcher`).
-  Проверено на железе (Mint, MBR + BIOS).
+  `syslinux.cfg`, а Mint кладёт `isolinux.cfg`. Фикс: `SyslinuxTool::ensureConfig()`
+  копирует `isolinux.cfg` → `syslinux.cfg` при отсутствии последнего (при смонтированном
+  разделе, после `BootConfigPatcher`). Проверено (Mint, MBR + BIOS).
 - **9.14 Отказ от AppImage в пользу `.deb` (2026-10-14).** Удалены
-  `scripts/build-appimage*.sh`, `packaging/appimage/`, `docs/appimage*.md`; убраны
-  опция `LUFUS_INSTALL_APPRUN` и AppImage-ветка в `RootAuthority`; почищены
-  `.gitignore`/`.dockerignore`; документация переведена на `.deb`.
+  `scripts/build-appimage*.sh`, `packaging/appimage/`, `docs/appimage*.md`, опция
+  `LUFUS_INSTALL_APPRUN` и AppImage-ветка в `RootAuthority`; почищены
+  `.gitignore`/`.dockerignore`; документация переведена на `.deb`. `Dockerfile.appimage`
+  оставлен на случай возврата.
 - **9.15 Режим «Non bootable» (2026-10-16).** `WriteMode::Format`,
   `IsoLayoutPlanner::planFormat` (один раздел на весь диск, без ESP, `target` жёстко
   UEFI), `IsoWriter::runFormat` (unmount → wipe → таблицы → ФС). ext4 отклоняется;
-  FAT32 64 КБ поддержан; планировщик предупреждает при <65525 кластерах.
-  Проверено на железе.
-- **9.16 Контрольные суммы и verify после ISO-записи (2026-10-16).**
-  `ImageChecksum` (MD5/SHA-1/SHA-256 за один проход блоками 4 МиБ, отмена) +
-  `ChecksumDialog` (QFutureWatcher, поле «Эталон»). `WriteVerifier` перечитывает
-  записанное: в ISO — собственные raw-регионы (таблицы, backup GPT, UEFI:NTFS) +
-  сигнатуры ФС; в DD — побайтово `RawWriter`. `Result.log` → журнал GUI. Прогресс
-  97–99%. Ограничение: verify в ISO не побайтовый; `ChecksumDialog` считает сумму
-  **файла образа**, не носителя.
-- **9.17 Проверка ext4-записи (2026-10-16).** Два бага, из-за которых ext4-ветка на
-  железе не работала: `MountGuard::mount` передавал `umask=0077` (опция FAT/NTFS/exFAT),
-  и ext4-раздел не монтировался для распаковки → для ext4 только `-o rw`;
-  `WriteVerifier` сравнивал магию ext4 в обратном порядке (`0xEF 0x53` вместо
-  little-endian `0x53 0xEF`) → verify всегда падал (тест зеркалил ту же ошибку —
-  исправлен). Проверено: Fedora Everything, GPT + UEFI, ext4, кластер 4 КБ.
-- **9.18 Linux Live BIOS: GRUB-only (openSUSE, 2026-10-17).** Три причины отказа
-  BIOS-загрузки GRUB-only образов: (1) `BootloaderInstaller::bootloaderDirectory()`
-  знал только `isolinux`/`syslinux`, а `stage()` для grub выходил с `applied=false`
-  → `grub-install` вообще не вызывался; (2) `GrubTool::installBios` получал раздел
-  (`/dev/sdd1`) вместо всего диска → `core.img` некуда положить; (3) после
-  `grub-install` verify падал «partition table differs at offset 92» — grub
-  переписывает MBR-bootcode, а регион верификации хранил старый сектор.
-  Фикс: `grubDirectory()` (`boot/grub2`/`boot/grub`), `diskPath` в `Input`,
+  FAT32 64 КБ поддержан; планировщик предупреждает при <65525 кластерах. Проверено.
+- **9.16 Контрольные суммы и verify после ISO-записи (2026-10-16).** `ImageChecksum`
+  (MD5/SHA-1/SHA-256 за один проход блоками 4 МиБ, отмена) + `ChecksumDialog`
+  (QFutureWatcher, поле «Эталон»). `WriteVerifier` перечитывает записанное: в ISO —
+  raw-регионы (таблицы, backup GPT, UEFI:NTFS) + сигнатуры ФС; в DD — побайтово.
+  `Result.log` → журнал GUI. Прогресс 97–99%. Ограничение: verify в ISO не побайтовый;
+  `ChecksumDialog` считает сумму **файла образа**, не носителя.
+- **9.17 Проверка ext4-записи (2026-10-16).** Два бага: `MountGuard::mount` передавал
+  `umask=0077` (опция FAT/NTFS/exFAT) → ext4-раздел не монтировался для распаковки
+  (для ext4 только `-o rw`); `WriteVerifier` сравнивал магию ext4 в обратном порядке
+  (`0xEF 0x53` вместо LE `0x53 0xEF`) → verify всегда падал (тест зеркалил ту же
+  ошибку — исправлен). Проверено: Fedora Everything, GPT + UEFI, ext4, 4 КБ.
+- **9.18 Linux Live BIOS: GRUB-only (openSUSE, 2026-10-17).** Три причины: (1)
+  `BootloaderInstaller::bootloaderDirectory()` знал только `isolinux`/`syslinux`, а
+  `stage()` для grub выходил с `applied=false` → `grub-install` не вызывался; (2)
+  `GrubTool::installBios` получал раздел (`/dev/sdd1`) вместо всего диска → `core.img`
+  некуда положить; (3) после `grub-install` verify падал «partition table differs at
+  offset 92» — grub переписывает MBR-bootcode, а регион верификации хранил старый
+  сектор. Фикс: `grubDirectory()` (`boot/grub2`/`boot/grub`), `diskPath` в `Input`,
   `--directory=<образ>/boot/grub2/i386-pc`, копия конфига в `$prefix/grub/grub.cfg`
-  (prefix = `($root)/grub`), исключение региона сектора 0 из verify для GRUB BIOS.
-  Шаги UI обобщены («BIOS bootloader/BIOS boot sector»). Проверено на железе:
-  openSUSE Tumbleweed GNOME Live, MBR + BIOS — запись и загрузка.
+  (prefix = `($root)/grub`), исключение сектора 0 из verify для GRUB BIOS. Шаги UI
+  обобщены («BIOS bootloader/BIOS boot sector»). Проверено (openSUSE, MBR + BIOS).
 - **9.19 Persistence Mint: имя файла и таб-разделитель (2026-10-17).** Тест Mint 22.3
-  (GPT + UEFI + FAT32) не сохранял сеанс. Разбор `casper/initrd.lz` Mint 22.3
-  (zstd-архив) показал две причины: (1) `root_persistence_label` в casper 20.04+/Mint 20+
-  по умолчанию ищет файл **`writable`**, а `casper-rw` — только если есть **раздел**
-  с такой меткой; Lufus создавал `casper-rw` → `find_cow_device` не находил файл;
-  (2) `BootConfigPatcher::isKernelLine()` требовал пробел после `linux`, а UEFI-конфиг
-  Mint (`boot/grub/grub.cfg`) использует **таб** (`linux\t/casper/vmlinuz … --`) →
+  (GPT + UEFI + FAT32) не сохранял сеанс. Разбор `casper/initrd.lz` (zstd) дал две
+  причины: (1) casper 20.04+/Mint 20+ по умолчанию ищет файл **`writable`**, а
+  `casper-rw` — только для **раздела** с такой меткой; Lufus создавал `casper-rw` →
+  `find_cow_device` не находил; (2) `BootConfigPatcher::isKernelLine()` требовал пробел
+  после `linux`, а UEFI-конфиг Mint (`boot/grub/grub.cfg`) использует **таб** →
   токен `persistent` не дописывался. Фикс: `Persistence::storeFileName()` = `writable`
   (файл и метка ext4), `isKernelLine()` принимает любой пробельный разделитель,
-  `addPersistentOption()` обрабатывает и `---` (Ubuntu), и `--` (Mint). Итог: в
-  `boot/grub/grub.cfg` дописывается `persistent`, casper находит файл `writable`.
-  Добавлен тест `bootConfigAddsPersistentToTabbedLine`. Проверено на железе:
-  Mint 22.3 (GPT + UEFI + FAT32) — сеанс (созданная папка) сохраняется между
-  перезагрузками.
+  `addPersistentOption()` обрабатывает `---` (Ubuntu) и `--` (Mint). Тест
+  `bootConfigAddsPersistentToTabbedLine`. Проверено (Mint 22.3, сеанс сохраняется).
 - **9.20 Жёсткая безопасность и полировка по итогам внешней ревизии (2026-10-19).**
-  Пакет правок по замечаниям внешнего критика (согласовано владельцем):
-  **(A)** ревалидация в `runPrivilegedWorker` ужесточена: канонический путь,
-  отказ вне `/dev/`, `stat`+`S_ISBLK`, обязательное совпадение устройства с
-  enumeration `lsblk` (иначе отказ), затем `SystemDiskFilter`; **(A)** жёсткая
-  блочность (`S_ISBLK`) в `IsoWriter::writeAt` и `FilesystemFormatter::run`,
-  `O_NOFOLLOW` в `RawWriter::openDevice`/`IsoWriter::writeAt` (в тестах RawWriter
-  пишет в обычные файлы, поэтому S_ISBLK только в воркер-ветке); **(B)** отмена
-  дочерних утилит: `FilesystemFormatter` (mkfs, поллинг `waitForFinished(200)`)
-  и `IsoExtractor` (bsdtar/7z/wimlib — `waitCancellable`) получили `CancelFn`;
-  отмена в ISO/Format больше не уходит в fallback-ветки; **(B)** отмена после
-  завершения теперь отдельное событие `cancelled` (раньше GUI показывал
-  «Write failed: Write cancelled»), `RootAuthority::emitFinishedOnce` прокидывает
-  флаг, `MainWindow` пишет Warning; **(B)** `MainWindow::closeEvent` во время
-  записи спрашивает подтверждение и ждёт корректной остановки воркера
-  (до 180 с) вместо мгновенного SIGKILL из деструктора; **(B)** прогресс ISO:
-  поле `Progress::percent` (0..100), полоса по процентам, «X of Y» и ETA — только
-  в байтовом (DD) режиме; **(B)** текст persistence честный: только casper
-  (Ubuntu/Mint), Debian Live (live-boot) не поддерживается — UI, README и docs
-  синхронизированы; **(C)** загрузка Windows ISO: проверка `Content-Length`,
-  обработка ошибки записи (диск переполнен) в `FileDownloader`, SHA-256
-  скачанного образа считается после загрузки и показывается для сверки с сайтом
-  Microsoft; **(C)** удалён мёртвый `WriteWorker` (не вызывался, дублировал
-  `main.cpp`); **(C)** polkit: `allow_active` = `auth_admin` вместо
-  `auth_admin_keep` (пароль на каждый запуск воркера); добавлен `SECURITY.md`
-   (модель угроз, как сообщать об уязвимостях). Переводы ru обновлены
-   (lupdate + 25 новых строк), `docs/architecture` (ru/en) — реальные JSON-события
-   и проценты. Сборка и 17/17 тестов — зелёные; на железе пакет не проверялся.
+  Пакет правок по замечаниям внешнего критика (согласовано):
+  **(A)** ревалидация в `runPrivilegedWorker` ужесточена: канонический путь, отказ
+  вне `/dev/`, `stat`+`S_ISBLK`, обязательное совпадение с enumeration `lsblk`,
+  затем `SystemDiskFilter`; жёсткая блочность (`S_ISBLK`) в `IsoWriter::writeAt` и
+  `FilesystemFormatter::run`, `O_NOFOLLOW` в `RawWriter::openDevice`/`writeAt`
+  (в тестах RawWriter пишет в обычные файлы — S_ISBLK только в воркер-ветке);
+  **(B)** отмена дочерних утилит: `FilesystemFormatter` (mkfs, поллинг
+  `waitForFinished(200)`) и `IsoExtractor` (bsdtar/7z/wimlib — `waitCancellable`)
+  получили `CancelFn`; отмена в ISO/Format не уходит в fallback; отмена после
+  завершения — отдельное событие `cancelled` (раньше «Write failed: Write
+  cancelled»), `RootAuthority::emitFinishedOnce` прокидывает флаг, `MainWindow` пишет
+  Warning; `closeEvent` во время записи спрашивает подтверждение и ждёт остановки
+  воркера (до 180 с) вместо SIGKILL из деструктора; прогресс ISO: `Progress::percent`
+  (0..100), полоса по процентам, «X of Y» и ETA — только в байтовом (DD) режиме;
+  текст persistence честный: только casper (Ubuntu/Mint), Debian Live (live-boot) не
+  поддерживается — UI/README/docs синхронизированы; **(C)** загрузка Windows ISO:
+  проверка `Content-Length`, обработка переполнения диска в `FileDownloader`, SHA-256
+  скачанного образа после загрузки для сверки с сайтом Microsoft; удалён мёртвый
+  `WriteWorker`; polkit: `allow_active` = `auth_admin` вместо `auth_admin_keep`
+  (пароль на каждый запуск); добавлен `SECURITY.md` (модель угроз). Переводы:
+  lupdate +25 строк. Сборка и 17/17 — зелёные; на железе не проверялось.
 
-- **9.21 Вторая волна после внешней ревизии: CI и мелкие→крупные T-пункты (2026-10-19).**
-  Порядок согласован владельцем («всё по нарастающей, CI добавим»). Выполнено:
-  **CI:** `.gitlab-ci.yml` — два job'а на `nixos/nix:latest`: `flake-check`
-  (`nix flake check --no-build`, без `--all-systems` — syslinux не поддерживает
-  aarch64) и `build-and-test` (devShell + cmake/ninja + `ctest` + `nix build`,
-  `QT_QPA_PLATFORM=offscreen`); бейдж pipeline в README (ru/en); строка CI в §1.
-  **T5 (честный источник загрузки):** `FileDownloader::finalUrl()` (редиректы),
-  `DownloadDialog` показывает «Source: URL» в статусе и в итоговом сообщении.
-  **T2 (идентичность носителя):** поле `Job::deviceRdev` (не сериализуется) +
-  сверка `fstat().st_rdev` при каждом открытии — `RawWriter::openDevice`,
-  `IsoWriter::writeAt`, `WriteVerifier` (параметр `expectedRdev`, по умолчанию 0,
-  чтобы тесты RawWriter в обычные файлы работали); отказ «Device identity mismatch».
-  **T3 (whitelist трансформов):** `WriteJob::validateTransforms()` — вызывается из
-  `fromJson` (т.е. и в root-воркере): модификации только при `isWindows`, файлы
-  только из корней `autounattend.xml|sources/|efi/|boot/`, PatchRegistry — только
-  `sources/boot.wim` + hive `SYSTEM` + префикс HKLM + ключ `\Setup\LabConfig`,
-  чужие поля не по типу — отказ. 4 новых теста в `tst_core` (всего 25 методов).
-  **T6 (честный прогресс ISO):** `IsoWriter::Stage.kind` (реальная фаза) вместо
-  percent-бакетов в `main.cpp`; `writeStageKey()` в `Progress`; добавлена мапа
-  «mounting» в `RootAuthority` (раньше этап не отображался); новые шаги
-  «Mounting partition» и «Extracting image contents» (две долгие фазы раньше молчали).
-  **T1 (очистка при отмене):** `IsoWriter::cleanupCancelledWrite()` — unmountAll +
-  обнуление первых/последних 1 МиБ (`writeAt` с rdev) + честные строки в журнал;
-  вызывается из `abort()` ISO/Format при `deviceTouched` (флаг ставится перед первым
-  wipe) и в `main.cpp` после отменённого DD (если записана хоть страница).
-  Переводы: lupdate + 20 новых ru-строк (0 unfinished; en как source-language).
-  `docs/architecture` (ru/en) — stage из `Stage.kind` + очистка при отмене.
-  Сборка чистая, 17/17 ctest. **На железе второй волне не проверялась** (в т.ч.
-  очистка при отмене); T4 (PATH-харден) — не делалось, ограничение в SECURITY.md.
+- **9.21 Вторая волна: CI и T-пункты (2026-10-19).** Порядок согласован владельцем.
+  **CI:** `.gitlab-ci.yml` — `flake-check` (`nix flake check --no-build`, без
+  `--all-systems` — syslinux без aarch64) и `build-and-test` (devShell + cmake/ninja
+  + `ctest` + `nix build`, `QT_QPA_PLATFORM=offscreen`); бейдж pipeline в README.
+  **T5:** `FileDownloader::finalUrl()` (редиректы), `DownloadDialog` показывает
+  «Source: URL». **T2:** `Job::deviceRdev` (не сериализуется) + сверка `fstat().st_rdev`
+  при каждом открытии (`RawWriter::openDevice`, `IsoWriter::writeAt`, `WriteVerifier`,
+  `expectedRdev`=0 по умолчанию для тестов); отказ «Device identity mismatch».
+  **T3:** `WriteJob::validateTransforms()` из `fromJson` (т.е. и в root-воркере):
+  модификации только при `isWindows`, файлы только из корней
+  `autounattend.xml|sources/|efi/|boot/`, PatchRegistry — только `sources/boot.wim` +
+  hive `SYSTEM` + префикс HKLM + `\Setup\LabConfig`; 4 новых теста (`tst_core` 25).
+  **T6:** `IsoWriter::Stage.kind` (реальная фаза) вместо percent-бакетов в `main.cpp`;
+  `writeStageKey()`; мапа «mounting» в `RootAuthority`; шаги «Mounting partition» и
+  «Extracting image contents». **T1:** `IsoWriter::cleanupCancelledWrite()` — unmountAll
+  + обнуление первых/последних 1 МиБ + строки в журнал; из `abort()` ISO/Format при
+  `deviceTouched` и в `main.cpp` после отменённого DD. Переводы: +20 строк.
+  Сборка 17/17. **На железе не проверялось**; T4 (PATH-харден) не делалось —
+  ограничение в SECURITY.md.
 
 - **9.22 Третья волна: Save log, метка/иконка тома, безопасное стирание (2026-10-19).**
-  Владелец выбрал три пункта из бэклога паритета («делаем»). Выполнено:
-  **Save log:** `LogDialog::saveText(text, fileName, error)` (статическая, `saveToFile`
-  делегирует) + пункт меню «Save log...» (`m_actSaveLog`) и `MainWindow::saveLog()`
-  (имя `lufus-log-yyyyMMdd-HHmmss.txt`, ошибка — `QMessageBox::warning`, успех —
-  строка в журнал). **Метка/иконка тома:** новый `src/core/AutorunFiles` —
-  `infContents()` (`[autorun]`, `label=`, `icon=autorun.ico`, CRLF, пустая метка
-  пропускается) и `write()`/`writeFiles()` (для тестов без Qt-ресурсов); ассет
-  `src/resources/autorun/autorun.ico` (48×48 BMP + 256×256 PNG-запись, сгенерирован
-  из `packaging/icons/lufus_applogo.png` скриптом-однодневкой в `/tmp`, в репо не
-  добавлен) в `lufus.qrc`; флаг `WriteJob::extendedLabel` (только ISO/Non bootable,
-  валидация в `fromJson`); чекбокс в `ImageOptionsPanel`
-  (+`setExtendedLabelAvailable`, доступен в ISO/Format, гаснет в DD/Erase); запись
-  после распаковки в `IsoWriter::run` (контентный раздел) и после mkfs в `runFormat`
-  (mount → write → unmount); сбой — предупреждение в журнал, запись продолжается.
-  **Безопасное стирание:** `WriteMode::Erase` (ключ `"erase"`, имя «Secure erase»),
-  `WriteStage::Erasing` (ключ `"erasing"`, мапа в `RootAuthority`), новый
-  `src/core/SecureErase` (unmountAll → open с `O_NOFOLLOW`+сверкой rdev → BLKGETSIZE64/
-  lseek → блоки 4 МиБ нулями или из `/dev/urandom` → fsync; отмена между блоками,
-  прогресс по байтам, откат не делается — цель и есть затирание); ветка в воркере
-  `main.cpp` (`needsImage` теперь исключает Format и Erase) с теми же событиями
-  (progress со `stage:"erasing"`, done/error/cancelled); UI: четвёртый пункт
-  комбобокса «Безопасное стирание»/`BootMode::Erase`, строка `m_eraseRow` с
-  чекбоксом «случайные данные вместо нулей» (видна только в Erase; панели опций и
-  persistence прячутся), обязательный `QMessageBox::warning`-подтверждение с
-  «носитель будет перезаписан»; кнопки SELECT/Download/Checksum в Erase выключены.
-  Заодно исправлена неточность: сообщение про недоступные Windows-опции больше не
-  говорит «в режиме DD» (режимов стало больше). Тесты: `tst_core` +2 режима
-  (round-trip `erase`, `eraseRandom` только в Erase) и обновлённые наборы стадий,
-  `tst_rawwriter` +4 (`SecureErase`: нули, random, отмена, отсутствующий носитель);
-  всего 17/17 ctest, `tst_core` 31, `tst_rawwriter` 23. Переводы: lupdate + 34 новых
-  ru-строки (0 unfinished). README (ru/en) — три строки статуса 🟡 и убраны
-  выполненные пункты из «не реализовано»; `docs/architecture` (ru/en) — модули,
-  ветка Erase и событие `erasing`. **На железе третья волна не проверялась.**
-  **Дополнение (2026-10-19):** генератор иконки перенесён из временного каталога в
-  `scripts/gen-autorun-ico.py` (пути считаются от корня репозитория, запуск из любого
-  каталога; повторный прогон даёт побайтово тот же `.ico`). По указанию владельца
-  неймспейс переименован `lufsus` → `lufus` глобально (907 вхождений в 127 файлах
-  `src/`+`tests/`, включая жёсткие ожидания контекстов в `tst_i18n`); контексты в
-  `.ts` переименованы до `lupdate`, поэтому переводы не потерялись (`lupdate`: 0 new
-  / 654 existing, ru — 0 unfinished). Заодно исправлен устаревший путь в manpage:
-  `~/.config/lufus/lufus.conf` (в коде `setOrganizationName("lufus")`).
+  **Save log:** `LogDialog::saveText()` + пункт «Save log...» (`m_actSaveLog`),
+  `MainWindow::saveLog()` (имя `lufus-log-yyyyMMdd-HHmmss.txt`). **Метка/иконка:**
+  новый `src/core/AutorunFiles` — `infContents()` (`[autorun]`, `label=`,
+  `icon=autorun.ico`, CRLF) и `write()`/`writeFiles()`; ассет
+  `src/resources/autorun/autorun.ico` в `lufus.qrc`; флаг `WriteJob::extendedLabel`
+  (только ISO/Non bootable, валидация в `fromJson`); чекбокс в `ImageOptionsPanel`
+  (гаснет в DD/Erase); запись после распаковки в `run` и после mkfs в `runFormat`;
+  сбой — предупреждение, запись продолжается. **Безопасное стирание:**
+  `WriteMode::Erase` (ключ `"erase"`), `WriteStage::Erasing` (`"erasing"`), новый
+  `src/core/SecureErase` (unmountAll → open `O_NOFOLLOW`+rdev → BLKGETSIZE64/lseek →
+  блоки 4 МиБ нулями или `/dev/urandom` → fsync; отмена между блоками, прогресс по
+  байтам, откат не делается); ветка воркера в `main.cpp` (`needsImage` исключает
+  Format и Erase); UI: пункт «Безопасное стирание»/`BootMode::Erase`, строка
+  `m_eraseRow` с чекбоксом «случайные данные вместо нулей», обязательное
+  подтверждение `QMessageBox::warning`; SELECT/Download/Checksum в Erase выключены.
+  Тесты: `tst_core` +2 режима, `tst_rawwriter` +4 (`SecureErase`); всего 17/17,
+  `tst_core` 31, `tst_rawwriter` 23. Переводы: +34 строки. README (ru/en) — три 🟡.
+  **На железе не проверялось.** **Дополнение:** генератор иконки —
+  `scripts/gen-autorun-ico.py` (пути от корня репо, повторный прогон — тот же `.ico`);
+  неймспейс переименован `lufsus` → `lufus` глобально (907 вхождений в 127 файлах);
+  контексты в `.ts` переименованы до `lupdate` → переводы не потеряны. Исправлен
+  устаревший путь в manpage: `~/.config/lufus/lufus.conf`.
+
+- **9.23 Четвёртая волна: быстрое/полное форматирование и advanced format (2026-10-19).**
+  **Полное форматирование:** `WriteJob::fullFormat` (сериализуется только при true;
+  в `fromJson` только `WriteMode::Iso`/`Format`, иначе «Full format is only supported
+  in ISO and Non bootable modes»); helper `wipeRange` (open
+  `O_WRONLY|O_CLOEXEC|O_NOFOLLOW`, `S_ISBLK`+rdev, блоки нулями, прогресс, `fsync`);
+  в `run` и `runFormat` перед `FilesystemFormatter::run` — этап `WriteStage::Erasing`,
+  отмена между блоками, прогресс 26–33% (Format) и `base+1..base+3` (ISO). UI: строка
+  `m_formatRow` с «Full format (wipe the partition with zeros)» в ISO/Non bootable;
+  `currentJob()` выставляет `job.fullFormat` только в этих режимах. Быстрое = только
+  `mkfs`. **Advanced format (512e/4Kn):** `DeviceInfo::logicalSectorSize/physicalSectorSize`
+  (0 — неизвестно), `SysfsProbe` + `queue/{logical,physical}_block_size` в
+  `DeviceEnumerator::readSysfs`; `lsblk --output` дополнен `LOG-SEC,PHY-SEC`;
+  `detailText()` показывает `«<phy>e/<log>n»`, если не 512; `WriteJob::sectorSize`
+  (default 512, только 512/4096 в `fromJson`), из устройства в `MainWindow::currentJob()`;
+  `FilesystemFormatter::Request.sectorSize` задействован (FAT32 `-s`), кластер FAT32
+  не ниже сектора; для 4096 `IsoWriter` предупреждает (разметка в 512-байтовых LBA).
+  Тесты: `tst_core` +4. Переводы: +9 строк. README (ru/en) — две 🟡. Сборка 17/17.
+  **На железе не проверялось.**
+
+- **9.24 Полное форматирование на железе + три починки (2026-10-19).** Проверка на
+  USB 2.0 (61.5 GB) выявила:
+  **(1) Неверная подпись этапа.** Показывалось «Erasing device: Full format: wiping…»
+  — полное форматирование использовало `WriteStage::Erasing` («Erasing device»).
+  Добавлен `WriteStage::Wiping` (ключ `wiping`, имя «Wiping partition») в `Progress.h`,
+  `Progress.cpp`, парсинг в `RootAuthority.cpp`, оба блока `IsoWriter.cpp`.
+  **(2) Кракозябры в журнале** («ÐÐ¸Ð»): `humanSize()` в `IsoLayout.cpp` держал
+  кириллицу как `const char*` + `QLatin1String` → двойное кодирование. Заменено на
+  `QString`/`QStringLiteral`.
+  **(3) Скорость/ETA для затирания.** `IsoWriter::Stage` получил `bytesDone/bytesTotal`;
+  `wipeRange` отдаёт байты; воркер шлёт их в `Progress`; `ProgressPanel` считает
+  скорость по приросту байтов и показывает ETA и «X of Y» и в процентных этапах.
+  **(4) Мгновенная отмена затирания (проверено на железе).** Было ~2.5 мин: `fsync`/
+  `umount` сбрасывали весь грязный кэш, без `O_DIRECT` очередной `pwrite` блокировался
+  на throttling; GUI залипал. Фикс `wipeRange`: блок 1 МиБ + проверка отмены перед
+  каждым, `fsync` только при успехе, `O_DIRECT` с буфером на `posix_memalign` и
+  откатом на буферный режим. Отмена стала мгновенной (`Отмена записи...` → `Запись
+  отменена` за секунду), повторный запуск без «device busy».
+  Полное форматирование на железе проверено (fsck.vfat чистый); тесты 16/16 (syslinux
+  пропущен — бинарь зависает в окружении). Журнал прогонов — `docs/testing.md`.
+
+- **9.25 Безопасное стирание на железе + быстрая отмена (2026-10-19).** Проверка
+  режима Erase на USB 2.0 (61.5 GB) выявила **медленную отмену (~2 мин)** и
+  **ETA, который «рос»** вместо уменьшения.
+  **(1) Отмена в `SecureErase`.** Стирание открывало носитель **без `O_DIRECT`** и
+  писало блоками 4 МиБ (`SecureErase.h`), поэтому очередной `write` блокировался
+  на writeback-throttling, а проверка отмены ждала завершения блока — тот же баг,
+  что чинили в `wipeRange` (§9.24). Фикс: `stat`+`S_ISBLK` → открытие с `O_DIRECT`
+  (откат на буферный режим), блок **1 МиБ** с выровненным буфером (`posix_memalign`
+  4096), `fsync` только при успехе и только в буферном режиме. После правки отмена
+  мгновенная (обе проверки: нули и случайные данные — `Отмена записи...` → `Запись
+  отменена` за 0 с).
+  **(2) ETA в `ProgressPanel`.** Скорость не сглаживалась, а пауза попадала в
+  следующий интервал замера → редкий кадр давал мусорную скорость, и ETA рос.
+  Фикс: сглаживание скорости (EWMA), пауза (`deltaBytes == 0`) не засчитывается в
+  интервал, при нулевой скорости ETA сохраняется (не раздувается). Тесты 16/16.
+  **На железе проверено: 2.1 (нули) и 2.2 (случайные данные) с отменой.**
+
+- **9.26 Байтовый прогресс распаковки ISO + живой журнал (2026-10-19).** ISO-ветка
+  слала только проценты-вехи; байтовый ход был лишь на затирании при полном
+  форматировании. Журнал (`result.log`) уходил в GUI **одним пакетом после
+  завершения** — во время записи почти не двигался.
+  **Реализовано:**
+  - `IsoExtractor::extract()`/`extractWithTransforms()` — новый `ProgressFn(done,total)`;
+    libarchive отдаёт байты по ходу (троттлинг 1 МиБ).
+  - `IsoWriter::run()` оборачивает прогресс в `Stage` с `bytesDone/bytesTotal`
+    (total = размер раздела) → `ProgressPanel` считает скорость/ETA и «X of Y»,
+    полоса остаётся по процентам.
+  - `IsoWriter::run()`/`runFormat()` — `LogFn logLine`: каждая строка (mount,
+    распаковка, чистка при отмене) транслируется в GUI сразу; в `main.cpp`
+    повторная отправка `result.log` после записи убрана (иначе дубли).
+  - План записан в `docs/plans/rufus-parity-backlog.md` §10.
+  Сборка чистая, 16/16. На железе — в рамках прогонов ISO.
 
 ## 10. Известные риски и ограничения
 

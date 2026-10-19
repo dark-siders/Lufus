@@ -29,6 +29,13 @@ struct DeviceInfo {
   QStringList partitionMajorMinors;
   QString partitionScheme;  ///< «gpt», «dos» — текущая разметка носителя
 
+  /// Логический размер сектора (512 у 512e/512n, 4096 у 4Kn). Именно в этих
+  /// единицах ядро и таблица разделов адресуют блоки. 0 — не определено.
+  quint32 logicalSectorSize = 0;
+  /// Физический размер сектора (обычно 4096 у 512e/4Kn). Только для выбора
+  /// выравнивания и предупреждений. 0 — не определено.
+  quint32 physicalSectorSize = 0;
+
   QString displayName() const;
   QString detailText() const;
 };

@@ -39,6 +39,9 @@ public:
 
   using LogFn = std::function<void(const QString &line)>;
   using CancelFn = std::function<bool()>;
+  /// Прогресс распаковки: (записано байт, всего байт). total == 0 — неизвестно,
+  /// GUI тогда покажет только проценты. Вызывается не чаще, чем меняется результат.
+  using ProgressFn = std::function<void(quint64 done, quint64 total)>;
 
   /// Распаковать содержимое образа в каталог назначения
   /// prefix — если задан, берутся только файлы внутри этого каталога образа (например «EFI»)
@@ -55,7 +58,8 @@ public:
                         const LogFn &log = {},
                         const QString &prefix = QString(),
                         FileSystemKind fileSystem = FileSystemKind::Fat32,
-                        const CancelFn &cancelled = {});
+                        const CancelFn &cancelled = {},
+                        const ProgressFn &progress = {});
 
   /// Распаковать с применением трансформаций: инъекция, замена, удаление, переименование
   ///
@@ -72,7 +76,8 @@ public:
                                       const LogFn &log = {},
                                       const QString &prefix = QString(),
                                       FileSystemKind fileSystem = FileSystemKind::Fat32,
-                                      const CancelFn &cancelled = {});
+                                      const CancelFn &cancelled = {},
+                                      const ProgressFn &progress = {});
 
   /// Сборка libarchive доступна при сборке с LUFUS_HAVE_LIBARCHIVE
   static bool libarchiveAvailable();

@@ -276,6 +276,7 @@ QString WriteJob::toJson() const
   object.insert(QStringLiteral("target"), targetKey(target));
   object.insert(QStringLiteral("fileSystem"), fileSystemKey(fileSystem));
   object.insert(QStringLiteral("clusterSize"), static_cast<double>(clusterSize));
+  object.insert(QStringLiteral("sectorSize"), static_cast<double>(sectorSize));
   object.insert(QStringLiteral("volumeLabel"), volumeLabel);
   object.insert(QStringLiteral("verifyAfterWrite"), verifyAfterWrite);
   object.insert(QStringLiteral("formatOnWrite"), formatOnWrite);
@@ -283,6 +284,9 @@ QString WriteJob::toJson() const
   object.insert(QStringLiteral("windowsInstallExceeds4GiB"), windowsInstallExceeds4GiB);
   if (extendedLabel) {
     object.insert(QStringLiteral("extendedLabel"), true);
+  }
+  if (fullFormat) {
+    object.insert(QStringLiteral("fullFormat"), true);
   }
   if (eraseRandom) {
     object.insert(QStringLiteral("eraseRandom"), true);
@@ -332,9 +336,16 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
   job.target = targetFromKey(object.value(QStringLiteral("target")).toString(), &ok);
   job.fileSystem = fileSystemFromKey(object.value(QStringLiteral("fileSystem")).toString(), &ok);
   job.clusterSize = static_cast<quint32>(object.value(QStringLiteral("clusterSize")).toDouble());
+  //--- Advanced format: допускаем только реальные логические секторы ---
+  {
+    const quint32 parsedSector =
+        static_cast<quint32>(object.value(QStringLiteral("sectorSize")).toDouble());
+    job.sectorSize = parsedSector == 0 ? 512 : parsedSector;
+  }
   job.volumeLabel = object.value(QStringLiteral("volumeLabel")).toString();
   job.verifyAfterWrite = object.value(QStringLiteral("verifyAfterWrite")).toBool(true);
   job.extendedLabel = object.value(QStringLiteral("extendedLabel")).toBool(false);
+  job.fullFormat = object.value(QStringLiteral("fullFormat")).toBool(false);
   job.eraseRandom = object.value(QStringLiteral("eraseRandom")).toBool(false);
   job.formatOnWrite = object.value(QStringLiteral("formatOnWrite")).toBool(true);
   job.isWindows = object.value(QStringLiteral("isWindows")).toBool(false);
@@ -385,6 +396,17 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
     //--- Случайные данные — только у стирания: иначе это тихий no-op ---
     return fail(QCoreApplication::translate("Job",
                    "Random data option is only supported in erase mode"));
+  }
+  if (job.fullFormat && job.mode != WriteMode::Iso && job.mode != WriteMode::Format) {
+    //--- В DD раздела нет: затирать нечего, а весь носитель затирает режим Erase ---
+    return fail(QCoreApplication::translate("Job",
+                   "Full format is only supported in ISO and Non bootable modes"));
+  }
+  if (job.sectorSize != 512 && job.sectorSize != 4096) {
+    //--- Логический сектор бывает 512 (512n/512e) или 4096 (4Kn): прочие
+    //    значения — ошибка отправителя, а не «попробуем» ---
+    return fail(QCoreApplication::translate("Job", "Unsupported logical sector size: %1")
+                    .arg(job.sectorSize));
   }
   if (job.transforms.isEmpty() && job.transformReserveBytes > 0) {
     return fail(QCoreApplication::translate("Job",

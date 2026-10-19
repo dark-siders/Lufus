@@ -265,6 +265,18 @@ void MainWindow::buildUi()
   eraseLayout->addStretch(1);
   m_eraseRow->setVisible(false);
 
+  //--- Строка форматирования: полное форматирование видно в ISO/Non bootable ---
+  m_formatRow = new QWidget(imageFrame);
+  auto *formatLayout = new QHBoxLayout(m_formatRow);
+  formatLayout->setContentsMargins(0, 0, 0, 0);
+  m_fullFormat = new QCheckBox(tr("Full format (wipe the partition with zeros)"), m_formatRow);
+  m_fullFormat->setToolTip(
+      tr("Overwrite the partition with zeros before creating the filesystem. "
+         "Slower, but the previous data cannot be recovered"));
+  formatLayout->addWidget(m_fullFormat);
+  formatLayout->addStretch(1);
+  m_formatRow->setVisible(false);
+
   m_statusCaption = new QLabel(tr("Status:"), imageFrame);
   m_progress = new ProgressPanel(imageFrame);
 
@@ -275,6 +287,7 @@ void MainWindow::buildUi()
   frameLayout->addSpacing(4);
   frameLayout->addWidget(m_options);
   frameLayout->addWidget(m_eraseRow);
+  frameLayout->addWidget(m_formatRow);
   frameLayout->addWidget(m_persistence);
   frameLayout->addSpacing(6);
   frameLayout->addWidget(m_statusCaption);
@@ -448,6 +461,8 @@ void MainWindow::onBootModeChanged()
   m_options->setVisible(!eraseMode);
   m_persistence->setVisible(!eraseMode);
   m_eraseRow->setVisible(eraseMode);
+  //--- Полное форматирование есть только там, где есть раздел: ISO и Non bootable ---
+  m_formatRow->setVisible(mode == WriteMode::Iso || mode == WriteMode::Format);
   //--- Подпись под устройством: в формате образа нет, в стирании нет ничего ---
   if (eraseMode) {
     m_imageSizeLabel->setText(tr("Whole device"));
@@ -945,12 +960,17 @@ WriteJob MainWindow::currentJob() const
   job.extendedLabel = m_options->extendedLabel();
   //--- Стирание: вариант затирания (нули/random) забираем из строки режима Erase ---
   job.eraseRandom = m_eraseRandom->isChecked();
+  //--- Полное форматирование — только для ISO/Non bootable (проверяется в Job::fromJson) ---
+  job.fullFormat = m_fullFormat->isChecked()
+                   && (job.mode == WriteMode::Iso || job.mode == WriteMode::Format);
   //--- В режиме формата образа нет: persistence и модификации неприменимы ---
   job.persistenceBytes = job.mode == WriteMode::Iso ? m_persistence->bytes() : 0;
   if (m_deviceSelector->hasSelection()) {
     const DeviceInfo device = m_deviceSelector->selectedDevice();
     job.devicePath = device.path;
     job.deviceModel = device.model;
+    //--- Advanced format: логический сектор носителя (512 у 512e/512n, 4096 у 4Kn) ---
+    job.sectorSize = device.logicalSectorSize != 0 ? device.logicalSectorSize : 512;
   }
   return job;
 }
@@ -1163,6 +1183,12 @@ void MainWindow::retranslateUi()
     m_eraseRandom->setText(tr("Random data instead of zeros"));
     m_eraseRandom->setToolTip(
         tr("Overwrite with random data from the system entropy source instead of zeros"));
+  }
+  if (m_fullFormat) {
+    m_fullFormat->setText(tr("Full format (wipe the partition with zeros)"));
+    m_fullFormat->setToolTip(
+        tr("Overwrite the partition with zeros before creating the filesystem. "
+           "Slower, but the previous data cannot be recovered"));
   }
   if (m_options) m_options->retranslate();
   if (m_persistence) m_persistence->retranslate();

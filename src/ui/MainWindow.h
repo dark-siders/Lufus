@@ -105,6 +105,9 @@ private:
   /// Строка безопасного стирания (режим Erase): случайные данные вместо нулей
   QWidget *m_eraseRow = nullptr;
   QCheckBox *m_eraseRandom = nullptr;
+  /// Строка форматирования (ISO/Non bootable): полное форматирование
+  QWidget *m_formatRow = nullptr;
+  QCheckBox *m_fullFormat = nullptr;
   ProgressPanel *m_progress = nullptr;
   LogDock *m_logDock = nullptr;
   QLabel *m_modeLabel = nullptr;

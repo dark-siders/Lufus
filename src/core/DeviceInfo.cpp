@@ -42,6 +42,12 @@ QString DeviceInfo::detailText() const
     parts << fileSystems.join(QStringLiteral(", "));
   }
 
+  //--- Advanced format: показываем размеры секторов, если известны и не 512/512 ---
+  if (logicalSectorSize > 0 && physicalSectorSize > 0
+      && (logicalSectorSize != 512 || physicalSectorSize != 512)) {
+    parts << QStringLiteral("%1e/%2n").arg(physicalSectorSize).arg(logicalSectorSize);
+  }
+
   return parts.join(QStringLiteral("  "));
 }
 

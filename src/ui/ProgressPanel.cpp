@@ -66,6 +66,9 @@ void ProgressPanel::reset()
   m_finished = false;
   m_finishedMessage.clear();
   m_lastProgress = lufus::Progress{};
+  m_lastBytesDone = 0;
+  m_lastBytesAt = 0;
+  m_measuredSpeed = 0;
 }
 
 void ProgressPanel::setIdle(const QString &text)
@@ -88,19 +91,51 @@ void ProgressPanel::applyProgress(const lufus::Progress &progress)
   //--- ISO присылает проценты (percent >= 0), DD — реальные байты. Раньше
   //    проценты подсовывались в done/total, и подпись показывала «50 B of 100 B» ---
   const bool hasPercent = progress.percent >= 0;
+  const bool hasBytes = progress.bytesTotal > 0;
   if (hasPercent) {
     m_progressBar->setValue(qBound(0, progress.percent * 10, 1000));
-  } else if (progress.bytesTotal > 0) {
+  } else if (hasBytes) {
     const double ratio = static_cast<double>(progress.bytesDone) / static_cast<double>(progress.bytesTotal);
     m_progressBar->setValue(qBound(0, static_cast<int>(ratio * 1000.0), 1000));
   }
 
-  m_speedLabel->setText(progress.speedBytesPerSecond > 0
-                            ? tr("Speed: %1").arg(formatSpeed(progress.speedBytesPerSecond))
-                            : QString());
+  //--- Скорость: воркер её не шлёт — считаем по приросту байтов между кадрами.
+  //    Скорость сглаживаем (EWMA), а паузу (deltaBytes == 0) не засчитываем в
+  //    интервал: иначе редкий кадр после залипания давал бы мусорную скорость и
+  //    ETA «уезжал» вместо того, чтобы уменьшаться ---
+  quint64 speed = progress.speedBytesPerSecond;
+  if (speed == 0 && hasBytes) {
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (m_lastBytesAt > 0 && now > m_lastBytesAt && progress.bytesDone >= m_lastBytesDone) {
+      const quint64 deltaBytes = progress.bytesDone - m_lastBytesDone;
+      if (deltaBytes > 0) {
+        const qint64 deltaMs = now - m_lastBytesAt;
+        const quint64 instant = (deltaBytes * 1000ull) / quint64(deltaMs);
+        //--- Первый замер берём как есть, дальше сглаживаем ---
+        m_measuredSpeed = m_measuredSpeed == 0 ? instant : (m_measuredSpeed * 3 + instant) / 4;
+        m_lastBytesDone = progress.bytesDone;
+        m_lastBytesAt = now;
+      } else {
+        //--- Пауза: не накапливаем время простоя в следующем замере ---
+        m_lastBytesAt = now;
+      }
+    } else {
+      m_lastBytesDone = progress.bytesDone;
+      m_lastBytesAt = now;
+    }
+    speed = m_measuredSpeed;
+  }
 
-  if (!hasPercent) {
-    updateEta(progress.bytesDone, progress.bytesTotal, progress.speedBytesPerSecond);
+  m_speedLabel->setText(speed > 0 ? tr("Speed: %1").arg(formatSpeed(speed)) : QString());
+
+  //--- ETA показываем всегда, когда известен байтовый ход (в т.ч. при процентах).
+  //    При нулевой скорости (пауза) оставляем прошлую оценку, а не стираем её ---
+  if (hasBytes || !hasPercent) {
+    if (speed > 0) {
+      updateEta(progress.bytesDone, progress.bytesTotal, speed);
+    } else if (progress.bytesDone >= progress.bytesTotal) {
+      m_etaLabel->clear();
+    }
   } else {
     m_etaLabel->clear();
   }
@@ -109,7 +144,7 @@ void ProgressPanel::applyProgress(const lufus::Progress &progress)
   if (!progress.message.isEmpty()) {
     detail += QStringLiteral(": ") + progress.message;
   }
-  if (!hasPercent && progress.bytesTotal > 0) {
+  if (hasBytes) {
     detail += tr("  —  %1 of %2")
                   .arg(formatSize(progress.bytesDone), formatSize(progress.bytesTotal));
   }

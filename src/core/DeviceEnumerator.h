@@ -21,6 +21,8 @@ struct SysfsProbe {
   QString vendor;
   QString model;
   QString subsystem;        ///< шина: usb, scsi, nvme
+  quint32 logicalSectorSize = 0;   ///< queue/logical_block_size
+  quint32 physicalSectorSize = 0;  ///< queue/physical_block_size
 };
 
 class DeviceEnumerator {

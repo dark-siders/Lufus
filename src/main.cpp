@@ -527,8 +527,9 @@ int runPrivilegedWorker()
     //--- Проценты — настоящие вехи IsoWriter; done/total не подмешиваем,
     //    иначе ProgressPanel показывал бы их как байты («50 B of 100 B») ---
     progress.insert(QStringLiteral("percent"), stage.percent);
-    progress.insert(QStringLiteral("done"), double(0));
-    progress.insert(QStringLiteral("total"), double(0));
+    //--- Байтовый ход (полное форматирование): GUI считает скорость и ETA ---
+    progress.insert(QStringLiteral("done"), double(stage.bytesDone));
+    progress.insert(QStringLiteral("total"), double(stage.bytesTotal));
     progress.insert(QStringLiteral("speed"), double(0));
     progress.insert(QStringLiteral("message"), stage.message);
     progress.insert(QStringLiteral("device"), job.devicePath);
@@ -537,10 +538,21 @@ int runPrivilegedWorker()
   };
   const auto isoCancel = [&cancelRequested]() { return cancelRequested.load(); };
 
+  //--- Живая трансляция журнала: строки (распаковка, mount, «Files extracted: N»)
+  //    уходят в GUI сразу, не дожидаясь конца записи ---
+  const auto isoLog = [&output, &job](const QString &line) {
+    QJsonObject logEvent;
+    logEvent.insert(QStringLiteral("event"), QStringLiteral("log"));
+    logEvent.insert(QStringLiteral("message"), line);
+    logEvent.insert(QStringLiteral("device"), job.devicePath);
+    output << QString::fromUtf8(QJsonDocument(logEvent).toJson(QJsonDocument::Compact)) << Qt::endl;
+    output.flush();
+  };
+
   const lufus::IsoWriter::Result result =
       job.mode == lufus::WriteMode::Format
-          ? lufus::IsoWriter::runFormat(job, isoProgress, isoCancel)
-          : lufus::IsoWriter::run(job, isoProgress, isoCancel);
+          ? lufus::IsoWriter::runFormat(job, isoProgress, isoCancel, isoLog)
+          : lufus::IsoWriter::run(job, isoProgress, isoCancel, isoLog);
 
   //--- Ошибку пишем в журнал сразу, до отчёта: если воркера в этот момент
   //    убьют (GUI закрылся, pkexec оборвал канал), причина всё равно останется.
@@ -549,15 +561,8 @@ int runPrivilegedWorker()
     lufus::ErrorLog::write(lufus::LogLevel::Error, result.error);
   }
 
-  //--- Строки итога (например, «Verification passed: N bytes») отдаём в журнал
-  //    отдельными log-событиями: иначе они лежат только в result.log и в GUI не видны ---
-  for (const QString &line : result.log) {
-    QJsonObject logEvent;
-    logEvent.insert(QStringLiteral("event"), QStringLiteral("log"));
-    logEvent.insert(QStringLiteral("message"), line);
-    logEvent.insert(QStringLiteral("device"), job.devicePath);
-    output << QString::fromUtf8(QJsonDocument(logEvent).toJson(QJsonDocument::Compact)) << Qt::endl;
-  }
+  //--- Журнал ISO уже транслировался потоком (isoLog) прямо по ходу записи:
+  //    повторно result.log не отправляем, иначе GUI получит дубли строк ---
 
   //--- Отмена — отдельное событие: раньше GUI показывал её как ошибку
   //    «Write failed: Write cancelled» ---

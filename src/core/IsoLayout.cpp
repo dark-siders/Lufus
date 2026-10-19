@@ -12,7 +12,11 @@ namespace {
 /// МБ, ГБ и прочее — свои единицы вместо QLocale: в журнале числа должны быть одинаковыми
 QString humanSize(quint64 bytes)
 {
-  const char *units[] = {"Б", "КиБ", "МиБ", "ГиБ", "ТиБ"};
+  //--- QString, а не const char*: кириллица «КиБ» в UTF-8 при QLatin1String
+  //    превращалась в кракозябры («ÐÐ¸Ð») ---
+  static const QString units[] = {QStringLiteral("Б"), QStringLiteral("КиБ"),
+                                  QStringLiteral("МиБ"), QStringLiteral("ГиБ"),
+                                  QStringLiteral("ТиБ")};
   double value = double(bytes);
   int unit = 0;
   while (value >= 1024.0 && unit < 4) {
@@ -21,7 +25,7 @@ QString humanSize(quint64 bytes)
   }
   return QStringLiteral("%1 %2")
       .arg(value, 0, 'f', unit == 0 ? 0 : 1)
-      .arg(QLatin1String(units[unit]));
+      .arg(units[unit]);
 }
 
 /// Объём содержимого с учётом файла persistence: складываем с защитой от

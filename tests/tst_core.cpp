@@ -4,6 +4,8 @@
 #include "core/Progress.h"
 #include "core/Types.h"
 
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -103,6 +105,95 @@ private Q_SLOTS:
     job.mode = WriteMode::Format;
     job.devicePath = QStringLiteral("/dev/sdb");
     QVERIFY(job.toJson().contains(QStringLiteral("\"mode\":\"format\"")));
+  }
+
+  void fullFormatRoundTrip()
+  {
+    //--- Полное форматирование: флаг доезжает до root-воркера ---
+    WriteJob job;
+    job.mode = WriteMode::Format;
+    job.devicePath = QStringLiteral("/dev/sdb");
+    job.fullFormat = true;
+    QVERIFY(job.toJson().contains(QStringLiteral("\"fullFormat\":true")));
+
+    QString error;
+    const WriteJob parsed = WriteJob::fromJson(job.toJson(), &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QVERIFY(parsed.fullFormat);
+
+    //--- Выключенный флаг не сериализуется и читается как false ---
+    job.fullFormat = false;
+    QVERIFY(!job.toJson().contains(QStringLiteral("fullFormat")));
+    error.clear();
+    const WriteJob plain = WriteJob::fromJson(job.toJson(), &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QVERIFY(!plain.fullFormat);
+  }
+
+  void fullFormatOnlyInIsoAndFormatModes()
+  {
+    //--- В DD раздела нет: затирать нечего, и режим Erase уже стирает весь носитель ---
+    WriteJob job;
+    job.mode = WriteMode::DdRaw;
+    job.devicePath = QStringLiteral("/dev/sdb");
+    job.imagePath = QStringLiteral("/tmp/image.iso");
+    job.fullFormat = true;
+
+    QString error;
+    const WriteJob rejected = WriteJob::fromJson(job.toJson(), &error);
+    Q_UNUSED(rejected);
+    QVERIFY(!error.isEmpty());
+    QVERIFY(error.contains(QStringLiteral("Full format")));
+
+    //--- ISO-режим флаг принимает ---
+    job.mode = WriteMode::Iso;
+    error.clear();
+    const WriteJob parsed = WriteJob::fromJson(job.toJson(), &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QVERIFY(parsed.fullFormat);
+  }
+
+  void sectorSizeRoundTrip()
+  {
+    //--- Advanced format: 512 (по умолчанию) и 4096 (4Kn) доезжают до воркера ---
+    WriteJob job;
+    job.mode = WriteMode::Iso;
+    job.devicePath = QStringLiteral("/dev/sdb");
+    job.imagePath = QStringLiteral("/tmp/image.iso");
+    QCOMPARE(job.sectorSize, 512u);
+
+    job.sectorSize = 4096;
+    QString error;
+    const WriteJob parsed = WriteJob::fromJson(job.toJson(), &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QCOMPARE(parsed.sectorSize, 4096u);
+
+    //--- Пустой/нулевой sectorSize читается как 512 ---
+    QJsonObject object = QJsonDocument::fromJson(job.toJson().toUtf8()).object();
+    object.insert(QStringLiteral("sectorSize"), 0);
+    error.clear();
+    const WriteJob def =
+        WriteJob::fromJson(QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact)), &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QCOMPARE(def.sectorSize, 512u);
+  }
+
+  void sectorSizeRejectsNonStandardValues()
+  {
+    //--- Логический сектор бывает 512 или 4096: прочее — ошибка отправителя ---
+    WriteJob job;
+    job.mode = WriteMode::Iso;
+    job.devicePath = QStringLiteral("/dev/sdb");
+    job.imagePath = QStringLiteral("/tmp/image.iso");
+    QJsonObject object = QJsonDocument::fromJson(job.toJson().toUtf8()).object();
+    object.insert(QStringLiteral("sectorSize"), 1024);
+
+    QString error;
+    const WriteJob rejected =
+        WriteJob::fromJson(QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact)), &error);
+    Q_UNUSED(rejected);
+    QVERIFY(!error.isEmpty());
+    QVERIFY(error.contains(QStringLiteral("sector size")));
   }
 
   void eraseModeRoundTrip()
@@ -370,8 +461,9 @@ private Q_SLOTS:
     for (WriteStage stage : {WriteStage::Idle, WriteStage::Analysing, WriteStage::Unmounting,
                              WriteStage::WritingPartitionTable, WriteStage::WritingFilesystem,
                              WriteStage::Mounting, WriteStage::CopyingFiles, WriteStage::Writing,
-                             WriteStage::Erasing, WriteStage::Verifying, WriteStage::Finalising,
-                             WriteStage::Done, WriteStage::Cancelled, WriteStage::Failed}) {
+                             WriteStage::Wiping, WriteStage::Erasing, WriteStage::Verifying,
+                             WriteStage::Finalising, WriteStage::Done, WriteStage::Cancelled,
+                             WriteStage::Failed}) {
       QVERIFY(!writeStageName(stage).isEmpty());
     }
 
@@ -389,7 +481,7 @@ private Q_SLOTS:
         WriteStage::Idle,      WriteStage::Analysing,   WriteStage::Unmounting,
         WriteStage::WritingPartitionTable,              WriteStage::WritingFilesystem,
         WriteStage::Mounting,  WriteStage::CopyingFiles, WriteStage::Writing,
-        WriteStage::Erasing,   WriteStage::Verifying, WriteStage::Finalising, WriteStage::Done,
+        WriteStage::Wiping,    WriteStage::Erasing,   WriteStage::Verifying, WriteStage::Finalising, WriteStage::Done,
         WriteStage::Cancelled, WriteStage::Failed};
     QSet<QString> keys;
     for (WriteStage stage : stages) {
@@ -401,7 +493,7 @@ private Q_SLOTS:
     //--- Набор, который ждёт RootAuthority::writeStageFromJson ---
     const QSet<QString> expected = {
         "idle", "analysing", "unmounting", "partition_table", "filesystem", "mounting",
-        "copying", "writing", "erasing", "verifying", "finalising", "done", "cancelled", "failed"};
+        "copying", "writing", "wiping", "erasing", "verifying", "finalising", "done", "cancelled", "failed"};
     QCOMPARE(keys, expected);
   }
 };

@@ -42,6 +42,12 @@ private:
   bool m_hasProgress = false;
   bool m_finished = false;
   QString m_finishedMessage;
+
+  //--- Скорость считаем сами по приросту байтов: воркер шлёт speed=0.
+  //    Нужна для ETA этапов с байтовым ходом (полное форматирование). ---
+  quint64 m_lastBytesDone = 0;
+  qint64 m_lastBytesAt = 0;
+  quint64 m_measuredSpeed = 0;
 };
 
 } // namespace lufus

@@ -33,6 +33,8 @@ QString writeStageName(WriteStage stage)
     return stageText("Copying files");
   case WriteStage::Writing:
     return stageText("Writing data");
+  case WriteStage::Wiping:
+    return stageText("Wiping partition");
   case WriteStage::Erasing:
     return stageText("Erasing device");
   case WriteStage::Verifying:
@@ -68,6 +70,8 @@ QString writeStageKey(WriteStage stage)
     return QStringLiteral("copying");
   case WriteStage::Writing:
     return QStringLiteral("writing");
+  case WriteStage::Wiping:
+    return QStringLiteral("wiping");
   case WriteStage::Erasing:
     return QStringLiteral("erasing");
   case WriteStage::Verifying:

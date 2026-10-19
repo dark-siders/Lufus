@@ -224,7 +224,8 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
                                    const IsoExtractor::LogFn &log,
                                    const QString &prefix,
                                    const QStringList &excludePaths,
-                                   const IsoExtractor::CancelFn &cancelled)
+                                   const IsoExtractor::CancelFn &cancelled,
+                                   const IsoExtractor::ProgressFn &progress)
 {
   IsoExtractor::Result result;
   result.usedProgram = QStringLiteral("libarchive");
@@ -309,6 +310,7 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
       const void *block = nullptr;
       size_t length = 0;
       la_int64_t offset = 0;   // смещение блока в файле
+      quint64 lastReported = result.bytes;
       while ((status = archive_read_data_block(source, &block, &length, &offset)) == ARCHIVE_OK) {
         if (cancelled && cancelled()) {
           result.cancelled = true;
@@ -321,6 +323,11 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
           break;
         }
         result.bytes += length;
+        //--- Прогресс отдаём не чаще, чем раз в 1 МиБ: GUI не захлёбываем ---
+        if (progress && result.bytes - lastReported >= 1024 * 1024) {
+          progress(result.bytes, 0);
+          lastReported = result.bytes;
+        }
       }
       if (!result.error.isEmpty()) {
         break;
@@ -623,7 +630,8 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
                                            const LogFn &log,
                                            const QString &prefix,
                                            FileSystemKind fileSystem,
-                                           const CancelFn &cancelled)
+                                           const CancelFn &cancelled,
+                                           const ProgressFn &progress)
 {
   Result result;
 
@@ -724,7 +732,7 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
   }
 
 #if defined(LUFUS_HAVE_LIBARCHIVE)
-  result = runLibarchive(imagePath, destinationDir, log, prefix, excludePaths, cancelled);
+  result = runLibarchive(imagePath, destinationDir, log, prefix, excludePaths, cancelled, progress);
 
   //--- Отмена не уходит в fallback: после kill(bsdtar/7z) распаковка была бы
   //    повторным запуском работы, которую пользователь уже остановил ---
@@ -994,11 +1002,12 @@ IsoExtractor::Result IsoExtractor::extractWithTransforms(const QString &imagePat
                                                           const LogFn &log,
                                                           const QString &prefix,
                                                           FileSystemKind fileSystem,
-                                                          const CancelFn &cancelled)
+                                                          const CancelFn &cancelled,
+                                                          const ProgressFn &progress)
 {
   //--- Разбиение крупного install.wim для FAT32 выполняет сам extract():
   //    файл нельзя распаковать на носитель напрямую (предел 4 ГиБ). ---
-  Result result = extract(imagePath, destinationDir, log, prefix, fileSystem, cancelled);
+  Result result = extract(imagePath, destinationDir, log, prefix, fileSystem, cancelled, progress);
   if (!result.ok) {
     return result;
   }

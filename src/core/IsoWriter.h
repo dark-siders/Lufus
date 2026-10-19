@@ -21,6 +21,10 @@ public:
     QString message;
     /// Реальный этап (не выводится из процента): GUI берёт имя этапа отсюда
     WriteStage kind = WriteStage::Idle;
+    /// Байтовый ход для этапов, где важна скорость/ETA (полное форматирование).
+    /// 0 — неизвестно, тогда GUI считает прогресс по процентам.
+    quint64 bytesDone = 0;
+    quint64 bytesTotal = 0;
   };
 
   struct Result {
@@ -37,12 +41,17 @@ public:
 
   using ProgressFn = std::function<void(const Stage &stage)>;
   using CancelFn = std::function<bool()>;
+  /// Живая трансляция строк журнала прямо во время записи (GUI показывает их
+  /// сразу, не дожидаясь конца). result.log всё равно копит всё для итога.
+  using LogFn = std::function<void(const QString &line)>;
 
   /// Полный цикл записи ISO: носитель очищается от разметки, получает разделы и содержимое
-  static Result run(const WriteJob &job, const ProgressFn &progress = {}, const CancelFn &cancelled = {});
+  static Result run(const WriteJob &job, const ProgressFn &progress = {}, const CancelFn &cancelled = {},
+                    const LogFn &logLine = {});
 
   /// Режим «Non bootable»: разметка + один раздел на весь диск + ФС, без образа
-  static Result runFormat(const WriteJob &job, const ProgressFn &progress = {}, const CancelFn &cancelled = {});
+  static Result runFormat(const WriteJob &job, const ProgressFn &progress = {}, const CancelFn &cancelled = {},
+                          const LogFn &logLine = {});
 
   /// Перевод плана преобразований в форму, понятную распаковщику.
   ///

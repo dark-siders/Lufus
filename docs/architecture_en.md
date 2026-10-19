@@ -29,7 +29,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 
 | Module | Purpose |
 |--------|---------|
-| `DeviceEnumerator` | `lsblk --json` + sysfs + mountinfo → device list with metadata |
+| `DeviceEnumerator` | `lsblk --json` + sysfs + mountinfo → device list with metadata; logical/physical sector size (`queue/{logical,physical}_block_size`, advanced format) |
 | `SystemDiskFilter` | System disk protection (/, /boot, LVM/RAID/LUKS, swap) + internal disk warning |
 | `MountInfo` | Parse `/proc/self/mountinfo` (mount points, ro/rw, btrfs, swap) |
 | `RawWriter` | DD mode: byte-for-byte write, read-back verification, cancel, byte limit |
@@ -38,8 +38,8 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 | `BlockChecker` | Parallel block read (up to 32 threads), bad sector map, destructive mode |
 | `PartitionTable` | MBR (4 primary), GPT (primary + backup), CRC32, mixed-endian GUID, hybrid MBR |
 | `IsoImage` | ISO9660 PVD, El Torito boot catalog, hybrid MBR, content size estimation |
-| `IsoLayout` / `IsoWriter` | Planning: Windows UEFI (ESP + main) / BIOS, **Linux Live single-volume** (single FAT32 partition, isEsp+wholeContent), **Non bootable** (one partition over the whole disk), GPT/MBR/hybrid write, ESP extraction, backup GPT, **NTFS + UEFI:NTFS** for Windows >4 GB, read-back of what was written (`WriteVerifier`) |
-| `FilesystemFormatter` | `mkfs.vfat/ntfs/ext4/exfat`, cluster validation, label, process execution |
+| `IsoLayout` / `IsoWriter` | Planning: Windows UEFI (ESP + main) / BIOS, **Linux Live single-volume** (single FAT32 partition, isEsp+wholeContent), **Non bootable** (one partition over the whole disk), GPT/MBR/hybrid write, ESP extraction, backup GPT, **NTFS + UEFI:NTFS** for Windows >4 GB, **full format** (`wipeRange` — wipes the partition area with zeros), read-back of what was written (`WriteVerifier`) |
+| `FilesystemFormatter` | `mkfs.vfat/ntfs/ext4/exfat`, cluster validation, label, sector size (`sectorSize`, FAT32 `-s`), process execution |
 | `MountGuard` | Safe unmount/mount, protected mount points, temp directories |
 | `IsoExtractor` | libarchive (ISO9660) + bsdtar fallback, EFI prefix filter, path safety, UDF via 7z, extraction with transforms and WIM split |
 | `IsoImageBuilder` | Synthetic ISO9660 for tests (path tables, nested dirs, both-endian) |

@@ -54,7 +54,9 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 | ISO write (partition + extract) | ✅ | |
 | DD-RAW + verification | ✅ | |
 | Non bootable (format only) | ✅ | |
-| Secure erase (zeros/random data) | 🟡 | Confirmation is mandatory; no data is left on the device |
+| Quick and full format | 🟡 | Full wipes the partition area with zeros before mkfs (ISO and Non bootable) |
+| Advanced format (512e/4Kn) | 🟡 | Logical sector auto-detected, cluster aligned to the sector; 4Kn warns |
+| Secure erase (zeros/random data) | ✅ | Confirmation is mandatory; no data is left on the device |
 | MBR and GPT | ✅ | |
 | BIOS and UEFI targets | ✅ | |
 | FAT32 / NTFS / exFAT | ✅ | |
@@ -82,7 +84,7 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 | Save log from the main window | 🟡 | |
 | Cleanup on cancelled write | 🟡 | Unmounts the device and wipes the first/last 1 MiB |
 
-Not implemented: FreeDOS/MS-DOS, Windows To Go, auto-update, full format, persistence other than casper, advanced format (512e/4Kn).
+Not implemented: FreeDOS/MS-DOS, Windows To Go, auto-update, persistence other than casper.
 
 ---
 

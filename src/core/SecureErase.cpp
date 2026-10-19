@@ -7,6 +7,7 @@
 #include <QFile>
 
 #include <cerrno>
+#include <cstdlib>
 #include <cstring>
 
 #include <fcntl.h>
@@ -122,7 +123,23 @@ SecureErase::Result SecureErase::run(const Options &options, const ProgressFn &p
   }
 
   bool identityMismatch = false;
-  const int deviceFd = openDevice(options.devicePath, O_WRONLY, options.expectedRdev, &identityMismatch);
+  //--- O_DIRECT только для настоящего блочного узла: стирание идёт мимо
+  //    страничного кэша, поэтому отмена не ждёт сброса многогигабайтного
+  //    грязного пакета (на USB 2.0 это минуты). Регулярные файлы (тесты)
+  //    остаются в буферном режиме: O_DIRECT там капризен к выравниванию ---
+  struct stat pathStat {};
+  const bool isBlockDevice = ::stat(QFile::encodeName(options.devicePath).constData(), &pathStat) == 0
+                             && S_ISBLK(pathStat.st_mode);
+  int deviceFd = -1;
+  bool direct = false;
+  if (isBlockDevice) {
+    deviceFd = openDevice(options.devicePath, O_WRONLY | O_DIRECT, options.expectedRdev, &identityMismatch);
+    direct = deviceFd >= 0;
+  }
+  if (deviceFd < 0 && !identityMismatch) {
+    deviceFd = openDevice(options.devicePath, O_WRONLY, options.expectedRdev, &identityMismatch);
+    direct = false;
+  }
   if (deviceFd < 0) {
     result.error = identityMismatch
                        ? QCoreApplication::translate("lufus", "Device identity mismatch: %1")
@@ -143,18 +160,28 @@ SecureErase::Result SecureErase::run(const Options &options, const ProgressFn &p
   }
 
   int randomFd = -1;
-  QByteArray buffer;
-  buffer.resize(qsizetype(options.blockSize));
+  //--- Буфер выровнен на сектор (posix_memalign): нужен для O_DIRECT, а также
+  //    безопасен в буферном режиме. Блок 1 МиБ — отмена проверяется чаще.
+  //    В буферном режиме и в тестах используем заданный blockSize ---
+  const quint64 blockBytes = direct ? quint64(1024 * 1024) : options.blockSize;
+  void *raw = nullptr;
+  if (::posix_memalign(&raw, 4096, size_t(blockBytes)) != 0 || raw == nullptr) {
+    result.error = QCoreApplication::translate("lufus::SecureErase", "Failed to allocate the erase buffer");
+    ::close(deviceFd);
+    return result;
+  }
+  char *buffer = static_cast<char *>(raw);
   if (options.randomData) {
     randomFd = ::open("/dev/urandom", O_RDONLY | O_CLOEXEC);
     if (randomFd < 0) {
       result.error = systemError(QCoreApplication::translate("lufus::SecureErase",
                                                              "Failed to open random data source"));
+      ::free(raw);
       ::close(deviceFd);
       return result;
     }
   } else {
-    buffer.fill('\0');
+    std::memset(buffer, 0, size_t(blockBytes));
   }
 
   quint64 done = 0;
@@ -164,14 +191,14 @@ SecureErase::Result SecureErase::run(const Options &options, const ProgressFn &p
       break;
     }
     const quint64 remaining = result.bytesTotal - done;
-    const qsizetype chunk = qsizetype(qMin(quint64(buffer.size()), remaining));
-    if (options.randomData && !readAll(randomFd, buffer.data(), chunk, &result.error)) {
+    const quint64 chunk = qMin(blockBytes, remaining);
+    if (options.randomData && !readAll(randomFd, buffer, qsizetype(chunk), &result.error)) {
       break;
     }
-    if (!writeAll(deviceFd, buffer.constData(), chunk, &result.error)) {
+    if (!writeAll(deviceFd, buffer, qsizetype(chunk), &result.error)) {
       break;
     }
-    done += quint64(chunk);
+    done += chunk;
     if (progress) {
       progress(done, result.bytesTotal);
     }
@@ -183,12 +210,16 @@ SecureErase::Result SecureErase::run(const Options &options, const ProgressFn &p
 
   result.bytesWritten = done;
 
-  if (result.error.isEmpty() && !result.cancelled) {
+  //--- При O_DIRECT сбрасывать нечего; при буферном режиме и отмене не ждём
+  //    сброса многогигабайтного кэша — цель стирания лишь уничтожить данные.
+  //    fsync только при нормальном завершении буферного варианта ---
+  if (result.error.isEmpty() && !result.cancelled && !direct) {
     if (::fsync(deviceFd) != 0 && errno != EINVAL && errno != EROFS) {
       result.error = systemError(QCoreApplication::translate("lufus::SecureErase",
                                                              "Failed to flush data to device"));
     }
   }
+  ::free(raw);
   ::close(deviceFd);
 
   result.ok = result.error.isEmpty() && !result.cancelled;

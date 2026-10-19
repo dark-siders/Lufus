@@ -29,7 +29,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 
 | Модуль | Назначение |
 |--------|------------|
-| `DeviceEnumerator` | `lsblk --json` + sysfs + mountinfo → список устройств с метаданными |
+| `DeviceEnumerator` | `lsblk --json` + sysfs + mountinfo → список устройств с метаданными; логический/физический сектор (`queue/{logical,physical}_block_size`, advanced format) |
 | `SystemDiskFilter` | Защита системных дисков (/, /boot, LVM/RAID/LUKS, swap) + предупреждение для внутренних |
 | `MountInfo` | Парсинг `/proc/self/mountinfo` (точки монтирования, ro/rw, btrfs, swap) |
 | `RawWriter` | DD-режим: побайтовая запись, read-back верификация, отмена, лимит байт |
@@ -38,8 +38,8 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `BlockChecker` | Параллельное чтение блоков (до 32 потоков), карта битых секторов, разрушающий режим |
 | `PartitionTable` | MBR (4 primary), GPT (primary + backup), CRC32, GUID mixed-endian, гибридный MBR |
 | `IsoImage` | Парсинг ISO9660 PVD, El Torito boot catalog, hybrid MBR, оценка размера содержимого |
-| `IsoLayout` / `IsoWriter` | Планирование: Windows UEFI (ESP + main) / BIOS, **Linux Live single-volume** (один FAT32-том, isEsp+wholeContent), **Non bootable** (один раздел на весь диск), запись GPT/MBR/hybrid, ESP extraction, backup GPT, **NTFS + UEFI:NTFS** для Windows >4 ГБ, обратное чтение записанного (`WriteVerifier`) |
-| `FilesystemFormatter` | `mkfs.vfat/ntfs/ext4/exfat`, валидация кластера, метка, выполнение процессов |
+| `IsoLayout` / `IsoWriter` | Планирование: Windows UEFI (ESP + main) / BIOS, **Linux Live single-volume** (один FAT32-том, isEsp+wholeContent), **Non bootable** (один раздел на весь диск), запись GPT/MBR/hybrid, ESP extraction, backup GPT, **NTFS + UEFI:NTFS** для Windows >4 ГБ, **полное форматирование** (`wipeRange` — затирание области раздела нулями), обратное чтение записанного (`WriteVerifier`) |
+| `FilesystemFormatter` | `mkfs.vfat/ntfs/ext4/exfat`, валидация кластера, метка, размер сектора (`sectorSize`, FAT32 `-s`), выполнение процессов |
 | `MountGuard` | Безопасное размонтирование/монтирование, защищённые точки, временные каталоги |
 | `IsoExtractor` | libarchive (ISO9660) + bsdtar fallback, EFI prefix filter, path safety, UDF через 7z, распаковка с трансформациями и WIM split |
 | `IsoImageBuilder` | Синтетический ISO9660 для тестов (path tables, nested dirs, both-endian) |
