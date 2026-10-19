@@ -6,7 +6,7 @@
 #include "core/download/WindowsIsoCatalog.h"
 #include "core/download/WindowsIsoService.h"
 
-using namespace lufsus;
+using namespace lufus;
 
 //--- Синхронный фейк сети: отвечает по пути запроса, без реального HTTP ---
 class FakeHttp : public HttpClient

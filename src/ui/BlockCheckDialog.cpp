@@ -15,7 +15,7 @@
 #include <QVBoxLayout>
 #include <QtConcurrent>
 
-namespace lufsus {
+namespace lufus {
 
 //--- Сетка блоков ---
 
@@ -292,4 +292,4 @@ void BlockCheckDialog::reportFinished()
   Q_EMIT progressChanged(m_progress->value());
 }
 
-} // namespace lufsus
+} // namespace lufus

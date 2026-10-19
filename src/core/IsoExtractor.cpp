@@ -19,7 +19,7 @@
 #include <archive_entry.h>
 #endif
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 /// Единица вывода libarchive: файл, каталог или симлинк
@@ -62,7 +62,7 @@ IsoExtractor::Result cancelledResult(const QString &usedProgram)
   IsoExtractor::Result result;
   result.cancelled = true;
   result.usedProgram = usedProgram;
-  result.error = QCoreApplication::translate("lufsus", "Extraction cancelled");
+  result.error = QCoreApplication::translate("lufus", "Extraction cancelled");
   return result;
 }
 
@@ -77,7 +77,7 @@ IsoExtractor::Result runBsdtar(const QString &imagePath,
 
   const QString program = QStandardPaths::findExecutable(QStringLiteral("bsdtar"));
   if (program.isEmpty()) {
-    result.error = QCoreApplication::translate("lufsus", "bsdtar not found: install libarchive-tools");
+    result.error = QCoreApplication::translate("lufus", "bsdtar not found: install libarchive-tools");
     return result;
   }
 
@@ -109,20 +109,20 @@ IsoExtractor::Result runBsdtar(const QString &imagePath,
   process.start(program, arguments);
 
   if (!process.waitForStarted(10000)) {
-    result.error = QCoreApplication::translate("lufsus", "Failed to launch bsdtar: %1").arg(process.errorString());
+    result.error = QCoreApplication::translate("lufus", "Failed to launch bsdtar: %1").arg(process.errorString());
     return result;
   }
   switch (waitCancellable(process, 30 * 60 * 1000, cancelled)) {
   case WaitOutcome::Cancelled:
     return cancelledResult(QStringLiteral("bsdtar"));
   case WaitOutcome::TimedOut:
-    result.error = QCoreApplication::translate("lufsus", "bsdtar did not finish within 30 minutes");
+    result.error = QCoreApplication::translate("lufus", "bsdtar did not finish within 30 minutes");
     return result;
   case WaitOutcome::Finished:
     break;
   }
   if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
-    result.error = QCoreApplication::translate("lufsus", "bsdtar exited with code %1: %2")
+    result.error = QCoreApplication::translate("lufus", "bsdtar exited with code %1: %2")
                        .arg(process.exitCode())
                        .arg(QString::fromLocal8Bit(process.readAllStandardError()).trimmed());
     return result;
@@ -156,7 +156,7 @@ IsoExtractor::Result run7z(const QString &imagePath,
 
   const QString program = QStandardPaths::findExecutable(QStringLiteral("7z"));
   if (program.isEmpty()) {
-    result.error = QCoreApplication::translate("lufsus", "7z is not installed");
+    result.error = QCoreApplication::translate("lufus", "7z is not installed");
     return result;
   }
 
@@ -181,14 +181,14 @@ IsoExtractor::Result run7z(const QString &imagePath,
 
   process.start(program, args);
   if (!process.waitForStarted(10000)) {
-    result.error = QCoreApplication::translate("lufsus", "Failed to launch 7z: %1").arg(process.errorString());
+    result.error = QCoreApplication::translate("lufus", "Failed to launch 7z: %1").arg(process.errorString());
     return result;
   }
   switch (waitCancellable(process, 30 * 60 * 1000, cancelled)) {
   case WaitOutcome::Cancelled:
     return cancelledResult(QStringLiteral("7z"));
   case WaitOutcome::TimedOut:
-    result.error = QCoreApplication::translate("lufsus", "7z did not finish within 30 minutes");
+    result.error = QCoreApplication::translate("lufus", "7z did not finish within 30 minutes");
     return result;
   case WaitOutcome::Finished:
     break;
@@ -199,7 +199,7 @@ IsoExtractor::Result run7z(const QString &imagePath,
       result.error = process.errorString();
     }
     if (result.error.isEmpty()) {
-      result.error = QCoreApplication::translate("lufsus", "7z exited with code %1").arg(process.exitCode());
+      result.error = QCoreApplication::translate("lufus", "7z exited with code %1").arg(process.exitCode());
     }
     return result;
   }
@@ -212,7 +212,7 @@ IsoExtractor::Result run7z(const QString &imagePath,
   }
   result.ok = true;
   if (log) {
-    log(QCoreApplication::translate("lufsus", "Contents extracted with 7z"));
+    log(QCoreApplication::translate("lufus", "Contents extracted with 7z"));
   }
   return result;
 }
@@ -231,7 +231,7 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
 
   struct archive *source = archive_read_new();
   if (source == nullptr) {
-    result.error = QCoreApplication::translate("lufsus", "Failed to create the libarchive object");
+    result.error = QCoreApplication::translate("lufus", "Failed to create the libarchive object");
     return result;
   }
 
@@ -243,7 +243,7 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
 
   if (archive_read_open_filename(source, QFile::encodeName(imagePath).constData(), kBlockSize)
       != ARCHIVE_OK) {
-    result.error = QCoreApplication::translate("lufsus", "libarchive could not open the image: %1")
+    result.error = QCoreApplication::translate("lufus", "libarchive could not open the image: %1")
                        .arg(QString::fromLocal8Bit(archive_error_string(source)));
     archive_read_free(source);
     return result;
@@ -251,7 +251,7 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
 
   struct archive *destination = archive_write_disk_new();
   if (destination == nullptr) {
-    result.error = QCoreApplication::translate("lufsus", "Failed to create the libarchive destination");
+    result.error = QCoreApplication::translate("lufus", "Failed to create the libarchive destination");
     archive_read_free(source);
     return result;
   }
@@ -266,7 +266,7 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
     //    процессе, прервать его можно только выходом из цикла ---
     if (cancelled && cancelled()) {
       result.cancelled = true;
-      result.error = QCoreApplication::translate("lufsus", "Extraction cancelled");
+      result.error = QCoreApplication::translate("lufus", "Extraction cancelled");
       break;
     }
     const QString name = QString::fromUtf8(archive_entry_pathname_utf8(entry));
@@ -288,18 +288,18 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
 
     if (!IsoExtractor::isSafeEntryPath(name)) {
       if (log) {
-        log(QCoreApplication::translate("lufsus", "Skipped unsafe path in image: %1").arg(name));
+        log(QCoreApplication::translate("lufus", "Skipped unsafe path in image: %1").arg(name));
       }
       archive_read_data_skip(source);
       continue;
     }
 
     if (log && result.files % 512 == 0) {
-      log(QCoreApplication::translate("lufsus", "Files extracted: %1").arg(result.files));
+      log(QCoreApplication::translate("lufus", "Files extracted: %1").arg(result.files));
     }
 
     if (archive_write_header(destination, entry) != ARCHIVE_OK) {
-      result.error = QCoreApplication::translate("lufsus", "Failed to create %1: %2")
+      result.error = QCoreApplication::translate("lufus", "Failed to create %1: %2")
                          .arg(name, QString::fromLocal8Bit(archive_error_string(destination)));
       break;
     }
@@ -312,11 +312,11 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
       while ((status = archive_read_data_block(source, &block, &length, &offset)) == ARCHIVE_OK) {
         if (cancelled && cancelled()) {
           result.cancelled = true;
-          result.error = QCoreApplication::translate("lufsus", "Extraction cancelled");
+          result.error = QCoreApplication::translate("lufus", "Extraction cancelled");
           break;
         }
         if (archive_write_data_block(destination, block, length, offset) != ARCHIVE_OK) {
-          result.error = QCoreApplication::translate("lufsus", "Write error for %1: %2")
+          result.error = QCoreApplication::translate("lufus", "Write error for %1: %2")
                              .arg(name, QString::fromLocal8Bit(archive_error_string(destination)));
           break;
         }
@@ -329,7 +329,7 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
 
     status = archive_write_finish_entry(destination);
     if (status != ARCHIVE_OK) {
-      result.error = QCoreApplication::translate("lufsus", "Failed to finalise write for %1: %2")
+      result.error = QCoreApplication::translate("lufus", "Failed to finalise write for %1: %2")
                          .arg(name, QString::fromLocal8Bit(archive_error_string(destination)));
       break;
     }
@@ -340,7 +340,7 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
   }
 
   if (result.error.isEmpty() && status != ARCHIVE_EOF && status != ARCHIVE_OK) {
-    result.error = QCoreApplication::translate("lufsus", "Reading the image was interrupted: %1")
+    result.error = QCoreApplication::translate("lufus", "Reading the image was interrupted: %1")
                        .arg(QString::fromLocal8Bit(archive_error_string(source)));
   }
 
@@ -467,12 +467,12 @@ QString performWimSplit(const QString &imagePath,
   }
   const QString sevenZip = QStandardPaths::findExecutable(QStringLiteral("7z"));
   if (sevenZip.isEmpty()) {
-    return QCoreApplication::translate("lufsus", "7z is not installed");
+    return QCoreApplication::translate("lufus", "7z is not installed");
   }
   const QString wimlib = QStandardPaths::findExecutable(QStringLiteral("wimlib-imagex"));
   if (wimlib.isEmpty()) {
     return QCoreApplication::translate(
-        "lufsus", "wimlib-imagex not found: install wimlib (required for WIM splitting on FAT32)");
+        "lufus", "wimlib-imagex not found: install wimlib (required for WIM splitting on FAT32)");
   }
 
   //--- Промежуточный каталог выбираем по свободному месту: /tmp на многих
@@ -481,14 +481,14 @@ QString performWimSplit(const QString &imagePath,
   const QString stagingParent = selectStagingParent(imagePath, requiredBytes);
   if (stagingParent.isEmpty()) {
     return QCoreApplication::translate(
-        "lufsus", "Failed to create a temporary directory for WIM splitting");
+        "lufus", "Failed to create a temporary directory for WIM splitting");
   }
   if (requiredBytes > 0) {
     const QStorageInfo info(stagingParent);
     constexpr quint64 kMargin = 512ull * 1024 * 1024;
     if (info.isValid() && quint64(info.bytesAvailable()) < requiredBytes + kMargin) {
       return QCoreApplication::translate(
-          "lufsus",
+          "lufus",
           "Not enough free space to split %1: about %2 MiB is required, but only "
           "%3 MiB is available in %4")
           .arg(memberPath)
@@ -500,51 +500,51 @@ QString performWimSplit(const QString &imagePath,
   QTemporaryDir stage(stagingParent + QStringLiteral("/lufus-wim-split-XXXXXX"));
   if (!stage.isValid()) {
     return QCoreApplication::translate(
-        "lufsus", "Failed to create a temporary directory for WIM splitting");
+        "lufus", "Failed to create a temporary directory for WIM splitting");
   }
 
   //--- 1. Извлекаем только установочный образ во временный каталог ---
   if (log) {
-    log(QCoreApplication::translate("lufsus", "Extracting %1 for splitting...").arg(memberPath));
+    log(QCoreApplication::translate("lufus", "Extracting %1 for splitting...").arg(memberPath));
   }
   {
     QProcess extract;
     extract.start(sevenZip, {QStringLiteral("x"), QStringLiteral("-y"),
                              QStringLiteral("-o") + stage.path(), imagePath, memberPath});
     if (!extract.waitForStarted(10000)) {
-      return QCoreApplication::translate("lufsus", "Failed to launch 7z: %1").arg(extract.errorString());
+      return QCoreApplication::translate("lufus", "Failed to launch 7z: %1").arg(extract.errorString());
     }
     const WaitOutcome outcome = waitCancellable(extract, 30 * 60 * 1000, cancelled);
     if (outcome == WaitOutcome::Cancelled) {
       if (wasCancelled != nullptr) {
         *wasCancelled = true;
       }
-      return QCoreApplication::translate("lufsus", "Extraction cancelled");
+      return QCoreApplication::translate("lufus", "Extraction cancelled");
     }
     if (outcome == WaitOutcome::TimedOut) {
-      return QCoreApplication::translate("lufsus", "7z did not finish within 30 minutes");
+      return QCoreApplication::translate("lufus", "7z did not finish within 30 minutes");
     }
     if (extract.exitStatus() != QProcess::NormalExit || extract.exitCode() != 0) {
       const QString err = QString::fromLocal8Bit(extract.readAllStandardError()).trimmed();
-      return QCoreApplication::translate("lufsus", "Failed to extract %1: %2")
+      return QCoreApplication::translate("lufus", "Failed to extract %1: %2")
           .arg(memberPath, err.isEmpty() ? extract.errorString() : err);
     }
   }
 
   const QString staged = stage.path() + QLatin1Char('/') + memberPath;
   if (!QFileInfo::exists(staged)) {
-    return QCoreApplication::translate("lufsus", "The extracted %1 was not found").arg(memberPath);
+    return QCoreApplication::translate("lufus", "The extracted %1 was not found").arg(memberPath);
   }
 
   //--- 2. Сплит на части по 4000 МБ ≈ 3.91 ГиБ (безопасно под предел FAT32) ---
   if (log) {
     const qint64 sz = QFileInfo(staged).size();
-    log(QCoreApplication::translate("lufsus", "Splitting %1 (%2 MiB) into parts...")
+    log(QCoreApplication::translate("lufus", "Splitting %1 (%2 MiB) into parts...")
             .arg(memberPath)
             .arg(sz / (1024 * 1024)));
   }
   if (!QDir().mkpath(destinationDir + QStringLiteral("/sources"))) {
-    return QCoreApplication::translate("lufsus", "Failed to create the sources directory on the device");
+    return QCoreApplication::translate("lufus", "Failed to create the sources directory on the device");
   }
   const QString outputBase = destinationDir + QStringLiteral("/sources/install.swm");
 
@@ -562,21 +562,21 @@ QString performWimSplit(const QString &imagePath,
     QProcess split;
     split.start(wimlib, {QStringLiteral("split"), staged, outputBase, QStringLiteral("4000")});
     if (!split.waitForStarted(10000)) {
-      return QCoreApplication::translate("lufsus", "Failed to launch wimlib-imagex: %1").arg(split.errorString());
+      return QCoreApplication::translate("lufus", "Failed to launch wimlib-imagex: %1").arg(split.errorString());
     }
     const WaitOutcome outcome = waitCancellable(split, 60 * 60 * 1000, cancelled);
     if (outcome == WaitOutcome::Cancelled) {
       if (wasCancelled != nullptr) {
         *wasCancelled = true;
       }
-      return QCoreApplication::translate("lufsus", "WIM splitting cancelled");
+      return QCoreApplication::translate("lufus", "WIM splitting cancelled");
     }
     if (outcome == WaitOutcome::TimedOut) {
-      return QCoreApplication::translate("lufsus", "wimlib-imagex split did not finish within 60 minutes");
+      return QCoreApplication::translate("lufus", "wimlib-imagex split did not finish within 60 minutes");
     }
     if (split.exitStatus() != QProcess::NormalExit || split.exitCode() != 0) {
       const QString err = QString::fromLocal8Bit(split.readAllStandardError()).trimmed();
-      return QCoreApplication::translate("lufsus", "wimlib-imagex split failed: %1")
+      return QCoreApplication::translate("lufus", "wimlib-imagex split failed: %1")
           .arg(err.isEmpty() ? split.errorString() : err);
     }
   }
@@ -586,7 +586,7 @@ QString performWimSplit(const QString &imagePath,
     const QStringList parts = out.entryList(QStringList() << QStringLiteral("install*.swm"), QDir::Files);
     for (const QString &p : parts) {
       const qint64 sz = QFileInfo(out.absoluteFilePath(p)).size();
-      log(QCoreApplication::translate("lufsus", "  %1 (%2 MiB)").arg(p).arg(sz / (1024 * 1024)));
+      log(QCoreApplication::translate("lufus", "  %1 (%2 MiB)").arg(p).arg(sz / (1024 * 1024)));
     }
   }
   return QString();
@@ -629,13 +629,13 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
 
   const QFileInfo imageInfo(imagePath);
   if (!imageInfo.exists() || !imageInfo.isFile()) {
-    result.error = QCoreApplication::translate("lufsus::IsoExtractor", "Image not found: %1").arg(imagePath);
+    result.error = QCoreApplication::translate("lufus::IsoExtractor", "Image not found: %1").arg(imagePath);
     return result;
   }
 
   QDir destination(destinationDir);
   if (!destination.exists() && !QDir().mkpath(destinationDir)) {
-    result.error = QCoreApplication::translate("lufsus", "Failed to create destination directory: %1").arg(destinationDir);
+    result.error = QCoreApplication::translate("lufus", "Failed to create destination directory: %1").arg(destinationDir);
     return result;
   }
 
@@ -658,14 +658,14 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
       installMember.isEmpty() ? QStringList{} : QStringList{installMember};
   if (!installMember.isEmpty() && log) {
     log(QCoreApplication::translate(
-            "lufsus", "%1 is larger than 4 GiB; it will be split into .swm parts for FAT32")
+            "lufus", "%1 is larger than 4 GiB; it will be split into .swm parts for FAT32")
             .arg(installMember));
   }
 
   //--- Смена каталога: libarchive пишет относительно текущего каталога ---
   const QString oldCwd = QDir::currentPath();
   if (!QDir::setCurrent(destinationDir)) {
-    result.error = QCoreApplication::translate("lufsus", "Failed to change directory to %1").arg(destinationDir);
+    result.error = QCoreApplication::translate("lufus", "Failed to change directory to %1").arg(destinationDir);
     return result;
   }
 
@@ -713,7 +713,7 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
     }
     if (!udf.ok) {
       result.ok = false;
-      result.error = QCoreApplication::translate("lufsus",
+      result.error = QCoreApplication::translate("lufus",
           "Cannot extract the UDF image (7z failed): %1").arg(udf.error);
       if (log) {
         log(result.error);
@@ -743,7 +743,7 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
   if (result.ok && result.files == 0 && result.bytes == 0
       && (!prefix.isEmpty() || imageHasUdf(imagePath))) {
     if (log) {
-      log(QCoreApplication::translate("lufsus",
+      log(QCoreApplication::translate("lufus",
                                        "libarchive extracted 0 files (prefix %1), trying bsdtar")
               .arg(prefix.isEmpty() ? QStringLiteral("-") : prefix));
     }
@@ -756,7 +756,7 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
     return finish(result);
   }
   if (log) {
-    log(QCoreApplication::translate("lufsus", "libarchive failed (%1), trying bsdtar").arg(result.error));
+    log(QCoreApplication::translate("lufus", "libarchive failed (%1), trying bsdtar").arg(result.error));
   }
 #endif
 
@@ -770,7 +770,7 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
   if (!fallback.ok || fallback.files == 0) {
     if (fallback.ok) {
       if (log) {
-        log(QCoreApplication::translate("lufsus", "bsdtar extracted 0 files for prefix %1, trying p7zip").arg(prefix));
+        log(QCoreApplication::translate("lufus", "bsdtar extracted 0 files for prefix %1, trying p7zip").arg(prefix));
       }
       fallback.ok = false;
     }
@@ -783,18 +783,18 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
       return finish(r7);
     }
     if (result.error.isEmpty()) {
-      fallback.error = QCoreApplication::translate("lufsus", "Extraction failed: %1").arg(r7.error);
+      fallback.error = QCoreApplication::translate("lufus", "Extraction failed: %1").arg(r7.error);
     } else {
-      fallback.error = QCoreApplication::translate("lufsus", "Extraction failed. libarchive: %1. bsdtar: %2. 7z: %3").arg(result.error, fallback.error, r7.error);
+      fallback.error = QCoreApplication::translate("lufus", "Extraction failed. libarchive: %1. bsdtar: %2. 7z: %3").arg(result.error, fallback.error, r7.error);
     }
     return fallback;
   }
 
   if (log) {
     if (prefix.isEmpty()) {
-      log(QCoreApplication::translate("lufsus", "Contents extracted with bsdtar"));
+      log(QCoreApplication::translate("lufus", "Contents extracted with bsdtar"));
     } else {
-      log(QCoreApplication::translate("lufsus", "Contents extracted with bsdtar (prefix %1)").arg(prefix));
+      log(QCoreApplication::translate("lufus", "Contents extracted with bsdtar (prefix %1)").arg(prefix));
     }
   }
   return finish(fallback);
@@ -805,7 +805,7 @@ QString IsoExtractor::describe(const Result &result)
   if (!result.ok) {
     return result.error;
   }
-  return QCoreApplication::translate("lufsus", "Files extracted: %1, size: %2 bytes, method: %3")
+  return QCoreApplication::translate("lufus", "Files extracted: %1, size: %2 bytes, method: %3")
       .arg(result.files)
       .arg(result.bytes)
       .arg(result.usedProgram);
@@ -847,7 +847,7 @@ bool writeTransformFile(const QString &fullPath, const IsoExtractor::Transform &
 {
   const QDir dir = QFileInfo(fullPath).dir();
   if (!dir.exists() && !QDir().mkpath(dir.absolutePath())) {
-    *error = QCoreApplication::translate("lufsus::IsoExtractor",
+    *error = QCoreApplication::translate("lufus::IsoExtractor",
                     "Failed to create directory %1").arg(dir.absolutePath());
     return false;
   }
@@ -856,7 +856,7 @@ bool writeTransformFile(const QString &fullPath, const IsoExtractor::Transform &
   if (data.isEmpty() && !transform.sourcePath.isEmpty()) {
     QFile source(transform.sourcePath);
     if (!source.open(QIODevice::ReadOnly)) {
-      *error = QCoreApplication::translate("lufsus::IsoExtractor",
+      *error = QCoreApplication::translate("lufus::IsoExtractor",
                       "Failed to read %1: %2").arg(transform.sourcePath, source.errorString());
       return false;
     }
@@ -865,12 +865,12 @@ bool writeTransformFile(const QString &fullPath, const IsoExtractor::Transform &
 
   QFile file(fullPath);
   if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-    *error = QCoreApplication::translate("lufsus::IsoExtractor",
+    *error = QCoreApplication::translate("lufus::IsoExtractor",
                     "Failed to write %1: %2").arg(fullPath, file.errorString());
     return false;
   }
   if (!data.isEmpty() && file.write(data) != data.size()) {
-    *error = QCoreApplication::translate("lufsus::IsoExtractor",
+    *error = QCoreApplication::translate("lufus::IsoExtractor",
                     "Failed to write %1: %2").arg(fullPath, file.errorString());
     return false;
   }
@@ -899,7 +899,7 @@ QString applyTransforms(const QString &destinationDir,
     const QString newPath = normalizeTransformPath(transform.newPath);
 
     if (target.isEmpty() || !IsoExtractor::isSafeEntryPath(target)) {
-      return QCoreApplication::translate("lufsus::IsoExtractor",
+      return QCoreApplication::translate("lufus::IsoExtractor",
                      "Unsafe transformation path: %1").arg(transform.targetPath);
     }
     if (!pathInsidePrefix(target, normalizedPrefix)) {
@@ -917,7 +917,7 @@ QString applyTransforms(const QString &destinationDir,
     case IsoExtractor::TransformType::Inject:
       if (existing.exists()) {
         if (log) {
-          log(QCoreApplication::translate("lufsus::IsoExtractor",
+          log(QCoreApplication::translate("lufus::IsoExtractor",
                    "Kept existing file, injection skipped: %1").arg(target));
         }
         continue;
@@ -927,28 +927,28 @@ QString applyTransforms(const QString &destinationDir,
     case IsoExtractor::TransformType::Delete:
       if (!existing.exists()) {
         if (log) {
-          log(QCoreApplication::translate("lufsus::IsoExtractor",
+          log(QCoreApplication::translate("lufus::IsoExtractor",
                    "Nothing to delete: %1").arg(target));
         }
         continue;
       }
       if (!QFile::remove(fullPath)) {
-        return QCoreApplication::translate("lufsus::IsoExtractor",
+        return QCoreApplication::translate("lufus::IsoExtractor",
                        "Failed to delete %1").arg(target);
       }
       if (log) {
-        log(QCoreApplication::translate("lufsus::IsoExtractor", "Deleted %1").arg(target));
+        log(QCoreApplication::translate("lufus::IsoExtractor", "Deleted %1").arg(target));
       }
       continue;
 
     case IsoExtractor::TransformType::Rename: {
       if (newPath.isEmpty() || !IsoExtractor::isSafeEntryPath(newPath)) {
-        return QCoreApplication::translate("lufsus::IsoExtractor",
+        return QCoreApplication::translate("lufus::IsoExtractor",
                        "Unsafe rename target: %1").arg(transform.newPath);
       }
       if (!existing.exists()) {
         if (log) {
-          log(QCoreApplication::translate("lufsus::IsoExtractor",
+          log(QCoreApplication::translate("lufus::IsoExtractor",
                    "Nothing to rename: %1").arg(target));
         }
         continue;
@@ -956,15 +956,15 @@ QString applyTransforms(const QString &destinationDir,
       const QString renamed = join(newPath);
       const QDir dir = QFileInfo(renamed).dir();
       if (!dir.exists() && !QDir().mkpath(dir.absolutePath())) {
-        return QCoreApplication::translate("lufsus::IsoExtractor",
+        return QCoreApplication::translate("lufus::IsoExtractor",
                        "Failed to create directory %1").arg(dir.absolutePath());
       }
       if (!QFile::rename(fullPath, renamed)) {
-        return QCoreApplication::translate("lufsus::IsoExtractor",
+        return QCoreApplication::translate("lufus::IsoExtractor",
                        "Failed to rename %1 to %2").arg(target, newPath);
       }
       if (log) {
-        log(QCoreApplication::translate("lufsus::IsoExtractor", "Renamed %1 to %2").arg(target, newPath));
+        log(QCoreApplication::translate("lufus::IsoExtractor", "Renamed %1 to %2").arg(target, newPath));
       }
       continue;
     }
@@ -978,7 +978,7 @@ QString applyTransforms(const QString &destinationDir,
       return error;
     }
     if (log) {
-      log(QCoreApplication::translate("lufsus::IsoExtractor",
+      log(QCoreApplication::translate("lufus::IsoExtractor",
                "Wrote %1 (%2 bytes)").arg(target).arg(transform.content.size()));
     }
   }
@@ -1012,4 +1012,4 @@ IsoExtractor::Result IsoExtractor::extractWithTransforms(const QString &imagePat
   return result;
 }
 
-} // namespace lufsus
+} // namespace lufus

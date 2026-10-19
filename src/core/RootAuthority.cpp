@@ -13,7 +13,7 @@
 #include <QStandardPaths>
 #include <QTextStream>
 
-namespace lufsus {
+namespace lufus {
 
 RootAuthority::RootAuthority(QObject *parent)
     : QObject(parent)
@@ -250,6 +250,7 @@ void RootAuthority::writeStageFromJson(const QJsonObject &event)
     else if (stageStr == QStringLiteral("mounting")) p.stage = WriteStage::Mounting;
     else if (stageStr == QStringLiteral("copying")) p.stage = WriteStage::CopyingFiles;
     else if (stageStr == QStringLiteral("writing")) p.stage = WriteStage::Writing;
+    else if (stageStr == QStringLiteral("erasing")) p.stage = WriteStage::Erasing;
     else if (stageStr == QStringLiteral("verifying")) p.stage = WriteStage::Verifying;
     else if (stageStr == QStringLiteral("finalising")) p.stage = WriteStage::Finalising;
     else if (stageStr == QStringLiteral("done")) p.stage = WriteStage::Done;
@@ -259,4 +260,4 @@ void RootAuthority::writeStageFromJson(const QJsonObject &event)
     emit progress(p);
 }
 
-} // namespace lufsus
+} // namespace lufus

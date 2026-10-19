@@ -3,7 +3,7 @@
 
 #include <QDialog>
 
-namespace lufsus {
+namespace lufus {
 
 class AboutDialog : public QDialog {
   Q_OBJECT
@@ -12,4 +12,4 @@ public:
   explicit AboutDialog(QWidget *parent = nullptr);
 };
 
-} // namespace lufsus
+} // namespace lufus

@@ -5,7 +5,7 @@
 #include <QTranslator>
 #include <QString>
 
-namespace lufsus {
+namespace lufus {
 
 class TranslationManager : public QObject {
     Q_OBJECT
@@ -36,4 +36,4 @@ private:
     bool m_loaded = false;
 };
 
-} // namespace lufsus
+} // namespace lufus

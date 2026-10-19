@@ -5,7 +5,7 @@
 #include <QHash>
 #include <QVector>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 
@@ -438,4 +438,4 @@ bool IsoImageBuilder::write(const QString &path, const Options &options)
   return ok;
 }
 
-} // namespace lufsus
+} // namespace lufus

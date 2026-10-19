@@ -17,7 +17,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-namespace lufsus {
+namespace lufus {
 
 LogDialog::LogDialog(QWidget *parent)
     : QDialog(parent)
@@ -84,6 +84,11 @@ QString LogDialog::text() const
 
 bool LogDialog::saveToFile(const QString &fileName, QString *error) const
 {
+  return saveText(m_view->toPlainText(), fileName, error);
+}
+
+bool LogDialog::saveText(const QString &text, const QString &fileName, QString *error)
+{
   QFile file(fileName);
   if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
     if (error) {
@@ -93,8 +98,14 @@ bool LogDialog::saveToFile(const QString &fileName, QString *error) const
   }
   QTextStream stream(&file);
   stream.setEncoding(QStringConverter::Utf8);
-  stream << m_view->toPlainText();
+  stream << text;
+  if (stream.status() != QTextStream::Ok) {
+    if (error) {
+      *error = file.errorString();
+    }
+    return false;
+  }
   return true;
 }
 
-} // namespace lufsus
+} // namespace lufus

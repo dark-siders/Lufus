@@ -7,7 +7,7 @@
 #include <QStringList>
 #include <functional>
 
-namespace lufsus {
+namespace lufus {
 
 /// Описание команды форматирования: программа и её аргументы
 struct FormatCommand {
@@ -63,4 +63,4 @@ public:
   static QString sanitizedLabel(FileSystemKind kind, const QString &label);
 };
 
-} // namespace lufsus
+} // namespace lufus

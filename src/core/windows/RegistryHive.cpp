@@ -7,7 +7,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 
@@ -47,7 +47,7 @@ RunResult run(const QStringList &arguments, int timeoutMs, const RegistryHive::C
   process.start(QIODevice::ReadOnly);
 
   if (!process.waitForStarted(kStartTimeoutMs)) {
-    result.error = QCoreApplication::translate("lufsus::RegistryHive", "Failed to launch %1: %2")
+    result.error = QCoreApplication::translate("lufus::RegistryHive", "Failed to launch %1: %2")
                        .arg(QString::fromLatin1(kExecutable), process.errorString());
     return result;
   }
@@ -58,14 +58,14 @@ RunResult run(const QStringList &arguments, int timeoutMs, const RegistryHive::C
       process.kill();
       process.waitForFinished(2000);
       result.cancelled = true;
-      result.error = QCoreApplication::translate("lufsus::RegistryHive", "Cancelled");
+      result.error = QCoreApplication::translate("lufus::RegistryHive", "Cancelled");
       return result;
     }
     remaining -= kPollIntervalMs;
     if (remaining <= 0) {
       process.kill();
       process.waitForFinished(2000);
-      result.error = QCoreApplication::translate("lufsus::RegistryHive", "%1 did not finish in time").arg(QString::fromLatin1(kExecutable));
+      result.error = QCoreApplication::translate("lufus::RegistryHive", "%1 did not finish in time").arg(QString::fromLatin1(kExecutable));
       return result;
     }
   }
@@ -74,7 +74,7 @@ RunResult run(const QStringList &arguments, int timeoutMs, const RegistryHive::C
   //    укладывается в первую же паузу ---
   if (isCancelled && isCancelled()) {
     result.cancelled = true;
-    result.error = QCoreApplication::translate("lufsus::RegistryHive", "Cancelled");
+    result.error = QCoreApplication::translate("lufus::RegistryHive", "Cancelled");
     return result;
   }
 
@@ -82,7 +82,7 @@ RunResult run(const QStringList &arguments, int timeoutMs, const RegistryHive::C
   result.stdErr = process.readAllStandardError();
 
   if (process.exitStatus() != QProcess::NormalExit) {
-    result.error = QCoreApplication::translate("lufsus::RegistryHive", "%1 crashed").arg(QString::fromLatin1(kExecutable));
+    result.error = QCoreApplication::translate("lufus::RegistryHive", "%1 crashed").arg(QString::fromLatin1(kExecutable));
     return result;
   }
 
@@ -148,7 +148,7 @@ QString RegistryHive::executablePath()
 
 QString RegistryHive::missingReason()
 {
-  return QCoreApplication::translate("lufsus::RegistryHive", "Registry tool %1 not found in PATH. Needed to disable the TPM, Secure Boot and RAM checks. Install the 'chntpw' package.")
+  return QCoreApplication::translate("lufus::RegistryHive", "Registry tool %1 not found in PATH. Needed to disable the TPM, Secure Boot and RAM checks. Install the 'chntpw' package.")
       .arg(QString::fromLatin1(kExecutable));
 }
 
@@ -162,7 +162,7 @@ bool RegistryHive::isSafeKeySpec(const QString &prefix, const QString &keyPath, 
       if (c == QLatin1Char('\n') || c == QLatin1Char('\r') || c == QLatin1Char('[')
           || c == QLatin1Char(']') || c == QLatin1Char('"') || c.category() == QChar::Other_Control) {
         if (error) {
-          *error = QCoreApplication::translate("lufsus::RegistryHive", "Registry key specification contains a character that breaks the .reg format");
+          *error = QCoreApplication::translate("lufus::RegistryHive", "Registry key specification contains a character that breaks the .reg format");
         }
         return false;
       }
@@ -170,7 +170,7 @@ bool RegistryHive::isSafeKeySpec(const QString &prefix, const QString &keyPath, 
   }
   if (prefix.isEmpty()) {
     if (error) {
-      *error = QCoreApplication::translate("lufsus::RegistryHive", "Registry key prefix is empty");
+      *error = QCoreApplication::translate("lufus::RegistryHive", "Registry key prefix is empty");
     }
     return false;
   }
@@ -240,13 +240,13 @@ bool RegistryHive::writeDwords(const QString &hivePath, const QString &prefix, c
   }
   if (values.isEmpty()) {
     if (error) {
-      *error = QCoreApplication::translate("lufsus::RegistryHive", "No registry values to write");
+      *error = QCoreApplication::translate("lufus::RegistryHive", "No registry values to write");
     }
     return false;
   }
   if (!QFile::exists(hivePath)) {
     if (error) {
-      *error = QCoreApplication::translate("lufsus::RegistryHive", "Registry hive not found: %1").arg(hivePath);
+      *error = QCoreApplication::translate("lufus::RegistryHive", "Registry hive not found: %1").arg(hivePath);
     }
     return false;
   }
@@ -254,7 +254,7 @@ bool RegistryHive::writeDwords(const QString &hivePath, const QString &prefix, c
   QTemporaryDir dir;
   if (!dir.isValid()) {
     if (error) {
-      *error = QCoreApplication::translate("lufsus::RegistryHive", "Cannot create temporary directory: %1").arg(dir.errorString());
+      *error = QCoreApplication::translate("lufus::RegistryHive", "Cannot create temporary directory: %1").arg(dir.errorString());
     }
     return false;
   }
@@ -263,14 +263,14 @@ bool RegistryHive::writeDwords(const QString &hivePath, const QString &prefix, c
   QFile reg(regPath);
   if (!reg.open(QIODevice::WriteOnly)) {
     if (error) {
-      *error = QCoreApplication::translate("lufsus::RegistryHive", "Cannot write %1: %2").arg(regPath, reg.errorString());
+      *error = QCoreApplication::translate("lufus::RegistryHive", "Cannot write %1: %2").arg(regPath, reg.errorString());
     }
     return false;
   }
   const QByteArray content = buildImportReg(prefix, keyPath, values);
   if (reg.write(content) != content.size()) {
     if (error) {
-      *error = QCoreApplication::translate("lufsus::RegistryHive", "Cannot write %1: %2").arg(regPath, reg.errorString());
+      *error = QCoreApplication::translate("lufus::RegistryHive", "Cannot write %1: %2").arg(regPath, reg.errorString());
     }
     return false;
   }
@@ -290,7 +290,7 @@ bool RegistryHive::writeDwords(const QString &hivePath, const QString &prefix, c
   const QString output = QString::fromLocal8Bit(result.stdOut);
   if (output.contains(QLatin1String("FAILED"), Qt::CaseInsensitive)) {
     if (error) {
-      *error = QCoreApplication::translate("lufsus::RegistryHive", "Registry import failed: %1").arg(diagnostic(result));
+      *error = QCoreApplication::translate("lufus::RegistryHive", "Registry import failed: %1").arg(diagnostic(result));
     }
     return false;
   }
@@ -308,7 +308,7 @@ bool RegistryHive::verifyDwords(const QString &hivePath, const QString &prefix, 
   QTemporaryDir dir;
   if (!dir.isValid()) {
     if (error) {
-      *error = QCoreApplication::translate("lufsus::RegistryHive", "Cannot create temporary directory: %1").arg(dir.errorString());
+      *error = QCoreApplication::translate("lufus::RegistryHive", "Cannot create temporary directory: %1").arg(dir.errorString());
     }
     return false;
   }
@@ -328,7 +328,7 @@ bool RegistryHive::verifyDwords(const QString &hivePath, const QString &prefix, 
   QFile reg(regPath);
   if (!reg.open(QIODevice::ReadOnly)) {
     if (error) {
-      *error = QCoreApplication::translate("lufsus::RegistryHive", "Cannot read %1: %2").arg(regPath, reg.errorString());
+      *error = QCoreApplication::translate("lufus::RegistryHive", "Cannot read %1: %2").arg(regPath, reg.errorString());
     }
     return false;
   }
@@ -337,7 +337,7 @@ bool RegistryHive::verifyDwords(const QString &hivePath, const QString &prefix, 
 
   if (found.size() != names.size()) {
     if (error) {
-      *error = QCoreApplication::translate("lufsus::RegistryHive", "Registry key %1%2 has %3 of %4 expected values")
+      *error = QCoreApplication::translate("lufus::RegistryHive", "Registry key %1%2 has %3 of %4 expected values")
                    .arg(prefix, keyPath)
                    .arg(found.size())
                    .arg(names.size());
@@ -347,7 +347,7 @@ bool RegistryHive::verifyDwords(const QString &hivePath, const QString &prefix, 
   for (const quint32 value : found) {
     if (value != expected) {
       if (error) {
-        *error = QCoreApplication::translate("lufsus::RegistryHive", "Registry value is 0x%1, expected 0x%2")
+        *error = QCoreApplication::translate("lufus::RegistryHive", "Registry value is 0x%1, expected 0x%2")
                      .arg(QString::number(value, 16), QString::number(expected, 16));
       }
       return false;
@@ -376,4 +376,4 @@ bool RegistryHive::applyDwords(const QString &hivePath, const QString &prefix, c
   return verifyDwords(hivePath, prefix, keyPath, names, expected, isCancelled, error);
 }
 
-}  // namespace lufsus
+}  // namespace lufus

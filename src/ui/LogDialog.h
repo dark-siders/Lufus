@@ -7,7 +7,7 @@ class QPlainTextEdit;
 class QDialogButtonBox;
 class QPushButton;
 
-namespace lufsus {
+namespace lufus {
 
 class LogDialog : public QDialog {
   Q_OBJECT
@@ -20,6 +20,10 @@ public:
 
   bool saveToFile(const QString &fileName, QString *error) const;
 
+  /// Запись произвольного текста журнала в файл (UTF-8): используется и пунктом
+  /// «Save log» в главном окне, когда диалог не открывается
+  static bool saveText(const QString &text, const QString &fileName, QString *error);
+
 private:
   QPlainTextEdit *m_view = nullptr;
   QPushButton *m_copyButton = nullptr;
@@ -28,4 +32,4 @@ private:
   QDialogButtonBox *m_buttonBox = nullptr;
 };
 
-} // namespace lufsus
+} // namespace lufus

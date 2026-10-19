@@ -6,7 +6,7 @@
 #include <QProcess>
 #include <QStandardPaths>
 
-namespace lufsus {
+namespace lufus {
 
 quint64 Persistence::maxBytes(FileSystemKind kind)
 {
@@ -37,24 +37,24 @@ Persistence::Result Persistence::createStore(const QString &mountPoint, quint64 
   const auto isCancelled = [&cancelled]() { return cancelled != nullptr && cancelled(); };
   if (isCancelled()) {
     result.cancelled = true;
-    result.error = QCoreApplication::translate("lufsus::Persistence", "Persistence creation cancelled");
+    result.error = QCoreApplication::translate("lufus::Persistence", "Persistence creation cancelled");
     return result;
   }
 
   if (sizeBytes < kMinBytes) {
-    result.error = QCoreApplication::translate("lufsus::Persistence", "Persistence size is too small");
+    result.error = QCoreApplication::translate("lufus::Persistence", "Persistence size is too small");
     return result;
   }
 
   const QString filePath = QDir(mountPoint).filePath(storeFileName());
   QFile file(filePath);
   if (!file.open(QIODevice::WriteOnly)) {
-    result.error = QCoreApplication::translate("lufsus::Persistence", "Failed to create persistence file: %1")
+    result.error = QCoreApplication::translate("lufus::Persistence", "Failed to create persistence file: %1")
                        .arg(file.errorString());
     return result;
   }
   if (!file.resize(qint64(sizeBytes))) {
-    result.error = QCoreApplication::translate("lufsus::Persistence", "Failed to allocate persistence file: %1")
+    result.error = QCoreApplication::translate("lufus::Persistence", "Failed to allocate persistence file: %1")
                        .arg(file.errorString());
     file.close();
     return result;
@@ -62,7 +62,7 @@ Persistence::Result Persistence::createStore(const QString &mountPoint, quint64 
   file.close();
 
   if (log) {
-    log(QCoreApplication::translate("lufsus::Persistence", "Created persistence file: %1").arg(filePath));
+    log(QCoreApplication::translate("lufus::Persistence", "Created persistence file: %1").arg(filePath));
   }
 
   //--- ext4 поверх файла: casper монтирует его как файловую систему образа ---
@@ -71,13 +71,13 @@ Persistence::Result Persistence::createStore(const QString &mountPoint, quint64 
     tool = QStandardPaths::findExecutable(QStringLiteral("mkfs.ext2"));
   }
   if (tool.isEmpty()) {
-    result.error = QCoreApplication::translate("lufsus::Persistence", "mkfs.ext4 not found: persistence cannot be formatted");
+    result.error = QCoreApplication::translate("lufus::Persistence", "mkfs.ext4 not found: persistence cannot be formatted");
     return result;
   }
 
   if (isCancelled()) {
     result.cancelled = true;
-    result.error = QCoreApplication::translate("lufsus::Persistence", "Persistence creation cancelled");
+    result.error = QCoreApplication::translate("lufus::Persistence", "Persistence creation cancelled");
     return result;
   }
 
@@ -85,7 +85,7 @@ Persistence::Result Persistence::createStore(const QString &mountPoint, quint64 
   process.start(tool, {QStringLiteral("-F"), QStringLiteral("-q"),
                        QStringLiteral("-L"), storeFileName(), filePath});
   if (!process.waitForStarted(30000)) {
-    result.error = QCoreApplication::translate("lufsus::Persistence", "Failed to start %1").arg(tool);
+    result.error = QCoreApplication::translate("lufus::Persistence", "Failed to start %1").arg(tool);
     return result;
   }
 
@@ -93,23 +93,23 @@ Persistence::Result Persistence::createStore(const QString &mountPoint, quint64 
     if (isCancelled()) {
       process.kill();
       result.cancelled = true;
-      result.error = QCoreApplication::translate("lufsus::Persistence", "Persistence creation cancelled");
+      result.error = QCoreApplication::translate("lufus::Persistence", "Persistence creation cancelled");
       return result;
     }
   }
 
   if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
-    result.error = QCoreApplication::translate("lufsus::Persistence", "Failed to format persistence file: %1")
+    result.error = QCoreApplication::translate("lufus::Persistence", "Failed to format persistence file: %1")
                        .arg(QString::fromLocal8Bit(process.readAllStandardError()).trimmed());
     return result;
   }
 
   if (log) {
-    log(QCoreApplication::translate("lufsus::Persistence", "Persistence file ready: %1").arg(filePath));
+    log(QCoreApplication::translate("lufus::Persistence", "Persistence file ready: %1").arg(filePath));
   }
 
   result.ok = true;
   return result;
 }
 
-} // namespace lufsus
+} // namespace lufus

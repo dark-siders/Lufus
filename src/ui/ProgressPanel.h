@@ -8,7 +8,7 @@
 class QLabel;
 class QProgressBar;
 
-namespace lufsus {
+namespace lufus {
 
 class ProgressPanel : public QWidget {
   Q_OBJECT
@@ -19,7 +19,7 @@ public:
   void reset();
   void setIdle(const QString &text);
 
-  void applyProgress(const lufsus::Progress &progress);
+  void applyProgress(const lufus::Progress &progress);
   void applyFinished(bool success, const QString &message);
 
   int percent() const;
@@ -38,10 +38,10 @@ private:
   qint64 m_startedAt = 0;
   /// Последняя строка состояния: нужна, чтобы перерисовать её при смене языка
   QString m_idleText;
-  lufsus::Progress m_lastProgress;
+  lufus::Progress m_lastProgress;
   bool m_hasProgress = false;
   bool m_finished = false;
   QString m_finishedMessage;
 };
 
-} // namespace lufsus
+} // namespace lufus

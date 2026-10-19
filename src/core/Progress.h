@@ -3,7 +3,7 @@
 
 #include <QString>
 
-namespace lufsus {
+namespace lufus {
 
 enum class WriteStage {
   Idle,
@@ -14,6 +14,7 @@ enum class WriteStage {
   Mounting,            ///< Монтирование целевого раздела
   CopyingFiles,        ///< Перенос содержимого образа
   Writing,             ///< Побайтовая запись (режим DD)
+  Erasing,             ///< Перезапись всего носителя (безопасное стирание)
   Verifying,           ///< Обратное чтение
   Finalising,          ///< Размонтирование, синхронизация, итоговый отчёт
   Done,
@@ -39,4 +40,4 @@ QString writeStageName(WriteStage stage);
 QString writeStageKey(WriteStage stage);
 QString logLevelName(LogLevel level);
 
-} // namespace lufsus
+} // namespace lufus

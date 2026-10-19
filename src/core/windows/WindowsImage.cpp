@@ -16,7 +16,7 @@
 #include <archive_entry.h>
 #endif
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 
@@ -139,12 +139,12 @@ void finalize(WindowsImageInfo &info)
 
   if (info.isWindows && !info.hasBootWim) {
     info.notes.append(QCoreApplication::translate(
-        "lufsus::WindowsImage",
+        "lufus::WindowsImage",
         "sources/boot.wim not found: the hardware requirements bypass will not work"));
   }
   if (info.installImageExceeds4GiB) {
     info.notes.append(QCoreApplication::translate(
-        "lufsus::WindowsImage",
+        "lufus::WindowsImage",
         "the install image is larger than 4 GB: an NTFS partition is required"));
   }
 }
@@ -367,7 +367,7 @@ WindowsImageInfo WindowsImage::inspectIso(const QString &imagePath, QString *err
 
   const QFileInfo imageInfo(imagePath);
   if (!imageInfo.exists() || !imageInfo.isFile()) {
-    return fail(QCoreApplication::translate("lufsus::WindowsImage", "image not found: %1")
+    return fail(QCoreApplication::translate("lufus::WindowsImage", "image not found: %1")
                     .arg(imagePath));
   }
 
@@ -376,7 +376,7 @@ WindowsImageInfo WindowsImage::inspectIso(const QString &imagePath, QString *err
   QByteArray eiCfg;
   QByteArray idwbinfo;
   if (!scanIso(imagePath, info, eiCfg, idwbinfo)) {
-    return fail(QCoreApplication::translate("lufsus::WindowsImage", "failed to read the image: %1")
+    return fail(QCoreApplication::translate("lufus::WindowsImage", "failed to read the image: %1")
                     .arg(imagePath));
   }
 
@@ -415,7 +415,7 @@ WindowsImageInfo WindowsImage::inspectIso(const QString &imagePath, QString *err
   return info;
 #else
   return fail(QCoreApplication::translate(
-      "lufsus::WindowsImage",
+      "lufus::WindowsImage",
       "Windows detection requires libarchive: rebuild with LUFUS_WITH_LIBARCHIVE"));
 #endif
 }
@@ -487,7 +487,7 @@ WindowsImageInfo WindowsImage::inspectDirectory(const QString &rootDir)
 QString WindowsImage::describe(const WindowsImageInfo &info)
 {
   if (!info.valid || !info.isWindows) {
-    return QCoreApplication::translate("lufsus::WindowsImage", "not a Windows installation image");
+    return QCoreApplication::translate("lufus::WindowsImage", "not a Windows installation image");
   }
   QString text = info.isWindows11 ? QStringLiteral("Windows 11") : QStringLiteral("Windows 10");
   if (info.build > 0) {
@@ -507,4 +507,4 @@ bool WindowsImage::fitsDevice(const WindowsImageInfo &info, quint64 deviceBytes)
   return deviceBytes >= info.contentSize;
 }
 
-} // namespace lufsus
+} // namespace lufus

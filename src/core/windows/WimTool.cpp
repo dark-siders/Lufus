@@ -8,7 +8,7 @@
 #include <QStandardPaths>
 #include <QXmlStreamReader>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 
@@ -53,7 +53,7 @@ RunResult run(const QStringList &arguments, const QByteArray &stdInData, int tim
   process.start(QIODevice::ReadWrite);
 
   if (!process.waitForStarted(kStartTimeoutMs)) {
-    result.error = QCoreApplication::translate("lufsus::WimTool", "Failed to launch %1: %2")
+    result.error = QCoreApplication::translate("lufus::WimTool", "Failed to launch %1: %2")
                        .arg(QString::fromLatin1(kExecutable), process.errorString());
     return result;
   }
@@ -70,14 +70,14 @@ RunResult run(const QStringList &arguments, const QByteArray &stdInData, int tim
       process.kill();
       process.waitForFinished(2000);
       result.cancelled = true;
-      result.error = QCoreApplication::translate("lufsus::WimTool", "Cancelled");
+      result.error = QCoreApplication::translate("lufus::WimTool", "Cancelled");
       return result;
     }
     remaining -= kPollIntervalMs;
     if (remaining <= 0) {
       process.kill();
       process.waitForFinished(2000);
-      result.error = QCoreApplication::translate("lufsus::WimTool", "%1 did not finish in time")
+      result.error = QCoreApplication::translate("lufus::WimTool", "%1 did not finish in time")
                          .arg(QString::fromLatin1(kExecutable));
       return result;
     }
@@ -88,7 +88,7 @@ RunResult run(const QStringList &arguments, const QByteArray &stdInData, int tim
   //    отмену нельзя ---
   if (isCancelled && isCancelled()) {
     result.cancelled = true;
-    result.error = QCoreApplication::translate("lufsus::WimTool", "Cancelled");
+    result.error = QCoreApplication::translate("lufus::WimTool", "Cancelled");
     return result;
   }
 
@@ -97,7 +97,7 @@ RunResult run(const QStringList &arguments, const QByteArray &stdInData, int tim
   result.exitCode = process.exitCode();
 
   if (process.exitStatus() != QProcess::NormalExit) {
-    result.error = QCoreApplication::translate("lufsus::WimTool", "%1 crashed")
+    result.error = QCoreApplication::translate("lufus::WimTool", "%1 crashed")
                        .arg(QString::fromLatin1(kExecutable));
     return result;
   }
@@ -107,7 +107,7 @@ RunResult run(const QStringList &arguments, const QByteArray &stdInData, int tim
     if (reason.isEmpty()) {
       reason = QString::fromLocal8Bit(result.stdOut).trimmed();
     }
-    result.error = QCoreApplication::translate("lufsus::WimTool", "%1: %2")
+    result.error = QCoreApplication::translate("lufus::WimTool", "%1: %2")
                        .arg(QString::fromLatin1(kExecutable), reason);
     return result;
   }
@@ -159,7 +159,7 @@ QString WimTool::executablePath()
 QString WimTool::missingReason()
 {
   return QCoreApplication::translate(
-      "lufsus::WimTool",
+      "lufus::WimTool",
       "wimlib-imagex not found: Windows modifications are unavailable");
 }
 
@@ -235,16 +235,16 @@ QList<WimImageInfo> WimTool::parseImageList(const QByteArray &xml, QString *erro
   }
 
   if (reader.hasError()) {
-    assign(error, QCoreApplication::translate("lufsus::WimTool", "Malformed WIM description: %1")
+    assign(error, QCoreApplication::translate("lufus::WimTool", "Malformed WIM description: %1")
                       .arg(reader.errorString()));
     return {};
   }
   if (!sawWim) {
-    assign(error, QCoreApplication::translate("lufsus::WimTool", "Not a WIM description"));
+    assign(error, QCoreApplication::translate("lufus::WimTool", "Not a WIM description"));
     return {};
   }
   if (images.isEmpty()) {
-    assign(error, QCoreApplication::translate("lufsus::WimTool", "The WIM contains no images"));
+    assign(error, QCoreApplication::translate("lufus::WimTool", "The WIM contains no images"));
     return {};
   }
 
@@ -263,7 +263,7 @@ bool WimTool::parseBootIndex(const QByteArray &headerText, int *index, QString *
     if (index != nullptr) {
       *index = 0;
     }
-    return assign(error, QCoreApplication::translate("lufsus::WimTool",
+    return assign(error, QCoreApplication::translate("lufus::WimTool",
                        "Boot Index field not found in the WIM header"));
   }
   if (index != nullptr) {
@@ -276,7 +276,7 @@ bool WimTool::parseBootIndex(const QByteArray &headerText, int *index, QString *
 QList<WimImageInfo> WimTool::listImages(const QString &wimPath, QString *error)
 {
   if (!QFileInfo::exists(wimPath)) {
-    assign(error, QCoreApplication::translate("lufsus::WimTool", "WIM file not found: %1").arg(wimPath));
+    assign(error, QCoreApplication::translate("lufus::WimTool", "WIM file not found: %1").arg(wimPath));
     return {};
   }
 
@@ -290,7 +290,7 @@ QList<WimImageInfo> WimTool::listImages(const QString &wimPath, QString *error)
 
   QList<WimImageInfo> images = parseImageList(result.stdOut, error);
   if (images.isEmpty() && error != nullptr && error->isEmpty()) {
-    *error = QCoreApplication::translate("lufsus::WimTool", "Failed to read the WIM description");
+    *error = QCoreApplication::translate("lufus::WimTool", "Failed to read the WIM description");
   }
   return images;
 }
@@ -298,7 +298,7 @@ QList<WimImageInfo> WimTool::listImages(const QString &wimPath, QString *error)
 int WimTool::bootIndex(const QString &wimPath, QString *error)
 {
   if (!QFileInfo::exists(wimPath)) {
-    assign(error, QCoreApplication::translate("lufsus::WimTool", "WIM file not found: %1").arg(wimPath));
+    assign(error, QCoreApplication::translate("lufus::WimTool", "WIM file not found: %1").arg(wimPath));
     return -1;
   }
 
@@ -321,7 +321,7 @@ int WimTool::bootIndex(const QString &wimPath, QString *error)
 QStringList WimTool::listFiles(const QString &wimPath, int image, QString *error)
 {
   if (!QFileInfo::exists(wimPath)) {
-    assign(error, QCoreApplication::translate("lufsus::WimTool", "WIM file not found: %1").arg(wimPath));
+    assign(error, QCoreApplication::translate("lufus::WimTool", "WIM file not found: %1").arg(wimPath));
     return {};
   }
 
@@ -367,7 +367,7 @@ QString WimTool::normalizePath(const QString &pathInWim)
 bool WimTool::isSafeWimPath(const QString &pathInWim, QString *error)
 {
   if (pathInWim.isEmpty()) {
-    assign(error, QCoreApplication::translate("lufsus::WimTool", "Empty path inside the image"));
+    assign(error, QCoreApplication::translate("lufus::WimTool", "Empty path inside the image"));
     return false;
   }
 
@@ -375,7 +375,7 @@ bool WimTool::isSafeWimPath(const QString &pathInWim, QString *error)
     //--- Перевод строки внутри пути сломает построчный формат командного файла ---
     if (symbol == QLatin1Char('\n') || symbol == QLatin1Char('\r') ||
         symbol.category() == QChar::Other_Control) {
-      assign(error, QCoreApplication::translate("lufsus::WimTool", "Invalid character in a path: %1")
+      assign(error, QCoreApplication::translate("lufus::WimTool", "Invalid character in a path: %1")
                         .arg(pathInWim));
       return false;
     }
@@ -384,13 +384,13 @@ bool WimTool::isSafeWimPath(const QString &pathInWim, QString *error)
   const QString normalized = normalizePath(pathInWim);
   const QStringList segments = normalized.split(QLatin1Char('/'), Qt::SkipEmptyParts);
   if (segments.isEmpty()) {
-    assign(error, QCoreApplication::translate("lufsus::WimTool", "Invalid path inside the image: %1")
+    assign(error, QCoreApplication::translate("lufus::WimTool", "Invalid path inside the image: %1")
                       .arg(pathInWim));
     return false;
   }
   for (const QString &segment : segments) {
     if (segment == QLatin1String("..")) {
-      assign(error, QCoreApplication::translate("lufsus::WimTool",
+      assign(error, QCoreApplication::translate("lufus::WimTool",
                                                 "Path leaves the image directory: %1")
                         .arg(pathInWim));
       return false;
@@ -408,11 +408,11 @@ bool WimTool::extractPath(const QString &wimPath, int image, const QString &path
     return false;
   }
   if (!QFileInfo::exists(wimPath)) {
-    assign(error, QCoreApplication::translate("lufsus::WimTool", "WIM file not found: %1").arg(wimPath));
+    assign(error, QCoreApplication::translate("lufus::WimTool", "WIM file not found: %1").arg(wimPath));
     return false;
   }
   if (!QDir().mkpath(destDir)) {
-    assign(error, QCoreApplication::translate("lufsus::WimTool", "Failed to create directory: %1")
+    assign(error, QCoreApplication::translate("lufus::WimTool", "Failed to create directory: %1")
                       .arg(destDir));
     return false;
   }
@@ -446,7 +446,7 @@ bool WimTool::buildCommandFile(const QList<WimUpdate> &updates, QString *text, Q
       continue;
     }
     if (update.sourcePath.isEmpty()) {
-      assign(error, QCoreApplication::translate("lufsus::WimTool", "Source file is not set for %1")
+      assign(error, QCoreApplication::translate("lufus::WimTool", "Source file is not set for %1")
                         .arg(update.pathInWim));
       return false;
     }
@@ -466,7 +466,7 @@ bool WimTool::update(const QString &wimPath, int image, const QList<WimUpdate> &
                      const CancelFn &isCancelled, QString *error)
 {
   if (!QFileInfo::exists(wimPath)) {
-    assign(error, QCoreApplication::translate("lufsus::WimTool", "WIM file not found: %1").arg(wimPath));
+    assign(error, QCoreApplication::translate("lufus::WimTool", "WIM file not found: %1").arg(wimPath));
     return false;
   }
 
@@ -491,4 +491,4 @@ bool WimTool::update(const QString &wimPath, int image, const QList<WimUpdate> &
   return true;
 }
 
-}  // namespace lufsus
+}  // namespace lufus

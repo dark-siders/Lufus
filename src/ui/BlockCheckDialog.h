@@ -12,7 +12,7 @@ class QLabel;
 class QProgressBar;
 class QPushButton;
 
-namespace lufsus {
+namespace lufus {
 
 /// Сетка блоков носителя: зелёный — блок прочитан, красный — ошибка чтения
 class BlockMapWidget : public QWidget {
@@ -75,4 +75,4 @@ private:
   bool m_cancelled = false;
 };
 
-} // namespace lufsus
+} // namespace lufus

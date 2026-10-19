@@ -33,6 +33,8 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 | `SystemDiskFilter` | System disk protection (/, /boot, LVM/RAID/LUKS, swap) + internal disk warning |
 | `MountInfo` | Parse `/proc/self/mountinfo` (mount points, ro/rw, btrfs, swap) |
 | `RawWriter` | DD mode: byte-for-byte write, read-back verification, cancel, byte limit |
+| `SecureErase` | Erase mode: overwrites the whole device with zeros or random data (`/dev/urandom`), unmounts first, progress and cancel |
+| `AutorunFiles` | Extended volume label: `autorun.inf` (`[autorun]`, CRLF) + icon in the root of the content partition (ISO/Non bootable) |
 | `BlockChecker` | Parallel block read (up to 32 threads), bad sector map, destructive mode |
 | `PartitionTable` | MBR (4 primary), GPT (primary + backup), CRC32, mixed-endian GUID, hybrid MBR |
 | `IsoImage` | ISO9660 PVD, El Torito boot catalog, hybrid MBR, content size estimation |
@@ -110,6 +112,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 │  - ISO:  IsoWriter::run(job, progress_cb, cancel_cb)        │
 │  - Non bootable: IsoWriter::runFormat(job, ...)             │
 │  - DD:   RawWriter::run(opts, progress_cb, cancel_cb)       │
+│  - Erase: SecureErase::run(opts, progress_cb, cancel_cb)    │
 │  - JSON events: progress (stage, percent|done/total,        │
 │    speed, msg), done / error / cancelled                    │
 └─────────────────────────────────────────────────────────────┘
@@ -119,6 +122,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 ```json
 {"event":"progress","stage":"analysing","percent":0,"speed":0,"message":"Reading image...","device":"/dev/sdb"}
 {"event":"progress","stage":"writing","done":524288000,"total":4294967296,"speed":31457280,"device":"/dev/sdb"}
+{"event":"progress","stage":"erasing","done":1048576000,"total":16000000000,"speed":42000000,"device":"/dev/sdb"}
 {"event":"done","written":123456789,"total":123456789,"verified":true,"device":"/dev/sdb"}
 {"event":"error","message":"...","device":"/dev/sdb"}
 {"event":"cancelled","written":123456789,"device":"/dev/sdb"}
@@ -127,7 +131,9 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 The stage (`stage`) comes from the real write phase (`Stage.kind`), not derived
 from the percentage. On a cancelled write the worker unmounts the device and
 wipes the first and last 1 MiB so the partial image cannot boot (the same
-applies in DD mode — after the first written page).
+applies in DD mode — after the first written page). In Erase mode no rollback is
+needed: cancelling leaves the already overwritten range erased (which is the
+goal), the worker only reports a `cancelled` event with the written byte count.
 
 ---
 

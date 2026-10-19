@@ -10,7 +10,7 @@
 #include <QUrlQuery>
 #include <QXmlStreamReader>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 
@@ -400,4 +400,4 @@ QString fileNameFromUrl(const QUrl& url)
 
 } // namespace windows_iso
 
-} // namespace lufsus
+} // namespace lufus

@@ -2,7 +2,7 @@
 
 #include <QCoreApplication>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 /// Названия этапов переводимые, но функция статическая и вне QObject,
@@ -33,6 +33,8 @@ QString writeStageName(WriteStage stage)
     return stageText("Copying files");
   case WriteStage::Writing:
     return stageText("Writing data");
+  case WriteStage::Erasing:
+    return stageText("Erasing device");
   case WriteStage::Verifying:
     return stageText("Verifying write");
   case WriteStage::Finalising:
@@ -66,6 +68,8 @@ QString writeStageKey(WriteStage stage)
     return QStringLiteral("copying");
   case WriteStage::Writing:
     return QStringLiteral("writing");
+  case WriteStage::Erasing:
+    return QStringLiteral("erasing");
   case WriteStage::Verifying:
     return QStringLiteral("verifying");
   case WriteStage::Finalising:
@@ -97,4 +101,4 @@ QString logLevelName(LogLevel level)
   return QString();
 }
 
-} // namespace lufsus
+} // namespace lufus

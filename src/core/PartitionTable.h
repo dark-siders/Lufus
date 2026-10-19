@@ -6,7 +6,7 @@
 #include <QByteArray>
 #include <QVector>
 
-namespace lufsus {
+namespace lufus {
 
 /// Запись раздела в MBR: primary, без расширенной разметки
 struct MbrPartition {
@@ -109,4 +109,4 @@ public:
   static QString describe(const QVector<MbrPartition> &parts);
 };
 
-} // namespace lufsus
+} // namespace lufus

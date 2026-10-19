@@ -7,7 +7,7 @@
 #include <QLabel>
 #include <QVBoxLayout>
 
-namespace lufsus {
+namespace lufus {
 
 AboutDialog::AboutDialog(QWidget *parent)
     : QDialog(parent)
@@ -52,4 +52,4 @@ AboutDialog::AboutDialog(QWidget *parent)
   setMinimumWidth(460);
 }
 
-} // namespace lufsus
+} // namespace lufus

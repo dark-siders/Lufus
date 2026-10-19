@@ -5,7 +5,7 @@
 
 #include "core/windows/WindowsUnattend.h"
 
-using namespace lufsus;
+using namespace lufus;
 
 class TestWindowsUnattend : public QObject
 {

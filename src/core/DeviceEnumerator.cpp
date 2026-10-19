@@ -14,7 +14,7 @@
 
 #include <unistd.h>
 
-namespace lufsus {
+namespace lufus {
 namespace {
 /// Значение lsblk может быть null, строкой или списком (несколько точек монтирования)
 QStringList stringListField(const QJsonValue &value)
@@ -340,4 +340,4 @@ QFuture<DeviceEnumerator::Result> DeviceEnumerator::enumerateAsync(const Options
   return QtConcurrent::run([options]() { return probeDevices(options); });
 }
 
-} // namespace lufsus
+} // namespace lufus

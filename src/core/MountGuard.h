@@ -6,7 +6,7 @@
 #include <QString>
 #include <functional>
 
-namespace lufsus {
+namespace lufus {
 
 class MountGuard {
 public:
@@ -40,4 +40,4 @@ public:
   static QString createTempDir(const QString &prefix, QString *error);
 };
 
-} // namespace lufsus
+} // namespace lufus

@@ -6,7 +6,7 @@
 
 #include "core/download/WindowsIsoService.h"
 
-namespace lufsus {
+namespace lufus {
 
 class QNetworkHttpClient : public QObject, public HttpClient {
   Q_OBJECT
@@ -21,4 +21,4 @@ class QNetworkHttpClient : public QObject, public HttpClient {
   QNetworkAccessManager nam_;
 };
 
-} // namespace lufsus
+} // namespace lufus

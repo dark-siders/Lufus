@@ -5,7 +5,7 @@
 
 #include <QCoreApplication>
 
-namespace lufsus {
+namespace lufus {
 
 TransformPlan WindowsCustomizer::buildPlan(const Input& input, QString* error)
 {
@@ -36,7 +36,7 @@ TransformPlan WindowsCustomizer::buildPlan(const Input& input, QString* error)
         addLabConfigActions(plan);
     } else if (input.unattendOpts.bypassHardwareChecks && !input.imageInfo.hasBootWim) {
         plan.warnings.append(
-            QCoreApplication::translate("lufsus::WindowsCustomizer",
+            QCoreApplication::translate("lufus::WindowsCustomizer",
                 "boot.wim not found: TPM/Secure Boot/RAM requirements cannot be bypassed offline"));
     }
 
@@ -58,7 +58,7 @@ TransformPlan WindowsCustomizer::buildPlan(const Input& input, QString* error)
         const qint64 required = input.isoSize + plan.estimatedSizeIncrease;
         if (required > input.targetMediaSize) {
             plan.warnings.append(
-                QCoreApplication::translate("lufsus::WindowsCustomizer",
+                QCoreApplication::translate("lufus::WindowsCustomizer",
                     "Estimated size (%1 bytes) exceeds target media size (%2 bytes)")
                     .arg(required).arg(input.targetMediaSize));
         }
@@ -113,7 +113,7 @@ void WindowsCustomizer::addUnattendInjectionActions(TransformPlan& plan,
     const QByteArray unattendXml = WindowsUnattend::generate(opts, &error);
     if (unattendXml.isEmpty()) {
         plan.warnings.append(
-            QCoreApplication::translate("lufsus::WindowsCustomizer",
+            QCoreApplication::translate("lufus::WindowsCustomizer",
                 "Cannot generate autounattend.xml: %1").arg(error));
         return;
     }
@@ -133,11 +133,11 @@ void WindowsCustomizer::addUnattendInjectionActions(TransformPlan& plan,
         action.targetPath = QStringLiteral("sources/$OEM$/$$/Panther/unattend.xml");
         if (!hasPe) {
             plan.warnings.append(
-                QCoreApplication::translate("lufsus::WindowsCustomizer",
+                QCoreApplication::translate("lufus::WindowsCustomizer",
                     "autounattend.xml has no <WindowsPE> section: placing in Panther folder"));
         } else if (!info.hasBootWim) {
             plan.warnings.append(
-                QCoreApplication::translate("lufsus::WindowsCustomizer",
+                QCoreApplication::translate("lufus::WindowsCustomizer",
                     "boot.wim not found: autounattend.xml will be placed on the media as "
                     "sources/$OEM$/$$/Panther/unattend.xml"));
         }
@@ -191,4 +191,4 @@ bool WindowsCustomizer::needsWimTools(const QList<TransformAction>& actions)
     return false;
 }
 
-} // namespace lufsus
+} // namespace lufus

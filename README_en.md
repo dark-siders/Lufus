@@ -26,7 +26,7 @@
 
 | Category | Details |
 |----------|---------|
-| **Write Modes** | ISO (partition + extract), DD-RAW (bit-for-bit copy), Non bootable (partition and format only) |
+| **Write Modes** | ISO (partition + extract), DD-RAW (bit-for-bit copy), Non bootable (partition and format only), Secure erase (overwrite with zeros or random data) |
 | **Partition Schemes** | MBR (4 primary), GPT (with backup GPT) |
 | **Target Systems** | BIOS (legacy), UEFI (with ESP), hybrid images |
 | **Windows Support** | Windows 10 / 11 (tested: 24H2, 25H2, 26H2) |
@@ -54,11 +54,13 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 | ISO write (partition + extract) | ✅ | |
 | DD-RAW + verification | ✅ | |
 | Non bootable (format only) | ✅ | |
+| Secure erase (zeros/random data) | 🟡 | Confirmation is mandatory; no data is left on the device |
 | MBR and GPT | ✅ | |
 | BIOS and UEFI targets | ✅ | |
 | FAT32 / NTFS / exFAT | ✅ | |
 | ext4 | ✅ | Fedora Everything, GPT + UEFI, 4 KB cluster |
 | FAT32 64 KB cluster (Nintendo Switch) | ✅ | |
+| Volume label and icon (`autorun.inf` + `.ico`) | 🟡 | ISO and Non bootable: Windows Explorer shows the label and the icon |
 | Image checksums (MD5/SHA-1/SHA-256) | ✅ | |
 | Verify after ISO write | ✅ | |
 | Windows 10/11: unattend, bypasses, local account | ✅ | |
@@ -77,9 +79,10 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 | `.deb` package | ✅ | |
 | NixOS package | ✅ | |
 | GitLab CI: flake check, build, tests | ✅ | |
+| Save log from the main window | 🟡 | |
 | Cleanup on cancelled write | 🟡 | Unmounts the device and wipes the first/last 1 MiB |
 
-Not implemented: FreeDOS/MS-DOS, Windows To Go, autorun icons, auto-update, full format, persistence other than casper, secure erase, advanced format (512e/4Kn).
+Not implemented: FreeDOS/MS-DOS, Windows To Go, auto-update, full format, persistence other than casper, advanced format (512e/4Kn).
 
 ---
 

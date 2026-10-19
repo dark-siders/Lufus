@@ -16,7 +16,7 @@ class QLabel;
 class QProgressBar;
 class QPushButton;
 
-namespace lufsus {
+namespace lufus {
 
 class FileDownloader;
 class WindowsIsoService;
@@ -78,4 +78,4 @@ class DownloadDialog : public QDialog {
   QFutureWatcher<ImageChecksum::Result>* m_hashWatcher = nullptr;
 };
 
-} // namespace lufsus
+} // namespace lufus

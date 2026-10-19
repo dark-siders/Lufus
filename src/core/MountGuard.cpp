@@ -14,7 +14,7 @@
 
 #include <sys/stat.h>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 int runCommand(const QString &program, const QStringList &arguments, QString *error)
@@ -22,7 +22,7 @@ int runCommand(const QString &program, const QStringList &arguments, QString *er
   const QString resolved = QStandardPaths::findExecutable(program);
   if (resolved.isEmpty()) {
     if (error != nullptr) {
-      *error = QCoreApplication::translate("lufsus", "Utility %1 not found").arg(program);
+      *error = QCoreApplication::translate("lufus", "Utility %1 not found").arg(program);
     }
     return -1;
   }
@@ -31,7 +31,7 @@ int runCommand(const QString &program, const QStringList &arguments, QString *er
   process.start(resolved, arguments);
   if (!process.waitForStarted(10000)) {
     if (error != nullptr) {
-      *error = QCoreApplication::translate("lufsus", "Failed to launch %1: %2").arg(program, process.errorString());
+      *error = QCoreApplication::translate("lufus", "Failed to launch %1: %2").arg(program, process.errorString());
     }
     return -1;
   }
@@ -39,13 +39,13 @@ int runCommand(const QString &program, const QStringList &arguments, QString *er
     process.kill();
     process.waitForFinished(2000);
     if (error != nullptr) {
-      *error = QCoreApplication::translate("lufsus", "%1 did not finish").arg(program);
+      *error = QCoreApplication::translate("lufus", "%1 did not finish").arg(program);
     }
     return -1;
   }
   if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
     if (error != nullptr) {
-      *error = QCoreApplication::translate("lufsus", "%1: %2").arg(program,
+      *error = QCoreApplication::translate("lufus", "%1: %2").arg(program,
                                  QString::fromLocal8Bit(process.readAllStandardError()).trimmed());
     }
     return process.exitCode();
@@ -92,7 +92,7 @@ MountGuard::Result MountGuard::unmount(const QString &mountPoint, bool lazy, con
 {
   Result result;
   if (mountPoint.isEmpty()) {
-    result.error = QCoreApplication::translate("lufsus::MountGuard", "Empty mount point");
+    result.error = QCoreApplication::translate("lufus::MountGuard", "Empty mount point");
     return result;
   }
 
@@ -110,7 +110,7 @@ MountGuard::Result MountGuard::unmount(const QString &mountPoint, bool lazy, con
   }
 
   if (log) {
-    log(QCoreApplication::translate("lufsus", "Unmounted: %1").arg(mountPoint));
+    log(QCoreApplication::translate("lufus", "Unmounted: %1").arg(mountPoint));
   }
   result.ok = true;
   return result;
@@ -122,12 +122,12 @@ MountGuard::Result MountGuard::unmountAll(const QString &devicePath, const LogFn
 
   QStringList points = busyMountPoints(devicePath);
   if (log && !points.isEmpty()) {
-    log(QCoreApplication::translate("lufsus", "Device is busy: %1").arg(points.join(QStringLiteral(", "))));
+    log(QCoreApplication::translate("lufus", "Device is busy: %1").arg(points.join(QStringLiteral(", "))));
   }
 
   for (const QString &point : std::as_const(points)) {
     if (protectedMountPoints().contains(point)) {
-      result.error = QCoreApplication::translate("lufsus", "Mount point %1 is a system mount, refusing to unmount").arg(point);
+      result.error = QCoreApplication::translate("lufus", "Mount point %1 is a system mount, refusing to unmount").arg(point);
       return result;
     }
   }
@@ -157,7 +157,7 @@ MountGuard::Result MountGuard::mount(const QString &devicePath,
   const QFileInfo dirInfo(mountPoint);
   if (!dirInfo.exists() || !dirInfo.isDir()) {
     if (!QDir().mkpath(mountPoint)) {
-      result.error = QCoreApplication::translate("lufsus", "Failed to create directory %1").arg(mountPoint);
+      result.error = QCoreApplication::translate("lufus", "Failed to create directory %1").arg(mountPoint);
       return result;
     }
   }
@@ -176,12 +176,12 @@ MountGuard::Result MountGuard::mount(const QString &devicePath,
 
   QString error;
   if (runCommand(QStringLiteral("mount"), arguments, &error) != 0) {
-    result.error = error.isEmpty() ? QCoreApplication::translate("lufsus", "Failed to mount %1").arg(devicePath) : error;
+    result.error = error.isEmpty() ? QCoreApplication::translate("lufus", "Failed to mount %1").arg(devicePath) : error;
     return result;
   }
 
   if (log) {
-    log(QCoreApplication::translate("lufsus", "Mounted: %1 -> %2 (%3)")
+    log(QCoreApplication::translate("lufus", "Mounted: %1 -> %2 (%3)")
             .arg(devicePath, mountPoint, FilesystemFormatter::filesystemType(kind)));
   }
   result.ok = true;
@@ -193,7 +193,7 @@ MountGuard::Result MountGuard::verifyUnmounted(const QString &devicePath)
   Result result;
   const QStringList points = busyMountPoints(devicePath);
   if (!points.isEmpty()) {
-    result.error = QCoreApplication::translate("lufsus", "Device is still mounted: %1").arg(points.join(QStringLiteral(", ")));
+    result.error = QCoreApplication::translate("lufus", "Device is still mounted: %1").arg(points.join(QStringLiteral(", ")));
     return result;
   }
   result.ok = true;
@@ -223,9 +223,9 @@ QString MountGuard::createTempDir(const QString &prefix, QString *error)
   }
 
   if (error != nullptr) {
-    *error = QCoreApplication::translate("lufsus", "Failed to create a temporary mount directory under %1").arg(base);
+    *error = QCoreApplication::translate("lufus", "Failed to create a temporary mount directory under %1").arg(base);
   }
   return QString();
 }
 
-} // namespace lufsus
+} // namespace lufus

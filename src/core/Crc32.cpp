@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 /// Таблица строится один раз: 256 значений для отражённого полинома
@@ -44,4 +44,4 @@ quint32 crc32WithZeroedField(const QByteArray &data, int offset, int length)
   return crc32(copy);
 }
 
-} // namespace lufsus
+} // namespace lufus

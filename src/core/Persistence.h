@@ -9,7 +9,7 @@
 
 #include <functional>
 
-namespace lufsus {
+namespace lufus {
 
 class Persistence
 {
@@ -44,4 +44,4 @@ public:
                             const LogFn &log = nullptr, const CancelFn &cancelled = nullptr);
 };
 
-} // namespace lufsus
+} // namespace lufus

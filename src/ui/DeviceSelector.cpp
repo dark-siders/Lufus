@@ -11,7 +11,7 @@
 #include <QStandardItemModel>
 #include <QToolButton>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 
@@ -219,4 +219,4 @@ void DeviceSelector::retranslate()
   }
 }
 
-} // namespace lufsus
+} // namespace lufus

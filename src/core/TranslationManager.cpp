@@ -8,7 +8,7 @@
 #include <QStandardPaths>
 #include <QDebug>
 
-namespace lufsus {
+namespace lufus {
 
 TranslationManager::TranslationManager(QObject *parent)
     : QObject(parent)
@@ -84,4 +84,4 @@ TranslationManager::Language TranslationManager::currentLanguage() const
     return m_currentLanguage;
 }
 
-} // namespace lufsus
+} // namespace lufus

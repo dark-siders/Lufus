@@ -12,7 +12,7 @@ class QComboBox;
 class QLabel;
 class QToolButton;
 
-namespace lufsus {
+namespace lufus {
 
 class DeviceSelector : public QWidget {
   Q_OBJECT
@@ -40,7 +40,7 @@ public:
 Q_SIGNALS:
   void selectionChanged(bool valid);
   void refreshRequested();
-  void badBlocksRequested(const lufsus::DeviceInfo &device);
+  void badBlocksRequested(const lufus::DeviceInfo &device);
   void includeInternalToggled(bool checked);
 
 private:
@@ -56,4 +56,4 @@ private:
   QList<MountEntry> m_mounts;
 };
 
-} // namespace lufsus
+} // namespace lufus

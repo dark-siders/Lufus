@@ -16,7 +16,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-using namespace lufsus;
+using namespace lufus;
 
 namespace {
 

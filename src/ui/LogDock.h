@@ -8,7 +8,7 @@
 class QPlainTextEdit;
 class QToolButton;
 
-namespace lufsus {
+namespace lufus {
 
 class LogDock : public QWidget {
   Q_OBJECT
@@ -38,4 +38,4 @@ private:
   QPlainTextEdit *m_view = nullptr;
 };
 
-} // namespace lufsus
+} // namespace lufus

@@ -7,7 +7,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace lufsus {
+namespace lufus {
 
 /// Минимальный, но корректный по структуре образ ISO9660 для проверок разбора
 class IsoImageBuilder {
@@ -35,4 +35,4 @@ public:
   static QByteArray build(const Options &options);
 };
 
-} // namespace lufsus
+} // namespace lufus

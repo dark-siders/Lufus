@@ -7,7 +7,7 @@
 #include <QStringList>
 #include <functional>
 
-namespace lufsus {
+namespace lufus {
 
 class BootloaderInstaller {
 public:
@@ -54,4 +54,4 @@ public:
                                   const CancelFn &cancelled = {});
 };
 
-} // namespace lufsus
+} // namespace lufus

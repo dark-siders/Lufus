@@ -6,11 +6,12 @@
 #include <QWidget>
 
 class QComboBox;
+class QCheckBox;
 class QLabel;
 class QLineEdit;
 class QToolButton;
 
-namespace lufsus {
+namespace lufus {
 
 class ImageOptionsPanel : public QWidget {
   Q_OBJECT
@@ -25,6 +26,10 @@ public:
   /// Режим «Non bootable»: target system выключен, ФС ограничен читаемыми
   /// Windows (FAT32/NTFS/exFAT, без ext4)
   void setFormatMode(bool formatMode);
+  /// autorun.inf + иконка дописываются только в ISO/Non bootable: в DD и
+  /// стирании файлы в корень не добавляются
+  void setExtendedLabelAvailable(bool available);
+  bool extendedLabel() const;
 
   void setVolumeLabel(const QString &label);
   QString volumeLabel() const;
@@ -62,10 +67,12 @@ private:
   QLabel *m_labelCaption = nullptr;
   QToolButton *m_labelInfo = nullptr;
   QLineEdit *m_labelEdit = nullptr;
+  QCheckBox *m_extendedLabelCheck = nullptr;
 
   bool m_active = false;
   bool m_ddMode = false;
   bool m_formatMode = false;
+  bool m_extendedLabelAvailable = true;
 };
 
-} // namespace lufsus
+} // namespace lufus

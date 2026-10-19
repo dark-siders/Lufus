@@ -6,7 +6,7 @@
 
 #include <functional>
 
-namespace lufsus {
+namespace lufus {
 
 //--- Алгоритмы, которые показывает Rufus ---
 enum class ChecksumAlgorithm {
@@ -44,4 +44,4 @@ public:
   static bool algorithmForHexLength(int length, ChecksumAlgorithm *algorithm);
 };
 
-} // namespace lufsus
+} // namespace lufus

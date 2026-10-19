@@ -4,7 +4,7 @@
 #include <QStringList>
 #include <functional>
 
-namespace lufsus {
+namespace lufus {
 
 class GrubTool
 {
@@ -41,4 +41,4 @@ public:
                               const CancelFn &cancelled);
 };
 
-} // namespace lufsus
+} // namespace lufus

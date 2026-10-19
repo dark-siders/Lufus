@@ -10,7 +10,7 @@
 
 #include <sys/stat.h>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 bool isPowerOfTwo(quint32 value)
@@ -133,35 +133,35 @@ quint32 FilesystemFormatter::suggestedClusterSize(FileSystemKind kind, quint64 p
 QString FilesystemFormatter::validate(const Request &request)
 {
   if (request.devicePath.trimmed().isEmpty()) {
-    return QCoreApplication::translate("lufsus::FilesystemFormatter", "No partition given for formatting");
+    return QCoreApplication::translate("lufus::FilesystemFormatter", "No partition given for formatting");
   }
   if (!request.devicePath.startsWith(QLatin1String("/dev/"))) {
-    return QCoreApplication::translate("lufsus::FilesystemFormatter", "Partition path must start with /dev/: %1").arg(request.devicePath);
+    return QCoreApplication::translate("lufus::FilesystemFormatter", "Partition path must start with /dev/: %1").arg(request.devicePath);
   }
 
   const quint32 minSize = minClusterSize(request.kind);
   const quint32 maxSize = maxClusterSize(request.kind);
 
   if (request.clusterSize < minSize || request.clusterSize > maxSize) {
-    return QCoreApplication::translate("lufsus::FilesystemFormatter", "Cluster size %1 is outside the %2-%3 range for %4")
+    return QCoreApplication::translate("lufus::FilesystemFormatter", "Cluster size %1 is outside the %2-%3 range for %4")
         .arg(request.clusterSize)
         .arg(minSize)
         .arg(maxSize)
         .arg(fileSystemName(request.kind));
   }
   if (!isPowerOfTwo(request.clusterSize)) {
-    return QCoreApplication::translate("lufsus::FilesystemFormatter", "Cluster size %1 must be a power of two for %2")
+    return QCoreApplication::translate("lufus::FilesystemFormatter", "Cluster size %1 must be a power of two for %2")
         .arg(request.clusterSize)
         .arg(fileSystemName(request.kind));
   }
   if (request.sectorSize != 0 && (request.clusterSize % request.sectorSize) != 0) {
-    return QCoreApplication::translate("lufsus::FilesystemFormatter", "Cluster size %1 is not a multiple of the %2 sector size")
+    return QCoreApplication::translate("lufus::FilesystemFormatter", "Cluster size %1 is not a multiple of the %2 sector size")
         .arg(request.clusterSize)
         .arg(request.sectorSize);
   }
 
   if (request.kind == FileSystemKind::Fat32 && request.clusterSize < 512) {
-    return QCoreApplication::translate("lufsus::FilesystemFormatter", "FAT32 does not support a cluster smaller than 512 bytes");
+    return QCoreApplication::translate("lufus::FilesystemFormatter", "FAT32 does not support a cluster smaller than 512 bytes");
   }
 
   return QString();
@@ -223,7 +223,7 @@ FilesystemFormatter::Result FilesystemFormatter::run(const Request &request, con
   }
 
   if (!QFileInfo::exists(request.devicePath)) {
-    result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "Partition not found: %1").arg(request.devicePath);
+    result.error = QCoreApplication::translate("lufus::FilesystemFormatter", "Partition not found: %1").arg(request.devicePath);
     return result;
   }
 
@@ -232,7 +232,7 @@ FilesystemFormatter::Result FilesystemFormatter::run(const Request &request, con
   struct stat deviceStat {};
   if (::stat(QFile::encodeName(request.devicePath).constData(), &deviceStat) != 0
       || !S_ISBLK(deviceStat.st_mode)) {
-    result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "Not a block device: %1")
+    result.error = QCoreApplication::translate("lufus::FilesystemFormatter", "Not a block device: %1")
                        .arg(request.devicePath);
     return result;
   }
@@ -240,20 +240,20 @@ FilesystemFormatter::Result FilesystemFormatter::run(const Request &request, con
   const QString resolved =
       QStandardPaths::findExecutable(command.program);
   if (resolved.isEmpty()) {
-    result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "Utility %1 not found: install %2 or dosfstools/exfatprogs/e2fsprogs")
+    result.error = QCoreApplication::translate("lufus::FilesystemFormatter", "Utility %1 not found: install %2 or dosfstools/exfatprogs/e2fsprogs")
                        .arg(command.program, fileSystemName(request.kind));
     return result;
   }
 
   result.commandLine = QStringLiteral("%1 %2").arg(command.program, command.arguments.join(QLatin1Char(' ')));
   if (log) {
-    log(QCoreApplication::translate("lufsus::FilesystemFormatter", "Creating %1: %2").arg(fileSystemName(request.kind), result.commandLine));
+    log(QCoreApplication::translate("lufus::FilesystemFormatter", "Creating %1: %2").arg(fileSystemName(request.kind), result.commandLine));
   }
 
   QProcess process;
   process.start(resolved, command.arguments);
   if (!process.waitForStarted(10000)) {
-    result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "Failed to launch %1: %2").arg(command.program, process.errorString());
+    result.error = QCoreApplication::translate("lufus::FilesystemFormatter", "Failed to launch %1: %2").arg(command.program, process.errorString());
     return result;
   }
   //--- Ожидание mkfs опрашивается срезу: раньше waitForFinished(10 мин) молча
@@ -265,14 +265,14 @@ FilesystemFormatter::Result FilesystemFormatter::run(const Request &request, con
       process.kill();
       process.waitForFinished(2000);
       result.cancelled = true;
-      result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "%1 cancelled")
+      result.error = QCoreApplication::translate("lufus::FilesystemFormatter", "%1 cancelled")
                          .arg(command.program);
       return result;
     }
     if (waitTimer.elapsed() > 10 * 60 * 1000) {
       process.kill();
       process.waitForFinished(2000);
-      result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "%1 did not finish within 10 minutes").arg(command.program);
+      result.error = QCoreApplication::translate("lufus::FilesystemFormatter", "%1 did not finish within 10 minutes").arg(command.program);
       return result;
     }
   }
@@ -284,7 +284,7 @@ FilesystemFormatter::Result FilesystemFormatter::run(const Request &request, con
   }
 
   if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
-    result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "%1 exited with code %2: %3")
+    result.error = QCoreApplication::translate("lufus::FilesystemFormatter", "%1 exited with code %2: %3")
                        .arg(command.program)
                        .arg(process.exitCode())
                        .arg(output.trimmed());
@@ -300,4 +300,4 @@ QString FilesystemFormatter::sanitizedLabel(FileSystemKind kind, const QString &
   return sanitizeLabel(label, maxLabelLength(kind));
 }
 
-} // namespace lufsus
+} // namespace lufus

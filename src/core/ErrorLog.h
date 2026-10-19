@@ -11,7 +11,7 @@
 
 #include <QString>
 
-namespace lufsus {
+namespace lufus {
 
 class ErrorLog
 {
@@ -63,4 +63,4 @@ private:
   static bool s_enabled;
 };
 
-}  // namespace lufsus
+}  // namespace lufus

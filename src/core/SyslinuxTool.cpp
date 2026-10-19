@@ -8,7 +8,7 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 
@@ -24,7 +24,7 @@ SyslinuxTool::Result runProcess(const QString &executable, const QStringList &ar
   process.setProcessChannelMode(QProcess::MergedChannels);
   process.start(executable, arguments);
   if (!process.waitForStarted(10000)) {
-    result.error = QCoreApplication::translate("lufsus::SyslinuxTool",
+    result.error = QCoreApplication::translate("lufus::SyslinuxTool",
                                                "Failed to start %1: %2")
                        .arg(executable, process.errorString());
     return result;
@@ -41,7 +41,7 @@ SyslinuxTool::Result runProcess(const QString &executable, const QStringList &ar
       process.kill();
       process.waitForFinished(5000);
       result.cancelled = true;
-      result.error = QCoreApplication::translate("lufsus::SyslinuxTool", "Syslinux install cancelled");
+      result.error = QCoreApplication::translate("lufus::SyslinuxTool", "Syslinux install cancelled");
       return result;
     }
     if (process.waitForFinished(200)) {
@@ -52,7 +52,7 @@ SyslinuxTool::Result runProcess(const QString &executable, const QStringList &ar
     if (elapsed >= timeoutMs) {
       process.kill();
       process.waitForFinished(5000);
-      result.error = QCoreApplication::translate("lufsus::SyslinuxTool", "%1 timed out").arg(executable);
+      result.error = QCoreApplication::translate("lufus::SyslinuxTool", "%1 timed out").arg(executable);
       return result;
     }
   }
@@ -66,7 +66,7 @@ SyslinuxTool::Result runProcess(const QString &executable, const QStringList &ar
   }
 
   if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
-    result.error = QCoreApplication::translate("lufsus::SyslinuxTool", "%1 exited with code %2")
+    result.error = QCoreApplication::translate("lufus::SyslinuxTool", "%1 exited with code %2")
                        .arg(executable)
                        .arg(process.exitCode());
     return result;
@@ -205,19 +205,19 @@ SyslinuxTool::Result SyslinuxTool::install(const QString &partitionPath, const Q
 
   if (cancelled != nullptr && cancelled()) {
     result.cancelled = true;
-    result.error = QCoreApplication::translate("lufsus::SyslinuxTool", "Syslinux install cancelled");
+    result.error = QCoreApplication::translate("lufus::SyslinuxTool", "Syslinux install cancelled");
     return result;
   }
 
   if (!isSafeDirectory(directory)) {
-    result.error = QCoreApplication::translate("lufsus::SyslinuxTool", "Unsafe syslinux directory: %1")
+    result.error = QCoreApplication::translate("lufus::SyslinuxTool", "Unsafe syslinux directory: %1")
                        .arg(directory);
     return result;
   }
 
   const Info info = locate();
   if (!info.valid()) {
-    result.error = QCoreApplication::translate("lufsus::SyslinuxTool",
+    result.error = QCoreApplication::translate("lufus::SyslinuxTool",
                                                "syslinux not found: BIOS boot cannot be installed");
     return result;
   }
@@ -225,10 +225,10 @@ SyslinuxTool::Result SyslinuxTool::install(const QString &partitionPath, const Q
   const QString dir = normalizeDirectory(directory);
   if (log != nullptr) {
     if (!info.version.isEmpty()) {
-      log(QCoreApplication::translate("lufsus::SyslinuxTool", "Using syslinux %1")
+      log(QCoreApplication::translate("lufus::SyslinuxTool", "Using syslinux %1")
               .arg(info.version));
     } else {
-      log(QCoreApplication::translate("lufsus::SyslinuxTool", "Using syslinux: %1")
+      log(QCoreApplication::translate("lufus::SyslinuxTool", "Using syslinux: %1")
               .arg(info.executable));
     }
   }
@@ -244,14 +244,14 @@ SyslinuxTool::Result SyslinuxTool::installModules(const QString &mountPoint, con
   Result result;
 
   if (!isSafeDirectory(directory)) {
-    result.error = QCoreApplication::translate("lufsus::SyslinuxTool", "Unsafe syslinux directory: %1")
+    result.error = QCoreApplication::translate("lufus::SyslinuxTool", "Unsafe syslinux directory: %1")
                        .arg(directory);
     return result;
   }
 
   const Info info = locate();
   if (!info.valid() || info.shareDir.isEmpty()) {
-    result.error = QCoreApplication::translate("lufsus::SyslinuxTool",
+    result.error = QCoreApplication::translate("lufus::SyslinuxTool",
                                                "syslinux module directory not found");
     return result;
   }
@@ -264,7 +264,7 @@ SyslinuxTool::Result SyslinuxTool::installModules(const QString &mountPoint, con
   const QString targetDir = relative.isEmpty() ? mountPoint
                                                : QDir(mountPoint).filePath(relative);
   if (!QDir().mkpath(targetDir)) {
-    result.error = QCoreApplication::translate("lufsus::SyslinuxTool", "Failed to create directory: %1")
+    result.error = QCoreApplication::translate("lufus::SyslinuxTool", "Failed to create directory: %1")
                        .arg(targetDir);
     return result;
   }
@@ -276,12 +276,12 @@ SyslinuxTool::Result SyslinuxTool::installModules(const QString &mountPoint, con
   for (const QString &module : modules) {
     const QString target = QDir(targetDir).filePath(module);
     if (QFileInfo::exists(target) && !QFile::remove(target)) {
-      result.error = QCoreApplication::translate("lufsus::SyslinuxTool", "Failed to replace module: %1")
+      result.error = QCoreApplication::translate("lufus::SyslinuxTool", "Failed to replace module: %1")
                          .arg(module);
       return result;
     }
     if (!QFile::copy(source.filePath(module), target)) {
-      result.error = QCoreApplication::translate("lufsus::SyslinuxTool", "Failed to copy module: %1")
+      result.error = QCoreApplication::translate("lufus::SyslinuxTool", "Failed to copy module: %1")
                          .arg(module);
       return result;
     }
@@ -289,7 +289,7 @@ SyslinuxTool::Result SyslinuxTool::installModules(const QString &mountPoint, con
   }
 
   if (log != nullptr) {
-    log(QCoreApplication::translate("lufsus::SyslinuxTool", "Syslinux modules copied: %1")
+    log(QCoreApplication::translate("lufus::SyslinuxTool", "Syslinux modules copied: %1")
             .arg(copied));
   }
 
@@ -303,7 +303,7 @@ SyslinuxTool::Result SyslinuxTool::ensureConfig(const QString &mountPoint, const
   Result result;
 
   if (mountPoint.isEmpty() || !isSafeDirectory(directory)) {
-    result.error = QCoreApplication::translate("lufsus::SyslinuxTool", "Unsafe syslinux directory: %1")
+    result.error = QCoreApplication::translate("lufus::SyslinuxTool", "Unsafe syslinux directory: %1")
                        .arg(directory);
     return result;
   }
@@ -327,7 +327,7 @@ SyslinuxTool::Result SyslinuxTool::ensureConfig(const QString &mountPoint, const
   if (!QFileInfo::exists(isolinuxCfg)) {
     //--- Конфига нет: не ошибка, но BIOS-меню может не появиться ---
     if (log != nullptr) {
-      log(QCoreApplication::translate("lufsus::SyslinuxTool",
+      log(QCoreApplication::translate("lufus::SyslinuxTool",
                                       "No syslinux/isolinux config found in %1")
               .arg(normalized));
     }
@@ -337,12 +337,12 @@ SyslinuxTool::Result SyslinuxTool::ensureConfig(const QString &mountPoint, const
 
   if (!QFile::copy(isolinuxCfg, syslinuxCfg)) {
     result.error = QCoreApplication::translate(
-        "lufsus::SyslinuxTool", "Failed to create syslinux.cfg from isolinux.cfg");
+        "lufus::SyslinuxTool", "Failed to create syslinux.cfg from isolinux.cfg");
     return result;
   }
 
   if (log != nullptr) {
-    log(QCoreApplication::translate("lufsus::SyslinuxTool",
+    log(QCoreApplication::translate("lufus::SyslinuxTool",
                                     "Created syslinux.cfg from isolinux.cfg"));
   }
 
@@ -350,4 +350,4 @@ SyslinuxTool::Result SyslinuxTool::ensureConfig(const QString &mountPoint, const
   return result;
 }
 
-} // namespace lufsus
+} // namespace lufus

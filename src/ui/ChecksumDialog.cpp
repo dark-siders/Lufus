@@ -11,7 +11,7 @@
 #include <QVBoxLayout>
 #include <QtConcurrent>
 
-namespace lufsus {
+namespace lufus {
 
 ChecksumDialog::ChecksumDialog(const QString &imagePath, QWidget *parent)
     : QDialog(parent), m_imagePath(imagePath)
@@ -172,4 +172,4 @@ void ChecksumDialog::updateMatch()
   }
 }
 
-} // namespace lufsus
+} // namespace lufus

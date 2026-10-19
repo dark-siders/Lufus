@@ -4,14 +4,15 @@
 #include <QList>
 #include <QString>
 
-namespace lufsus {
+namespace lufus {
 
-//--- Режим записи: распаковка образа с разметкой, побайтовое копирование
-//    или форматирование без образа (Non bootable) ---
+//--- Режим записи: распаковка образа с разметкой, побайтовое копирование,
+//    форматирование без образа (Non bootable) или безопасное стирание ---
 enum class WriteMode {
   Iso,    ///< ISO: создать разделы, ФС и скопировать содержимое образа
   DdRaw,  ///< DD: скопировать образ на носитель байт в байт
-  Format  ///< Non bootable: разметка и ФС без образа и загрузчика
+  Format, ///< Non bootable: разметка и ФС без образа и загрузчика
+  Erase   ///< Secure erase: перезапись всего носителя нулями/random
 };
 
 enum class PartitionScheme { Mbr, Gpt };
@@ -52,4 +53,4 @@ QString formatSpeed(quint64 bytesPerSecond);
 /// «00:01:23»
 QString formatDuration(qint64 milliseconds);
 
-} // namespace lufsus
+} // namespace lufus

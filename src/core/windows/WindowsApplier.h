@@ -8,7 +8,7 @@
 
 #include <functional>
 
-namespace lufsus {
+namespace lufus {
 
 /// Правка boot.wim на месте: офлайн-реестр SYSTEM и Autounattend.xml внутри образа.
 ///
@@ -49,4 +49,4 @@ public:
     static QString missingReason();
 };
 
-}  // namespace lufsus
+}  // namespace lufus

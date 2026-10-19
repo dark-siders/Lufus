@@ -18,13 +18,13 @@ private Q_SLOTS:
     file.resize(4 * 1024 * 1024);
     file.close();
 
-    lufsus::BlockCheckDialog dialog;
+    lufus::BlockCheckDialog dialog;
     dialog.setDevicePath(device);
     QCOMPARE(dialog.devicePath(), device);
     QVERIFY(dialog.isNonDestructive());
 
-    QSignalSpy progressSpy(&dialog, &lufsus::BlockCheckDialog::progressChanged);
-    QSignalSpy logSpy(&dialog, &lufsus::BlockCheckDialog::logMessage);
+    QSignalSpy progressSpy(&dialog, &lufus::BlockCheckDialog::progressChanged);
+    QSignalSpy logSpy(&dialog, &lufus::BlockCheckDialog::logMessage);
 
     auto *start = dialog.findChild<QPushButton *>();
     QVERIFY(start != nullptr);

@@ -8,7 +8,7 @@
 
 #include "core/windows/WindowsUnattend.h"
 
-namespace lufsus {
+namespace lufus {
 
 WindowsOptionsPanel::WindowsOptionsPanel(const UnattendOptions& options, QWidget* parent)
     : QDialog(parent)
@@ -255,4 +255,4 @@ void WindowsOptionsPanel::onAccepted()
     accept();
 }
 
-} // namespace lufsus
+} // namespace lufus

@@ -2,7 +2,7 @@
 
 #include "core/Types.h"
 
-namespace lufsus {
+namespace lufus {
 
 QString DeviceInfo::displayName() const
 {
@@ -45,4 +45,4 @@ QString DeviceInfo::detailText() const
   return parts.join(QStringLiteral("  "));
 }
 
-} // namespace lufsus
+} // namespace lufus

@@ -6,7 +6,7 @@
 
 #include "core/windows/UnattendOptions.h"
 
-namespace lufsus {
+namespace lufus {
 
 /// Генератор autounattend.xml для офлайн-модификации Windows
 ///
@@ -29,4 +29,4 @@ private:
     static QString buildUnattendXml(const UnattendOptions& opts);
 };
 
-} // namespace lufsus
+} // namespace lufus

@@ -118,6 +118,8 @@ set(LUFUS_SOURCES
   src/core/GrubTool.cpp
   src/core/BootloaderInstaller.cpp
   src/core/Persistence.cpp
+  src/core/AutorunFiles.cpp
+  src/core/SecureErase.cpp
   src/core/RootAuthority.cpp
   src/core/TranslationManager.cpp
   src/core/ErrorLog.cpp
@@ -175,6 +177,8 @@ set(LUFUS_HEADERS
   src/core/GrubTool.h
   src/core/BootloaderInstaller.h
   src/core/Persistence.h
+  src/core/AutorunFiles.h
+  src/core/SecureErase.h
   src/core/RootAuthority.h
   src/core/TranslationManager.h
 

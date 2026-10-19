@@ -8,7 +8,7 @@
 #include <QList>
 #include <QString>
 
-namespace lufsus {
+namespace lufus {
 
 enum class DeviceRisk {
   Safe,                  ///< можно писать без дополнительных вопросов
@@ -40,4 +40,4 @@ public:
   static bool isInsideProtectedPath(const QString &mountPoint);
 };
 
-} // namespace lufsus
+} // namespace lufus

@@ -5,6 +5,7 @@
 #include "core/BlockChecker.h"
 #include "core/MountInfo.h"
 #include "core/RawWriter.h"
+#include "core/SecureErase.h"
 #include "core/SystemDiskFilter.h"
 #include "core/Types.h"
 #include "core/IsoWriter.h"
@@ -193,7 +194,7 @@ int runPrivilegedWorker()
 {
   //--- Вспомогательная: отправить JSON-ошибку и выйти с кодом ---
   auto sendErrorAndExit = [](const QString &msg, int code) -> int {
-    lufsus::ErrorLog::write(lufsus::LogLevel::Error, msg);
+    lufus::ErrorLog::write(lufus::LogLevel::Error, msg);
     QJsonObject event;
     event.insert(QStringLiteral("event"), QStringLiteral("error"));
     event.insert(QStringLiteral("message"), msg);
@@ -219,7 +220,7 @@ int runPrivilegedWorker()
   }
 
   QString error;
-  lufsus::WriteJob job = lufsus::WriteJob::fromJson(payload, &error);
+  lufus::WriteJob job = lufus::WriteJob::fromJson(payload, &error);
   if (!error.isEmpty()) {
     return sendErrorAndExit(error, 2);
   }
@@ -275,7 +276,8 @@ int runPrivilegedWorker()
   //    или не является блочным узлом, — отказ. Молчаливой записи ниже по коду
   //    нет: раньше устройство вне enumeration просто пропускало assess и писалось ---
   QString revalError;
-  const bool needsImage = job.mode != lufsus::WriteMode::Format;
+  const bool needsImage = job.mode != lufus::WriteMode::Format
+                          && job.mode != lufus::WriteMode::Erase;
   if (needsImage && !QFileInfo::exists(job.imagePath)) {
     revalError = QCoreApplication::translate("main", "Image not found: %1").arg(job.imagePath);
   }
@@ -319,17 +321,17 @@ int runPrivilegedWorker()
   //    вызывается): Forbidden остаётся жёстким отказом, RequiresConfirmation
   //    (запись на внутренний диск) GUI подтверждает до запуска воркера ---
   if (revalError.isEmpty()) {
-    lufsus::DeviceEnumerator::Options probeOptions;
+    lufus::DeviceEnumerator::Options probeOptions;
     probeOptions.includeInternal = true;
-    const lufsus::DeviceEnumerator::Result devResult =
-        lufsus::DeviceEnumerator::probeDevices(probeOptions);
+    const lufus::DeviceEnumerator::Result devResult =
+        lufus::DeviceEnumerator::probeDevices(probeOptions);
     if (!devResult.error.isEmpty()) {
       //--- lsblk упал: проверить носитель невозможно — отказ, а не запись вслепую ---
       revalError = QCoreApplication::translate("main", "Device probe failed: %1").arg(devResult.error);
     } else {
-      const QList<lufsus::MountEntry> mounts = lufsus::MountInfo::read();
-      const lufsus::DeviceInfo *target = nullptr;
-      for (const lufsus::DeviceInfo &dev : devResult.devices) {
+      const QList<lufus::MountEntry> mounts = lufus::MountInfo::read();
+      const lufus::DeviceInfo *target = nullptr;
+      for (const lufus::DeviceInfo &dev : devResult.devices) {
         if (dev.path == job.devicePath
             || QFileInfo(dev.path).canonicalFilePath() == canonicalDevice) {
           target = &dev;
@@ -342,8 +344,8 @@ int runPrivilegedWorker()
         revalError = QCoreApplication::translate("main", "Device is not in the system disk list: %1")
                          .arg(job.devicePath);
       } else {
-        const lufsus::DeviceAssessment assessment =
-            lufsus::SystemDiskFilter::assess(*target, mounts);
+        const lufus::DeviceAssessment assessment =
+            lufus::SystemDiskFilter::assess(*target, mounts);
         if (assessment.isForbidden()) {
           revalError = QCoreApplication::translate("main", "Write forbidden: %1").arg(assessment.reason);
         }
@@ -352,7 +354,7 @@ int runPrivilegedWorker()
   }
 
   if (!revalError.isEmpty()) {
-    lufsus::ErrorLog::write(lufsus::LogLevel::Error, revalError);
+    lufus::ErrorLog::write(lufus::LogLevel::Error, revalError);
     event.insert(QStringLiteral("event"), QStringLiteral("error"));
     event.insert(QStringLiteral("message"), revalError);
     event.insert(QStringLiteral("device"), job.devicePath);
@@ -364,17 +366,17 @@ int runPrivilegedWorker()
   }
   job.deviceRdev = deviceRdev;
 
-  if (job.mode == lufsus::WriteMode::DdRaw) {
+  if (job.mode == lufus::WriteMode::DdRaw) {
     //--- Режим DD: копируем образ блоками, затем по требованию читаем носитель обратно ---
-    lufsus::RawWriter::Options options;
+    lufus::RawWriter::Options options;
     options.imagePath = job.imagePath;
     options.devicePath = job.devicePath;
     options.expectedRdev = job.deviceRdev;
     options.verify = job.verifyAfterWrite;
 
-    const lufsus::RawWriter::Limits limits = lufsus::RawWriter::checkLimits(options);
+    const lufus::RawWriter::Limits limits = lufus::RawWriter::checkLimits(options);
     if (!limits.error.isEmpty()) {
-      lufsus::ErrorLog::write(lufsus::LogLevel::Error, limits.error);
+      lufus::ErrorLog::write(lufus::LogLevel::Error, limits.error);
       event.insert(QStringLiteral("event"), QStringLiteral("error"));
       event.insert(QStringLiteral("message"), limits.error);
       event.insert(QStringLiteral("device"), job.devicePath);
@@ -388,7 +390,7 @@ int runPrivilegedWorker()
     QElapsedTimer timer;
     timer.start();
 
-    const lufsus::RawWriter::Result result = lufsus::RawWriter::run(
+    const lufus::RawWriter::Result result = lufus::RawWriter::run(
         options, [&output, &job, &timer](quint64 done, quint64 total) {
           QJsonObject progress;
           progress.insert(QStringLiteral("event"), QStringLiteral("progress"));
@@ -405,7 +407,7 @@ int runPrivilegedWorker()
     //--- Ошибку пишем в журнал сразу, до отчёта: если воркера в этот момент
     //    убьют (GUI закрылся, pkexec оборвал канал), причина всё равно останется ---
     if (!result.error.isEmpty()) {
-      lufsus::ErrorLog::write(lufsus::LogLevel::Error, result.error);
+      lufus::ErrorLog::write(lufus::LogLevel::Error, result.error);
     }
 
     //--- Отмена DD: образ записан частично. Размонтируем и обнуляем первые и
@@ -413,7 +415,7 @@ int runPrivilegedWorker()
     //    чистки отдаём в журнал отдельными log-событиями ---
     if (result.cancelled && result.bytesWritten > 0) {
       QStringList cleanupLog;
-      lufsus::IsoWriter::cleanupCancelledWrite(job, &cleanupLog);
+      lufus::IsoWriter::cleanupCancelledWrite(job, &cleanupLog);
       for (const QString &line : cleanupLog) {
         QJsonObject logEvent;
         logEvent.insert(QStringLiteral("event"), QStringLiteral("log"));
@@ -449,13 +451,79 @@ int runPrivilegedWorker()
     return result.cancelled || result.error.isEmpty() ? 0 : 4;
   }
 
+  //--- Безопасное стирание: перезапись всего носителя нулями или random.
+  //    Разметки и ФС после него не остаётся; разрушение подтверждает GUI
+  //    до запуска воркера ---
+  if (job.mode == lufus::WriteMode::Erase) {
+    lufus::SecureErase::Options options;
+    options.devicePath = job.devicePath;
+    options.expectedRdev = job.deviceRdev;
+    options.randomData = job.eraseRandom;
+
+    QElapsedTimer timer;
+    timer.start();
+
+    const lufus::SecureErase::Result result = lufus::SecureErase::run(
+        options,
+        [&output, &job, &timer](quint64 done, quint64 total) {
+          QJsonObject progress;
+          progress.insert(QStringLiteral("event"), QStringLiteral("progress"));
+          progress.insert(QStringLiteral("stage"),
+                          lufus::writeStageKey(lufus::WriteStage::Erasing));
+          progress.insert(QStringLiteral("done"), double(done));
+          progress.insert(QStringLiteral("total"), double(total));
+          progress.insert(QStringLiteral("speed"),
+                          double(done * 1000 / quint64(qMax<qint64>(1, timer.elapsed()))));
+          progress.insert(QStringLiteral("device"), job.devicePath);
+          output << QString::fromUtf8(QJsonDocument(progress).toJson(QJsonDocument::Compact)) << Qt::endl;
+          output.flush();
+        },
+        [&cancelRequested]() { return cancelRequested.load(); });
+
+    //--- Ошибку пишем в журнал сразу, до отчёта (та же причина, что у DD) ---
+    if (!result.error.isEmpty() && !result.cancelled) {
+      lufus::ErrorLog::write(lufus::LogLevel::Error, result.error);
+    }
+
+    //--- Строки размонтирования отдаём в журнал отдельными событиями ---
+    for (const QString &line : result.log) {
+      QJsonObject logEvent;
+      logEvent.insert(QStringLiteral("event"), QStringLiteral("log"));
+      logEvent.insert(QStringLiteral("message"), line);
+      logEvent.insert(QStringLiteral("device"), job.devicePath);
+      output << QString::fromUtf8(QJsonDocument(logEvent).toJson(QJsonDocument::Compact)) << Qt::endl;
+    }
+    output.flush();
+
+    if (result.cancelled) {
+      event.insert(QStringLiteral("event"), QStringLiteral("cancelled"));
+    } else {
+      event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
+                                                                  : QStringLiteral("error"));
+    }
+    event.insert(QStringLiteral("written"), double(result.bytesWritten));
+    event.insert(QStringLiteral("total"), double(result.bytesTotal));
+    event.insert(QStringLiteral("verified"), false);
+    event.insert(QStringLiteral("elapsed"), double(timer.elapsed()));
+    event.insert(QStringLiteral("device"), job.devicePath);
+    if (!result.error.isEmpty()) {
+      event.insert(QStringLiteral("message"), result.error);
+    }
+    output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
+    output.flush();
+    watcherStop.store(true);
+    cancelWatcher.join();
+
+    return result.cancelled || result.error.isEmpty() ? 0 : 4;
+  }
+
   //--- Режимы ISO и форматирование: используем IsoWriter. Прогресс-эмиттер общий:
   //    этап берётся из Stage.kind (настоящая фаза записи), а не выводится из
   //    процента: проценты в IsoWriter не монотонны между этапами ---
-  const auto isoProgress = [&output, &job](const lufsus::IsoWriter::Stage &stage) {
+  const auto isoProgress = [&output, &job](const lufus::IsoWriter::Stage &stage) {
     QJsonObject progress;
     progress.insert(QStringLiteral("event"), QStringLiteral("progress"));
-    progress.insert(QStringLiteral("stage"), lufsus::writeStageKey(stage.kind));
+    progress.insert(QStringLiteral("stage"), lufus::writeStageKey(stage.kind));
     //--- Проценты — настоящие вехи IsoWriter; done/total не подмешиваем,
     //    иначе ProgressPanel показывал бы их как байты («50 B of 100 B») ---
     progress.insert(QStringLiteral("percent"), stage.percent);
@@ -469,16 +537,16 @@ int runPrivilegedWorker()
   };
   const auto isoCancel = [&cancelRequested]() { return cancelRequested.load(); };
 
-  const lufsus::IsoWriter::Result result =
-      job.mode == lufsus::WriteMode::Format
-          ? lufsus::IsoWriter::runFormat(job, isoProgress, isoCancel)
-          : lufsus::IsoWriter::run(job, isoProgress, isoCancel);
+  const lufus::IsoWriter::Result result =
+      job.mode == lufus::WriteMode::Format
+          ? lufus::IsoWriter::runFormat(job, isoProgress, isoCancel)
+          : lufus::IsoWriter::run(job, isoProgress, isoCancel);
 
   //--- Ошибку пишем в журнал сразу, до отчёта: если воркера в этот момент
   //    убьют (GUI закрылся, pkexec оборвал канал), причина всё равно останется.
   //    Отмена — не ошибка, поэтому в журнал уровня Error её не пишем ---
   if (!result.error.isEmpty() && !result.cancelled) {
-    lufsus::ErrorLog::write(lufsus::LogLevel::Error, result.error);
+    lufus::ErrorLog::write(lufus::LogLevel::Error, result.error);
   }
 
   //--- Строки итога (например, «Verification passed: N bytes») отдаём в журнал
@@ -518,11 +586,11 @@ int runPrivilegedWorker()
 /// Диагностика: печать реальных накопителей и решения защиты, без запуска окна
 int runDeviceList(bool includeInternal)
 {
-  lufsus::DeviceEnumerator::Options options;
+  lufus::DeviceEnumerator::Options options;
   options.includeInternal = includeInternal;
 
-  const lufsus::DeviceEnumerator::Result result = lufsus::DeviceEnumerator::probeDevices(options);
-  const QList<lufsus::MountEntry> mounts = lufsus::MountInfo::read();
+  const lufus::DeviceEnumerator::Result result = lufus::DeviceEnumerator::probeDevices(options);
+  const QList<lufus::MountEntry> mounts = lufus::MountInfo::read();
 
   QTextStream output(stdout);
   if (!result.error.isEmpty()) {
@@ -533,12 +601,12 @@ int runDeviceList(bool includeInternal)
     return 1;
   }
 
-  for (const lufsus::DeviceInfo &device : result.devices) {
-    const lufsus::DeviceAssessment assessment = lufsus::SystemDiskFilter::assess(device, mounts);
+  for (const lufus::DeviceInfo &device : result.devices) {
+    const lufus::DeviceAssessment assessment = lufus::SystemDiskFilter::assess(device, mounts);
 
     output << device.path << Qt::endl;
     output << QStringLiteral("  название:     ") << device.displayName() << Qt::endl;
-    output << QStringLiteral("  размер:       ") << lufsus::formatSize(device.size) << Qt::endl;
+    output << QStringLiteral("  размер:       ") << lufus::formatSize(device.size) << Qt::endl;
     output << QStringLiteral("  интерфейс:    ")
            << (device.bus.isEmpty() ? device.transport
                                     : QStringLiteral("%1/%2").arg(device.transport, device.bus))
@@ -555,7 +623,7 @@ int runDeviceList(bool includeInternal)
                                              : device.mountPoints.join(QStringLiteral(", ")))
            << Qt::endl;
     output << QStringLiteral("  решение:      ")
-           << (assessment.risk == lufsus::DeviceRisk::Safe
+           << (assessment.risk == lufus::DeviceRisk::Safe
                    ? QStringLiteral("можно писать")
                    : (assessment.isForbidden() ? QStringLiteral("ЗАПРЕЩЕНО — ") : QStringLiteral("спросить — "))
                          + assessment.reason)
@@ -573,12 +641,12 @@ int runBlockCheck(const QString &devicePath, bool destructive)
     return 2;
   }
 
-  lufsus::BlockChecker::Options options;
+  lufus::BlockChecker::Options options;
   options.devicePath = devicePath;
   options.destructive = destructive;
 
   QTextStream output(stdout);
-  const lufsus::BlockChecker::Result result = lufsus::BlockChecker::run(
+  const lufus::BlockChecker::Result result = lufus::BlockChecker::run(
       options, [&output](quint64 checked, quint64 total, quint64 bad) {
         output << QStringLiteral("  проверено %1 из %2, битых %3")
                       .arg(checked)
@@ -595,8 +663,8 @@ int runBlockCheck(const QString &devicePath, bool destructive)
   }
 
   output << QStringLiteral("Носитель:   %1").arg(devicePath) << Qt::endl;
-  output << QStringLiteral("Размер:     %1").arg(lufsus::formatSize(result.deviceSize)) << Qt::endl;
-  output << QStringLiteral("Блок:       %1").arg(lufsus::formatSize(result.blockSize)) << Qt::endl;
+  output << QStringLiteral("Размер:     %1").arg(lufus::formatSize(result.deviceSize)) << Qt::endl;
+  output << QStringLiteral("Блок:       %1").arg(lufus::formatSize(result.blockSize)) << Qt::endl;
   output << QStringLiteral("Блоков:     %1, проверено %2, битых %3")
                 .arg(result.blocksTotal)
                 .arg(result.blocksChecked)
@@ -619,7 +687,7 @@ int runBlockCheck(const QString &devicePath, bool destructive)
   if (result.blocksBad > 0) {
     //--- Явный контекст через QCoreApplication::translate, как во всём ядре:
     //     локальный tr() lupdate не связывает с контекстом и пропускает ---
-    lufsus::ErrorLog::write(lufsus::LogLevel::Warning,
+    lufus::ErrorLog::write(lufus::LogLevel::Warning,
                             QCoreApplication::translate("main", "Найдено битых блоков: %1")
                                 .arg(result.blocksBad));
   }
@@ -645,7 +713,7 @@ int main(int argc, char *argv[])
     app.reset(gui);
   }
 
-  QCoreApplication::setOrganizationName(QStringLiteral("lufsus"));
+  QCoreApplication::setOrganizationName(QStringLiteral("lufus"));
   QCoreApplication::setApplicationName(QStringLiteral(LUFUS_APP_NAME));
   QCoreApplication::setApplicationVersion(QStringLiteral(LUFUS_VERSION_STRING));
 
@@ -737,10 +805,10 @@ int main(int argc, char *argv[])
   //     и воркер, и утилиты диагностики, и окно писали в файл. Каталог явно
   //     берём из --log-dir: pkexec чистит окружение, и под root стандартный
   //     путь превратился бы в /root/.local/share, недоступный пользователю ---
-  lufsus::ErrorLog::Options logOptions;
+  lufus::ErrorLog::Options logOptions;
   logOptions.directoryOverride = parser.value(logDirOption);
   logOptions.privilegedProcess = parser.isSet(workerOption);
-  lufsus::ErrorLog::initialize(logOptions);
+  lufus::ErrorLog::initialize(logOptions);
 
   if (parser.isSet(workerOption)) {
     return runPrivilegedWorker();
@@ -771,11 +839,11 @@ int main(int argc, char *argv[])
       const QString message =
           QStringLiteral("не удалось открыть :/styles/lufus.qss: ") + styleSheet.errorString();
       qWarning() << "lufus:" << message;
-      lufsus::ErrorLog::write(lufsus::LogLevel::Warning, message);
+      lufus::ErrorLog::write(lufus::LogLevel::Warning, message);
     }
   }
 
-  lufsus::MainWindow window(parser.isSet(demoOption), nullptr, parser.isSet(allOption));
+  lufus::MainWindow window(parser.isSet(demoOption), nullptr, parser.isSet(allOption));
   window.show();
 
   return QCoreApplication::exec();

@@ -4,6 +4,7 @@
     даёт ":/styles/styles/x.qss"), и ресурс не находится по ожидаемому адресу.
   -->
   <qresource prefix="/">
+    <file>autorun/autorun.ico</file>
     <file>icons/arrow-down.svg</file>
     <file>icons/arrow-up.svg</file>
     <file>icons/checksum.svg</file>

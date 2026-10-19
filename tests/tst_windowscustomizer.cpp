@@ -4,7 +4,7 @@
 #include "core/windows/WindowsImage.h"
 #include "core/windows/WindowsUnattend.h"
 
-using namespace lufsus;
+using namespace lufus;
 
 class TestWindowsCustomizer : public QObject
 {

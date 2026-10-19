@@ -19,7 +19,7 @@
 #include <QVBoxLayout>
 #include <QtConcurrent>
 
-namespace lufsus {
+namespace lufus {
 
 DownloadDialog::DownloadDialog(QWidget* parent)
     : QDialog(parent)
@@ -399,4 +399,4 @@ void DownloadDialog::onRejected()
   reject();
 }
 
-} // namespace lufsus
+} // namespace lufus

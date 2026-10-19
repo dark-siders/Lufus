@@ -10,7 +10,7 @@
 
 #include "core/windows/UnattendOptions.h"
 
-namespace lufsus {
+namespace lufus {
 
 /// Панель опций Windows — аналог диалога Rufus «Customize Windows installation?».
 ///
@@ -71,4 +71,4 @@ private:
     UnattendOptions initialOptions_;
 };
 
-} // namespace lufsus
+} // namespace lufus

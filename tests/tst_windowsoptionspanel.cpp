@@ -5,7 +5,7 @@
 #include "core/windows/WindowsUnattend.h"
 #include "ui/WindowsOptionsPanel.h"
 
-using namespace lufsus;
+using namespace lufus;
 
 //--- Тест обращается к элементам через objectName, а не к приватным полям:
 //    так он проверяет ровно то, что найдёт реальный код, и переживает

@@ -11,7 +11,7 @@
 
 #include <algorithm>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 
@@ -22,7 +22,7 @@ bool writeTempFile(const QString &path, const QByteArray &content, QString *erro
   const QDir dir = QFileInfo(path).dir();
   if (!dir.exists() && !QDir().mkpath(dir.absolutePath())) {
     if (error != nullptr) {
-      *error = QCoreApplication::translate("lufsus::WindowsApplier",
+      *error = QCoreApplication::translate("lufus::WindowsApplier",
                       "Failed to create directory %1").arg(dir.absolutePath());
     }
     return false;
@@ -30,14 +30,14 @@ bool writeTempFile(const QString &path, const QByteArray &content, QString *erro
   QFile file(path);
   if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
     if (error != nullptr) {
-      *error = QCoreApplication::translate("lufsus::WindowsApplier",
+      *error = QCoreApplication::translate("lufus::WindowsApplier",
                       "Failed to write %1: %2").arg(path, file.errorString());
     }
     return false;
   }
   if (!content.isEmpty() && file.write(content) != content.size()) {
     if (error != nullptr) {
-      *error = QCoreApplication::translate("lufsus::WindowsApplier",
+      *error = QCoreApplication::translate("lufus::WindowsApplier",
                       "Failed to write %1: %2").arg(path, file.errorString());
     }
     return false;
@@ -106,18 +106,18 @@ WindowsApplier::Result WindowsApplier::applyWimActions(const QList<TransformActi
     return result;
   }
   if (!WimTool::isAvailable()) {
-    return fail(QCoreApplication::translate("lufsus::WindowsApplier",
+    return fail(QCoreApplication::translate("lufus::WindowsApplier",
                    "Cannot modify the Windows image: %1").arg(WimTool::missingReason()));
   }
   const bool needsRegistry = std::any_of(
       wimActions.cbegin(), wimActions.cend(),
       [](const TransformAction &action) { return action.type == TransformAction::Type::PatchRegistry; });
   if (needsRegistry && !RegistryHive::isAvailable()) {
-    return fail(QCoreApplication::translate("lufsus::WindowsApplier",
+    return fail(QCoreApplication::translate("lufus::WindowsApplier",
                    "Cannot modify the Windows image: %1").arg(RegistryHive::missingReason()));
   }
   if (mountPoint.isEmpty()) {
-    return fail(QCoreApplication::translate("lufsus::WindowsApplier",
+    return fail(QCoreApplication::translate("lufus::WindowsApplier",
                    "Windows modifications require a mounted partition"));
   }
 
@@ -126,7 +126,7 @@ WindowsApplier::Result WindowsApplier::applyWimActions(const QList<TransformActi
   QStringList wimPaths;
   for (const TransformAction &action : wimActions) {
     if (action.wimPath.isEmpty()) {
-      return fail(QCoreApplication::translate("lufsus::WindowsApplier",
+      return fail(QCoreApplication::translate("lufus::WindowsApplier",
                      "Transformation does not specify a WIM file"));
     }
     if (!wimPaths.contains(action.wimPath, Qt::CaseInsensitive)) {
@@ -138,7 +138,7 @@ WindowsApplier::Result WindowsApplier::applyWimActions(const QList<TransformActi
   //    возвращаются в образ, а на носителе не остаются ---
   QTemporaryDir tempDir;
   if (!tempDir.isValid()) {
-    return fail(QCoreApplication::translate("lufsus::WindowsApplier",
+    return fail(QCoreApplication::translate("lufus::WindowsApplier",
                    "Failed to create a temporary directory: %1").arg(tempDir.errorString()));
   }
 
@@ -149,7 +149,7 @@ WindowsApplier::Result WindowsApplier::applyWimActions(const QList<TransformActi
 
     const QString wimFile = QDir(mountPoint).filePath(wimPath);
     if (!QFileInfo::exists(wimFile)) {
-      return fail(QCoreApplication::translate("lufsus::WindowsApplier",
+      return fail(QCoreApplication::translate("lufus::WindowsApplier",
                      "WIM file not found on the media: %1").arg(wimPath));
     }
 
@@ -161,12 +161,12 @@ WindowsApplier::Result WindowsApplier::applyWimActions(const QList<TransformActi
     QString bootIndexError;
     const int bootIndex = WimTool::bootIndex(wimFile, &bootIndexError);
     if (bootIndex < 0) {
-      return fail(QCoreApplication::translate("lufsus::WindowsApplier",
+      return fail(QCoreApplication::translate("lufus::WindowsApplier",
                      "Cannot read the boot image index of %1: %2").arg(wimPath, bootIndexError));
     }
     //--- Загрузочный образ не задан (0) — цель по умолчанию первый образ ---
     const int imageIndex = bootIndex > 0 ? bootIndex : 1;
-    note(QCoreApplication::translate("lufsus::WindowsApplier", "Boot image index of %1: %2")
+    note(QCoreApplication::translate("lufus::WindowsApplier", "Boot image index of %1: %2")
              .arg(wimPath).arg(imageIndex));
 
     QList<WimUpdate> updates;
@@ -184,14 +184,14 @@ WindowsApplier::Result WindowsApplier::applyWimActions(const QList<TransformActi
       if (action.type == TransformAction::Type::PatchRegistry) {
         QString error;
         if (!RegistryHive::isSafeKeySpec(action.hivePrefix, action.hiveKeyPath)) {
-          return fail(QCoreApplication::translate("lufsus::WindowsApplier",
+          return fail(QCoreApplication::translate("lufus::WindowsApplier",
                          "Unsafe registry key in job: %1").arg(action.hiveKeyPath));
         }
 
         const QString hivePathInWim = WimTool::normalizePath(action.hivePath);
         const QString hiveDir = QDir(tempDir.path()).filePath(QStringLiteral("hive"));
         if (!WimTool::extractPath(wimFile, imageIndex, hivePathInWim, hiveDir, &error)) {
-          return fail(QCoreApplication::translate("lufsus::WindowsApplier",
+          return fail(QCoreApplication::translate("lufus::WindowsApplier",
                          "Failed to extract %1 from %2: %3")
                           .arg(action.hivePath, wimPath, error));
         }
@@ -200,7 +200,7 @@ WindowsApplier::Result WindowsApplier::applyWimActions(const QList<TransformActi
                                        ? hivePathInWim.mid(1)
                                        : hivePathInWim;
         const QString hiveFile = QDir(hiveDir).filePath(fsHivePath);
-        note(QCoreApplication::translate("lufsus::WindowsApplier", "Extracted %1 from %2")
+        note(QCoreApplication::translate("lufus::WindowsApplier", "Extracted %1 from %2")
                  .arg(hivePathInWim, wimPath));
 
         if (!RegistryHive::applyDwords(hiveFile, action.hivePrefix, action.hiveKeyPath,
@@ -208,11 +208,11 @@ WindowsApplier::Result WindowsApplier::applyWimActions(const QList<TransformActi
           if (isStop()) {
             return result;
           }
-          return fail(QCoreApplication::translate("lufsus::WindowsApplier",
+          return fail(QCoreApplication::translate("lufus::WindowsApplier",
                          "Failed to patch %1 in %2: %3")
                           .arg(action.hiveKeyPath, wimPath, error));
         }
-        note(QCoreApplication::translate("lufsus::WindowsApplier", "Registry key %1 patched in %2")
+        note(QCoreApplication::translate("lufus::WindowsApplier", "Registry key %1 patched in %2")
                  .arg(action.hiveKeyPath, wimPath));
 
         update.pathInWim = hivePathInWim;
@@ -242,12 +242,12 @@ WindowsApplier::Result WindowsApplier::applyWimActions(const QList<TransformActi
       if (isStop()) {
         return result;
       }
-      return fail(QCoreApplication::translate("lufsus::WindowsApplier",
+      return fail(QCoreApplication::translate("lufus::WindowsApplier",
                      "Failed to update %1: %2").arg(wimPath, error));
     }
 
     result.patchedWims += 1;
-    note(QCoreApplication::translate("lufsus::WindowsApplier", "Updated %1 (%2 change(s))")
+    note(QCoreApplication::translate("lufus::WindowsApplier", "Updated %1 (%2 change(s))")
              .arg(wimPath).arg(updates.size()));
   }
 
@@ -259,4 +259,4 @@ WindowsApplier::Result WindowsApplier::applyWimActions(const QList<TransformActi
   return result;
 }
 
-}  // namespace lufsus
+}  // namespace lufus

@@ -9,7 +9,7 @@
 #include <QProcess>
 #include <QThread>
 
-namespace lufsus {
+namespace lufus {
 
 class RootAuthority : public QObject
 {
@@ -52,4 +52,4 @@ private:
     static QString pkexecPath();
 };
 
-} // namespace lufsus
+} // namespace lufus

@@ -36,6 +36,8 @@ set(LUFUS_CORE_SOURCES
   ${CMAKE_SOURCE_DIR}/src/core/GrubTool.cpp
   ${CMAKE_SOURCE_DIR}/src/core/BootloaderInstaller.cpp
   ${CMAKE_SOURCE_DIR}/src/core/Persistence.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/AutorunFiles.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/SecureErase.cpp
   ${LUFUS_WINDOWS_SOURCES}
 )
 
@@ -46,6 +48,7 @@ qt_add_executable(tst_core
   ${CMAKE_SOURCE_DIR}/src/core/Progress.cpp
   ${CMAKE_SOURCE_DIR}/src/core/Job.cpp
   ${CMAKE_SOURCE_DIR}/src/core/IsoExtractor.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/AutorunFiles.cpp
   ${LUFUS_WINDOWS_SOURCES}
 )
 

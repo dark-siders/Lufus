@@ -6,7 +6,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-using namespace lufsus;
+using namespace lufus;
 
 namespace {
 QString writeFile(const QTemporaryDir &dir, const QString &name, const QByteArray &content)

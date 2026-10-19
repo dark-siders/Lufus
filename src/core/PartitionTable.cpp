@@ -8,7 +8,7 @@
 
 #include <cstring>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 constexpr int kSectorSize = 512;
@@ -368,23 +368,23 @@ bool PartitionTable::parseGpt(const QByteArray &image,
   };
 
   if (image.size() < int(GptLayout::totalBytes())) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "image is smaller than the GPT metadata area"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "image is smaller than the GPT metadata area"));
   }
 
   const QByteArray header = image.mid(kSectorSize, kSectorSize);
   if (header.left(8) != QByteArrayLiteral("EFI PART")) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "no GPT signature"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "no GPT signature"));
   }
   if (quint32(quint8(header[12])) != GptLayout::kHeaderSize) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "unexpected GPT header size"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "unexpected GPT header size"));
   }
 
   const QByteArray entries = image.mid(2 * kSectorSize, int(GptLayout::entriesBytes()));
   if (crc32(entries) != get32(header, 88)) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "GPT entry array CRC mismatch"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "GPT entry array CRC mismatch"));
   }
   if (crc32WithZeroedField(header.left(int(GptLayout::kHeaderSize)), 16, 4) != get32(header, 16)) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "GPT header CRC mismatch"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "GPT header CRC mismatch"));
   }
 
   if (diskSectors != nullptr) {
@@ -412,7 +412,7 @@ bool PartitionTable::parseGptBackup(const QByteArray &image,
   };
 
   if (image.size() != int(GptLayout::backupBytes())) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "GPT backup size does not match the expected value"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "GPT backup size does not match the expected value"));
   }
 
   //--- В резервной копии сначала идёт массив записей, заголовок замыкает носитель ---
@@ -421,26 +421,26 @@ bool PartitionTable::parseGptBackup(const QByteArray &image,
   const QByteArray header = image.mid(entriesSize, kSectorSize);
 
   if (header.left(8) != QByteArrayLiteral("EFI PART")) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "no GPT signature in the backup header"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "no GPT signature in the backup header"));
   }
   if (quint32(quint8(header[12])) != GptLayout::kHeaderSize) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "unexpected GPT header size"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "unexpected GPT header size"));
   }
   if (crc32(entries) != get32(header, 88)) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "GPT backup entry array CRC mismatch"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "GPT backup entry array CRC mismatch"));
   }
   if (crc32WithZeroedField(header.left(int(GptLayout::kHeaderSize)), 16, 4) != get32(header, 16)) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "GPT backup header CRC mismatch"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "GPT backup header CRC mismatch"));
   }
   if (get64(header, 24) != expectedDiskSectors - 1) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "GPT backup is not at the end of the device"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "GPT backup is not at the end of the device"));
   }
   if (get64(header, 72) != expectedDiskSectors - GptLayout::kBackupSectors) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "GPT backup entry array is misplaced"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "GPT backup entry array is misplaced"));
   }
   if (get64(header, 32) != 1 || get64(header, 40) != GptLayout::kFirstUsableLba
       || get64(header, 48) != GptLayout::lastUsableLba(expectedDiskSectors)) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "GPT backup partition bounds do not match the primary header"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "GPT backup partition bounds do not match the primary header"));
   }
 
   readGptEntries(entries, get32(header, 80), get32(header, 84), parts);
@@ -462,20 +462,20 @@ QByteArray PartitionTable::hybridMbrFrom(const QString &imagePath, QString *erro
 
   QFile file(imagePath);
   if (!file.open(QIODevice::ReadOnly)) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "failed to open image: %1").arg(file.errorString()));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "failed to open image: %1").arg(file.errorString()));
   }
   if (file.size() < kSectorSize) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "image is smaller than a single sector"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "image is smaller than a single sector"));
   }
 
   const QByteArray mbr = file.read(kSectorSize);
   if (mbr.size() != kSectorSize) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "failed to read the first sector of the image"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "failed to read the first sector of the image"));
   }
 
   const bool signature = quint8(mbr[510]) == 0x55 && quint8(mbr[511]) == 0xAA;
   if (!signature) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "image has no hybrid MBR: BIOS boot is not guaranteed"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "image has no hybrid MBR: BIOS boot is not guaranteed"));
   }
 
   bool anyEntry = false;
@@ -486,7 +486,7 @@ QByteArray PartitionTable::hybridMbrFrom(const QString &imagePath, QString *erro
     }
   }
   if (!anyEntry) {
-    return fail(QCoreApplication::translate("lufsus::PartitionTable", "image has no hybrid MBR: BIOS boot is not guaranteed"));
+    return fail(QCoreApplication::translate("lufus::PartitionTable", "image has no hybrid MBR: BIOS boot is not guaranteed"));
   }
 
   if (error != nullptr) {
@@ -500,14 +500,14 @@ QString PartitionTable::describe(const QVector<MbrPartition> &parts)
   QStringList lines;
   for (int i = 0; i < parts.size() && i < 4; ++i) {
     const MbrPartition &part = parts.at(i);
-    lines << QCoreApplication::translate("lufsus::PartitionTable", "partition %1: %2, starts at LBA %3, %4 sectors%5")
+    lines << QCoreApplication::translate("lufus::PartitionTable", "partition %1: %2, starts at LBA %3, %4 sectors%5")
                  .arg(i + 1)
                  .arg(quint8(part.type), 2, 16, QLatin1Char('0'))
                  .arg(part.firstLba)
                  .arg(part.sectors)
-                 .arg(part.bootable ? QCoreApplication::translate("lufsus::PartitionTable", ", active") : QString());
+                 .arg(part.bootable ? QCoreApplication::translate("lufus::PartitionTable", ", active") : QString());
   }
   return lines.join(QStringLiteral("; "));
 }
 
-} // namespace lufsus
+} // namespace lufus

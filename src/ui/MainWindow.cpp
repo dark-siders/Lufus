@@ -26,8 +26,11 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
+#include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
+#include <QDateTime>
+#include <QDir>
 #include <QEventLoop>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -44,14 +47,15 @@
 #include <QVBoxLayout>
 #include <QSettings>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 
 enum class BootMode {
   Iso,
   DdRaw,
-  Format
+  Format,
+  Erase
 };
 
 } // namespace
@@ -131,7 +135,8 @@ void MainWindow::buildUi()
   m_bootCombo->addItem(tr("ISO Image file"), int(BootMode::Iso));
   m_bootCombo->addItem(tr("Raw disk image (DD)"), int(BootMode::DdRaw));
   m_bootCombo->addItem(tr("Non bootable"), int(BootMode::Format));
-  m_bootCombo->setToolTip(tr("ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte. Non bootable: the device is only partitioned and formatted."));
+  m_bootCombo->addItem(tr("Secure erase"), int(BootMode::Erase));
+  m_bootCombo->setToolTip(tr("ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte. Non bootable: the device is only partitioned and formatted. Secure erase: the whole device is overwritten with zeros or random data."));
 
   //--- Кнопка «Настройки»: тема, язык и журнал (в нижней строке окна) ---
   m_settingsButton = new QPushButton(tr("Settings"), central);
@@ -203,6 +208,7 @@ void MainWindow::buildUi()
   });
 
   settingsMenu->addSeparator();
+  m_actSaveLog = settingsMenu->addAction(tr("Save log..."), this, &MainWindow::saveLog);
   m_actClearLog = settingsMenu->addAction(tr("Clear log"), this, [this]() { m_logDock->clear(); });
   m_actFullLog = settingsMenu->addAction(tr("Show full log..."), this, &MainWindow::showFullLog);
   m_settingsButton->setMenu(settingsMenu);
@@ -248,6 +254,17 @@ void MainWindow::buildUi()
 
   m_persistence = new PersistencePanel(imageFrame);
 
+  //--- Строка безопасного стирания: видна только в режиме Erase ---
+  m_eraseRow = new QWidget(imageFrame);
+  auto *eraseLayout = new QHBoxLayout(m_eraseRow);
+  eraseLayout->setContentsMargins(0, 0, 0, 0);
+  m_eraseRandom = new QCheckBox(tr("Random data instead of zeros"), m_eraseRow);
+  m_eraseRandom->setToolTip(
+      tr("Overwrite with random data from the system entropy source instead of zeros"));
+  eraseLayout->addWidget(m_eraseRandom);
+  eraseLayout->addStretch(1);
+  m_eraseRow->setVisible(false);
+
   m_statusCaption = new QLabel(tr("Status:"), imageFrame);
   m_progress = new ProgressPanel(imageFrame);
 
@@ -257,6 +274,7 @@ void MainWindow::buildUi()
   frameLayout->addLayout(bootRow);
   frameLayout->addSpacing(4);
   frameLayout->addWidget(m_options);
+  frameLayout->addWidget(m_eraseRow);
   frameLayout->addWidget(m_persistence);
   frameLayout->addSpacing(6);
   frameLayout->addWidget(m_statusCaption);
@@ -398,7 +416,8 @@ void MainWindow::applySelectedImage(const QString &fileName, bool logIt)
   m_options->setVolumeLabel(info.completeBaseName());
   m_imageSizeLabel->setText(formatSize(m_imageSize));
   if (m_checksumButton) {
-    m_checksumButton->setEnabled(currentMode() != WriteMode::Format);
+    m_checksumButton->setEnabled(currentMode() != WriteMode::Format
+                                 && currentMode() != WriteMode::Erase);
   }
 
   if (logIt) {
@@ -418,12 +437,21 @@ void MainWindow::onBootModeChanged()
   const WriteMode mode = currentMode();
   const bool ddMode = mode == WriteMode::DdRaw;
   const bool formatMode = mode == WriteMode::Format;
+  const bool eraseMode = mode == WriteMode::Erase;
   m_options->setDdMode(ddMode);
   m_options->setFormatMode(formatMode);
-  //--- В режиме формата образа нет, но разметка/ФС/метка всё равно нужны ---
-  m_options->setActive(formatMode || !m_imagePath.isEmpty());
-  //--- Подпись под устройством: в режиме формата образа нет ---
-  if (formatMode) {
+  //--- autorun.inf дописывается только в ISO/Non bootable (в DD — байты образа) ---
+  m_options->setExtendedLabelAvailable(mode == WriteMode::Iso || mode == WriteMode::Format);
+  //--- В режиме формата образа нет, но разметка/ФС/метка всё равно нужны;
+  //    в стирании настроек записи нет вовсе — панели прячем ---
+  m_options->setActive(!eraseMode && (formatMode || !m_imagePath.isEmpty()));
+  m_options->setVisible(!eraseMode);
+  m_persistence->setVisible(!eraseMode);
+  m_eraseRow->setVisible(eraseMode);
+  //--- Подпись под устройством: в формате образа нет, в стирании нет ничего ---
+  if (eraseMode) {
+    m_imageSizeLabel->setText(tr("Whole device"));
+  } else if (formatMode) {
     m_imageSizeLabel->setText(tr("Format only"));
   } else if (!m_imagePath.isEmpty()) {
     m_imageSizeLabel->setText(formatSize(m_imageSize));
@@ -432,15 +460,15 @@ void MainWindow::onBootModeChanged()
   }
   //--- Загрузка образов доступна только в ISO-режиме (как в Rufus) ---
   if (m_downloadButton) {
-    m_downloadButton->setEnabled(!ddMode && !formatMode);
+    m_downloadButton->setEnabled(!ddMode && !formatMode && !eraseMode);
   }
-  //--- В режиме формата образ не выбирается: кнопка SELECT не нужна ---
+  //--- В формате и стирании образ не выбирается: кнопка SELECT не нужна ---
   if (m_selectButton) {
-    m_selectButton->setEnabled(!formatMode);
+    m_selectButton->setEnabled(!formatMode && !eraseMode);
   }
   //--- Контрольные суммы считаются только для выбранного образа ---
   if (m_checksumButton) {
-    m_checksumButton->setEnabled(!formatMode && !m_imagePath.isEmpty());
+    m_checksumButton->setEnabled(!formatMode && !eraseMode && !m_imagePath.isEmpty());
   }
   updatePersistenceSupport();
   m_modeLabel->setText(writeModeName(mode));
@@ -453,6 +481,11 @@ void MainWindow::onBootModeChanged()
                            "and a %2 filesystem")
                            .arg(partitionSchemeName(m_options->scheme()),
                                 fileSystemName(m_options->fileSystem())));
+  } else if (eraseMode) {
+    log(LogLevel::Warning,
+        tr("Secure erase mode: the whole device will be overwritten with %1; "
+           "the data on it cannot be recovered")
+            .arg(m_eraseRandom->isChecked() ? tr("random data") : tr("zeros")));
   } else {
     log(LogLevel::Info, tr("ISO mode: the device will get a %1 partition table, a %2 filesystem "
                            "and the image contents")
@@ -475,7 +508,9 @@ void MainWindow::updatePersistenceSupport()
             ? tr("Persistence is not available in non-bootable mode")
             : (mode == WriteMode::DdRaw
                    ? tr("Persistence is not available in DD mode")
-                   : tr("Select a bootable image to enable persistence")));
+                   : (mode == WriteMode::Erase
+                          ? tr("Persistence is not available in erase mode")
+                          : tr("Select a bootable image to enable persistence"))));
     return;
   }
 
@@ -550,8 +585,8 @@ bool MainWindow::prepareWindowsCustomization(WriteJob *job)
   //    иначе каждый .img лишний раз сканируется как ISO, а в журнал попадает
   //    ложное предупреждение о том, что образ не разобрался. ---
   if (job->mode != WriteMode::Iso) {
-    log(LogLevel::Info, tr("Windows options are not available in DD mode: the image will be "
-                           "copied unchanged"));
+    log(LogLevel::Info, tr("Windows options are not available in this mode: the image is not "
+                           "modified"));
     return true;
   }
 
@@ -656,8 +691,12 @@ void MainWindow::onStartClicked()
   }
 
   const WriteJob job = currentJob();
-  if (job.imagePath.isEmpty() || job.devicePath.isEmpty()) {
-    log(LogLevel::Error, tr("Job is incomplete: select an image and a device"));
+  //--- В формате и стирании образ не нужен: пустой imagePath — норма ---
+  const bool needsImage = job.mode != WriteMode::Format && job.mode != WriteMode::Erase;
+  if ((needsImage && job.imagePath.isEmpty()) || job.devicePath.isEmpty()) {
+    log(LogLevel::Error, needsImage
+                             ? tr("Job is incomplete: select an image and a device")
+                             : tr("Job is incomplete: select a device"));
     return;
   }
 
@@ -672,6 +711,19 @@ void MainWindow::onStartClicked()
         this, tr("Confirm write"),
         tr("Writing to this device requires confirmation:\n%1\n\nContinue?")
             .arg(assessment.reason),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (btn != QMessageBox::Yes) {
+      return;
+    }
+  }
+
+  //--- Стирание необратимо: отдельное подтверждение, даже если диск внешний ---
+  if (job.mode == WriteMode::Erase) {
+    const QMessageBox::StandardButton btn = QMessageBox::warning(
+        this, tr("Secure erase"),
+        tr("The whole device %1 will be overwritten with %2.\n"
+           "All data on it will be destroyed permanently.\n\nContinue?")
+            .arg(job.devicePath, m_eraseRandom->isChecked() ? tr("random data") : tr("zeros")),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (btn != QMessageBox::Yes) {
       return;
@@ -693,6 +745,10 @@ void MainWindow::onStartClicked()
   m_progress->applyProgress({WriteStage::Analysing, 0, 0, 0, tr("Starting write...")});
   if (prepared.mode == WriteMode::Format) {
     log(LogLevel::Info, tr("Starting formatting of %1").arg(prepared.devicePath));
+  } else if (prepared.mode == WriteMode::Erase) {
+    log(LogLevel::Warning, tr("Starting secure erase of %1 (%2)")
+                               .arg(prepared.devicePath,
+                                    prepared.eraseRandom ? tr("random data") : tr("zeros")));
   } else {
     log(LogLevel::Info, tr("Starting write: %1 → %2").arg(prepared.imagePath, prepared.devicePath));
   }
@@ -790,6 +846,27 @@ void MainWindow::showFullLog()
   dialog.exec();
 }
 
+void MainWindow::saveLog()
+{
+  //--- Тот же экспорт, что и в диалоге журнала, но без его открытия:
+  //    имя файла предлагается с датой-временем, чтобы экспорты не затирались ---
+  const QString suggested =
+      QStringLiteral("lufus-log-%1.txt")
+          .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")));
+  const QString fileName = QFileDialog::getSaveFileName(
+      this, tr("Save log"), QDir::homePath() + QLatin1Char('/') + suggested,
+      tr("Text files (*.txt);;All files (*)"));
+  if (fileName.isEmpty()) {
+    return;
+  }
+  QString error;
+  if (!LogDialog::saveText(m_logDock->plainText(), fileName, &error)) {
+    QMessageBox::warning(this, tr("Save failed"), error);
+    return;
+  }
+  log(LogLevel::Info, tr("Log saved: %1").arg(fileName));
+}
+
 void MainWindow::showBadBlocks(const DeviceInfo &device)
 {
   BlockCheckDialog dialog(this);
@@ -800,9 +877,10 @@ void MainWindow::showBadBlocks(const DeviceInfo &device)
 void MainWindow::applyStartButtonState()
 {
   const bool formatMode = currentMode() == WriteMode::Format;
+  const bool eraseMode = currentMode() == WriteMode::Erase;
   const bool deviceReady = m_deviceSelector->isSelectionWritable();
-  //--- В режиме формата образ не нужен: пишем только разметку и ФС ---
-  const bool imageReady = formatMode || !m_imagePath.isEmpty();
+  //--- В формате и стирании образ не нужен: пишем только носитель ---
+  const bool imageReady = formatMode || eraseMode || !m_imagePath.isEmpty();
   m_startButton->setEnabled(deviceReady && imageReady);
   m_startButton->setText(tr("READY"));
 
@@ -830,6 +908,8 @@ WriteMode MainWindow::currentMode() const
     return WriteMode::DdRaw;
   case int(BootMode::Format):
     return WriteMode::Format;
+  case int(BootMode::Erase):
+    return WriteMode::Erase;
   default:
     return WriteMode::Iso;
   }
@@ -862,6 +942,9 @@ WriteJob MainWindow::currentJob() const
   job.fileSystem = m_options->fileSystem();
   job.clusterSize = m_options->clusterSize();
   job.volumeLabel = m_options->volumeLabel();
+  job.extendedLabel = m_options->extendedLabel();
+  //--- Стирание: вариант затирания (нули/random) забираем из строки режима Erase ---
+  job.eraseRandom = m_eraseRandom->isChecked();
   //--- В режиме формата образа нет: persistence и модификации неприменимы ---
   job.persistenceBytes = job.mode == WriteMode::Iso ? m_persistence->bytes() : 0;
   if (m_deviceSelector->hasSelection()) {
@@ -1037,13 +1120,15 @@ void MainWindow::retranslateUi()
   m_bootCombo->addItem(tr("ISO Image file"), int(BootMode::Iso));
   m_bootCombo->addItem(tr("Raw disk image (DD)"), int(BootMode::DdRaw));
   m_bootCombo->addItem(tr("Non bootable"), int(BootMode::Format));
+  m_bootCombo->addItem(tr("Secure erase"), int(BootMode::Erase));
   int index = m_bootCombo->findData(boot);
   m_bootCombo->setCurrentIndex(index >= 0 ? index : 0);
   m_bootCombo->blockSignals(false);
 
   m_bootCombo->setToolTip(
       tr("ISO: the image is extracted and the device gets a partition table and a filesystem. "
-         "DD: the image is copied byte for byte."));
+         "DD: the image is copied byte for byte. "
+         "Secure erase: the whole device is overwritten with zeros or random data."));
   m_settingsButton->setText(tr("Settings"));
   m_settingsButton->setToolTip(tr("Theme, language and log settings"));
   m_downloadButton->setText(tr("Download"));
@@ -1063,6 +1148,7 @@ void MainWindow::retranslateUi()
   if (m_actLangRu) m_actLangRu->setText(QStringLiteral("Русский"));
   if (m_actLangEn) m_actLangEn->setText(QStringLiteral("English"));
 
+  if (m_actSaveLog) m_actSaveLog->setText(tr("Save log..."));
   if (m_actClearLog) m_actClearLog->setText(tr("Clear log"));
   if (m_actFullLog) m_actFullLog->setText(tr("Show full log..."));
 
@@ -1073,6 +1159,11 @@ void MainWindow::retranslateUi()
 
   //--- Дочерние панели переводят свои подписи сами ---
   if (m_deviceSelector) m_deviceSelector->retranslate();
+  if (m_eraseRandom) {
+    m_eraseRandom->setText(tr("Random data instead of zeros"));
+    m_eraseRandom->setToolTip(
+        tr("Overwrite with random data from the system entropy source instead of zeros"));
+  }
   if (m_options) m_options->retranslate();
   if (m_persistence) m_persistence->retranslate();
   if (m_logDock) m_logDock->retranslate();
@@ -1081,4 +1172,4 @@ void MainWindow::retranslateUi()
   applyStartButtonState();
 }
 
-} // namespace lufsus
+} // namespace lufus

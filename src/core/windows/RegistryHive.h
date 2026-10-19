@@ -7,7 +7,7 @@
 
 #include <functional>
 
-namespace lufsus {
+namespace lufus {
 
 /// Одно значение типа REG_DWORD для офлайн-правки реестра
 struct RegistryDword
@@ -97,4 +97,4 @@ public:
   static bool isSafeKeySpec(const QString &prefix, const QString &keyPath, QString *error = nullptr);
 };
 
-}  // namespace lufsus
+}  // namespace lufus

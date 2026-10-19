@@ -8,7 +8,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 const char kUserAgent[] =
@@ -163,4 +163,4 @@ void FileDownloader::cancel()
   }
 }
 
-} // namespace lufsus
+} // namespace lufus

@@ -7,7 +7,7 @@ class QCheckBox;
 class QLabel;
 class QSpinBox;
 
-namespace lufsus {
+namespace lufus {
 
 class PersistencePanel : public QWidget
 {
@@ -46,4 +46,4 @@ private:
   QString m_reason;
 };
 
-} // namespace lufsus
+} // namespace lufus

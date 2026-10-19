@@ -6,7 +6,7 @@
 #include <QStringList>
 #include <functional>
 
-namespace lufsus {
+namespace lufus {
 
 class SyslinuxTool {
 public:
@@ -72,4 +72,4 @@ public:
   static QString normalizeDirectory(const QString &directory);
 };
 
-} // namespace lufsus
+} // namespace lufus

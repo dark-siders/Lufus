@@ -24,7 +24,7 @@
 #include <execinfo.h>
 #endif
 
-namespace lufsus {
+namespace lufus {
 
 QString ErrorLog::s_logFilePath;
 QString ErrorLog::s_logDirectory;
@@ -235,7 +235,7 @@ QString ErrorLog::initialize(const Options &options)
       //     недоступен. Аварию всё равно надо ловить, поэтому идём без дампа
       //     и говорим об этом прямо в журнале ---
       appendUnlocked(LogLevel::Warning,
-                     QCoreApplication::translate("lufsus::ErrorLog",
+                     QCoreApplication::translate("lufus::ErrorLog",
                          "Crash dump file is not available: %1")
                          .arg(QFile::encodeName(g_crashPath).constData()));
     } else {
@@ -256,7 +256,7 @@ QString ErrorLog::initialize(const Options &options)
   }
 
   appendUnlocked(LogLevel::Info,
-                 QCoreApplication::translate("lufsus::ErrorLog", "File log started: %1")
+                 QCoreApplication::translate("lufus::ErrorLog", "File log started: %1")
                      .arg(s_logFilePath));
 
   return s_logFilePath;
@@ -305,4 +305,4 @@ void ErrorLog::writeCrashLine(const char *text)
   rawWrite(g_crashFd, text);
 }
 
-}  // namespace lufsus
+}  // namespace lufus

@@ -7,7 +7,7 @@
 #include <QStringList>
 #include <QVector>
 
-namespace lufsus {
+namespace lufus {
 
 /// Один раздел в плане: куда писать разметку и какую ФС создавать
 struct PlannedPartition {
@@ -99,4 +99,4 @@ public:
   static constexpr quint64 kAlignment = 1024ull * 1024ull;
 };
 
-} // namespace lufsus
+} // namespace lufus

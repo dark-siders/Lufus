@@ -3,7 +3,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 const char kUserAgent[] =
@@ -43,4 +43,4 @@ void QNetworkHttpClient::get(const QUrl& url, const QByteArray& referer, bool no
   });
 }
 
-} // namespace lufsus
+} // namespace lufus

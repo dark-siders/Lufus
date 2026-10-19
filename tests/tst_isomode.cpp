@@ -19,7 +19,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-using namespace lufsus;
+using namespace lufus;
 
 namespace {
 
@@ -1037,7 +1037,7 @@ void TestIsoMode::clusterValidationPerFileSystem()
   request.devicePath = QStringLiteral("sdb1");   // путь должен быть в /dev
   QVERIFY(!FilesystemFormatter::buildCommand(request).ok());
   //--- Существование раздела проверяется при запуске, а не при сборке команды ---
-  request.devicePath = QStringLiteral("/dev/lufsus-нет-такого");
+  request.devicePath = QStringLiteral("/dev/lufus-нет-такого");
   QVERIFY(FilesystemFormatter::buildCommand(request).ok());
   const FilesystemFormatter::Result missing = FilesystemFormatter::run(request);
   QVERIFY(!missing.ok);

@@ -1,6 +1,7 @@
 //--- Побайтовая запись образа: объём, отмена, проверка и разрушающий режим ---
 #include "core/BlockChecker.h"
 #include "core/RawWriter.h"
+#include "core/SecureErase.h"
 
 #include <QDir>
 #include <QFile>
@@ -71,6 +72,10 @@ private Q_SLOTS:
   void blockCheckMapsBadBlocksToCells();
   void blockCheckStopsOnCancel();
   void blockCheckDestructiveRewritesFile();
+  void eraseZeroesWholeDevice();
+  void eraseRandomChangesData();
+  void eraseStopsOnCancel();
+  void eraseFailsOnMissingDevice();
 };
 
 void TestRawWriter::limitsCountImageSize()
@@ -81,11 +86,11 @@ void TestRawWriter::limitsCountImageSize()
   QVERIFY(writeFile(image, makePattern(3000)));
   QVERIFY(createDevice(device, 8192));
 
-  lufsus::RawWriter::Options options;
+  lufus::RawWriter::Options options;
   options.imagePath = image;
   options.devicePath = device;
 
-  const lufsus::RawWriter::Limits limits = lufsus::RawWriter::checkLimits(options);
+  const lufus::RawWriter::Limits limits = lufus::RawWriter::checkLimits(options);
   QVERIFY(limits.error.isEmpty());
   QVERIFY(limits.deviceSizeKnown);
   QCOMPARE(limits.imageSize, quint64(3000));
@@ -101,11 +106,11 @@ void TestRawWriter::limitsRejectImageBiggerThanDevice()
   QVERIFY(writeFile(image, makePattern(8192)));
   QVERIFY(createDevice(device, 4096));
 
-  lufsus::RawWriter::Options options;
+  lufus::RawWriter::Options options;
   options.imagePath = image;
   options.devicePath = device;
 
-  const lufsus::RawWriter::Limits limits = lufsus::RawWriter::checkLimits(options);
+  const lufus::RawWriter::Limits limits = lufus::RawWriter::checkLimits(options);
   QVERIFY(!limits.error.isEmpty());
   QVERIFY(limits.error.contains(QStringLiteral("larger")));
 }
@@ -116,11 +121,11 @@ void TestRawWriter::limitsRejectMissingImage()
   const QString device = dir.filePath(QStringLiteral("device.img"));
   QVERIFY(createDevice(device, 4096));
 
-  lufsus::RawWriter::Options options;
+  lufus::RawWriter::Options options;
   options.imagePath = dir.filePath(QStringLiteral("нет-такого.iso"));
   options.devicePath = device;
 
-  QVERIFY(!lufsus::RawWriter::checkLimits(options).error.isEmpty());
+  QVERIFY(!lufus::RawWriter::checkLimits(options).error.isEmpty());
 }
 
 void TestRawWriter::limitsRejectSamePathForImageAndDevice()
@@ -129,11 +134,11 @@ void TestRawWriter::limitsRejectSamePathForImageAndDevice()
   const QString path = dir.filePath(QStringLiteral("same.img"));
   QVERIFY(writeFile(path, makePattern(512)));
 
-  lufsus::RawWriter::Options options;
+  lufus::RawWriter::Options options;
   options.imagePath = path;
   options.devicePath = path;
 
-  QVERIFY(!lufsus::RawWriter::checkLimits(options).error.isEmpty());
+  QVERIFY(!lufus::RawWriter::checkLimits(options).error.isEmpty());
 }
 
 void TestRawWriter::writeCopiesImageAndVerifies()
@@ -145,14 +150,14 @@ void TestRawWriter::writeCopiesImageAndVerifies()
   QVERIFY(writeFile(image, pattern));
   QVERIFY(createDevice(device, 65536));
 
-  lufsus::RawWriter::Options options;
+  lufus::RawWriter::Options options;
   options.imagePath = image;
   options.devicePath = device;
   options.blockSize = 8192;
   options.verify = true;
 
   quint64 lastReported = 0;
-  const lufsus::RawWriter::Result result = lufsus::RawWriter::run(
+  const lufus::RawWriter::Result result = lufus::RawWriter::run(
       options, [&lastReported](quint64 done, quint64) { lastReported = done; });
 
   QVERIFY2(result.error.isEmpty(), qPrintable(result.error));
@@ -171,11 +176,11 @@ void TestRawWriter::writeRejectsOversizedImage()
   QVERIFY(writeFile(image, makePattern(4096)));
   QVERIFY(createDevice(device, 1024));
 
-  lufsus::RawWriter::Options options;
+  lufus::RawWriter::Options options;
   options.imagePath = image;
   options.devicePath = device;
 
-  const lufsus::RawWriter::Result result = lufsus::RawWriter::run(options);
+  const lufus::RawWriter::Result result = lufus::RawWriter::run(options);
   QVERIFY(!result.error.isEmpty());
   QCOMPARE(result.bytesWritten, quint64(0));
 }
@@ -189,13 +194,13 @@ void TestRawWriter::writeStopsOnCancel()
   QVERIFY(writeFile(image, pattern));
   QVERIFY(createDevice(device, 262144));
 
-  lufsus::RawWriter::Options options;
+  lufus::RawWriter::Options options;
   options.imagePath = image;
   options.devicePath = device;
   options.blockSize = 8192;
 
   int calls = 0;
-  const lufsus::RawWriter::Result result = lufsus::RawWriter::run(
+  const lufus::RawWriter::Result result = lufus::RawWriter::run(
       options, {},
       [&calls]() {
         ++calls;
@@ -218,13 +223,13 @@ void TestRawWriter::writeLimitsVolumeByMaxBytes()
   QVERIFY(writeFile(image, pattern));
   QVERIFY(createDevice(device, 65536));
 
-  lufsus::RawWriter::Options options;
+  lufus::RawWriter::Options options;
   options.imagePath = image;
   options.devicePath = device;
   options.blockSize = 4096;
   options.maxBytes = 20000;
 
-  const lufsus::RawWriter::Result result = lufsus::RawWriter::run(options);
+  const lufus::RawWriter::Result result = lufus::RawWriter::run(options);
   QVERIFY2(result.error.isEmpty(), qPrintable(result.error));
   QCOMPARE(result.bytesWritten, quint64(20000));
   QCOMPARE(readFile(device).left(20000), pattern.left(20000));
@@ -239,11 +244,11 @@ void TestRawWriter::verifyReportsMismatchOffset()
   QVERIFY(writeFile(image, pattern));
   QVERIFY(createDevice(device, 65536));
 
-  lufsus::RawWriter::Options options;
+  lufus::RawWriter::Options options;
   options.imagePath = image;
   options.devicePath = device;
   options.blockSize = 8192;
-  QVERIFY(lufsus::RawWriter::run(options).error.isEmpty());
+  QVERIFY(lufus::RawWriter::run(options).error.isEmpty());
 
   //--- Портим байт в середине образа: проверка обязана указать смещение ---
   QFile file(device);
@@ -252,7 +257,7 @@ void TestRawWriter::verifyReportsMismatchOffset()
   QVERIFY(file.write(QByteArray(1, char(0xEE))) == 1);
   file.close();
 
-  const lufsus::RawWriter::Result result = lufsus::RawWriter::verify(options);
+  const lufus::RawWriter::Result result = lufus::RawWriter::verify(options);
   QVERIFY(!result.error.isEmpty());
   QVERIFY2(result.error.contains(QStringLiteral("12.3 KB")), qPrintable(result.error));
   QVERIFY(!result.verified);
@@ -267,13 +272,13 @@ void TestRawWriter::verifyPassesAfterWrite()
   QVERIFY(writeFile(image, makePattern(65536)));
   QVERIFY(createDevice(device, 65536));
 
-  lufsus::RawWriter::Options options;
+  lufus::RawWriter::Options options;
   options.imagePath = image;
   options.devicePath = device;
   options.blockSize = 4096;
   options.verify = true;
 
-  const lufsus::RawWriter::Result result = lufsus::RawWriter::run(options);
+  const lufus::RawWriter::Result result = lufus::RawWriter::run(options);
   QVERIFY2(result.error.isEmpty(), qPrintable(result.error));
   QVERIFY(result.verified);
   QCOMPARE(result.bytesWritten, result.bytesVerified);
@@ -287,11 +292,11 @@ void TestRawWriter::writeRejectsShrunkDevice()
   QVERIFY(writeFile(image, makePattern(20000)));
   QVERIFY(createDevice(device, 65536));
 
-  lufsus::RawWriter::Options options;
+  lufus::RawWriter::Options options;
   options.imagePath = image;
   options.devicePath = device;
   options.blockSize = 4096;
-  QVERIFY(lufsus::RawWriter::run(options).error.isEmpty());
+  QVERIFY(lufus::RawWriter::run(options).error.isEmpty());
 
   //--- Носитель урезали: образ в него больше не помещается ---
   QFile file(device);
@@ -299,7 +304,7 @@ void TestRawWriter::writeRejectsShrunkDevice()
   QVERIFY(file.resize(10000));
   file.close();
 
-  const lufsus::RawWriter::Result result = lufsus::RawWriter::run(options);
+  const lufus::RawWriter::Result result = lufus::RawWriter::run(options);
   QVERIFY(!result.error.isEmpty());
   QVERIFY2(result.error.contains(QStringLiteral("larger")), qPrintable(result.error));
 }
@@ -310,11 +315,11 @@ void TestRawWriter::writeToMissingDeviceFails()
   const QString image = dir.filePath(QStringLiteral("image.iso"));
   QVERIFY(writeFile(image, makePattern(1024)));
 
-  lufsus::RawWriter::Options options;
+  lufus::RawWriter::Options options;
   options.imagePath = image;
   options.devicePath = dir.filePath(QStringLiteral("нет-такого-устройства"));
 
-  const lufsus::RawWriter::Result result = lufsus::RawWriter::run(options);
+  const lufus::RawWriter::Result result = lufus::RawWriter::run(options);
   QVERIFY(!result.error.isEmpty());
   QCOMPARE(result.bytesWritten, quint64(0));
 }
@@ -325,7 +330,7 @@ void TestRawWriter::blockCheckPassesOnHealthyFile()
   const QString device = dir.filePath(QStringLiteral("device.img"));
   QVERIFY(createDevice(device, 64 * 1024));
 
-  lufsus::BlockChecker::Options options;
+  lufus::BlockChecker::Options options;
   options.devicePath = device;
   options.blockSize = 4096;
   options.threads = 4;
@@ -333,8 +338,8 @@ void TestRawWriter::blockCheckPassesOnHealthyFile()
   options.rows = 8;
 
   quint64 lastChecked = 0;
-  const lufsus::BlockChecker::Result result =
-      lufsus::BlockChecker::run(options, [&lastChecked](quint64 checked, quint64, quint64) {
+  const lufus::BlockChecker::Result result =
+      lufus::BlockChecker::run(options, [&lastChecked](quint64 checked, quint64, quint64) {
         lastChecked = checked;
       });
 
@@ -353,14 +358,14 @@ void TestRawWriter::blockCheckFindsUnreadableTail()
   const QString device = dir.filePath(QStringLiteral("device.img"));
   QVERIFY(createDevice(device, 32 * 1024));
 
-  lufsus::BlockChecker::Options options;
+  lufus::BlockChecker::Options options;
   options.devicePath = device;
   options.blockSize = 4096;
   options.threads = 2;
 
   //--- Размер носителя задан больше файла: последние блоки нечитаемы ---
   options.deviceSize = 64 * 1024;
-  const lufsus::BlockChecker::Result result = lufsus::BlockChecker::run(options);
+  const lufus::BlockChecker::Result result = lufus::BlockChecker::run(options);
 
   QCOMPARE(result.blocksTotal, quint64(16));
   QCOMPARE(result.blocksChecked, quint64(16));
@@ -371,17 +376,17 @@ void TestRawWriter::blockCheckFindsUnreadableTail()
 
 void TestRawWriter::blockCheckMapsBadBlocksToCells()
 {
-  lufsus::BlockChecker::Options options;
+  lufus::BlockChecker::Options options;
   options.devicePath = QStringLiteral("/dev/null");
   options.blockSize = 4096;
   options.columns = 4;
   options.rows = 2;
 
   //--- Первый блок попадает в первую ячейку, последний — в последнюю ---
-  QCOMPARE(lufsus::BlockChecker::cellForBlock(0, 100, 8), 0);
-  QCOMPARE(lufsus::BlockChecker::cellForBlock(99, 100, 8), 7);
-  QCOMPARE(lufsus::BlockChecker::cellForBlock(50, 100, 8), 4);
-  QCOMPARE(lufsus::BlockChecker::cellForBlock(0, 0, 8), 0);
+  QCOMPARE(lufus::BlockChecker::cellForBlock(0, 100, 8), 0);
+  QCOMPARE(lufus::BlockChecker::cellForBlock(99, 100, 8), 7);
+  QCOMPARE(lufus::BlockChecker::cellForBlock(50, 100, 8), 4);
+  QCOMPARE(lufus::BlockChecker::cellForBlock(0, 0, 8), 0);
 }
 
 void TestRawWriter::blockCheckStopsOnCancel()
@@ -390,13 +395,13 @@ void TestRawWriter::blockCheckStopsOnCancel()
   const QString device = dir.filePath(QStringLiteral("device.img"));
   QVERIFY(createDevice(device, 8 * 1024 * 1024));
 
-  lufsus::BlockChecker::Options options;
+  lufus::BlockChecker::Options options;
   options.devicePath = device;
   options.blockSize = 4096;
   options.threads = 2;
 
-  const lufsus::BlockChecker::Result result =
-      lufsus::BlockChecker::run(options, {}, []() { return true; });
+  const lufus::BlockChecker::Result result =
+      lufus::BlockChecker::run(options, {}, []() { return true; });
 
   QVERIFY(result.cancelled);
   QVERIFY(result.blocksChecked < result.blocksTotal);
@@ -408,13 +413,13 @@ void TestRawWriter::blockCheckDestructiveRewritesFile()
   const QString device = dir.filePath(QStringLiteral("device.img"));
   QVERIFY(createDevice(device, 128 * 1024));
 
-  lufsus::BlockChecker::Options options;
+  lufus::BlockChecker::Options options;
   options.devicePath = device;
   options.blockSize = 8192;
   options.threads = 4;
   options.destructive = true;
 
-  const lufsus::BlockChecker::Result result = lufsus::BlockChecker::run(options);
+  const lufus::BlockChecker::Result result = lufus::BlockChecker::run(options);
 
   QVERIFY2(result.error.isEmpty(), qPrintable(result.error));
   QCOMPARE(result.blocksTotal, quint64(16));
@@ -424,6 +429,92 @@ void TestRawWriter::blockCheckDestructiveRewritesFile()
   const QByteArray content = readFile(device);
   QCOMPARE(content.size(), 128 * 1024);
   QCOMPARE(char(content.at(0)), char(0x5A));
+}
+
+void TestRawWriter::eraseZeroesWholeDevice()
+{
+  QTemporaryDir dir;
+  const QString device = dir.filePath(QStringLiteral("erase.img"));
+  QVERIFY(writeFile(device, makePattern(256 * 1024)));
+
+  lufus::SecureErase::Options options;
+  options.devicePath = device;
+  options.blockSize = 64 * 1024;
+
+  QList<quint64> progress;
+  const lufus::SecureErase::Result result = lufus::SecureErase::run(
+      options, [&progress](quint64 done, quint64) { progress.append(done); },
+      []() { return false; });
+
+  QVERIFY2(result.error.isEmpty(), qPrintable(result.error));
+  QVERIFY(result.ok);
+  QCOMPARE(result.bytesTotal, quint64(256 * 1024));
+  QCOMPARE(result.bytesWritten, quint64(256 * 1024));
+  QCOMPARE(progress.last(), quint64(256 * 1024));
+
+  //--- Размер сохранён, содержимое — нули ---
+  const QByteArray content = readFile(device);
+  QCOMPARE(content.size(), 256 * 1024);
+  QCOMPARE(content.count('\0'), content.size());
+}
+
+void TestRawWriter::eraseRandomChangesData()
+{
+  QTemporaryDir dir;
+  const QString device = dir.filePath(QStringLiteral("erase.img"));
+  const QByteArray pattern = makePattern(256 * 1024);
+  QVERIFY(writeFile(device, pattern));
+
+  lufus::SecureErase::Options options;
+  options.devicePath = device;
+  options.blockSize = 64 * 1024;
+  options.randomData = true;
+
+  const lufus::SecureErase::Result result =
+      lufus::SecureErase::run(options, {}, []() { return false; });
+
+  QVERIFY2(result.error.isEmpty(), qPrintable(result.error));
+  QVERIFY(result.ok);
+
+  //--- Случайные данные: не шаблон и не сплошные нули ---
+  const QByteArray content = readFile(device);
+  QCOMPARE(content.size(), pattern.size());
+  QVERIFY(content != pattern);
+  QVERIFY(content.count('\0') < content.size());
+}
+
+void TestRawWriter::eraseStopsOnCancel()
+{
+  QTemporaryDir dir;
+  const QString device = dir.filePath(QStringLiteral("erase.img"));
+  QVERIFY(writeFile(device, makePattern(256 * 1024)));
+
+  lufus::SecureErase::Options options;
+  options.devicePath = device;
+  options.blockSize = 64 * 1024;
+
+  const lufus::SecureErase::Result result =
+      lufus::SecureErase::run(options, {}, []() { return true; });
+
+  QVERIFY(result.cancelled);
+  QVERIFY(!result.ok);
+  QCOMPARE(result.bytesWritten, quint64(0));
+  //--- Отмена — не ошибка ---
+  QVERIFY(result.error.isEmpty());
+}
+
+void TestRawWriter::eraseFailsOnMissingDevice()
+{
+  QTemporaryDir dir;
+  lufus::SecureErase::Options options;
+  options.devicePath = dir.filePath(QStringLiteral("nope.img"));
+
+  const lufus::SecureErase::Result result =
+      lufus::SecureErase::run(options, {}, []() { return false; });
+
+  QVERIFY(!result.ok);
+  QVERIFY(!result.cancelled);
+  QVERIFY(!result.error.isEmpty());
 }
 
 QTEST_MAIN(TestRawWriter)

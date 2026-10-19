@@ -11,7 +11,7 @@
 
 #include <QStringList>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 QString writeModeKey(WriteMode mode)
@@ -23,6 +23,8 @@ QString writeModeKey(WriteMode mode)
     return QStringLiteral("dd");
   case WriteMode::Format:
     return QStringLiteral("format");
+  case WriteMode::Erase:
+    return QStringLiteral("erase");
   }
   return QStringLiteral("iso");
 }
@@ -37,6 +39,9 @@ WriteMode writeModeFromKey(const QString &key, bool *ok)
   }
   if (key == QLatin1String("format")) {
     return WriteMode::Format;
+  }
+  if (key == QLatin1String("erase")) {
+    return WriteMode::Erase;
   }
   *ok = false;
   return WriteMode::Iso;
@@ -276,6 +281,12 @@ QString WriteJob::toJson() const
   object.insert(QStringLiteral("formatOnWrite"), formatOnWrite);
   object.insert(QStringLiteral("isWindows"), isWindows);
   object.insert(QStringLiteral("windowsInstallExceeds4GiB"), windowsInstallExceeds4GiB);
+  if (extendedLabel) {
+    object.insert(QStringLiteral("extendedLabel"), true);
+  }
+  if (eraseRandom) {
+    object.insert(QStringLiteral("eraseRandom"), true);
+  }
 
   if (!transforms.isEmpty()) {
     QJsonArray items;
@@ -323,6 +334,8 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
   job.clusterSize = static_cast<quint32>(object.value(QStringLiteral("clusterSize")).toDouble());
   job.volumeLabel = object.value(QStringLiteral("volumeLabel")).toString();
   job.verifyAfterWrite = object.value(QStringLiteral("verifyAfterWrite")).toBool(true);
+  job.extendedLabel = object.value(QStringLiteral("extendedLabel")).toBool(false);
+  job.eraseRandom = object.value(QStringLiteral("eraseRandom")).toBool(false);
   job.formatOnWrite = object.value(QStringLiteral("formatOnWrite")).toBool(true);
   job.isWindows = object.value(QStringLiteral("isWindows")).toBool(false);
   job.windowsInstallExceeds4GiB = object.value(QStringLiteral("windowsInstallExceeds4GiB")).toBool(false);
@@ -349,7 +362,7 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
   if (job.devicePath.isEmpty() || !job.devicePath.startsWith(QLatin1String("/dev/"))) {
     return fail(QCoreApplication::translate("Job", "Job contains an invalid device path"));
   }
-  if (job.imagePath.isEmpty() && job.mode != WriteMode::Format) {
+  if (job.imagePath.isEmpty() && job.mode != WriteMode::Format && job.mode != WriteMode::Erase) {
     return fail(QCoreApplication::translate("Job", "Job does not specify an image path"));
   }
   if (job.mode != WriteMode::Iso && !job.transforms.isEmpty()) {
@@ -362,6 +375,16 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
     //--- Persistence требует разметки и распаковки образа: в DD/форматировании no-op ---
     return fail(QCoreApplication::translate("Job",
                    "Persistence is only supported in ISO mode"));
+  }
+  if (job.extendedLabel && job.mode != WriteMode::Iso && job.mode != WriteMode::Format) {
+    //--- В DD корень носителя — это байты образа, файлы дописать нельзя ---
+    return fail(QCoreApplication::translate("Job",
+                   "Extended label is only supported in ISO and Non bootable modes"));
+  }
+  if (job.eraseRandom && job.mode != WriteMode::Erase) {
+    //--- Случайные данные — только у стирания: иначе это тихий no-op ---
+    return fail(QCoreApplication::translate("Job",
+                   "Random data option is only supported in erase mode"));
   }
   if (job.transforms.isEmpty() && job.transformReserveBytes > 0) {
     return fail(QCoreApplication::translate("Job",
@@ -458,4 +481,4 @@ bool WriteJob::validateTransforms(QString *error) const
   return true;
 }
 
-} // namespace lufsus
+} // namespace lufus

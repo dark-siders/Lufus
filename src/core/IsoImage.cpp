@@ -11,7 +11,7 @@
 
 #include <cstring>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 constexpr int kSectorSize = 2048;
@@ -85,27 +85,27 @@ IsoImageInfo IsoImage::inspect(const QString &imagePath, QString *error)
   IsoImageInfo info;
   const QFileInfo fileInfo(imagePath);
   if (!fileInfo.exists() || !fileInfo.isFile()) {
-    return fail(QCoreApplication::translate("lufsus::IsoImage", "image not found: %1").arg(imagePath));
+    return fail(QCoreApplication::translate("lufus::IsoImage", "image not found: %1").arg(imagePath));
   }
   info.fileSize = quint64(fileInfo.size());
 
   QFile file(imagePath);
   if (!file.open(QIODevice::ReadOnly)) {
-    return fail(QCoreApplication::translate("lufsus::IsoImage", "failed to open image: %1").arg(file.errorString()));
+    return fail(QCoreApplication::translate("lufus::IsoImage", "failed to open image: %1").arg(file.errorString()));
   }
 
   if (!file.seek(kPvdLba * kSectorSize)) {
-    return fail(QCoreApplication::translate("lufsus::IsoImage", "image is smaller than 32 KB: PVD not found"));
+    return fail(QCoreApplication::translate("lufus::IsoImage", "image is smaller than 32 KB: PVD not found"));
   }
   const QByteArray pvd = file.read(kSectorSize);
   if (pvd.size() != kSectorSize) {
-    return fail(QCoreApplication::translate("lufsus::IsoImage", "failed to read the PVD"));
+    return fail(QCoreApplication::translate("lufus::IsoImage", "failed to read the PVD"));
   }
   if (!hasIsoSignature(pvd) || quint8(pvd[0]) != 1) {
-    return fail(QCoreApplication::translate("lufsus::IsoImage", "image has no ISO9660 primary volume descriptor"));
+    return fail(QCoreApplication::translate("lufus::IsoImage", "image has no ISO9660 primary volume descriptor"));
   }
   if (quint8(pvd[6]) != 1) {
-    return fail(QCoreApplication::translate("lufsus::IsoImage", "unsupported volume descriptor version: %1").arg(quint8(pvd[6])));
+    return fail(QCoreApplication::translate("lufus::IsoImage", "unsupported volume descriptor version: %1").arg(quint8(pvd[6])));
   }
 
   info.logicalBlockSize = readBothEndian16(pvd, 128);
@@ -117,7 +117,7 @@ IsoImageInfo IsoImage::inspect(const QString &imagePath, QString *error)
   info.volumeLabel = trimField(pvd, 40, 32);
 
   if (info.volumeSpaceSize == 0) {
-    return fail(QCoreApplication::translate("lufsus::IsoImage", "PVD reports zero volume space size"));
+    return fail(QCoreApplication::translate("lufus::IsoImage", "PVD reports zero volume space size"));
   }
   info.contentSize = quint64(info.volumeSpaceSize) * info.logicalBlockSize;
 
@@ -327,4 +327,4 @@ quint64 IsoImage::contentBytes(const IsoImageInfo &info)
   return qMin(info.fileSize, info.contentSize);
 }
 
-} // namespace lufsus
+} // namespace lufus

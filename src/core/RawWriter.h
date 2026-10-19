@@ -4,7 +4,7 @@
 #include <QString>
 #include <functional>
 
-namespace lufsus {
+namespace lufus {
 
 //--- Побайтовая запись: образ копируется на носитель без разметки и ФС ---
 class RawWriter {
@@ -67,4 +67,4 @@ private:
                              const CancelFn &cancelled);
 };
 
-} // namespace lufsus
+} // namespace lufus

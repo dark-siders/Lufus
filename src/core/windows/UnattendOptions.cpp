@@ -3,7 +3,7 @@
 
 #include <QSettings>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 
@@ -62,4 +62,4 @@ void UnattendOptions::saveSettings() const
     //--- Пароль не сохраняем: только на время записи ---
 }
 
-}  // namespace lufsus
+}  // namespace lufus

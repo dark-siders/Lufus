@@ -18,7 +18,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 QString systemError(const QString &what)
@@ -55,19 +55,19 @@ BlockChecker::Result BlockChecker::run(const Options &options,
   result.destructive = options.destructive;
 
   if (options.devicePath.isEmpty()) {
-    result.error = QCoreApplication::translate("lufsus::BlockChecker", "No device selected");
+    result.error = QCoreApplication::translate("lufus::BlockChecker", "No device selected");
     return result;
   }
 
   result.deviceSize = options.deviceSize > 0 ? options.deviceSize : detectDeviceSize(options.devicePath);
   if (result.deviceSize == 0) {
-    result.error = QCoreApplication::translate("lufsus::BlockChecker", "Failed to determine device size: %1").arg(options.devicePath);
+    result.error = QCoreApplication::translate("lufus::BlockChecker", "Failed to determine device size: %1").arg(options.devicePath);
     return result;
   }
 
   result.blocksTotal = result.deviceSize / result.blockSize;
   if (result.blocksTotal == 0) {
-    result.error = QCoreApplication::translate("lufsus::BlockChecker", "Device is smaller than a single block to check");
+    result.error = QCoreApplication::translate("lufus::BlockChecker", "Device is smaller than a single block to check");
     return result;
   }
   result.cellBad = QVector<bool>(result.columns * result.rows, false);
@@ -98,7 +98,7 @@ BlockChecker::Result BlockChecker::run(const Options &options,
       stop.store(true);
       std::lock_guard<std::mutex> guard(mutex);
       if (result.error.isEmpty()) {
-        result.error = QCoreApplication::translate("lufsus::BlockChecker", "Failed to open device: %1").arg(systemError(options.devicePath));
+        result.error = QCoreApplication::translate("lufus::BlockChecker", "Failed to open device: %1").arg(systemError(options.devicePath));
       }
       return;
     }
@@ -231,4 +231,4 @@ BlockChecker::Result BlockChecker::run(const Options &options,
   return result;
 }
 
-} // namespace lufsus
+} // namespace lufus

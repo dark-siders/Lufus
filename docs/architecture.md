@@ -33,6 +33,8 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `SystemDiskFilter` | Защита системных дисков (/, /boot, LVM/RAID/LUKS, swap) + предупреждение для внутренних |
 | `MountInfo` | Парсинг `/proc/self/mountinfo` (точки монтирования, ro/rw, btrfs, swap) |
 | `RawWriter` | DD-режим: побайтовая запись, read-back верификация, отмена, лимит байт |
+| `SecureErase` | Режим Erase: перезапись всего носителя нулями или случайными данными (`/dev/urandom`), размонтирование перед стартом, прогресс и отмена |
+| `AutorunFiles` | Расширенная метка тома: `autorun.inf` (`[autorun]`, CRLF) + иконка в корне контентного раздела (ISO/Non bootable) |
 | `BlockChecker` | Параллельное чтение блоков (до 32 потоков), карта битых секторов, разрушающий режим |
 | `PartitionTable` | MBR (4 primary), GPT (primary + backup), CRC32, GUID mixed-endian, гибридный MBR |
 | `IsoImage` | Парсинг ISO9660 PVD, El Torito boot catalog, hybrid MBR, оценка размера содержимого |
@@ -110,6 +112,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 │  - ISO:  IsoWriter::run(job, progress_cb, cancel_cb)       │
 │  - Non bootable: IsoWriter::runFormat(job, ...)            │
 │  - DD:   RawWriter::run(opts, progress_cb, cancel_cb)      │
+│  - Erase: SecureErase::run(opts, progress_cb, cancel_cb)   │
 │  - JSON события: progress (stage, percent|done/total,      │
 │    speed, msg), done / error / cancelled                    │
 └─────────────────────────────────────────────────────────────┘
@@ -119,6 +122,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 ```json
 {"event":"progress","stage":"analysing","percent":0,"speed":0,"message":"Читаю образ...","device":"/dev/sdb"}
 {"event":"progress","stage":"writing","done":524288000,"total":4294967296,"speed":31457280,"device":"/dev/sdb"}
+{"event":"progress","stage":"erasing","done":1048576000,"total":16000000000,"speed":42000000,"device":"/dev/sdb"}
 {"event":"done","written":123456789,"total":123456789,"verified":true,"device":"/dev/sdb"}
 {"event":"error","message":"...","device":"/dev/sdb"}
 {"event":"cancelled","written":123456789,"device":"/dev/sdb"}
@@ -127,7 +131,9 @@ lufus — кроссплатформенное Qt 6 приложение для 
 Этап (`stage`) берётся из реальной фазы записи (`Stage.kind`), а не выводится из
 процента. При отмене записи воркер размонтирует носитель и обнуляет первые и
 последние 1 МиБ, чтобы частичный образ не выглядел загрузочным (и в DD-режиме
-тоже — после первой записанной страницы).
+тоже — после первой записанной страницы). В режиме Erase откат не нужен: отмена
+оставляет уже перезаписанный диапазон затёртым (это и есть цель), воркер только
+сообщает событие `cancelled` с числом записанных байт.
 
 ---
 

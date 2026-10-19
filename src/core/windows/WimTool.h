@@ -7,7 +7,7 @@
 
 #include <functional>
 
-namespace lufsus {
+namespace lufus {
 
 /// Один образ внутри WIM — по данным XML-описания
 struct WimImageInfo
@@ -126,4 +126,4 @@ public:
   static QString normalizePath(const QString &pathInWim);
 };
 
-}  // namespace lufsus
+}  // namespace lufus

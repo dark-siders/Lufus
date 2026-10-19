@@ -9,7 +9,7 @@
 
 #include "core/windows/RegistryHive.h"
 
-using namespace lufsus;
+using namespace lufus;
 
 namespace {
 

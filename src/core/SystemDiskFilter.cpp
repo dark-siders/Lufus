@@ -3,7 +3,7 @@
 #include <QCoreApplication>
 #include <QStringList>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 /// Причины решения защиты показываются пользователю, поэтому переводимые.
@@ -193,4 +193,4 @@ DeviceAssessment SystemDiskFilter::assess(const DeviceInfo &device, const QList<
   return assessment;
 }
 
-} // namespace lufsus
+} // namespace lufus

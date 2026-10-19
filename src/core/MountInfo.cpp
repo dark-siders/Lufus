@@ -3,7 +3,7 @@
 #include <QFile>
 #include <QStringList>
 
-namespace lufsus {
+namespace lufus {
 namespace {
 //--- Псевдо-ФС, которые нельзя перезаписать без разрушения томов ---
 bool isVolumeManagerFs(const QString &fsType)
@@ -139,4 +139,4 @@ QList<MountEntry> MountInfo::read()
   return parse(file.readAll());
 }
 
-} // namespace lufsus
+} // namespace lufus

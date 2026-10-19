@@ -3,7 +3,7 @@
 #include <QCoreApplication>
 #include <QLocale>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 /// Строки из QCoreApplication::translate, а не tr(): функция статическая,
@@ -158,6 +158,8 @@ QString writeModeName(WriteMode mode)
     return QStringLiteral("DD mode");
   case WriteMode::Format:
     return QStringLiteral("Non bootable");
+  case WriteMode::Erase:
+    return QStringLiteral("Secure erase");
   }
   return QString();
 }
@@ -220,4 +222,4 @@ QString formatDuration(qint64 milliseconds)
       .arg(seconds, 2, 10, QLatin1Char('0'));
 }
 
-} // namespace lufsus
+} // namespace lufus

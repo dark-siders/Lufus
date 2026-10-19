@@ -8,7 +8,7 @@
 #include <QScrollBar>
 #include <QToolButton>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 
@@ -116,4 +116,4 @@ void LogDock::retranslate()
   setExpanded(isExpanded());
 }
 
-} // namespace lufsus
+} // namespace lufus

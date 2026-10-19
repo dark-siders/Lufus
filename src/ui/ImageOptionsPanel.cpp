@@ -1,6 +1,7 @@
 #include "ui/ImageOptionsPanel.h"
 
 #include <QComboBox>
+#include <QCheckBox>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -10,7 +11,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 
@@ -70,6 +71,12 @@ ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
   m_labelEdit->setObjectName(QStringLiteral("volumeLabelEdit"));
   m_labelEdit->setMaxLength(11);
 
+  m_extendedLabelCheck = new QCheckBox(
+      tr("Create extended label and icon files (autorun.inf)"), this);
+  m_extendedLabelCheck->setToolTip(
+      tr("Adds autorun.inf and a volume icon to the root of the drive so Windows "
+         "Explorer shows the label and the icon"));
+
   auto *grid = new QGridLayout;
   grid->setContentsMargins(0, 0, 0, 0);
   grid->setHorizontalSpacing(8);
@@ -107,6 +114,8 @@ ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
   layout->addWidget(m_labelCaption);
   layout->addLayout(labelRow);
   layout->addWidget(m_labelEdit);
+  layout->addSpacing(6);
+  layout->addWidget(m_extendedLabelCheck);
 
   m_schemeCombo->setCurrentIndex(0);
   m_targetCombo->setCurrentIndex(0);
@@ -123,6 +132,7 @@ ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
   });
   connect(m_clusterCombo, &QComboBox::currentIndexChanged, this, &ImageOptionsPanel::optionsChanged);
   connect(m_labelEdit, &QLineEdit::textChanged, this, &ImageOptionsPanel::optionsChanged);
+  connect(m_extendedLabelCheck, &QCheckBox::toggled, this, &ImageOptionsPanel::optionsChanged);
   connect(m_fileSystemInfo, &QToolButton::clicked, this, [this]() {
     QStringList lines;
     for (const FileSystemOption &option : fileSystemOptions()) {
@@ -152,6 +162,21 @@ void ImageOptionsPanel::setActive(bool active)
   m_labelCaption->setEnabled(optionsEnabled);
   m_labelInfo->setEnabled(optionsEnabled);
   m_labelEdit->setEnabled(optionsEnabled);
+  m_extendedLabelCheck->setEnabled(optionsEnabled && m_extendedLabelAvailable);
+}
+
+void ImageOptionsPanel::setExtendedLabelAvailable(bool available)
+{
+  if (m_extendedLabelAvailable == available) {
+    return;
+  }
+  m_extendedLabelAvailable = available;
+  setActive(m_active);
+}
+
+bool ImageOptionsPanel::extendedLabel() const
+{
+  return m_extendedLabelCheck->isChecked();
 }
 
 void ImageOptionsPanel::setDdMode(bool ddMode)
@@ -283,6 +308,7 @@ void ImageOptionsPanel::retranslate()
   m_fileSystemCaption->setText(tr("File system:"));
   m_clusterCaption->setText(tr("Cluster size:"));
   m_labelCaption->setText(tr("New volume label:"));
+  m_extendedLabelCheck->setText(tr("Create extended label and icon files (autorun.inf)"));
 
   m_schemeCombo->setToolTip(tr("MBR compatible with BIOS and UEFI, GPT only with UEFI"));
   m_targetCombo->setToolTip(tr("Target system for written media"));
@@ -290,6 +316,9 @@ void ImageOptionsPanel::retranslate()
   m_clusterCombo->setToolTip(tr("Cluster size"));
   m_fileSystemInfo->setToolTip(tr("Why these filesystems"));
   m_labelInfo->setToolTip(tr("Volume label restrictions"));
+  m_extendedLabelCheck->setToolTip(
+      tr("Adds autorun.inf and a volume icon to the root of the drive so Windows "
+         "Explorer shows the label and the icon"));
 
   //--- Пункты списков тоже переводимые, поэтому пересобираем их целиком,
   //    сохраняя выбранные значения через userData ---
@@ -331,4 +360,4 @@ void ImageOptionsPanel::retranslate()
   }
 }
 
-} // namespace lufsus
+} // namespace lufus

@@ -4,7 +4,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace lufsus {
+namespace lufus {
 
 struct WindowsImageInfo {
   bool valid = false;              ///< Образ разобран (не обязательно Windows)
@@ -55,4 +55,4 @@ public:
   static bool fitsDevice(const WindowsImageInfo &info, quint64 deviceBytes);
 };
 
-} // namespace lufsus
+} // namespace lufus

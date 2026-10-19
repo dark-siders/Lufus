@@ -6,7 +6,7 @@
 #include <QList>
 #include <QString>
 
-namespace lufsus {
+namespace lufus {
 
 struct MountEntry {
   int id = 0;
@@ -42,4 +42,4 @@ public:
 /// Все точки монтирования, запись на которые запрещена безусловно
 const QStringList &protectedMountPoints();
 
-} // namespace lufsus
+} // namespace lufus

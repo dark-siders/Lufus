@@ -5,7 +5,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace lufsus {
+namespace lufus {
 
 struct DeviceInfo {
   QString path;            ///< /dev/sdb
@@ -33,6 +33,6 @@ struct DeviceInfo {
   QString detailText() const;
 };
 
-} // namespace lufsus
+} // namespace lufus
 
-Q_DECLARE_METATYPE(lufsus::DeviceInfo)
+Q_DECLARE_METATYPE(lufus::DeviceInfo)

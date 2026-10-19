@@ -96,7 +96,7 @@ PATH привилегированного воркера: pkexec чистит о
 .IR lufus\-worker\-YYYYMMDD.log ,
 .IR lufus\-crash\-YYYYMMDD\-HHMMSS.log .
 .TP
-.I ~/.config/lufsus/lufus.conf
+.I ~/.config/lufus/lufus.conf
 Сохранённые настройки окна (геометрия, тема, язык, последний образ).
 .SH СМОТРИ ТАКЖЕ
 .BR lsblk (8),

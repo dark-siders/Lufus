@@ -5,7 +5,7 @@
 #include <QVector>
 #include <functional>
 
-namespace lufsus {
+namespace lufus {
 
 //--- Чтение носителя блок за блоком; разрушающий режим перезаписывает блок и читает обратно ---
 class BlockChecker {
@@ -50,4 +50,4 @@ private:
   static quint64 detectDeviceSize(const QString &devicePath);
 };
 
-} // namespace lufsus
+} // namespace lufus

@@ -5,7 +5,7 @@
 #include <QFile>
 #include <QTextStream>
 
-namespace lufsus {
+namespace lufus {
 
 static bool looksLikeBootPath(const QString &relative)
 {
@@ -233,11 +233,11 @@ BootConfigPatcher::Result BootConfigPatcher::patch(const QString &rootDir, const
     ++result.filesPatched;
     result.patchedFiles << relative;
     if (log) {
-      log(QCoreApplication::translate("lufsus", "Patched boot config: %1").arg(relative));
+      log(QCoreApplication::translate("lufus", "Patched boot config: %1").arg(relative));
     }
   }
 
   return result;
 }
 
-} // namespace lufsus
+} // namespace lufus

@@ -5,7 +5,7 @@
 #include <QFile>
 #include <QFileInfo>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 constexpr qint64 kBlockSize = 4 * 1024 * 1024;
@@ -14,7 +14,7 @@ constexpr qint64 kBlockSize = 4 * 1024 * 1024;
 //    QCoreApplication::translate с явным контекстом (как в остальном ядре) ---
 QString tr(const char *text)
 {
-  return QCoreApplication::translate("lufsus::ImageChecksum", text);
+  return QCoreApplication::translate("lufus::ImageChecksum", text);
 }
 } // namespace
 
@@ -118,4 +118,4 @@ bool ImageChecksum::algorithmForHexLength(int length, ChecksumAlgorithm *algorit
   return false;
 }
 
-} // namespace lufsus
+} // namespace lufus

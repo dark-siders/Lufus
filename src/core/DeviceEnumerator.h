@@ -10,7 +10,7 @@
 #include <QList>
 #include <QString>
 
-namespace lufsus {
+namespace lufus {
 
 /// Поля sysfs, нужные для оценки носителя; путь к sysfs задаётся параметром,
 /// чтобы разбор можно было тестировать на фикстурах
@@ -60,4 +60,4 @@ private:
                                QString *error);
 };
 
-} // namespace lufsus
+} // namespace lufus

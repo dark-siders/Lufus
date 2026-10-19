@@ -9,7 +9,7 @@
 
 #include <functional>
 
-namespace lufsus {
+namespace lufus {
 
 //--- В ISO-режиме побайтовая сверка всего образа невозможна: содержимое
 //    распаковывается на ФС. Поэтому проверяем то, что писали сами (таблицы
@@ -52,4 +52,4 @@ private:
   static constexpr int kProbeBytes = 2048;   ///< ext4-магия лежит на смещении 0x438
 };
 
-} // namespace lufsus
+} // namespace lufus

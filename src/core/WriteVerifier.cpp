@@ -5,12 +5,12 @@
 
 #include <sys/stat.h>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 QString tr(const char *text)
 {
-  return QCoreApplication::translate("lufsus::WriteVerifier", text);
+  return QCoreApplication::translate("lufus::WriteVerifier", text);
 }
 } // namespace
 
@@ -61,7 +61,7 @@ WriteVerifier::Result WriteVerifier::verify(const QString &devicePath, const QVe
     struct stat deviceStat {};
     if (::fstat(device.handle(), &deviceStat) != 0
         || quint64(deviceStat.st_rdev) != expectedRdev) {
-      result.error = QCoreApplication::translate("lufsus", "Device identity mismatch: %1")
+      result.error = QCoreApplication::translate("lufus", "Device identity mismatch: %1")
                          .arg(devicePath);
       return result;
     }
@@ -132,4 +132,4 @@ WriteVerifier::Result WriteVerifier::verify(const QString &devicePath, const QVe
   return result;
 }
 
-} // namespace lufsus
+} // namespace lufus

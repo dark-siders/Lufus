@@ -10,7 +10,7 @@
 #include <QFileInfo>
 #include <QStringList>
 
-namespace lufsus {
+namespace lufus {
 
 bool BootloaderInstaller::supports(const Input &input, QString *reason)
 {
@@ -22,11 +22,11 @@ bool BootloaderInstaller::supports(const Input &input, QString *reason)
   };
 
   if (input.target != TargetSystem::Bios) {
-    return reject(QCoreApplication::translate("lufsus::BootloaderInstaller",
+    return reject(QCoreApplication::translate("lufus::BootloaderInstaller",
                                               "BIOS bootloader is only installed for the BIOS target"));
   }
   if (input.fileSystem != FileSystemKind::Fat32) {
-    return reject(QCoreApplication::translate("lufsus::BootloaderInstaller",
+    return reject(QCoreApplication::translate("lufus::BootloaderInstaller",
                                               "BIOS bootloader install requires FAT32"));
   }
 
@@ -34,10 +34,10 @@ bool BootloaderInstaller::supports(const Input &input, QString *reason)
   if (bootloader != QLatin1String("isolinux") && bootloader != QLatin1String("syslinux") && bootloader != QLatin1String("grub")) {
     if (bootloader.isEmpty()) {
       return reject(QCoreApplication::translate(
-          "lufsus::BootloaderInstaller",
+          "lufus::BootloaderInstaller",
           "No supported BIOS bootloader found in the image (Syslinux/isolinux/grub)"));
     }
-    return reject(QCoreApplication::translate("lufsus::BootloaderInstaller",
+    return reject(QCoreApplication::translate("lufus::BootloaderInstaller",
                                               "Unsupported BIOS bootloader: %1")
                           .arg(input.bootloader));
   }
@@ -137,7 +137,7 @@ BootloaderInstaller::Result BootloaderInstaller::stage(const Input &input, const
         const QString grubDir = grubDirectory(input.mountPoint);
         if (grubDir.isEmpty()) {
             if (log != nullptr) {
-                log(QCoreApplication::translate("lufsus::BootloaderInstaller",
+                log(QCoreApplication::translate("lufus::BootloaderInstaller",
                                                 "GRUB boot directory not found: skipping bootloader"));
             }
             result.ok = true;
@@ -145,7 +145,7 @@ BootloaderInstaller::Result BootloaderInstaller::stage(const Input &input, const
         }
 
         if (log != nullptr) {
-            log(QCoreApplication::translate("lufsus::BootloaderInstaller",
+            log(QCoreApplication::translate("lufus::BootloaderInstaller",
                                             "Preparing %1 in %2 for %3")
                     .arg(bootloader, grubDir,
                          input.distroId.isEmpty() ? QStringLiteral("Linux") : input.distroId));
@@ -160,7 +160,7 @@ BootloaderInstaller::Result BootloaderInstaller::stage(const Input &input, const
     const QString directory = bootloaderDirectory(input.mountPoint);
     if (directory.isEmpty()) {
         if (log != nullptr) {
-            log(QCoreApplication::translate("lufsus::BootloaderInstaller",
+            log(QCoreApplication::translate("lufus::BootloaderInstaller",
                                             "Bootloader directory not found: skipping bootloader modules"));
         }
         result.ok = true;
@@ -168,7 +168,7 @@ BootloaderInstaller::Result BootloaderInstaller::stage(const Input &input, const
     }
 
     if (log != nullptr) {
-        log(QCoreApplication::translate("lufsus::BootloaderInstaller",
+        log(QCoreApplication::translate("lufus::BootloaderInstaller",
                                         "Preparing %1 in %2 for %3")
                 .arg(bootloader, directory, input.distroId.isEmpty() ? QStringLiteral("Linux") : input.distroId));
     }
@@ -177,7 +177,7 @@ BootloaderInstaller::Result BootloaderInstaller::stage(const Input &input, const
     if (!SyslinuxTool::available()) {
         if (log != nullptr) {
             log(QCoreApplication::translate(
-                "lufsus::BootloaderInstaller",
+                "lufus::BootloaderInstaller",
                 "Warning: syslinux is not installed: legacy BIOS boot will not be available"));
         }
         result.ok = true;
@@ -231,7 +231,7 @@ BootloaderInstaller::Result BootloaderInstaller::installBootSector(const Input &
         //    Загрузочный код ставим на ВЕСЬ носитель: core.img уходит в зазор
         //    перед первым разделом. ---
         QString mountError;
-        const QString tempMount = MountGuard::createTempDir(QStringLiteral("lufsus-grub-"), &mountError);
+        const QString tempMount = MountGuard::createTempDir(QStringLiteral("lufus-grub-"), &mountError);
         if (tempMount.isEmpty()) {
             result.error = mountError;
             return result;
@@ -247,7 +247,7 @@ BootloaderInstaller::Result BootloaderInstaller::installBootSector(const Input &
 
         const QString grubDir = grubDirectory(tempMount);
         if (grubDir.isEmpty()) {
-            result.error = QCoreApplication::translate("lufsus::BootloaderInstaller",
+            result.error = QCoreApplication::translate("lufus::BootloaderInstaller",
                                                        "GRUB directory not found in partition root");
             MountGuard::unmount(tempMount, true);
             QDir(tempMount).rmdir(tempMount);
@@ -275,7 +275,7 @@ BootloaderInstaller::Result BootloaderInstaller::installBootSector(const Input &
                     QFile::remove(cfgDst);
                 }
                 if (!QFile::copy(cfgSrc, cfgDst) && log != nullptr) {
-                    log(QCoreApplication::translate("lufsus::BootloaderInstaller",
+                    log(QCoreApplication::translate("lufus::BootloaderInstaller",
                                                     "Warning: failed to copy GRUB configuration"));
                 }
             }
@@ -304,7 +304,7 @@ BootloaderInstaller::Result BootloaderInstaller::installBootSector(const Input &
         }
 
         if (log != nullptr) {
-            log(QCoreApplication::translate("lufsus::BootloaderInstaller",
+            log(QCoreApplication::translate("lufus::BootloaderInstaller",
                                             "GRUB BIOS boot sector installed on %1").arg(device));
         }
 
@@ -329,7 +329,7 @@ BootloaderInstaller::Result BootloaderInstaller::installBootSector(const Input &
     }
 
     if (log != nullptr) {
-        log(QCoreApplication::translate("lufsus::BootloaderInstaller",
+        log(QCoreApplication::translate("lufus::BootloaderInstaller",
                                         "Syslinux boot sector installed on %1").arg(input.partitionPath));
     }
 
@@ -338,4 +338,4 @@ BootloaderInstaller::Result BootloaderInstaller::installBootSector(const Input &
     return result;
 }
 
-} // namespace lufsus
+} // namespace lufus

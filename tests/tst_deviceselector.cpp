@@ -30,20 +30,20 @@ private Q_SLOTS:
 
 void TestDeviceSelector::listKeepsSystemDiskVisibleButDisabled()
 {
-  lufsus::DeviceSelector selector;
-  selector.setDevices(lufsus::DeviceEnumerator::demoDevices());
+  lufus::DeviceSelector selector;
+  selector.setDevices(lufus::DeviceEnumerator::demoDevices());
 
   auto *combo = selector.findChild<QComboBox *>();
   QVERIFY(combo != nullptr);
 
-  const QList<lufsus::MountEntry> mounts = lufsus::MountInfo::read();
+  const QList<lufus::MountEntry> mounts = lufus::MountInfo::read();
 
   int forbidden = 0;
 
   //--- Сверяемся с решением фильтра, а не с текстом: так тест не сломается от правки формулировок ---
   for (int row = 0; row < combo->count(); ++row) {
-    const lufsus::DeviceInfo device = combo->itemData(row).value<lufsus::DeviceInfo>();
-    if (lufsus::SystemDiskFilter::assess(device, mounts).isForbidden()) {
+    const lufus::DeviceInfo device = combo->itemData(row).value<lufus::DeviceInfo>();
+    if (lufus::SystemDiskFilter::assess(device, mounts).isForbidden()) {
       ++forbidden;
       QVERIFY2(!itemSelectable(combo, row), device.path.toUtf8().constData());
     } else {
@@ -57,8 +57,8 @@ void TestDeviceSelector::listKeepsSystemDiskVisibleButDisabled()
 
 void TestDeviceSelector::firstWritableDeviceIsSelectedAutomatically()
 {
-  lufsus::DeviceSelector selector;
-  selector.setDevices(lufsus::DeviceEnumerator::demoDevices());
+  lufus::DeviceSelector selector;
+  selector.setDevices(lufus::DeviceEnumerator::demoDevices());
 
   QVERIFY(selector.hasSelection());
   QVERIFY2(selector.isSelectionWritable(), selector.selectedDevice().path.toUtf8().constData());
@@ -67,12 +67,12 @@ void TestDeviceSelector::firstWritableDeviceIsSelectedAutomatically()
 
 void TestDeviceSelector::selectingUsbDeviceAllowsStart()
 {
-  lufsus::DeviceSelector selector;
-  selector.setDevices(lufsus::DeviceEnumerator::demoDevices());
+  lufus::DeviceSelector selector;
+  selector.setDevices(lufus::DeviceEnumerator::demoDevices());
 
-  const lufsus::DeviceInfo usb = selector.selectedDevice();
+  const lufus::DeviceInfo usb = selector.selectedDevice();
   QVERIFY(usb.removable);
-  QCOMPARE(selector.selectedAssessment().risk, lufsus::DeviceRisk::Safe);
+  QCOMPARE(selector.selectedAssessment().risk, lufus::DeviceRisk::Safe);
 }
 
 QTEST_MAIN(TestDeviceSelector)

@@ -7,7 +7,7 @@
 #include <QList>
 #include <QString>
 
-namespace lufsus {
+namespace lufus {
 
 struct WriteJob {
   WriteMode mode = WriteMode::Iso;
@@ -36,6 +36,15 @@ struct WriteJob {
 
   bool verifyAfterWrite = true;         ///< Обратное чтение после записи
   bool formatOnWrite = true;            ///< Переформатировать носитель перед записью
+
+  /// Расширенная метка тома (как Rufus): autorun.inf + иконка в корне
+  /// контентного раздела. Только ISO и Non bootable (в DD корень — это байты
+  /// образа, дописать файл нельзя). Пишется в воркере на смонтированном разделе.
+  bool extendedLabel = false;
+
+  /// Режим Erase: затирать случайными данными вместо нулей (seed не хранится —
+  /// результат одноразовый и воспроизводимость не нужна)
+  bool eraseRandom = false;
 
   /// План преобразований образа (Windows-модификации). Пустой список — обычная
   /// запись ISO без модификаций. Содержимое файлов едет в привилегированный
@@ -66,4 +75,4 @@ struct WriteJob {
   bool validateTransforms(QString *error = nullptr) const;
 };
 
-} // namespace lufsus
+} // namespace lufus

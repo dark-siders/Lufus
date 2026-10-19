@@ -1,11 +1,13 @@
 //--- Модульные проверки типов, задания и журнала ---
+#include "core/AutorunFiles.h"
 #include "core/Job.h"
 #include "core/Progress.h"
 #include "core/Types.h"
 
+#include <QTemporaryDir>
 #include <QtTest>
 
-using namespace lufsus;
+using namespace lufus;
 
 class TestCore : public QObject {
   Q_OBJECT
@@ -27,7 +29,7 @@ private Q_SLOTS:
   {
     QFETCH(quint64, bytes);
     QFETCH(QString, expected);
-    QCOMPARE(lufsus::formatSize(bytes), expected);
+    QCOMPARE(lufus::formatSize(bytes), expected);
   }
 
   void formatDuration_data()
@@ -45,12 +47,12 @@ private Q_SLOTS:
   {
     QFETCH(qint64, milliseconds);
     QFETCH(QString, expected);
-    QCOMPARE(lufsus::formatDuration(milliseconds), expected);
+    QCOMPARE(lufus::formatDuration(milliseconds), expected);
   }
 
   void fileSystemOptions()
   {
-    const auto &options = lufsus::fileSystemOptions();
+    const auto &options = lufus::fileSystemOptions();
     QCOMPARE(options.size(), 4);
 
     for (const FileSystemOption &option : options) {
@@ -101,6 +103,127 @@ private Q_SLOTS:
     job.mode = WriteMode::Format;
     job.devicePath = QStringLiteral("/dev/sdb");
     QVERIFY(job.toJson().contains(QStringLiteral("\"mode\":\"format\"")));
+  }
+
+  void eraseModeRoundTrip()
+  {
+    //--- Стирание: образа нет, носителя достаточно; ключ режима — "erase" ---
+    WriteJob job;
+    job.mode = WriteMode::Erase;
+    job.devicePath = QStringLiteral("/dev/sdb");
+
+    QVERIFY(job.toJson().contains(QStringLiteral("\"mode\":\"erase\"")));
+    QVERIFY(!job.toJson().contains(QStringLiteral("eraseRandom")));
+
+    QString error;
+    const WriteJob parsed = WriteJob::fromJson(job.toJson(), &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QCOMPARE(parsed.mode, WriteMode::Erase);
+    QVERIFY(parsed.imagePath.isEmpty());
+    QVERIFY(!parsed.eraseRandom);
+  }
+
+  void eraseRandomOnlyInEraseMode()
+  {
+    WriteJob plausiblyNamed;
+    plausiblyNamed.mode = WriteMode::Format;
+    plausiblyNamed.devicePath = QStringLiteral("/dev/sdb");
+    plausiblyNamed.eraseRandom = true;
+    QVERIFY(plausiblyNamed.toJson().contains(QStringLiteral("\"eraseRandom\":true")));
+
+    QString error;
+    const WriteJob rejected = WriteJob::fromJson(plausiblyNamed.toJson(), &error);
+    Q_UNUSED(rejected);
+    QVERIFY(!error.isEmpty());
+    QVERIFY(error.contains(QStringLiteral("Random data")));
+
+    plausiblyNamed.mode = WriteMode::Erase;
+    error.clear();
+    const WriteJob parsed = WriteJob::fromJson(plausiblyNamed.toJson(), &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QVERIFY(parsed.eraseRandom);
+  }
+
+  void autorunInfContents()
+  {
+    const QByteArray inf = AutorunFiles::infContents(QStringLiteral("LUFSUS"));
+    const QString text = QString::fromUtf8(inf);
+    //--- CRLF: Проводник Windows ищет именно такой перевод строк ---
+    QVERIFY(text.contains(QStringLiteral("[autorun]\r\n")));
+    QVERIFY(text.contains(QStringLiteral("label=LUFSUS\r\n")));
+    QVERIFY(text.contains(QStringLiteral("icon=autorun.ico\r\n")));
+    QVERIFY(AutorunFiles::iconFileName() == QStringLiteral("autorun.ico"));
+
+    //--- Пустая метка: строка label пропускается, ссылка на иконку остаётся ---
+    const QString empty = QString::fromUtf8(AutorunFiles::infContents(QString()));
+    QVERIFY(!empty.contains(QStringLiteral("label=")));
+    QVERIFY(empty.contains(QStringLiteral("icon=autorun.ico\r\n")));
+  }
+
+  void autorunWriteFiles()
+  {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QByteArray iconData = QByteArrayLiteral("icon-bytes");
+    QString error;
+    QVERIFY2(AutorunFiles::writeFiles(dir.path(), QStringLiteral("LUFSUS"), iconData, &error),
+             qPrintable(error));
+
+    QFile icon(dir.path() + QStringLiteral("/autorun.ico"));
+    QVERIFY(icon.open(QIODevice::ReadOnly));
+    QCOMPARE(icon.readAll(), iconData);
+
+    QFile inf(dir.path() + QStringLiteral("/autorun.inf"));
+    QVERIFY(inf.open(QIODevice::ReadOnly));
+    QCOMPARE(inf.readAll(), AutorunFiles::infContents(QStringLiteral("LUFSUS")));
+  }
+
+  void extendedLabelRoundTrip()
+  {
+    WriteJob job;
+    job.mode = WriteMode::Format;
+    job.devicePath = QStringLiteral("/dev/sdb");
+    job.extendedLabel = true;
+
+    QVERIFY(job.toJson().contains(QStringLiteral("\"extendedLabel\":true")));
+
+    QString error;
+    const WriteJob parsed = WriteJob::fromJson(job.toJson(), &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QVERIFY(parsed.extendedLabel);
+
+    //--- По умолчанию выключено: в JSON ключ не попадает вообще ---
+    WriteJob plainJob;
+    plainJob.mode = WriteMode::Format;
+    plainJob.devicePath = QStringLiteral("/dev/sdb");
+    QVERIFY(!plainJob.toJson().contains(QStringLiteral("extendedLabel")));
+    const WriteJob plain = WriteJob::fromJson(plainJob.toJson(), &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QVERIFY(!plain.extendedLabel);
+  }
+
+  void extendedLabelRejectedInDdMode()
+  {
+    //--- В DD корень носителя — байты образа, файлы дописать нельзя ---
+    WriteJob dd;
+    dd.mode = WriteMode::DdRaw;
+    dd.imagePath = QStringLiteral("/tmp/a.iso");
+    dd.devicePath = QStringLiteral("/dev/sdb");
+    dd.extendedLabel = true;
+
+    QString error;
+    const WriteJob parsed = WriteJob::fromJson(dd.toJson(), &error);
+    Q_UNUSED(parsed);
+    QVERIFY(!error.isEmpty());
+    QVERIFY(error.contains(QStringLiteral("Extended label")));
+
+    //--- В ISO допустимо ---
+    WriteJob iso = dd;
+    iso.mode = WriteMode::Iso;
+    error.clear();
+    const WriteJob isoParsed = WriteJob::fromJson(iso.toJson(), &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QVERIFY(isoParsed.extendedLabel);
   }
 
   void jobRoundTrip()
@@ -247,8 +370,8 @@ private Q_SLOTS:
     for (WriteStage stage : {WriteStage::Idle, WriteStage::Analysing, WriteStage::Unmounting,
                              WriteStage::WritingPartitionTable, WriteStage::WritingFilesystem,
                              WriteStage::Mounting, WriteStage::CopyingFiles, WriteStage::Writing,
-                             WriteStage::Verifying, WriteStage::Finalising, WriteStage::Done,
-                             WriteStage::Cancelled, WriteStage::Failed}) {
+                             WriteStage::Erasing, WriteStage::Verifying, WriteStage::Finalising,
+                             WriteStage::Done, WriteStage::Cancelled, WriteStage::Failed}) {
       QVERIFY(!writeStageName(stage).isEmpty());
     }
 
@@ -266,7 +389,7 @@ private Q_SLOTS:
         WriteStage::Idle,      WriteStage::Analysing,   WriteStage::Unmounting,
         WriteStage::WritingPartitionTable,              WriteStage::WritingFilesystem,
         WriteStage::Mounting,  WriteStage::CopyingFiles, WriteStage::Writing,
-        WriteStage::Verifying, WriteStage::Finalising,  WriteStage::Done,
+        WriteStage::Erasing,   WriteStage::Verifying, WriteStage::Finalising, WriteStage::Done,
         WriteStage::Cancelled, WriteStage::Failed};
     QSet<QString> keys;
     for (WriteStage stage : stages) {
@@ -278,7 +401,7 @@ private Q_SLOTS:
     //--- Набор, который ждёт RootAuthority::writeStageFromJson ---
     const QSet<QString> expected = {
         "idle", "analysing", "unmounting", "partition_table", "filesystem", "mounting",
-        "copying", "writing", "verifying", "finalising", "done", "cancelled", "failed"};
+        "copying", "writing", "erasing", "verifying", "finalising", "done", "cancelled", "failed"};
     QCOMPARE(keys, expected);
   }
 };

@@ -10,7 +10,7 @@
 class QNetworkReply;
 class QElapsedTimer;
 
-namespace lufsus {
+namespace lufus {
 
 class FileDownloader : public QObject {
   Q_OBJECT
@@ -50,4 +50,4 @@ class FileDownloader : public QObject {
   QElapsedTimer* m_throttle = nullptr;
 };
 
-} // namespace lufsus
+} // namespace lufus

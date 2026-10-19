@@ -8,7 +8,7 @@
 #include <QProgressBar>
 #include <QVBoxLayout>
 
-namespace lufsus {
+namespace lufus {
 
 ProgressPanel::ProgressPanel(QWidget *parent)
     : QWidget(parent)
@@ -65,7 +65,7 @@ void ProgressPanel::reset()
   m_hasProgress = false;
   m_finished = false;
   m_finishedMessage.clear();
-  m_lastProgress = lufsus::Progress{};
+  m_lastProgress = lufus::Progress{};
 }
 
 void ProgressPanel::setIdle(const QString &text)
@@ -76,7 +76,7 @@ void ProgressPanel::setIdle(const QString &text)
   m_detailLabel->setText(text);
 }
 
-void ProgressPanel::applyProgress(const lufsus::Progress &progress)
+void ProgressPanel::applyProgress(const lufus::Progress &progress)
 {
   m_lastProgress = progress;
   m_hasProgress = true;
@@ -150,7 +150,7 @@ void ProgressPanel::retranslate()
     return;
   }
   if (m_hasProgress) {
-    const lufsus::Progress progress = m_lastProgress;
+    const lufus::Progress progress = m_lastProgress;
     m_hasProgress = false; // чтобы applyProgress не зациклился
     applyProgress(progress);
     m_hasProgress = true;
@@ -159,4 +159,4 @@ void ProgressPanel::retranslate()
   m_detailLabel->setText(m_idleText);
 }
 
-} // namespace lufsus
+} // namespace lufus

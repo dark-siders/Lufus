@@ -9,7 +9,7 @@
 #include <QStringList>
 #include <QUrl>
 
-namespace lufsus {
+namespace lufus {
 
 //--- Канал загрузки: Windows-образы идут через Microsoft software-download,
 //    UEFI Shell — через релизы GitHub pbatard/UEFI-Shell ---
@@ -105,4 +105,4 @@ QString fileNameFromUrl(const QUrl& url);
 
 } // namespace windows_iso
 
-} // namespace lufsus
+} // namespace lufus

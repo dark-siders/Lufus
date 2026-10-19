@@ -20,7 +20,7 @@ MBR/GPT, целевая система BIOS/UEFI, ФС FAT32/NTFS/ext4/exFAT, п
 | Привилегии | `pkexec` + polkit-action; job передаётся привилегированному процессу через stdin |
 | Упаковка | `CMakeLists.txt` + `.deb` (`debian/`, `scripts/build-deb.sh`) + `flake.nix`/`default.nix` для NixOS |
 | Внешний вид | Компоновка Rufus 1:1, собственные иконка/лого/название |
-| Имена | бинарь/пакет `lufus`, APP_ID `org.lufus.Lufus`; C++ неймспейс — `lufsus` (намеренно, для совместимости тестов) |
+| Имена | бинарь/пакет `lufus`, APP_ID `org.lufus.Lufus`; C++ неймспейс — `lufus` (совпадает с именем проекта) |
 | Windows-опции | Паритет с Rufus: unattend + офлайн-правка реестра в `boot.wim`. Выбор редакции, ESD→WIM и удаление OneDrive/Outlook — НЕ делаем |
 | Linux Live | Mint/Ubuntu/Debian в ISO-режиме (single-volume + persistence); BIOS-загрузка Syslinux, для GRUB-only (openSUSE) GRUB BIOS реализован и проверен на железе |
 | Лицензия | GPL-3.0-or-later |
@@ -47,10 +47,11 @@ CMakeLists.txt        — сборка (cmake/)
 flake.nix default.nix — NixOS-пакет
 debian/               — упаковка .deb (control, rules, changelog, copyright)
 packaging/            — desktop/, metainfo/, polkit/, icons/ (лого PNG), docker/Dockerfile.deb
-scripts/              — build-deb.sh
+scripts/              — build-deb.sh, gen-autorun-ico.py
 src/core/             — системная логика:
   DeviceEnumerator/MountInfo/SystemDiskFilter …  — устройства и защита
   RawWriter/BlockChecker …                        — DD и проверка носителя
+  SecureErase/AutorunFiles …                      — стирание и метка/иконка тома
   IsoImage/IsoLayout/IsoWriter/IsoExtractor/      — режим ISO
   PartitionTable/FilesystemFormatter …             — разметка и ФС
   BootloaderInstaller/SyslinuxTool/GrubTool/       — загрузчики Linux Live
@@ -60,7 +61,7 @@ src/core/             — системная логика:
   windows/              — Windows: привилегии, WIM, unattend, реестр
   download/             — загрузка образов (каталог, сервис, HTTP, downloader)
 src/ui/               — MainWindow, DeviceSelector, ImageOptionsPanel, WindowsOptionsPanel, PersistencePanel, DownloadDialog, ChecksumDialog, LogDock …
-src/resources/        — QSS, иконки, переводы (ru/en), uefi-ntfs.img
+src/resources/        — QSS, иконки, переводы (ru/en), uefi-ntfs.img, autorun/autorun.ico
 tests/                — модульные тесты (Qt Test)
 docs/                 — документация (ru/en) и plans/
 ```
@@ -88,17 +89,20 @@ docs/                 — документация (ru/en) и plans/
 - **Матрица ФС × размеры кластеров** (авто/ручной) — проверен только ext4 кластер 4 КБ.
 - **Linux Live: BIOS (GRUB, openSUSE)** — проверено на железе (openSUSE: GRUB-only Live, ✅). Для GRUB-only Fedora всё равно надёжнее DD (недостаточно данных в ISO для проверки).
 - Проверка битых блоков на заведомо «убитой» флешке (на исправной — ✅).
+- **Третья волна** (§9.22): безопасное стирание (режим Erase), метка/иконка тома
+  (`autorun.inf` + `.ico`), «Save log» из окна; очистка при отмене (§9.21) — тоже
+  без проверки на железе.
 
 ### 4.3 Не реализовано
-FreeDOS/MS-DOS, Windows To Go, autorun-иконки, автообновление (проверка версии на
-GitLab), полное форматирование, persistence кроме casper, безопасное стирание,
-advanced format (512e/4Kn).
+FreeDOS/MS-DOS, Windows To Go, автообновление (проверка версии на GitLab), полное
+форматирование, persistence кроме casper, advanced format (512e/4Kn).
 
 ### 4.4 Планы (не согласовано)
 Бэклог паритета с Rufus и порядок шагов — `docs/plans/rufus-parity-backlog.md`;
-план режима Non bootable — `docs/plans/non-bootable.md`. Ориентир по порядку:
-автообновление → метка/иконка тома (`autorun.inf`+`.ico`) → быстрое/полное
-форматирование → «Save log» из окна. Решения «не делаем» — в §1 и §7.
+план режима Non bootable — `docs/plans/non-bootable.md`. Выполнено из бэклога:
+метка/иконка тома (`autorun.inf`+`.ico`), «Save log» из окна, безопасное стирание
+(§9.22). Ориентир по оставшемуся: автообновление → быстрое/полное форматирование →
+persistence шире casper. Решения «не делаем» — в §1 и §7.
 
 ## 5. Сборка и тесты
 
@@ -405,6 +409,49 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   `docs/architecture` (ru/en) — stage из `Stage.kind` + очистка при отмене.
   Сборка чистая, 17/17 ctest. **На железе второй волне не проверялась** (в т.ч.
   очистка при отмене); T4 (PATH-харден) — не делалось, ограничение в SECURITY.md.
+
+- **9.22 Третья волна: Save log, метка/иконка тома, безопасное стирание (2026-10-19).**
+  Владелец выбрал три пункта из бэклога паритета («делаем»). Выполнено:
+  **Save log:** `LogDialog::saveText(text, fileName, error)` (статическая, `saveToFile`
+  делегирует) + пункт меню «Save log...» (`m_actSaveLog`) и `MainWindow::saveLog()`
+  (имя `lufus-log-yyyyMMdd-HHmmss.txt`, ошибка — `QMessageBox::warning`, успех —
+  строка в журнал). **Метка/иконка тома:** новый `src/core/AutorunFiles` —
+  `infContents()` (`[autorun]`, `label=`, `icon=autorun.ico`, CRLF, пустая метка
+  пропускается) и `write()`/`writeFiles()` (для тестов без Qt-ресурсов); ассет
+  `src/resources/autorun/autorun.ico` (48×48 BMP + 256×256 PNG-запись, сгенерирован
+  из `packaging/icons/lufus_applogo.png` скриптом-однодневкой в `/tmp`, в репо не
+  добавлен) в `lufus.qrc`; флаг `WriteJob::extendedLabel` (только ISO/Non bootable,
+  валидация в `fromJson`); чекбокс в `ImageOptionsPanel`
+  (+`setExtendedLabelAvailable`, доступен в ISO/Format, гаснет в DD/Erase); запись
+  после распаковки в `IsoWriter::run` (контентный раздел) и после mkfs в `runFormat`
+  (mount → write → unmount); сбой — предупреждение в журнал, запись продолжается.
+  **Безопасное стирание:** `WriteMode::Erase` (ключ `"erase"`, имя «Secure erase»),
+  `WriteStage::Erasing` (ключ `"erasing"`, мапа в `RootAuthority`), новый
+  `src/core/SecureErase` (unmountAll → open с `O_NOFOLLOW`+сверкой rdev → BLKGETSIZE64/
+  lseek → блоки 4 МиБ нулями или из `/dev/urandom` → fsync; отмена между блоками,
+  прогресс по байтам, откат не делается — цель и есть затирание); ветка в воркере
+  `main.cpp` (`needsImage` теперь исключает Format и Erase) с теми же событиями
+  (progress со `stage:"erasing"`, done/error/cancelled); UI: четвёртый пункт
+  комбобокса «Безопасное стирание»/`BootMode::Erase`, строка `m_eraseRow` с
+  чекбоксом «случайные данные вместо нулей» (видна только в Erase; панели опций и
+  persistence прячутся), обязательный `QMessageBox::warning`-подтверждение с
+  «носитель будет перезаписан»; кнопки SELECT/Download/Checksum в Erase выключены.
+  Заодно исправлена неточность: сообщение про недоступные Windows-опции больше не
+  говорит «в режиме DD» (режимов стало больше). Тесты: `tst_core` +2 режима
+  (round-trip `erase`, `eraseRandom` только в Erase) и обновлённые наборы стадий,
+  `tst_rawwriter` +4 (`SecureErase`: нули, random, отмена, отсутствующий носитель);
+  всего 17/17 ctest, `tst_core` 31, `tst_rawwriter` 23. Переводы: lupdate + 34 новых
+  ru-строки (0 unfinished). README (ru/en) — три строки статуса 🟡 и убраны
+  выполненные пункты из «не реализовано»; `docs/architecture` (ru/en) — модули,
+  ветка Erase и событие `erasing`. **На железе третья волна не проверялась.**
+  **Дополнение (2026-10-19):** генератор иконки перенесён из временного каталога в
+  `scripts/gen-autorun-ico.py` (пути считаются от корня репозитория, запуск из любого
+  каталога; повторный прогон даёт побайтово тот же `.ico`). По указанию владельца
+  неймспейс переименован `lufsus` → `lufus` глобально (907 вхождений в 127 файлах
+  `src/`+`tests/`, включая жёсткие ожидания контекстов в `tst_i18n`); контексты в
+  `.ts` переименованы до `lupdate`, поэтому переводы не потерялись (`lupdate`: 0 new
+  / 654 existing, ru — 0 unfinished). Заодно исправлен устаревший путь в manpage:
+  `~/.config/lufus/lufus.conf` (в коде `setOrganizationName("lufus")`).
 
 ## 10. Известные риски и ограничения
 

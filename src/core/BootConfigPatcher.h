@@ -7,7 +7,7 @@
 #include <QStringList>
 #include <functional>
 
-namespace lufsus {
+namespace lufus {
 
 class BootConfigPatcher
 {
@@ -27,4 +27,4 @@ public:
                       bool addPersistent = false);
 };
 
-} // namespace lufsus
+} // namespace lufus

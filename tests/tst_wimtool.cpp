@@ -9,7 +9,7 @@
 #include "core/windows/WimTool.h"
 #include "core/windows/WindowsApplier.h"
 
-using namespace lufsus;
+using namespace lufus;
 
 namespace {
 

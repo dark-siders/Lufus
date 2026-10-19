@@ -11,7 +11,7 @@
 #include <QStringList>
 #include <vector>
 
-namespace lufsus {
+namespace lufus {
 
 /// Описание одного преобразования, которое нужно применить к ISO
 struct TransformAction
@@ -94,4 +94,4 @@ private:
                                             const WindowsImageInfo& info);
 };
 
-} // namespace lufsus
+} // namespace lufus

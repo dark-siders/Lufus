@@ -12,7 +12,7 @@
 
 #include "core/download/WindowsIsoCatalog.h"
 
-namespace lufsus {
+namespace lufus {
 
 struct HttpResponse {
   int status = 0;
@@ -62,4 +62,4 @@ class WindowsIsoService : public QObject {
   QStringList sessions_;
 };
 
-} // namespace lufsus
+} // namespace lufus

@@ -10,7 +10,7 @@
 //    ошибкой «expected constructor, destructor, or type conversion» ---
 #include <QMetaType>
 
-namespace lufsus {
+namespace lufus {
 
 /// Параметры для генерации autounattend.xml
 struct UnattendOptions
@@ -46,6 +46,6 @@ struct UnattendOptions
     void saveSettings() const;
 };
 
-} // namespace lufsus
+} // namespace lufus
 
-Q_DECLARE_METATYPE(lufsus::UnattendOptions)
+Q_DECLARE_METATYPE(lufus::UnattendOptions)

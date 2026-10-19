@@ -11,7 +11,7 @@ class QLineEdit;
 class QProgressBar;
 class QPushButton;
 
-namespace lufsus {
+namespace lufus {
 
 class ChecksumDialog : public QDialog {
   Q_OBJECT
@@ -39,4 +39,4 @@ private:
   QFutureWatcher<ImageChecksum::Result> *m_watcher = nullptr;
 };
 
-} // namespace lufsus
+} // namespace lufus

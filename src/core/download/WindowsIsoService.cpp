@@ -6,7 +6,7 @@
 
 #include <memory>
 
-namespace lufsus {
+namespace lufus {
 
 WindowsIsoService::WindowsIsoService(HttpClient* client, QObject* parent)
     : QObject(parent)
@@ -250,4 +250,4 @@ void WindowsIsoService::requestLinks(const CatalogProduct& product,
   }
 }
 
-} // namespace lufsus
+} // namespace lufus

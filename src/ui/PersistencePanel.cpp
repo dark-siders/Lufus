@@ -6,7 +6,7 @@
 #include <QSpinBox>
 #include <QVBoxLayout>
 
-namespace lufsus {
+namespace lufus {
 
 namespace {
 constexpr quint64 kMiB = 1024ull * 1024ull;
@@ -110,4 +110,4 @@ void PersistencePanel::retranslate()
                           : m_reason);
 }
 
-} // namespace lufsus
+} // namespace lufus

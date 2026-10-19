@@ -8,7 +8,7 @@
 #include <functional>
 #include <vector>
 
-namespace lufsus {
+namespace lufus {
 
 class IsoExtractor {
 public:
@@ -89,4 +89,4 @@ public:
   static QString describe(const Result &result);
 };
 
-} // namespace lufsus
+} // namespace lufus

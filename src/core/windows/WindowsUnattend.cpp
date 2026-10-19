@@ -4,13 +4,13 @@
 #include <QDateTime>
 #include <QXmlStreamWriter>
 
-namespace lufsus {
+namespace lufus {
 
 bool WindowsUnattend::validate(const UnattendOptions& opts, QString* error)
 {
     if (opts.bypassOnlineAccount) {
         if (opts.localUsername.trimmed().isEmpty()) {
-            if (error) *error = QCoreApplication::translate("lufsus::WindowsUnattend",
+            if (error) *error = QCoreApplication::translate("lufus::WindowsUnattend",
                                                             "Local username cannot be empty when bypassOnlineAccount is enabled");
             return false;
         }
@@ -18,7 +18,7 @@ bool WindowsUnattend::validate(const UnattendOptions& opts, QString* error)
         static const QString forbidden = QStringLiteral("/\\[]:;|=,+*?\"<>@");
         for (const QChar ch : opts.localUsername) {
             if (forbidden.contains(ch)) {
-                if (error) *error = QCoreApplication::translate("lufsus::WindowsUnattend",
+                if (error) *error = QCoreApplication::translate("lufus::WindowsUnattend",
                                     "Local username contains forbidden character: %1").arg(ch);
                 return false;
             }
@@ -266,4 +266,4 @@ bool WindowsUnattend::hasWindowsPESection(const QByteArray& xml)
     return false;
 }
 
-} // namespace lufsus
+} // namespace lufus

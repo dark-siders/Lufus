@@ -15,11 +15,12 @@
 #include <QSettings>
 
 class QLabel;
+class QCheckBox;
 class QComboBox;
 class QPushButton;
 class QMenu;
 
-namespace lufsus {
+namespace lufus {
 
 class DeviceSelector;
 class ImageOptionsPanel;
@@ -54,7 +55,9 @@ private Q_SLOTS:
   void onWriteFinished(const QString &error, const IsoWriter::Result &result, quint64 bytesWritten);
   void showAbout();
   void showFullLog();
-  void showBadBlocks(const lufsus::DeviceInfo &device);
+  /// Экспорт журнала в файл прямо из главного окна (без открытия диалога)
+  void saveLog();
+  void showBadBlocks(const lufus::DeviceInfo &device);
   void onThemeChanged(Theme theme);
   void onLanguageChanged(TranslationManager::Language language);
 
@@ -99,6 +102,9 @@ private:
   QLabel *m_imageSizeLabel = nullptr;
   ImageOptionsPanel *m_options = nullptr;
   PersistencePanel *m_persistence = nullptr;
+  /// Строка безопасного стирания (режим Erase): случайные данные вместо нулей
+  QWidget *m_eraseRow = nullptr;
+  QCheckBox *m_eraseRandom = nullptr;
   ProgressPanel *m_progress = nullptr;
   LogDock *m_logDock = nullptr;
   QLabel *m_modeLabel = nullptr;
@@ -127,10 +133,11 @@ private:
   QAction *m_actLangSystem = nullptr;
   QAction *m_actLangRu = nullptr;
   QAction *m_actLangEn = nullptr;
+  QAction *m_actSaveLog = nullptr;
   QAction *m_actClearLog = nullptr;
   QAction *m_actFullLog = nullptr;
   QLabel *m_bootCaption = nullptr;
   QLabel *m_statusCaption = nullptr;
 };
 
-} // namespace lufsus
+} // namespace lufus

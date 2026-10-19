@@ -11,7 +11,7 @@
 #include <functional>
 #include <vector>
 
-namespace lufsus {
+namespace lufus {
 
 class IsoWriter {
 public:
@@ -80,4 +80,4 @@ public:
   static QString preflight(const WriteJob &job, const IsoImageInfo *isoInfo);
 };
 
-} // namespace lufsus
+} // namespace lufus

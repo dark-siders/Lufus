@@ -3,7 +3,7 @@
 
 #include <QString>
 
-namespace lufsus {
+namespace lufus {
 
 struct IsoImageInfo {
   bool valid = false;
@@ -44,4 +44,4 @@ public:
   static LiveImageInfo detectLive(const QString &imagePath);
 };
 
-} // namespace lufsus
+} // namespace lufus

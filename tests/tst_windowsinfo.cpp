@@ -12,7 +12,7 @@
 #include "core/windows/WindowsImage.h"
 #include "IsoImageBuilder.h"
 
-using namespace lufsus;
+using namespace lufus;
 
 namespace {
 
