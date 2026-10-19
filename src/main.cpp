@@ -24,6 +24,7 @@
 #include <QStringList>
 #include <QTextStream>
 
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <atomic>
@@ -269,28 +270,77 @@ int runPrivilegedWorker()
   QTextStream output(stdout);
   QJsonObject event;
 
-  //--- Ревалидация задания в привилегированном процессе (DD, ISO и форматирование) ---
+  //--- Ревалидация задания в привилегированном процессе (DD, ISO и форматирование).
+  //    Политика жёсткая: всё, что не сошлось с перечислением блочных устройств
+  //    или не является блочным узлом, — отказ. Молчаливой записи ниже по коду
+  //    нет: раньше устройство вне enumeration просто пропускало assess и писалось ---
   QString revalError;
   const bool needsImage = job.mode != lufsus::WriteMode::Format;
   if (needsImage && !QFileInfo::exists(job.imagePath)) {
     revalError = QCoreApplication::translate("main", "Image not found: %1").arg(job.imagePath);
-  } else if (!QFileInfo::exists(job.devicePath)) {
-    revalError = QCoreApplication::translate("main", "Device not found: %1").arg(job.devicePath);
-  } else if (!job.devicePath.startsWith(QLatin1String("/dev/"))) {
-    revalError = QCoreApplication::translate("main", "Invalid device path: %1").arg(job.devicePath);
   }
 
-  // Проверка, что это не системный носитель
-  const lufsus::DeviceEnumerator::Result devResult =
-      lufsus::DeviceEnumerator::probeDevices({});
-  const QList<lufsus::MountEntry> mounts = lufsus::MountInfo::read();
-  for (const lufsus::DeviceInfo &dev : devResult.devices) {
-    if (dev.path == job.devicePath) {
-      const lufsus::DeviceAssessment assessment =
-          lufsus::SystemDiskFilter::assess(dev, mounts);
-      if (assessment.isForbidden()) {
-        revalError = QCoreApplication::translate("main", "Write forbidden: %1").arg(assessment.reason);
-        break;
+  //--- Канонический путь: симлинк (/dev/disk/by-id/…) резолвится заранее,
+  //    чтобы имя из enumeration и реальный узел сравнивались наравне ---
+  QString canonicalDevice;
+  if (revalError.isEmpty()) {
+    if (!job.devicePath.startsWith(QLatin1String("/dev/"))) {
+      revalError = QCoreApplication::translate("main", "Invalid device path: %1").arg(job.devicePath);
+    } else if (!QFileInfo::exists(job.devicePath)) {
+      revalError = QCoreApplication::translate("main", "Device not found: %1").arg(job.devicePath);
+    } else {
+      canonicalDevice = QFileInfo(job.devicePath).canonicalFilePath();
+      if (canonicalDevice.isEmpty()) {
+        revalError = QCoreApplication::translate("main", "Cannot resolve device path: %1").arg(job.devicePath);
+      } else if (!canonicalDevice.startsWith(QLatin1String("/dev/"))) {
+        revalError = QCoreApplication::translate("main", "Device path escapes /dev: %1").arg(job.devicePath);
+      }
+    }
+  }
+
+  //--- Блочность: /dev/null, обычный файл или спецфайл с подходящим именем — отказ ---
+  if (revalError.isEmpty()) {
+    struct stat deviceStat {};
+    if (::stat(QFile::encodeName(canonicalDevice).constData(), &deviceStat) != 0) {
+      revalError = QCoreApplication::translate("main", "Device not found: %1").arg(job.devicePath);
+    } else if (!S_ISBLK(deviceStat.st_mode)) {
+      revalError = QCoreApplication::translate("main", "Not a block device: %1").arg(job.devicePath);
+    }
+  }
+
+  //--- Проверка, что это не системный носитель. Внутренние диски перечисляем
+  //    тоже (иначе системный NVMe просто отсутствует в списке и assess не
+  //    вызывается): Forbidden остаётся жёстким отказом, RequiresConfirmation
+  //    (запись на внутренний диск) GUI подтверждает до запуска воркера ---
+  if (revalError.isEmpty()) {
+    lufsus::DeviceEnumerator::Options probeOptions;
+    probeOptions.includeInternal = true;
+    const lufsus::DeviceEnumerator::Result devResult =
+        lufsus::DeviceEnumerator::probeDevices(probeOptions);
+    if (!devResult.error.isEmpty()) {
+      //--- lsblk упал: проверить носитель невозможно — отказ, а не запись вслепую ---
+      revalError = QCoreApplication::translate("main", "Device probe failed: %1").arg(devResult.error);
+    } else {
+      const QList<lufsus::MountEntry> mounts = lufsus::MountInfo::read();
+      const lufsus::DeviceInfo *target = nullptr;
+      for (const lufsus::DeviceInfo &dev : devResult.devices) {
+        if (dev.path == job.devicePath
+            || QFileInfo(dev.path).canonicalFilePath() == canonicalDevice) {
+          target = &dev;
+          break;
+        }
+      }
+      if (target == nullptr) {
+        //--- Раздел, посторонний узел или устройство исчезло между выбором и
+        //    записью — в обоих случаях отказ, а не «пишем и посмотрим» ---
+        revalError = QCoreApplication::translate("main", "Device is not in the system disk list: %1")
+                         .arg(job.devicePath);
+      } else {
+        const lufsus::DeviceAssessment assessment =
+            lufsus::SystemDiskFilter::assess(*target, mounts);
+        if (assessment.isForbidden()) {
+          revalError = QCoreApplication::translate("main", "Write forbidden: %1").arg(assessment.reason);
+        }
       }
     }
   }
@@ -350,8 +400,15 @@ int runPrivilegedWorker()
       lufsus::ErrorLog::write(lufsus::LogLevel::Error, result.error);
     }
 
-    event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
-                                                                : QStringLiteral("error"));
+    //--- Отмена DD раньше приходила как "done" (у RawWriter при отмене пустая
+    //    ошибка), и GUI показывал «запись завершена успешно». Теперь — отдельное
+    //    событие cancelled ---
+    if (result.cancelled) {
+      event.insert(QStringLiteral("event"), QStringLiteral("cancelled"));
+    } else {
+      event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
+                                                                  : QStringLiteral("error"));
+    }
     event.insert(QStringLiteral("written"), double(result.bytesWritten));
     event.insert(QStringLiteral("total"), double(result.bytesTotal));
     event.insert(QStringLiteral("verified"), result.verified);
@@ -365,7 +422,7 @@ int runPrivilegedWorker()
     watcherStop.store(true);
     cancelWatcher.join();
 
-    return result.error.isEmpty() ? 0 : 4;
+    return result.cancelled || result.error.isEmpty() ? 0 : 4;
   }
 
   //--- Режимы ISO и форматирование: используем IsoWriter. Прогресс-эмиттер общий:
@@ -384,8 +441,11 @@ int runPrivilegedWorker()
       if (stage.percent < 95) return QStringLiteral("finalising");
       return QStringLiteral("done");
     }());
-    progress.insert(QStringLiteral("done"), double(stage.percent));
-    progress.insert(QStringLiteral("total"), double(100));
+    //--- Проценты — настоящие вехи IsoWriter; done/total не подмешиваем,
+    //    иначе ProgressPanel показывал бы их как байты («50 B of 100 B») ---
+    progress.insert(QStringLiteral("percent"), stage.percent);
+    progress.insert(QStringLiteral("done"), double(0));
+    progress.insert(QStringLiteral("total"), double(0));
     progress.insert(QStringLiteral("speed"), double(0));
     progress.insert(QStringLiteral("message"), stage.message);
     progress.insert(QStringLiteral("device"), job.devicePath);
@@ -400,8 +460,9 @@ int runPrivilegedWorker()
           : lufsus::IsoWriter::run(job, isoProgress, isoCancel);
 
   //--- Ошибку пишем в журнал сразу, до отчёта: если воркера в этот момент
-  //    убьют (GUI закрылся, pkexec оборвал канал), причина всё равно останется ---
-  if (!result.error.isEmpty()) {
+  //    убьют (GUI закрылся, pkexec оборвал канал), причина всё равно останется.
+  //    Отмена — не ошибка, поэтому в журнал уровня Error её не пишем ---
+  if (!result.error.isEmpty() && !result.cancelled) {
     lufsus::ErrorLog::write(lufsus::LogLevel::Error, result.error);
   }
 
@@ -415,8 +476,14 @@ int runPrivilegedWorker()
     output << QString::fromUtf8(QJsonDocument(logEvent).toJson(QJsonDocument::Compact)) << Qt::endl;
   }
 
-  event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
-                                                              : QStringLiteral("error"));
+  //--- Отмена — отдельное событие: раньше GUI показывал её как ошибку
+  //    «Write failed: Write cancelled» ---
+  if (result.cancelled) {
+    event.insert(QStringLiteral("event"), QStringLiteral("cancelled"));
+  } else {
+    event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
+                                                                : QStringLiteral("error"));
+  }
   event.insert(QStringLiteral("written"), double(result.bytesWritten));
   event.insert(QStringLiteral("total"), double(result.bytesWritten));
   event.insert(QStringLiteral("verified"), result.verified);
@@ -430,7 +497,7 @@ int runPrivilegedWorker()
   watcherStop.store(true);
   cancelWatcher.join();
 
-  return result.error.isEmpty() ? 0 : 4;
+  return result.cancelled || result.error.isEmpty() ? 0 : 4;
 }
 
 /// Диагностика: печать реальных накопителей и решения защиты, без запуска окна

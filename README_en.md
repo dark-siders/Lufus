@@ -31,7 +31,7 @@
 | **Windows Support** | Windows 10 / 11 (tested: 24H2, 25H2, 26H2) |
 | **Image Download** | Built-in downloader: official Windows ISOs (10/11) and UEFI Shell (from GitHub) |
 | **Filesystems** | FAT32, NTFS, exFAT, ext4 (with cluster size validation) |
-| **Persistence** | `writable` file (ext4/ext2) for Ubuntu/Debian/Mint Live, 1–4032 MiB |
+| **Persistence** | `writable` file (ext4/ext2) for Ubuntu/Mint Live, 1–4032 MiB |
 | **Windows >4 GB** | Auto: NTFS + UEFI:NTFS; if FAT32 chosen — on-the-fly WIM split (`install.swm`) |
 | **Linux Live** | UEFI: single-volume FAT32; BIOS: Syslinux/GRUB |
 | **Protection** | System disk blocking, LVM/RAID/LUKS, active swap; confirmation for internal disks |

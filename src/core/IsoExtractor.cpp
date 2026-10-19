@@ -5,6 +5,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
@@ -24,10 +25,52 @@ namespace {
 /// Единица вывода libarchive: файл, каталог или симлинк
 constexpr qint64 kBlockSize = 64 * 1024;
 
+enum class WaitOutcome {
+  Finished,
+  TimedOut,
+  Cancelled
+};
+
+/// Ожидание дочернего процесса с опросом отмены.
+///
+/// Раньше здесь стоял блокирующий waitForFinished(30–60 мин): отмена молча
+/// игнорировалась и распаковка дожидалась до конца. Теперь процесс убивается
+/// по флагу отмены в течение ~200 мс.
+WaitOutcome waitCancellable(QProcess &process, int timeoutMs,
+                            const IsoExtractor::CancelFn &cancelled)
+{
+  QElapsedTimer timer;
+  timer.start();
+  while (!process.waitForFinished(200)) {
+    if (cancelled && cancelled()) {
+      process.kill();
+      process.waitForFinished(2000);
+      return WaitOutcome::Cancelled;
+    }
+    if (timer.elapsed() > timeoutMs) {
+      process.kill();
+      process.waitForFinished(2000);
+      return WaitOutcome::TimedOut;
+    }
+  }
+  return WaitOutcome::Finished;
+}
+
+/// Отмена: единый текст для журнала и результата
+IsoExtractor::Result cancelledResult(const QString &usedProgram)
+{
+  IsoExtractor::Result result;
+  result.cancelled = true;
+  result.usedProgram = usedProgram;
+  result.error = QCoreApplication::translate("lufsus", "Extraction cancelled");
+  return result;
+}
+
 IsoExtractor::Result runBsdtar(const QString &imagePath,
-                              const QString &destinationDir,
-                              const QString &prefix,
-                              const QStringList &excludePaths)
+                               const QString &destinationDir,
+                               const QString &prefix,
+                               const QStringList &excludePaths,
+                               const IsoExtractor::CancelFn &cancelled)
 {
   IsoExtractor::Result result;
   result.usedProgram = QStringLiteral("bsdtar");
@@ -69,11 +112,14 @@ IsoExtractor::Result runBsdtar(const QString &imagePath,
     result.error = QCoreApplication::translate("lufsus", "Failed to launch bsdtar: %1").arg(process.errorString());
     return result;
   }
-  if (!process.waitForFinished(30 * 60 * 1000)) {
-    process.kill();
-    process.waitForFinished(2000);
+  switch (waitCancellable(process, 30 * 60 * 1000, cancelled)) {
+  case WaitOutcome::Cancelled:
+    return cancelledResult(QStringLiteral("bsdtar"));
+  case WaitOutcome::TimedOut:
     result.error = QCoreApplication::translate("lufsus", "bsdtar did not finish within 30 minutes");
     return result;
+  case WaitOutcome::Finished:
+    break;
   }
   if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
     result.error = QCoreApplication::translate("lufsus", "bsdtar exited with code %1: %2")
@@ -102,7 +148,8 @@ IsoExtractor::Result run7z(const QString &imagePath,
                            const QString &destinationDir,
                            const QString &prefix,
                            const IsoExtractor::LogFn &log,
-                           const QStringList &excludePaths)
+                           const QStringList &excludePaths,
+                           const IsoExtractor::CancelFn &cancelled)
 {
   IsoExtractor::Result result;
   result.usedProgram = QStringLiteral("7z");
@@ -137,11 +184,14 @@ IsoExtractor::Result run7z(const QString &imagePath,
     result.error = QCoreApplication::translate("lufsus", "Failed to launch 7z: %1").arg(process.errorString());
     return result;
   }
-  if (!process.waitForFinished(30 * 60 * 1000)) {
-    process.kill();
-    process.waitForFinished(2000);
+  switch (waitCancellable(process, 30 * 60 * 1000, cancelled)) {
+  case WaitOutcome::Cancelled:
+    return cancelledResult(QStringLiteral("7z"));
+  case WaitOutcome::TimedOut:
     result.error = QCoreApplication::translate("lufsus", "7z did not finish within 30 minutes");
     return result;
+  case WaitOutcome::Finished:
+    break;
   }
   if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
     result.error = QString::fromLocal8Bit(process.readAllStandardError()).trimmed();
@@ -173,7 +223,8 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
                                    const QString &destinationDir,
                                    const IsoExtractor::LogFn &log,
                                    const QString &prefix,
-                                   const QStringList &excludePaths)
+                                   const QStringList &excludePaths,
+                                   const IsoExtractor::CancelFn &cancelled)
 {
   IsoExtractor::Result result;
   result.usedProgram = QStringLiteral("libarchive");
@@ -211,6 +262,13 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
   struct archive_entry *entry = nullptr;
   int status = ARCHIVE_OK;
   while ((status = archive_read_next_header(source, &entry)) == ARCHIVE_OK) {
+    //--- Отмена проверяется на каждой записи: libarchive работает в нашем
+    //    процессе, прервать его можно только выходом из цикла ---
+    if (cancelled && cancelled()) {
+      result.cancelled = true;
+      result.error = QCoreApplication::translate("lufsus", "Extraction cancelled");
+      break;
+    }
     const QString name = QString::fromUtf8(archive_entry_pathname_utf8(entry));
     if (!prefix.isEmpty() && !name.startsWith(prefix, Qt::CaseInsensitive)) {
       continue;
@@ -252,6 +310,11 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
       size_t length = 0;
       la_int64_t offset = 0;   // смещение блока в файле
       while ((status = archive_read_data_block(source, &block, &length, &offset)) == ARCHIVE_OK) {
+        if (cancelled && cancelled()) {
+          result.cancelled = true;
+          result.error = QCoreApplication::translate("lufsus", "Extraction cancelled");
+          break;
+        }
         if (archive_write_data_block(destination, block, length, offset) != ARCHIVE_OK) {
           result.error = QCoreApplication::translate("lufsus", "Write error for %1: %2")
                              .arg(name, QString::fromLocal8Bit(archive_error_string(destination)));
@@ -395,8 +458,13 @@ QString performWimSplit(const QString &imagePath,
                         const QString &memberPath,
                         const QString &destinationDir,
                         quint64 requiredBytes,
-                        const IsoExtractor::LogFn &log)
+                        const IsoExtractor::LogFn &log,
+                        const IsoExtractor::CancelFn &cancelled,
+                        bool *wasCancelled)
 {
+  if (wasCancelled != nullptr) {
+    *wasCancelled = false;
+  }
   const QString sevenZip = QStandardPaths::findExecutable(QStringLiteral("7z"));
   if (sevenZip.isEmpty()) {
     return QCoreApplication::translate("lufsus", "7z is not installed");
@@ -446,9 +514,14 @@ QString performWimSplit(const QString &imagePath,
     if (!extract.waitForStarted(10000)) {
       return QCoreApplication::translate("lufsus", "Failed to launch 7z: %1").arg(extract.errorString());
     }
-    if (!extract.waitForFinished(30 * 60 * 1000)) {
-      extract.kill();
-      extract.waitForFinished(2000);
+    const WaitOutcome outcome = waitCancellable(extract, 30 * 60 * 1000, cancelled);
+    if (outcome == WaitOutcome::Cancelled) {
+      if (wasCancelled != nullptr) {
+        *wasCancelled = true;
+      }
+      return QCoreApplication::translate("lufsus", "Extraction cancelled");
+    }
+    if (outcome == WaitOutcome::TimedOut) {
       return QCoreApplication::translate("lufsus", "7z did not finish within 30 minutes");
     }
     if (extract.exitStatus() != QProcess::NormalExit || extract.exitCode() != 0) {
@@ -491,9 +564,14 @@ QString performWimSplit(const QString &imagePath,
     if (!split.waitForStarted(10000)) {
       return QCoreApplication::translate("lufsus", "Failed to launch wimlib-imagex: %1").arg(split.errorString());
     }
-    if (!split.waitForFinished(60 * 60 * 1000)) {
-      split.kill();
-      split.waitForFinished(2000);
+    const WaitOutcome outcome = waitCancellable(split, 60 * 60 * 1000, cancelled);
+    if (outcome == WaitOutcome::Cancelled) {
+      if (wasCancelled != nullptr) {
+        *wasCancelled = true;
+      }
+      return QCoreApplication::translate("lufsus", "WIM splitting cancelled");
+    }
+    if (outcome == WaitOutcome::TimedOut) {
       return QCoreApplication::translate("lufsus", "wimlib-imagex split did not finish within 60 minutes");
     }
     if (split.exitStatus() != QProcess::NormalExit || split.exitCode() != 0) {
@@ -544,7 +622,8 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
                                            const QString &destinationDir,
                                            const LogFn &log,
                                            const QString &prefix,
-                                           FileSystemKind fileSystem)
+                                           FileSystemKind fileSystem,
+                                           const CancelFn &cancelled)
 {
   Result result;
 
@@ -596,11 +675,14 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
     if (!res.ok || installMember.isEmpty()) {
       return res;
     }
+    bool splitCancelled = false;
     const QString splitError =
-        performWimSplit(imagePath, installMember, destinationDir, installMemberBytes, log);
+        performWimSplit(imagePath, installMember, destinationDir, installMemberBytes, log,
+                        cancelled, &splitCancelled);
     if (!splitError.isEmpty()) {
       res.ok = false;
       res.error = splitError;
+      res.cancelled = splitCancelled;
       if (log) {
         log(res.error);
       }
@@ -624,8 +706,11 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
   //    «успешно» распакуют пустой ISO9660-корень (135 байт маркера), и запись
   //    будет отчитаться как выполненная, хотя содержимого на носителе нет. ---
   if (IsoExtractor::imageHasUdf(imagePath)) {
-    Result udf = run7z(imagePath, destinationDir, prefix, log, excludePaths);
+    Result udf = run7z(imagePath, destinationDir, prefix, log, excludePaths, cancelled);
     QDir::setCurrent(oldCwd);
+    if (udf.cancelled) {
+      return udf;
+    }
     if (!udf.ok) {
       result.ok = false;
       result.error = QCoreApplication::translate("lufsus",
@@ -639,7 +724,14 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
   }
 
 #if defined(LUFUS_HAVE_LIBARCHIVE)
-  result = runLibarchive(imagePath, destinationDir, log, prefix, excludePaths);
+  result = runLibarchive(imagePath, destinationDir, log, prefix, excludePaths, cancelled);
+
+  //--- Отмена не уходит в fallback: после kill(bsdtar/7z) распаковка была бы
+  //    повторным запуском работы, которую пользователь уже остановил ---
+  if (result.cancelled) {
+    QDir::setCurrent(oldCwd);
+    return result;
+  }
 
   //--- Если libarchive ничего не извлёк, пустой результат не принимаем как
   //    успешный, но только когда это не честная пустота образа:
@@ -671,7 +763,10 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
   //--- Восстановление каталога перед fallback ---
   QDir::setCurrent(oldCwd);
 
-  Result fallback = runBsdtar(imagePath, destinationDir, prefix, excludePaths);
+  Result fallback = runBsdtar(imagePath, destinationDir, prefix, excludePaths, cancelled);
+  if (fallback.cancelled) {
+    return fallback;
+  }
   if (!fallback.ok || fallback.files == 0) {
     if (fallback.ok) {
       if (log) {
@@ -680,7 +775,10 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
       fallback.ok = false;
     }
     // попробуем 7z
-    Result r7 = run7z(imagePath, destinationDir, prefix, log, excludePaths);
+    Result r7 = run7z(imagePath, destinationDir, prefix, log, excludePaths, cancelled);
+    if (r7.cancelled) {
+      return r7;
+    }
     if (r7.ok) {
       return finish(r7);
     }
@@ -895,11 +993,12 @@ IsoExtractor::Result IsoExtractor::extractWithTransforms(const QString &imagePat
                                                           const std::vector<Transform> &transforms,
                                                           const LogFn &log,
                                                           const QString &prefix,
-                                                          FileSystemKind fileSystem)
+                                                          FileSystemKind fileSystem,
+                                                          const CancelFn &cancelled)
 {
   //--- Разбиение крупного install.wim для FAT32 выполняет сам extract():
   //    файл нельзя распаковать на носитель напрямую (предел 4 ГиБ). ---
-  Result result = extract(imagePath, destinationDir, log, prefix, fileSystem);
+  Result result = extract(imagePath, destinationDir, log, prefix, fileSystem, cancelled);
   if (!result.ok) {
     return result;
   }

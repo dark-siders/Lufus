@@ -45,7 +45,7 @@ private:
     void sendJob();
     void readOutput();
     void readErrorOutput();
-    void emitFinishedOnce(const QString &error, quint64 bytesWritten);
+    void emitFinishedOnce(const QString &error, quint64 bytesWritten, bool cancelled = false);
     void parseEvent(const QJsonObject &event);
     void writeStageFromJson(const QJsonObject &event);
 

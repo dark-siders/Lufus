@@ -54,7 +54,7 @@ void RootAuthority::cancel()
     }
 }
 
-void RootAuthority::emitFinishedOnce(const QString &error, quint64 written)
+void RootAuthority::emitFinishedOnce(const QString &error, quint64 bytesWritten, bool cancelled)
 {
     if (m_resultEmitted) {
         return;
@@ -64,9 +64,10 @@ void RootAuthority::emitFinishedOnce(const QString &error, quint64 written)
     IsoWriter::Result result;
     result.ok = error.isEmpty();
     result.error = error;
-    result.bytesWritten = written;
+    result.bytesWritten = bytesWritten;
+    result.cancelled = cancelled;
 
-    emit finished(error, result, written);
+    emit finished(error, result, bytesWritten);
 }
 
 QString RootAuthority::applicationPath()
@@ -99,7 +100,7 @@ void RootAuthority::setupProcess()
             return;
         }
         if (m_cancelled) {
-            emitFinishedOnce(tr("Write cancelled"), 0);
+            emitFinishedOnce(tr("Write cancelled"), 0, true);
             return;
         }
         if (status == QProcess::CrashExit) {
@@ -219,7 +220,8 @@ void RootAuthority::parseEvent(const QJsonObject &event)
         const QString msg = event.value(QStringLiteral("message")).toString();
         emitFinishedOnce(msg, 0);
     } else if (type == QStringLiteral("cancelled")) {
-        emitFinishedOnce(tr("Write cancelled"), 0);
+        const quint64 written = static_cast<quint64>(event.value(QStringLiteral("written")).toDouble(0));
+        emitFinishedOnce(tr("Write cancelled"), written, true);
     } else {
         emit logMessage(tr("Unknown event type: %1").arg(type));
     }
@@ -227,12 +229,18 @@ void RootAuthority::parseEvent(const QJsonObject &event)
 
 void RootAuthority::writeStageFromJson(const QJsonObject &event)
 {
-    Progress p;
-    p.stage = WriteStage::Idle;
-    p.bytesDone = static_cast<quint64>(event.value(QStringLiteral("done")).toDouble(0));
-    p.bytesTotal = static_cast<quint64>(event.value(QStringLiteral("total")).toDouble(0));
-    p.speedBytesPerSecond = static_cast<quint64>(event.value(QStringLiteral("speed")).toDouble(0));
-    p.message = event.value(QStringLiteral("message")).toString();
+  Progress p;
+  p.stage = WriteStage::Idle;
+  p.bytesDone = static_cast<quint64>(event.value(QStringLiteral("done")).toDouble(0));
+  p.bytesTotal = static_cast<quint64>(event.value(QStringLiteral("total")).toDouble(0));
+  p.speedBytesPerSecond = static_cast<quint64>(event.value(QStringLiteral("speed")).toDouble(0));
+  p.message = event.value(QStringLiteral("message")).toString();
+
+  //--- ISO шлёт проценты (вехи IsoWriter), DD — байты; поле percent есть не
+  //    всегда, тогда полоса считается из done/total в ProgressPanel ---
+  if (event.contains(QStringLiteral("percent"))) {
+    p.percent = event.value(QStringLiteral("percent")).toInt(-1);
+  }
 
     const QString stageStr = event.value(QStringLiteral("stage")).toString();
     if (stageStr == QStringLiteral("analysing")) p.stage = WriteStage::Analysing;

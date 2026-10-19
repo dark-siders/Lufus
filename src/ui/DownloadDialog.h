@@ -2,11 +2,13 @@
 //    затем скачивание образа с прогрессом. Аналог Rufus «Download». ---
 #pragma once
 
+#include "core/ImageChecksum.h"
+#include "core/download/WindowsIsoCatalog.h"
+
 #include <QDialog>
+#include <QFutureWatcher>
 #include <QList>
 #include <QString>
-
-#include "core/download/WindowsIsoCatalog.h"
 
 class QComboBox;
 class QDialogButtonBox;
@@ -43,6 +45,8 @@ class DownloadDialog : public QDialog {
   void updateControls();
   void setBusy(bool busy, const QString& message = QString());
   void startDownload();
+  /// Считает SHA-256 скачанного образа (для сверки с сайтом Microsoft)
+  void verifyChecksum();
 
   const CatalogProduct* currentProduct() const;
   const CatalogRelease* currentRelease() const;
@@ -69,6 +73,9 @@ class DownloadDialog : public QDialog {
   bool m_busy = false;
   bool m_downloading = false;
   bool m_populating = false;
+  bool m_verifying = false;
+  bool m_cancelVerify = false;
+  QFutureWatcher<ImageChecksum::Result>* m_hashWatcher = nullptr;
 };
 
 } // namespace lufsus

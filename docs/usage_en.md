@@ -101,17 +101,19 @@ For legacy BIOS, **Syslinux** is used (`syslinux --install --force --directory`)
 
 ---
 
-## Persistence (Ubuntu/Debian/Mint)
+## Persistence (Ubuntu/Mint, casper)
 
 When writing Linux Live in ISO mode, **Persistence** is available (`writable` file at FAT32 root):
 
 - Format: **ext4** (fallback ext2)
 - Size: **1…4032 MiB** (step 256 MiB), limit = 4 GB − 64 MiB (FAT32 limit)
-- Configuration: UI panel (appears for casper images), disabled in DD mode
+- Configuration: UI panel (appears for Ubuntu/Mint casper images), disabled in DD mode
 - Boot parameters (`grub.cfg` / `syslinux.cfg`) get `persistent` appended before trailing `---` (Ubuntu) or `--` (Mint) — idempotent
 - File created/cleared on each write
 
 > **Tested:** Ubuntu/Mint Live — changes (a created folder) survive reboots.
+
+> **Limitation:** Debian Live (live-boot) uses its own persistence scheme (a labelled partition) and is not supported by this file-based approach — the panel is disabled for such images.
 
 ---
 

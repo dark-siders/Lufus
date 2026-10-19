@@ -24,7 +24,8 @@ public:
   using LogFn = std::function<void(const QString &)>;
   using CancelFn = std::function<bool()>;
 
-  /// Файл persistence понимают casper-образы (Ubuntu/Debian/Mint). В нашей
+  /// Файл persistence понимают casper-образы (Ubuntu/Mint; Debian Live на
+  /// live-boot использует свою схему и не поддерживается). В нашей
   /// детекции casper-дистрибутив определяется как «ubuntu».
   static bool isCasper(const QString &distroId);
 

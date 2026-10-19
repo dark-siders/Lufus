@@ -14,6 +14,7 @@ class IsoExtractor {
 public:
   struct Result {
     bool ok = false;
+    bool cancelled = false;   ///< Распаковка прервана по запросу отмены
     quint64 files = 0;
     quint64 bytes = 0;
     QString error;
@@ -37,6 +38,7 @@ public:
   };
 
   using LogFn = std::function<void(const QString &line)>;
+  using CancelFn = std::function<bool()>;
 
   /// Распаковать содержимое образа в каталог назначения
   /// prefix — если задан, берутся только файлы внутри этого каталога образа (например «EFI»)
@@ -45,11 +47,15 @@ public:
   /// 4 ГиБ) извлекается особым образом: сам install.wim распаковывается во
   /// временный каталог на обычной ФС и разбивается на .swm-части, потому что
   /// FAT32 не может хранить файл больше 4 ГиБ (иначе 7z падает с E_FAIL).
+  ///
+  /// cancelled — при срабатывании дочерние процессы (libarchive/bsdtar/7z/wimlib)
+  /// убиваются, результат возвращается с Result::cancelled
   static Result extract(const QString &imagePath,
                         const QString &destinationDir,
                         const LogFn &log = {},
                         const QString &prefix = QString(),
-                        FileSystemKind fileSystem = FileSystemKind::Fat32);
+                        FileSystemKind fileSystem = FileSystemKind::Fat32,
+                        const CancelFn &cancelled = {});
 
   /// Распаковать с применением трансформаций: инъекция, замена, удаление, переименование
   ///
@@ -65,7 +71,8 @@ public:
                                       const std::vector<Transform> &transforms,
                                       const LogFn &log = {},
                                       const QString &prefix = QString(),
-                                      FileSystemKind fileSystem = FileSystemKind::Fat32);
+                                      FileSystemKind fileSystem = FileSystemKind::Fat32,
+                                      const CancelFn &cancelled = {});
 
   /// Сборка libarchive доступна при сборке с LUFUS_HAVE_LIBARCHIVE
   static bool libarchiveAvailable();

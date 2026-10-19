@@ -1,5 +1,7 @@
 #include "core/download/FileDownloader.h"
 
+#include "core/Types.h"
+
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
@@ -73,7 +75,18 @@ void FileDownloader::start(const QUrl& url, const QString& destination)
       return;
     }
     const QByteArray chunk = m_reply->readAll();
-    m_file.write(chunk);
+    //--- Диск переполнен или ошибка записи: рвём загрузку сразу, не дожидаясь
+    //    конца — иначе молча запишется обрезанный файл ---
+    if (m_file.write(chunk) != chunk.size()) {
+      QNetworkReply* reply = m_reply;
+      m_reply = nullptr;
+      reply->disconnect(this);
+      reply->abort();
+      reply->deleteLater();
+      cleanupPart();
+      Q_EMIT failed(tr("Write error while downloading (disk full?)"));
+      return;
+    }
     m_received += chunk.size();
     const qint64 total = m_reply->header(QNetworkRequest::ContentLengthHeader).toLongLong();
     if (m_throttle->elapsed() >= kRefreshMs) {
@@ -106,7 +119,26 @@ void FileDownloader::start(const QUrl& url, const QString& destination)
       m_file.write(tail);
       m_received += tail.size();
     }
+    if (!m_file.flush() || m_file.error() != QFileDevice::NoError) {
+      m_file.close();
+      cleanupPart();
+      Q_EMIT failed(tr("Write error while saving %1 (disk full?)").arg(m_partPath));
+      return;
+    }
     m_file.close();
+
+    //--- Полнота передачи: если сервер прислал Content-Length, размер файла
+    //    обязан совпасть (обрезанный по сети ISO — битый установщик) ---
+    const QVariant lengthHeader = reply->header(QNetworkRequest::ContentLengthHeader);
+    if (lengthHeader.isValid()) {
+      const qint64 expected = lengthHeader.toLongLong();
+      if (expected > 0 && m_received != expected) {
+        cleanupPart();
+        Q_EMIT failed(tr("Download incomplete: got %1 of %2")
+                          .arg(formatSize(quint64(m_received)), formatSize(quint64(expected))));
+        return;
+      }
+    }
 
     if (QFile::exists(m_finalPath)) {
       QFile::remove(m_finalPath);

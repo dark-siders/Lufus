@@ -2,9 +2,13 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
 #include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
+
+#include <sys/stat.h>
 
 namespace lufsus {
 
@@ -207,7 +211,8 @@ FormatCommand FilesystemFormatter::buildCommand(const Request &request)
   return command;
 }
 
-FilesystemFormatter::Result FilesystemFormatter::run(const Request &request, const LogFn &log)
+FilesystemFormatter::Result FilesystemFormatter::run(const Request &request, const LogFn &log,
+                                                     const CancelFn &cancelled)
 {
   Result result;
 
@@ -219,6 +224,16 @@ FilesystemFormatter::Result FilesystemFormatter::run(const Request &request, con
 
   if (!QFileInfo::exists(request.devicePath)) {
     result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "Partition not found: %1").arg(request.devicePath);
+    return result;
+  }
+
+  //--- mkfs не должен запускаться на обычном файле или спецфайле: форматируется
+  //    только настоящий блочный узел (раздел накопителя) ---
+  struct stat deviceStat {};
+  if (::stat(QFile::encodeName(request.devicePath).constData(), &deviceStat) != 0
+      || !S_ISBLK(deviceStat.st_mode)) {
+    result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "Not a block device: %1")
+                       .arg(request.devicePath);
     return result;
   }
 
@@ -241,11 +256,25 @@ FilesystemFormatter::Result FilesystemFormatter::run(const Request &request, con
     result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "Failed to launch %1: %2").arg(command.program, process.errorString());
     return result;
   }
-  if (!process.waitForFinished(10 * 60 * 1000)) {
-    process.kill();
-    process.waitForFinished(2000);
-    result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "%1 did not finish within 10 minutes").arg(command.program);
-    return result;
+  //--- Ожидание mkfs опрашивается срезу: раньше waitForFinished(10 мин) молча
+  //    игнорировал отмену, и форматирование дожидалосься до конца ---
+  QElapsedTimer waitTimer;
+  waitTimer.start();
+  while (!process.waitForFinished(200)) {
+    if (cancelled && cancelled()) {
+      process.kill();
+      process.waitForFinished(2000);
+      result.cancelled = true;
+      result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "%1 cancelled")
+                         .arg(command.program);
+      return result;
+    }
+    if (waitTimer.elapsed() > 10 * 60 * 1000) {
+      process.kill();
+      process.waitForFinished(2000);
+      result.error = QCoreApplication::translate("lufsus::FilesystemFormatter", "%1 did not finish within 10 minutes").arg(command.program);
+      return result;
+    }
   }
 
   const QString output = QString::fromLocal8Bit(process.readAllStandardOutput())

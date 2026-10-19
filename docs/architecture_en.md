@@ -19,7 +19,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 | `LogDock` / `LogDialog` | Operation log (Info/Warning/Error/Success levels) |
 | `AboutDialog` / `BlockCheckDialog` | About / bad block check |
 | `ChecksumDialog` | Image checksums (MD5/SHA-1/SHA-256), copy and compare with an expected value |
-| `PersistencePanel` | Persistence option (`writable` file) for Ubuntu/Debian/Mint Live |
+| `PersistencePanel` | Persistence option (`writable` file) for Ubuntu/Mint Live |
 | `WindowsOptionsPanel` | "Customize Windows installation?" dialog — WUE options |
 | `DownloadDialog` | Image download wizard (Windows/UEFI Shell): version→release→edition→language→architecture, progress, cancel |
 
@@ -92,7 +92,7 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 
 ---
 
-### 4. Privileged Worker — `src/main.cpp` + `RootAuthority` / `WriteWorker`
+### 4. Privileged Worker — `src/main.cpp` + `RootAuthority`
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -105,21 +105,23 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
                        ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                    runPrivilegedWorker()                    │
-│  - Revalidation: image path, device, SystemDiskFilter       │
+│  - Revalidation: canonical path, S_ISBLK, mandatory match   │
+│    against enumeration (lsblk) + SystemDiskFilter           │
 │  - ISO:  IsoWriter::run(job, progress_cb, cancel_cb)        │
 │  - Non bootable: IsoWriter::runFormat(job, ...)             │
 │  - DD:   RawWriter::run(opts, progress_cb, cancel_cb)       │
-│  - JSON events: progress (stage, done/total/speed/msg)      │
-│    done / error                                             │
+│  - JSON events: progress (stage, percent|done/total,        │
+│    speed, msg), done / error / cancelled                    │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 **JSON Protocol (stdout):**
 ```json
-{"event":"progress","stage":"analysing","done":0,"total":100,"speed":0,"message":"Reading image...","device":"/dev/sdb"}
-{"event":"progress","stage":"writing_wim","done":50,"total":100,"speed":0,"message":"Applying Windows modifications to the boot image..."}
+{"event":"progress","stage":"analysing","percent":0,"speed":0,"message":"Reading image...","device":"/dev/sdb"}
+{"event":"progress","stage":"writing","done":524288000,"total":4294967296,"speed":31457280,"device":"/dev/sdb"}
 {"event":"done","written":123456789,"total":123456789,"verified":true,"device":"/dev/sdb"}
 {"event":"error","message":"...","device":"/dev/sdb"}
+{"event":"cancelled","written":123456789,"device":"/dev/sdb"}
 ```
 
 ---
@@ -257,5 +259,5 @@ Script `scripts/build-deb.sh`:
 - Legacy BIOS boot (hybrid MBR / Syslinux / GRUB BIOS) on old hardware
 - Flash drive with bad sectors → BlockChecker
 - Various filesystems (FAT32/NTFS/exFAT/ext4): write/read, manual cluster size
-- Real persistence session (Ubuntu/Debian/Mint) on hardware
+- Real persistence session (Ubuntu/Mint) on hardware
 - Auto-update (version check on GitLab)

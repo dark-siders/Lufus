@@ -343,6 +343,34 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   Добавлен тест `bootConfigAddsPersistentToTabbedLine`. Проверено на железе:
   Mint 22.3 (GPT + UEFI + FAT32) — сеанс (созданная папка) сохраняется между
   перезагрузками.
+- **9.20 Жёсткая безопасность и полировка по итогам внешней ревизии (2026-10-19).**
+  Пакет правок по замечаниям внешнего критика (согласовано владельцем):
+  **(A)** ревалидация в `runPrivilegedWorker` ужесточена: канонический путь,
+  отказ вне `/dev/`, `stat`+`S_ISBLK`, обязательное совпадение устройства с
+  enumeration `lsblk` (иначе отказ), затем `SystemDiskFilter`; **(A)** жёсткая
+  блочность (`S_ISBLK`) в `IsoWriter::writeAt` и `FilesystemFormatter::run`,
+  `O_NOFOLLOW` в `RawWriter::openDevice`/`IsoWriter::writeAt` (в тестах RawWriter
+  пишет в обычные файлы, поэтому S_ISBLK только в воркер-ветке); **(B)** отмена
+  дочерних утилит: `FilesystemFormatter` (mkfs, поллинг `waitForFinished(200)`)
+  и `IsoExtractor` (bsdtar/7z/wimlib — `waitCancellable`) получили `CancelFn`;
+  отмена в ISO/Format больше не уходит в fallback-ветки; **(B)** отмена после
+  завершения теперь отдельное событие `cancelled` (раньше GUI показывал
+  «Write failed: Write cancelled»), `RootAuthority::emitFinishedOnce` прокидывает
+  флаг, `MainWindow` пишет Warning; **(B)** `MainWindow::closeEvent` во время
+  записи спрашивает подтверждение и ждёт корректной остановки воркера
+  (до 180 с) вместо мгновенного SIGKILL из деструктора; **(B)** прогресс ISO:
+  поле `Progress::percent` (0..100), полоса по процентам, «X of Y» и ETA — только
+  в байтовом (DD) режиме; **(B)** текст persistence честный: только casper
+  (Ubuntu/Mint), Debian Live (live-boot) не поддерживается — UI, README и docs
+  синхронизированы; **(C)** загрузка Windows ISO: проверка `Content-Length`,
+  обработка ошибки записи (диск переполнен) в `FileDownloader`, SHA-256
+  скачанного образа считается после загрузки и показывается для сверки с сайтом
+  Microsoft; **(C)** удалён мёртвый `WriteWorker` (не вызывался, дублировал
+  `main.cpp`); **(C)** polkit: `allow_active` = `auth_admin` вместо
+  `auth_admin_keep` (пароль на каждый запуск воркера); добавлен `SECURITY.md`
+  (модель угроз, как сообщать об уязвимостях). Переводы ru обновлены
+  (lupdate + 25 новых строк), `docs/architecture` (ru/en) — реальные JSON-события
+  и проценты. Сборка и 17/17 тестов — зелёные; на железе пакет не проверялся.
 
 ## 10. Известные риски и ограничения
 

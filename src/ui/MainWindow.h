@@ -74,6 +74,9 @@ private:
   /// Предел размера persistence по свободному месту на выбранном носителе
   void updatePersistenceLimits();
   void cancelWrite();
+  /// Закрытие окна: во время записи спрашиваем подтверждение и ждём корректной
+  /// отмены воркера (размонтирование, сброс буферов) вместо мгновенного SIGKILL
+  void closeEvent(QCloseEvent *event) override;
   void applySelectedImage(const QString &fileName, bool logIt);
   void applyTheme(Theme theme);
   void loadSettings();

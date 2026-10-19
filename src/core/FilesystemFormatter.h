@@ -30,11 +30,13 @@ public:
 
   struct Result {
     bool ok = false;
+    bool cancelled = false;   ///< mkfs прерван по запросу отмены
     QString error;
     QString commandLine;
   };
 
   using LogFn = std::function<void(const QString &line)>;
+  using CancelFn = std::function<bool()>;
 
   /// Проверка параметров: размер кластера, длина метки, путь раздела
   static QString validate(const Request &request);
@@ -42,7 +44,10 @@ public:
   /// Сборка команды без запуска: удобно проверять в тестах
   static FormatCommand buildCommand(const Request &request);
 
-  static Result run(const Request &request, const LogFn &log = {});
+  /// Запуск mkfs; при срабатывании cancelled процесс убивается и run
+  /// возвращается с Result::cancelled — без ожидания полного форматирования
+  static Result run(const Request &request, const LogFn &log = {},
+                    const CancelFn &cancelled = {});
 
   /// Допустимые размеры кластера для ФС
   static quint32 minClusterSize(FileSystemKind kind);

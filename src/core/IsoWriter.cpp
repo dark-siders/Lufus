@@ -28,6 +28,7 @@
 #include <fcntl.h>
 #include <linux/fs.h>
 #include <sys/ioctl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 namespace lufsus {
@@ -57,6 +58,21 @@ bool writeAll(int fd, const char *data, quint64 size, quint64 offset, QString *e
     done += quint64(written);
   }
   return true;
+}
+
+/// Сброс буферов носителя: тот же жёсткий контур, что и запись —
+/// O_NOFOLLOW и проверка блочности по fstat открытого дескриптора
+void flushDeviceBuffers(const QString &devicePath)
+{
+  const int fd = ::open(QFile::encodeName(devicePath).constData(), O_WRONLY | O_CLOEXEC | O_NOFOLLOW);
+  if (fd < 0) {
+    return;
+  }
+  struct stat deviceStat {};
+  if (::fstat(fd, &deviceStat) == 0 && S_ISBLK(deviceStat.st_mode)) {
+    ::fsync(fd);
+  }
+  ::close(fd);
 }
 
 /// Ждём, пока ядро и udev создадут узел раздела: без этого mkfs может не найти путь
@@ -275,10 +291,21 @@ QString IsoWriter::partitionPath(const QString &devicePath, int index, QString *
 
 bool IsoWriter::writeAt(const QString &devicePath, const quint64 offset, const QByteArray &data, QString *error)
 {
-  const int fd = ::open(QFile::encodeName(devicePath).constData(), O_WRONLY | O_CLOEXEC);
+  //--- O_NOFOLLOW: симлинк в конце пути не принимаем, блочность проверяем по
+  //    fstat уже открытого дескриптора — без гонки между stat() и open() ---
+  const int fd = ::open(QFile::encodeName(devicePath).constData(), O_WRONLY | O_CLOEXEC | O_NOFOLLOW);
   if (fd < 0) {
     if (error != nullptr) {
       *error = QCoreApplication::translate("lufsus", "Failed to open device for writing: %1").arg(QString::fromLocal8Bit(strerror(errno)));
+    }
+    return false;
+  }
+
+  struct stat deviceStat {};
+  if (::fstat(fd, &deviceStat) != 0 || !S_ISBLK(deviceStat.st_mode)) {
+    ::close(fd);
+    if (error != nullptr) {
+      *error = QCoreApplication::translate("lufsus::IsoWriter", "Not a block device: %1").arg(devicePath);
     }
     return false;
   }
@@ -652,10 +679,10 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
                              : job.clusterSize;
 
     const FilesystemFormatter::Result formatted = FilesystemFormatter::run(
-        format, [&result](const QString &line) { result.log.append(line); });
+        format, [&result](const QString &line) { result.log.append(line); }, isCancelled);
     if (!formatted.ok) {
       result.error = formatted.error;
-      return result;
+      return abort();
     }
 
     verifyProbes.append({partition.offsetBytes, partition.kind, partition.name});
@@ -692,14 +719,15 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     const auto extractorLog = [&result](const QString &line) { result.log.append(line); };
     const IsoExtractor::Result extracted =
         transforms.empty()
-            ? IsoExtractor::extract(job.imagePath, mountPoint, extractorLog, prefix, job.fileSystem)
+            ? IsoExtractor::extract(job.imagePath, mountPoint, extractorLog, prefix, job.fileSystem,
+                                    isCancelled)
             : IsoExtractor::extractWithTransforms(job.imagePath, mountPoint, transforms,
-                                                  extractorLog, prefix, job.fileSystem);
+                                                  extractorLog, prefix, job.fileSystem, isCancelled);
     if (!extracted.ok) {
       result.error = extracted.error;
       MountGuard::unmount(mountPoint, true);
       QDir(mountPoint).rmdir(mountPoint);
-      return result;
+      return abort();
     }
 
     //--- Правки в WIM выполняются на примонтированном носителе и до
@@ -906,11 +934,7 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
 
   //--- Этап 6: сброс буферов и итог ---
   step(95, QCoreApplication::translate("lufsus", "Flushing device buffers"));
-  QFile device(job.devicePath);
-  if (device.open(QIODevice::WriteOnly)) {
-    ::fsync(device.handle());
-    device.close();
-  }
+  flushDeviceBuffers(job.devicePath);
 
   if (!verifyWritten(job, verifyRegions, verifyProbes, progress, cancelled, &result)) {
     return abort();
@@ -1062,10 +1086,11 @@ IsoWriter::Result IsoWriter::runFormat(const WriteJob &job, const ProgressFn &pr
 
   step(35, QCoreApplication::translate("lufsus::IsoWriter", "Creating %1...").arg(fileSystemName(job.fileSystem)));
   const FilesystemFormatter::Result formatted =
-      FilesystemFormatter::run(format, [&result](const QString &line) { result.log.append(line); });
+      FilesystemFormatter::run(format, [&result](const QString &line) { result.log.append(line); },
+                               isCancelled);
   if (!formatted.ok) {
     result.error = formatted.error;
-    return result;
+    return abort();
   }
 
   verifyProbes.append({partition.offsetBytes, partition.kind, partition.name});
@@ -1077,11 +1102,7 @@ IsoWriter::Result IsoWriter::runFormat(const WriteJob &job, const ProgressFn &pr
   result.bytesWritten = partition.sizeBytes;
 
   step(95, QCoreApplication::translate("lufsus", "Flushing device buffers"));
-  QFile device(job.devicePath);
-  if (device.open(QIODevice::WriteOnly)) {
-    ::fsync(device.handle());
-    device.close();
-  }
+  flushDeviceBuffers(job.devicePath);
 
   if (!verifyWritten(job, verifyRegions, verifyProbes, progress, cancelled, &result)) {
     return abort();

@@ -83,216 +83,229 @@
 <context>
     <name>lufsus</name>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="37"/>
+        <location filename="../../core/IsoExtractor.cpp" line="80"/>
         <source>bsdtar not found: install libarchive-tools</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="69"/>
+        <location filename="../../core/IsoExtractor.cpp" line="112"/>
         <source>Failed to launch bsdtar: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="75"/>
+        <location filename="../../core/IsoExtractor.cpp" line="119"/>
         <source>bsdtar did not finish within 30 minutes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="79"/>
+        <location filename="../../core/IsoExtractor.cpp" line="125"/>
         <source>bsdtar exited with code %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="112"/>
-        <location filename="../../core/IsoExtractor.cpp" line="402"/>
+        <location filename="../../core/IsoExtractor.cpp" line="159"/>
+        <location filename="../../core/IsoExtractor.cpp" line="470"/>
         <source>7z is not installed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="137"/>
-        <location filename="../../core/IsoExtractor.cpp" line="447"/>
+        <location filename="../../core/IsoExtractor.cpp" line="184"/>
+        <location filename="../../core/IsoExtractor.cpp" line="515"/>
         <source>Failed to launch 7z: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="143"/>
-        <location filename="../../core/IsoExtractor.cpp" line="452"/>
+        <location filename="../../core/IsoExtractor.cpp" line="191"/>
+        <location filename="../../core/IsoExtractor.cpp" line="525"/>
         <source>7z did not finish within 30 minutes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="152"/>
+        <location filename="../../core/IsoExtractor.cpp" line="202"/>
         <source>7z exited with code %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="183"/>
+        <location filename="../../core/IsoExtractor.cpp" line="234"/>
         <source>Failed to create the libarchive object</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="195"/>
+        <location filename="../../core/IsoExtractor.cpp" line="246"/>
         <source>libarchive could not open the image: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="203"/>
+        <location filename="../../core/IsoExtractor.cpp" line="254"/>
         <source>Failed to create the libarchive destination</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="233"/>
+        <location filename="../../core/IsoExtractor.cpp" line="291"/>
         <source>Skipped unsafe path in image: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="240"/>
+        <location filename="../../core/IsoExtractor.cpp" line="298"/>
         <source>Files extracted: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="244"/>
+        <location filename="../../core/IsoExtractor.cpp" line="302"/>
         <source>Failed to create %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="256"/>
+        <location filename="../../core/IsoExtractor.cpp" line="319"/>
         <source>Write error for %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="269"/>
+        <location filename="../../core/IsoExtractor.cpp" line="332"/>
         <source>Failed to finalise write for %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="280"/>
+        <location filename="../../core/IsoExtractor.cpp" line="343"/>
         <source>Reading the image was interrupted: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="406"/>
+        <location filename="../../core/IsoExtractor.cpp" line="474"/>
         <source>wimlib-imagex not found: install wimlib (required for WIM splitting on FAT32)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="415"/>
-        <location filename="../../core/IsoExtractor.cpp" line="434"/>
+        <location filename="../../core/IsoExtractor.cpp" line="483"/>
+        <location filename="../../core/IsoExtractor.cpp" line="502"/>
         <source>Failed to create a temporary directory for WIM splitting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="422"/>
+        <location filename="../../core/IsoExtractor.cpp" line="490"/>
         <source>Not enough free space to split %1: about %2 MiB is required, but only %3 MiB is available in %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="440"/>
+        <location filename="../../core/IsoExtractor.cpp" line="508"/>
         <source>Extracting %1 for splitting...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="456"/>
+        <location filename="../../core/IsoExtractor.cpp" line="529"/>
         <source>Failed to extract %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="463"/>
+        <location filename="../../core/IsoExtractor.cpp" line="536"/>
         <source>The extracted %1 was not found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="469"/>
+        <location filename="../../core/IsoExtractor.cpp" line="542"/>
         <source>Splitting %1 (%2 MiB) into parts...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="474"/>
+        <location filename="../../core/IsoExtractor.cpp" line="547"/>
         <source>Failed to create the sources directory on the device</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="492"/>
+        <location filename="../../core/IsoExtractor.cpp" line="565"/>
         <source>Failed to launch wimlib-imagex: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="497"/>
+        <location filename="../../core/IsoExtractor.cpp" line="572"/>
+        <source>WIM splitting cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/IsoExtractor.cpp" line="575"/>
         <source>wimlib-imagex split did not finish within 60 minutes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="501"/>
+        <location filename="../../core/IsoExtractor.cpp" line="579"/>
         <source>wimlib-imagex split failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="511"/>
+        <location filename="../../core/IsoExtractor.cpp" line="589"/>
         <source>  %1 (%2 MiB)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="559"/>
+        <location filename="../../core/IsoExtractor.cpp" line="638"/>
         <source>Failed to create destination directory: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="581"/>
+        <location filename="../../core/IsoExtractor.cpp" line="660"/>
         <source>%1 is larger than 4 GiB; it will be split into .swm parts for FAT32</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="589"/>
+        <location filename="../../core/IsoExtractor.cpp" line="668"/>
         <source>Failed to change directory to %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="631"/>
+        <location filename="../../core/IsoExtractor.cpp" line="716"/>
         <source>Cannot extract the UDF image (7z failed): %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="654"/>
+        <location filename="../../core/IsoExtractor.cpp" line="746"/>
         <source>libarchive extracted 0 files (prefix %1), trying bsdtar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="667"/>
+        <location filename="../../core/IsoExtractor.cpp" line="759"/>
         <source>libarchive failed (%1), trying bsdtar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="678"/>
+        <location filename="../../core/IsoExtractor.cpp" line="773"/>
         <source>bsdtar extracted 0 files for prefix %1, trying p7zip</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="165"/>
+        <location filename="../../core/IsoExtractor.cpp" line="215"/>
         <source>Contents extracted with 7z</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="690"/>
+        <location filename="../../core/IsoExtractor.cpp" line="788"/>
         <source>Extraction failed. libarchive: %1. bsdtar: %2. 7z: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="688"/>
+        <location filename="../../core/IsoExtractor.cpp" line="786"/>
         <source>Extraction failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="697"/>
+        <location filename="../../core/IsoExtractor.cpp" line="65"/>
+        <location filename="../../core/IsoExtractor.cpp" line="269"/>
+        <location filename="../../core/IsoExtractor.cpp" line="315"/>
+        <location filename="../../core/IsoExtractor.cpp" line="522"/>
+        <source>Extraction cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/IsoExtractor.cpp" line="795"/>
         <source>Contents extracted with bsdtar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="699"/>
+        <location filename="../../core/IsoExtractor.cpp" line="797"/>
         <source>Contents extracted with bsdtar (prefix %1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="710"/>
+        <location filename="../../core/IsoExtractor.cpp" line="808"/>
         <source>Files extracted: %1, size: %2 bytes, method: %3</source>
         <translation type="unfinished"></translation>
     </message>
@@ -337,178 +350,178 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/MountGuard.cpp" line="175"/>
+        <location filename="../../core/MountGuard.cpp" line="179"/>
         <source>Failed to mount %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/MountGuard.cpp" line="180"/>
+        <location filename="../../core/MountGuard.cpp" line="184"/>
         <source>Mounted: %1 -&gt; %2 (%3)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/MountGuard.cpp" line="192"/>
+        <location filename="../../core/MountGuard.cpp" line="196"/>
         <source>Device is still mounted: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/MountGuard.cpp" line="222"/>
+        <location filename="../../core/MountGuard.cpp" line="226"/>
         <source>Failed to create a temporary mount directory under %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="53"/>
+        <location filename="../../core/IsoWriter.cpp" line="54"/>
         <source>device returned 0 bytes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="88"/>
+        <location filename="../../core/IsoWriter.cpp" line="104"/>
         <source>partition did not appear in the system: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="260"/>
+        <location filename="../../core/IsoWriter.cpp" line="276"/>
         <source>Invalid partition index: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="145"/>
-        <location filename="../../core/IsoWriter.cpp" line="281"/>
+        <location filename="../../core/IsoWriter.cpp" line="161"/>
+        <location filename="../../core/IsoWriter.cpp" line="299"/>
         <source>Failed to open device for writing: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="380"/>
+        <location filename="../../core/IsoWriter.cpp" line="407"/>
         <source>Failed to build the partition table</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="392"/>
+        <location filename="../../core/IsoWriter.cpp" line="419"/>
         <source>Job is not in ISO mode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="396"/>
+        <location filename="../../core/IsoWriter.cpp" line="423"/>
         <source>Image not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="402"/>
+        <location filename="../../core/IsoWriter.cpp" line="429"/>
         <source>Device not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="407"/>
-        <location filename="../../core/IsoWriter.cpp" line="944"/>
+        <location filename="../../core/IsoWriter.cpp" line="434"/>
+        <location filename="../../core/IsoWriter.cpp" line="982"/>
         <source>Failed to determine device size: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="425"/>
+        <location filename="../../core/IsoWriter.cpp" line="452"/>
         <source>Device is too small: about %1 MB needed, %2 MB available</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="449"/>
-        <location filename="../../core/IsoWriter.cpp" line="928"/>
+        <location filename="../../core/IsoWriter.cpp" line="476"/>
+        <location filename="../../core/IsoWriter.cpp" line="966"/>
         <source>Write cancelled</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="455"/>
+        <location filename="../../core/IsoWriter.cpp" line="482"/>
         <source>Reading image: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="463"/>
+        <location filename="../../core/IsoWriter.cpp" line="490"/>
         <source>ISO9660 image: label «%1», size %2 bytes, bootable: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="464"/>
+        <location filename="../../core/IsoWriter.cpp" line="491"/>
         <source>no label</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="466"/>
+        <location filename="../../core/IsoWriter.cpp" line="493"/>
         <source>yes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="466"/>
+        <location filename="../../core/IsoWriter.cpp" line="493"/>
         <source>no</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="476"/>
+        <location filename="../../core/IsoWriter.cpp" line="503"/>
         <source>Failed to determine device size</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="492"/>
-        <location filename="../../core/IsoWriter.cpp" line="955"/>
+        <location filename="../../core/IsoWriter.cpp" line="519"/>
+        <location filename="../../core/IsoWriter.cpp" line="993"/>
         <source>Warning: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="503"/>
-        <location filename="../../core/IsoWriter.cpp" line="976"/>
+        <location filename="../../core/IsoWriter.cpp" line="530"/>
+        <location filename="../../core/IsoWriter.cpp" line="1014"/>
         <source>Unmounting device %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="554"/>
+        <location filename="../../core/IsoWriter.cpp" line="581"/>
         <source>Partition table written (%1, %2 bytes)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="555"/>
+        <location filename="../../core/IsoWriter.cpp" line="582"/>
         <source>GPT</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="555"/>
+        <location filename="../../core/IsoWriter.cpp" line="582"/>
         <source>MBR</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="849"/>
+        <location filename="../../core/IsoWriter.cpp" line="889"/>
         <source>Warning: failed to flush partition data to the device</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="885"/>
+        <location filename="../../core/IsoWriter.cpp" line="927"/>
         <source>Partition %1 ready: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="888"/>
+        <location filename="../../core/IsoWriter.cpp" line="930"/>
         <source>Image has no EFI directory: UEFI boot may not work</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="889"/>
+        <location filename="../../core/IsoWriter.cpp" line="931"/>
         <source>Warning: image has no EFI directory, UEFI boot may not work</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="894"/>
-        <location filename="../../core/IsoWriter.cpp" line="1065"/>
+        <location filename="../../core/IsoWriter.cpp" line="936"/>
+        <location filename="../../core/IsoWriter.cpp" line="1104"/>
         <source>Flushing device buffers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="905"/>
+        <location filename="../../core/IsoWriter.cpp" line="943"/>
         <source>Done: %1 partitions, %2 bytes written</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1010"/>
+        <location filename="../../core/IsoWriter.cpp" line="1048"/>
         <source>Partition table created</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/BootConfigPatcher.cpp" line="224"/>
+        <location filename="../../core/BootConfigPatcher.cpp" line="236"/>
         <source>Patched boot config: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -675,62 +688,63 @@
 <context>
     <name>lufsus::BootloaderInstaller</name>
     <message>
-        <location filename="../../core/BootloaderInstaller.cpp" line="24"/>
+        <location filename="../../core/BootloaderInstaller.cpp" line="25"/>
         <source>BIOS bootloader is only installed for the BIOS target</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/BootloaderInstaller.cpp" line="28"/>
+        <location filename="../../core/BootloaderInstaller.cpp" line="29"/>
         <source>BIOS bootloader install requires FAT32</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/BootloaderInstaller.cpp" line="35"/>
+        <location filename="../../core/BootloaderInstaller.cpp" line="36"/>
         <source>No supported BIOS bootloader found in the image (Syslinux/isolinux/grub)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/BootloaderInstaller.cpp" line="108"/>
+        <location filename="../../core/BootloaderInstaller.cpp" line="163"/>
         <source>Bootloader directory not found: skipping bootloader modules</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/BootloaderInstaller.cpp" line="116"/>
+        <location filename="../../core/BootloaderInstaller.cpp" line="148"/>
+        <location filename="../../core/BootloaderInstaller.cpp" line="171"/>
         <source>Preparing %1 in %2 for %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/BootloaderInstaller.cpp" line="135"/>
-        <source>Found GRUB modules at %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../core/BootloaderInstaller.cpp" line="154"/>
-        <source>Warning: GRUB i386-pc modules not found in image</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../core/BootloaderInstaller.cpp" line="39"/>
+        <location filename="../../core/BootloaderInstaller.cpp" line="40"/>
         <source>Unsupported BIOS bootloader: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/BootloaderInstaller.cpp" line="162"/>
+        <location filename="../../core/BootloaderInstaller.cpp" line="140"/>
+        <source>GRUB boot directory not found: skipping bootloader</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/BootloaderInstaller.cpp" line="179"/>
         <source>Warning: syslinux is not installed: legacy BIOS boot will not be available</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/BootloaderInstaller.cpp" line="234"/>
+        <location filename="../../core/BootloaderInstaller.cpp" line="250"/>
         <source>GRUB directory not found in partition root</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/BootloaderInstaller.cpp" line="257"/>
+        <location filename="../../core/BootloaderInstaller.cpp" line="278"/>
+        <source>Warning: failed to copy GRUB configuration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/BootloaderInstaller.cpp" line="307"/>
         <source>GRUB BIOS boot sector installed on %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/BootloaderInstaller.cpp" line="282"/>
+        <location filename="../../core/BootloaderInstaller.cpp" line="332"/>
         <source>Syslinux boot sector installed on %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -860,99 +874,129 @@
 <context>
     <name>lufsus::DownloadDialog</name>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="26"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="27"/>
         <source>Download Windows image</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="62"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="63"/>
         <source>Default</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="74"/>
-        <location filename="../../ui/DownloadDialog.cpp" line="96"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="75"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="97"/>
         <source>Download error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="81"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="82"/>
         <source>Downloading %1 of %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="84"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="85"/>
         <source>Downloading %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="102"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="103"/>
         <source>Download cancelled</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="127"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="132"/>
         <source>Version:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="128"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="133"/>
         <source>Release:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="129"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="134"/>
         <source>Edition:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="130"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="135"/>
         <source>Language:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="131"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="136"/>
         <source>Architecture:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="136"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="141"/>
         <source>Select a version, release, edition, language and architecture</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="145"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="150"/>
         <source>Download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="146"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="151"/>
         <source>Close</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="261"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="266"/>
         <source>Retrieving languages...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="283"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="288"/>
         <source>Retrieving download links...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="324"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="329"/>
         <source>Save image as</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="324"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="329"/>
         <source>Disk images (*.iso);;All files (*)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="332"/>
+        <location filename="../../ui/DownloadDialog.cpp" line="337"/>
         <source>Starting download...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="348"/>
+        <source>Verifying download (SHA-256)...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="361"/>
+        <source>Verification cancelled, the image was saved as is</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="371"/>
+        <source>SHA-256: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="373"/>
+        <source>Download complete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="374"/>
+        <source>The image has been downloaded.
+
+SHA-256:
+%1
+
+Compare it with the value published by Microsoft before writing.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -972,17 +1016,32 @@
 <context>
     <name>lufsus::FileDownloader</name>
     <message>
-        <location filename="../../core/download/FileDownloader.cpp" line="53"/>
+        <location filename="../../core/download/FileDownloader.cpp" line="55"/>
         <source>Cannot create the destination directory</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/download/FileDownloader.cpp" line="59"/>
+        <location filename="../../core/download/FileDownloader.cpp" line="61"/>
         <source>Cannot open %1 for writing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/download/FileDownloader.cpp" line="116"/>
+        <location filename="../../core/download/FileDownloader.cpp" line="87"/>
+        <source>Write error while downloading (disk full?)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/download/FileDownloader.cpp" line="125"/>
+        <source>Write error while saving %1 (disk full?)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/download/FileDownloader.cpp" line="137"/>
+        <source>Download incomplete: got %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/download/FileDownloader.cpp" line="148"/>
         <source>Cannot save the downloaded image to %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -990,62 +1049,72 @@
 <context>
     <name>lufsus::FilesystemFormatter</name>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="132"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="136"/>
         <source>No partition given for formatting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="135"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="139"/>
         <source>Partition path must start with /dev/: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="142"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="146"/>
         <source>Cluster size %1 is outside the %2-%3 range for %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="149"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="153"/>
         <source>Cluster size %1 must be a power of two for %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="154"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="158"/>
         <source>Cluster size %1 is not a multiple of the %2 sector size</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="160"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="164"/>
         <source>FAT32 does not support a cluster smaller than 512 bytes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="247"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="235"/>
+        <source>Not a block device: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/FilesystemFormatter.cpp" line="268"/>
+        <source>%1 cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/FilesystemFormatter.cpp" line="275"/>
         <source>%1 did not finish within 10 minutes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="258"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="287"/>
         <source>%1 exited with code %2: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="221"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="226"/>
         <source>Partition not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="228"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="243"/>
         <source>Utility %1 not found: install %2 or dosfstools/exfatprogs/e2fsprogs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="235"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="250"/>
         <source>Creating %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="241"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="256"/>
         <source>Failed to launch %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1098,22 +1167,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/GrubTool.cpp" line="143"/>
+        <location filename="../../core/GrubTool.cpp" line="150"/>
         <source>grub-install or grub-mkimage not found in PATH</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/GrubTool.cpp" line="148"/>
+        <location filename="../../core/GrubTool.cpp" line="155"/>
         <source>Installing GRUB BIOS on %1 (boot-directory=%2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/GrubTool.cpp" line="159"/>
+        <location filename="../../core/GrubTool.cpp" line="174"/>
         <source>grub-install failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/GrubTool.cpp" line="167"/>
+        <location filename="../../core/GrubTool.cpp" line="182"/>
         <source>GRUB BIOS installed successfully</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1263,74 +1332,74 @@
 <context>
     <name>lufsus::IsoExtractor</name>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="553"/>
+        <location filename="../../core/IsoExtractor.cpp" line="632"/>
         <source>Image not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="752"/>
-        <location filename="../../core/IsoExtractor.cpp" line="861"/>
+        <location filename="../../core/IsoExtractor.cpp" line="850"/>
+        <location filename="../../core/IsoExtractor.cpp" line="959"/>
         <source>Failed to create directory %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="761"/>
+        <location filename="../../core/IsoExtractor.cpp" line="859"/>
         <source>Failed to read %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="770"/>
-        <location filename="../../core/IsoExtractor.cpp" line="775"/>
+        <location filename="../../core/IsoExtractor.cpp" line="868"/>
+        <location filename="../../core/IsoExtractor.cpp" line="873"/>
         <source>Failed to write %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="804"/>
+        <location filename="../../core/IsoExtractor.cpp" line="902"/>
         <source>Unsafe transformation path: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="822"/>
+        <location filename="../../core/IsoExtractor.cpp" line="920"/>
         <source>Kept existing file, injection skipped: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="832"/>
+        <location filename="../../core/IsoExtractor.cpp" line="930"/>
         <source>Nothing to delete: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="838"/>
+        <location filename="../../core/IsoExtractor.cpp" line="936"/>
         <source>Failed to delete %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="842"/>
+        <location filename="../../core/IsoExtractor.cpp" line="940"/>
         <source>Deleted %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="848"/>
+        <location filename="../../core/IsoExtractor.cpp" line="946"/>
         <source>Unsafe rename target: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="853"/>
+        <location filename="../../core/IsoExtractor.cpp" line="951"/>
         <source>Nothing to rename: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="865"/>
+        <location filename="../../core/IsoExtractor.cpp" line="963"/>
         <source>Failed to rename %1 to %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="869"/>
+        <location filename="../../core/IsoExtractor.cpp" line="967"/>
         <source>Renamed %1 to %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoExtractor.cpp" line="883"/>
+        <location filename="../../core/IsoExtractor.cpp" line="981"/>
         <source>Wrote %1 (%2 bytes)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1535,156 +1604,161 @@
 <context>
     <name>lufsus::IsoWriter</name>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="101"/>
-        <location filename="../../core/IsoWriter.cpp" line="124"/>
+        <location filename="../../core/IsoWriter.cpp" line="117"/>
+        <location filename="../../core/IsoWriter.cpp" line="140"/>
         <source>Failed to reread the partition table of %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="180"/>
+        <location filename="../../core/IsoWriter.cpp" line="196"/>
         <source>Verifying written data...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="202"/>
+        <location filename="../../core/IsoWriter.cpp" line="218"/>
         <source>Verification passed: %1 bytes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="254"/>
-        <location filename="../../core/IsoWriter.cpp" line="399"/>
+        <location filename="../../core/IsoWriter.cpp" line="270"/>
+        <location filename="../../core/IsoWriter.cpp" line="426"/>
         <source>Invalid device path: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="291"/>
+        <location filename="../../core/IsoWriter.cpp" line="308"/>
+        <source>Not a block device: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/IsoWriter.cpp" line="318"/>
         <source>Failed to write partition table to %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="525"/>
+        <location filename="../../core/IsoWriter.cpp" line="552"/>
         <source>Clearing the beginning of the device (%1 KiB)...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="564"/>
-        <location filename="../../core/IsoWriter.cpp" line="1015"/>
+        <location filename="../../core/IsoWriter.cpp" line="595"/>
+        <location filename="../../core/IsoWriter.cpp" line="1053"/>
         <source>partition table</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="567"/>
-        <location filename="../../core/IsoWriter.cpp" line="1018"/>
+        <location filename="../../core/IsoWriter.cpp" line="599"/>
+        <location filename="../../core/IsoWriter.cpp" line="1056"/>
         <source>backup partition table</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="591"/>
+        <location filename="../../core/IsoWriter.cpp" line="626"/>
         <source>Partition %1/%2: %3 (%4)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="605"/>
+        <location filename="../../core/IsoWriter.cpp" line="640"/>
         <source>Cannot read the UEFI:NTFS boot image from resources</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="611"/>
+        <location filename="../../core/IsoWriter.cpp" line="646"/>
         <source>UEFI:NTFS boot image (%1 bytes) does not fit into the partition (%2 bytes)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="616"/>
+        <location filename="../../core/IsoWriter.cpp" line="651"/>
         <source>Writing the UEFI:NTFS bootloader (%1 bytes)...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="622"/>
+        <location filename="../../core/IsoWriter.cpp" line="657"/>
         <source>UEFI:NTFS bootloader</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="710"/>
+        <location filename="../../core/IsoWriter.cpp" line="746"/>
         <source>Applying Windows modifications to the boot image...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="728"/>
+        <location filename="../../core/IsoWriter.cpp" line="764"/>
         <source>Windows modifications applied: %1 image(s) patched</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="744"/>
+        <location filename="../../core/IsoWriter.cpp" line="781"/>
         <source>Creating the persistence file (%1, %2)...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="775"/>
+        <location filename="../../core/IsoWriter.cpp" line="813"/>
         <source>Patched boot configs: %1 file(s)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="811"/>
+        <location filename="../../core/IsoWriter.cpp" line="851"/>
         <source>BIOS bootloader files staged</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="814"/>
+        <location filename="../../core/IsoWriter.cpp" line="854"/>
         <source>Warning: BIOS bootloader files were not staged</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="819"/>
+        <location filename="../../core/IsoWriter.cpp" line="859"/>
         <source>Warning: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="829"/>
+        <location filename="../../core/IsoWriter.cpp" line="869"/>
         <source>Flushing data to the device...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="842"/>
+        <location filename="../../core/IsoWriter.cpp" line="882"/>
         <source>Warning: clean unmount failed (%1), falling back to lazy unmount</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="868"/>
+        <location filename="../../core/IsoWriter.cpp" line="910"/>
         <source>Installing the BIOS boot sector...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="879"/>
+        <location filename="../../core/IsoWriter.cpp" line="921"/>
         <source>BIOS boot sector installed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="935"/>
+        <location filename="../../core/IsoWriter.cpp" line="973"/>
         <source>ext4 is not available in non-bootable mode: choose FAT32, NTFS or exFAT</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="940"/>
+        <location filename="../../core/IsoWriter.cpp" line="978"/>
         <source>Preparing the device for formatting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="969"/>
+        <location filename="../../core/IsoWriter.cpp" line="1007"/>
         <source>Warning: the device is too small for FAT32 with a %1 KB cluster (fewer than 65525 clusters), mkfs.vfat may refuse the format</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="987"/>
+        <location filename="../../core/IsoWriter.cpp" line="1025"/>
         <source>Clearing the partition table area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1049"/>
+        <location filename="../../core/IsoWriter.cpp" line="1087"/>
         <source>Creating %1...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1076"/>
+        <location filename="../../core/IsoWriter.cpp" line="1111"/>
         <source>Formatting complete: %1, %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1750,309 +1824,309 @@
 <context>
     <name>lufsus::MainWindow</name>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="86"/>
+        <location filename="../../ui/MainWindow.cpp" line="89"/>
         <source>Devices found: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="87"/>
-        <location filename="../../ui/MainWindow.cpp" line="408"/>
-        <location filename="../../ui/MainWindow.cpp" line="736"/>
-        <location filename="../../ui/MainWindow.cpp" line="770"/>
+        <location filename="../../ui/MainWindow.cpp" line="90"/>
+        <location filename="../../ui/MainWindow.cpp" line="411"/>
+        <location filename="../../ui/MainWindow.cpp" line="776"/>
+        <location filename="../../ui/MainWindow.cpp" line="810"/>
         <source>Done</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="90"/>
+        <location filename="../../ui/MainWindow.cpp" line="93"/>
         <source>Starting %1 %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="94"/>
+        <location filename="../../ui/MainWindow.cpp" line="97"/>
         <source>Demo mode: the device list is a demonstration set (--demo-devices)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="125"/>
-        <location filename="../../ui/MainWindow.cpp" line="990"/>
+        <location filename="../../ui/MainWindow.cpp" line="128"/>
+        <location filename="../../ui/MainWindow.cpp" line="1030"/>
         <source>Boot selection:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="128"/>
-        <location filename="../../ui/MainWindow.cpp" line="997"/>
+        <location filename="../../ui/MainWindow.cpp" line="131"/>
+        <location filename="../../ui/MainWindow.cpp" line="1037"/>
         <source>ISO Image file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="129"/>
-        <location filename="../../ui/MainWindow.cpp" line="998"/>
+        <location filename="../../ui/MainWindow.cpp" line="132"/>
+        <location filename="../../ui/MainWindow.cpp" line="1038"/>
         <source>Raw disk image (DD)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1005"/>
+        <location filename="../../ui/MainWindow.cpp" line="1045"/>
         <source>ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="143"/>
-        <location filename="../../ui/MainWindow.cpp" line="1014"/>
+        <location filename="../../ui/MainWindow.cpp" line="146"/>
+        <location filename="../../ui/MainWindow.cpp" line="1054"/>
         <source>Theme</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="130"/>
-        <location filename="../../ui/MainWindow.cpp" line="999"/>
+        <location filename="../../ui/MainWindow.cpp" line="133"/>
+        <location filename="../../ui/MainWindow.cpp" line="1039"/>
         <source>Non bootable</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="131"/>
+        <location filename="../../ui/MainWindow.cpp" line="134"/>
         <source>ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte. Non bootable: the device is only partitioned and formatted.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="151"/>
-        <location filename="../../ui/MainWindow.cpp" line="1017"/>
+        <location filename="../../ui/MainWindow.cpp" line="154"/>
+        <location filename="../../ui/MainWindow.cpp" line="1057"/>
         <source>System</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="157"/>
-        <location filename="../../ui/MainWindow.cpp" line="1018"/>
+        <location filename="../../ui/MainWindow.cpp" line="160"/>
+        <location filename="../../ui/MainWindow.cpp" line="1058"/>
         <source>Light</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="163"/>
-        <location filename="../../ui/MainWindow.cpp" line="1019"/>
+        <location filename="../../ui/MainWindow.cpp" line="166"/>
+        <location filename="../../ui/MainWindow.cpp" line="1059"/>
         <source>Dark</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="174"/>
-        <location filename="../../ui/MainWindow.cpp" line="1015"/>
+        <location filename="../../ui/MainWindow.cpp" line="177"/>
+        <location filename="../../ui/MainWindow.cpp" line="1055"/>
         <source>Language</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="180"/>
-        <location filename="../../ui/MainWindow.cpp" line="1022"/>
+        <location filename="../../ui/MainWindow.cpp" line="183"/>
+        <location filename="../../ui/MainWindow.cpp" line="1062"/>
         <source>System language</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="192"/>
+        <location filename="../../ui/MainWindow.cpp" line="195"/>
         <source>English</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="203"/>
-        <location filename="../../ui/MainWindow.cpp" line="1026"/>
+        <location filename="../../ui/MainWindow.cpp" line="206"/>
+        <location filename="../../ui/MainWindow.cpp" line="1066"/>
         <source>Clear log</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="204"/>
-        <location filename="../../ui/MainWindow.cpp" line="1027"/>
+        <location filename="../../ui/MainWindow.cpp" line="207"/>
+        <location filename="../../ui/MainWindow.cpp" line="1067"/>
         <source>Show full log...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="207"/>
-        <location filename="../../ui/MainWindow.cpp" line="1030"/>
+        <location filename="../../ui/MainWindow.cpp" line="210"/>
+        <location filename="../../ui/MainWindow.cpp" line="1070"/>
         <source>SELECT</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="212"/>
-        <location filename="../../ui/MainWindow.cpp" line="1009"/>
+        <location filename="../../ui/MainWindow.cpp" line="215"/>
+        <location filename="../../ui/MainWindow.cpp" line="1049"/>
         <source>Download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="215"/>
-        <location filename="../../ui/MainWindow.cpp" line="1010"/>
+        <location filename="../../ui/MainWindow.cpp" line="218"/>
+        <location filename="../../ui/MainWindow.cpp" line="1050"/>
         <source>Download a Windows or UEFI Shell image</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="218"/>
-        <location filename="../../ui/MainWindow.cpp" line="1011"/>
+        <location filename="../../ui/MainWindow.cpp" line="221"/>
+        <location filename="../../ui/MainWindow.cpp" line="1051"/>
         <source>Checksum</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="221"/>
-        <location filename="../../ui/MainWindow.cpp" line="1012"/>
+        <location filename="../../ui/MainWindow.cpp" line="224"/>
+        <location filename="../../ui/MainWindow.cpp" line="1052"/>
         <source>Show MD5, SHA-1 and SHA-256 checksums of the image</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="248"/>
-        <location filename="../../ui/MainWindow.cpp" line="991"/>
+        <location filename="../../ui/MainWindow.cpp" line="251"/>
+        <location filename="../../ui/MainWindow.cpp" line="1031"/>
         <source>Status:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="272"/>
-        <location filename="../../ui/MainWindow.cpp" line="728"/>
-        <location filename="../../ui/MainWindow.cpp" line="767"/>
-        <location filename="../../ui/MainWindow.cpp" line="1031"/>
+        <location filename="../../ui/MainWindow.cpp" line="275"/>
+        <location filename="../../ui/MainWindow.cpp" line="765"/>
+        <location filename="../../ui/MainWindow.cpp" line="807"/>
+        <location filename="../../ui/MainWindow.cpp" line="1071"/>
         <source>READY</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="276"/>
+        <location filename="../../ui/MainWindow.cpp" line="279"/>
         <source>Write the image to the device</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="278"/>
+        <location filename="../../ui/MainWindow.cpp" line="281"/>
         <source>About</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="329"/>
+        <location filename="../../ui/MainWindow.cpp" line="332"/>
         <source>Looking for devices...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="344"/>
+        <location filename="../../ui/MainWindow.cpp" line="347"/>
         <source>Selected device %1 - %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="349"/>
+        <location filename="../../ui/MainWindow.cpp" line="352"/>
         <source>Write forbidden: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="351"/>
+        <location filename="../../ui/MainWindow.cpp" line="354"/>
         <source>Confirmation will be required: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="360"/>
+        <location filename="../../ui/MainWindow.cpp" line="363"/>
         <source>Select image</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="361"/>
+        <location filename="../../ui/MainWindow.cpp" line="364"/>
         <source>Disk images (*.iso *.img *.dd *.raw *.ima *.vhd *.vmdk);;All files (*)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="373"/>
+        <location filename="../../ui/MainWindow.cpp" line="376"/>
         <source>Downloaded image: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="402"/>
+        <location filename="../../ui/MainWindow.cpp" line="405"/>
         <source>Selected image: %1 (%2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="403"/>
+        <location filename="../../ui/MainWindow.cpp" line="406"/>
         <source>Mode: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="424"/>
-        <location filename="../../ui/MainWindow.cpp" line="517"/>
+        <location filename="../../ui/MainWindow.cpp" line="427"/>
+        <location filename="../../ui/MainWindow.cpp" line="520"/>
         <source>Format only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="446"/>
+        <location filename="../../ui/MainWindow.cpp" line="449"/>
         <source>DD mode: the image will be copied to the device unchanged; partition and filesystem settings are not applied</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="449"/>
+        <location filename="../../ui/MainWindow.cpp" line="452"/>
         <source>Non bootable mode: the device will get a %1 partition table and a %2 filesystem</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="454"/>
+        <location filename="../../ui/MainWindow.cpp" line="457"/>
         <source>ISO mode: the device will get a %1 partition table, a %2 filesystem and the image contents</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="472"/>
+        <location filename="../../ui/MainWindow.cpp" line="475"/>
         <source>Persistence is not available in non-bootable mode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="474"/>
+        <location filename="../../ui/MainWindow.cpp" line="477"/>
         <source>Persistence is not available in DD mode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="475"/>
+        <location filename="../../ui/MainWindow.cpp" line="478"/>
         <source>Select a bootable image to enable persistence</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="490"/>
-        <source>Persistence is available only for Ubuntu, Debian and Linux Mint live images</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/MainWindow.cpp" line="512"/>
+        <location filename="../../ui/MainWindow.cpp" line="515"/>
         <source>Settings: %1, %2, cluster %3 bytes, label «%4»</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="525"/>
+        <location filename="../../ui/MainWindow.cpp" line="528"/>
         <source>Settings: %1, %2, %3, cluster %4 bytes, label «%5»</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="528"/>
+        <location filename="../../ui/MainWindow.cpp" line="531"/>
         <source>UEFI</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="529"/>
+        <location filename="../../ui/MainWindow.cpp" line="532"/>
         <source>BIOS (or UEFI)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="563"/>
+        <location filename="../../ui/MainWindow.cpp" line="566"/>
         <source>Could not inspect the image for Windows modifications: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="570"/>
+        <location filename="../../ui/MainWindow.cpp" line="573"/>
         <source>Windows image detected: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="550"/>
+        <location filename="../../ui/MainWindow.cpp" line="553"/>
         <source>Windows options are not available in DD mode: the image will be copied unchanged</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="134"/>
-        <location filename="../../ui/MainWindow.cpp" line="1007"/>
+        <location filename="../../ui/MainWindow.cpp" line="137"/>
+        <location filename="../../ui/MainWindow.cpp" line="1047"/>
         <source>Settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="138"/>
-        <location filename="../../ui/MainWindow.cpp" line="1008"/>
+        <location filename="../../ui/MainWindow.cpp" line="141"/>
+        <location filename="../../ui/MainWindow.cpp" line="1048"/>
         <source>Theme, language and log settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="587"/>
+        <location filename="../../ui/MainWindow.cpp" line="493"/>
+        <source>Persistence is available only for Ubuntu and Linux Mint live images</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="590"/>
         <source>Windows options unavailable</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="588"/>
+        <location filename="../../ui/MainWindow.cpp" line="591"/>
         <source>Windows modifications are disabled:
 %1
 
@@ -2060,66 +2134,66 @@ The image will be written without changes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="590"/>
+        <location filename="../../ui/MainWindow.cpp" line="593"/>
         <source>Windows modifications disabled: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="599"/>
+        <location filename="../../ui/MainWindow.cpp" line="602"/>
         <source>Device is too small</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="600"/>
+        <location filename="../../ui/MainWindow.cpp" line="603"/>
         <source>The contents of this image may not fit on the selected device (about %1 needed, %2 available).
 
 Windows Setup will not be able to install Windows. Continue anyway?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="611"/>
+        <location filename="../../ui/MainWindow.cpp" line="614"/>
         <source>Windows customization cancelled</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="627"/>
+        <location filename="../../ui/MainWindow.cpp" line="630"/>
         <source>Windows options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="628"/>
+        <location filename="../../ui/MainWindow.cpp" line="631"/>
         <source>Failed to prepare Windows modifications:
 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="643"/>
+        <location filename="../../ui/MainWindow.cpp" line="646"/>
         <source>Windows modifications: %1 action(s), about %2 reserved on the device</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="657"/>
+        <location filename="../../ui/MainWindow.cpp" line="660"/>
         <source>Job is incomplete: select an image and a device</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="663"/>
+        <location filename="../../ui/MainWindow.cpp" line="666"/>
         <source>Write forbidden</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="664"/>
+        <location filename="../../ui/MainWindow.cpp" line="667"/>
         <source>Write to this device is forbidden:
 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="669"/>
+        <location filename="../../ui/MainWindow.cpp" line="672"/>
         <source>Confirm write</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="670"/>
+        <location filename="../../ui/MainWindow.cpp" line="673"/>
         <source>Writing to this device requires confirmation:
 %1
 
@@ -2127,52 +2201,69 @@ Continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="685"/>
+        <location filename="../../ui/MainWindow.cpp" line="688"/>
         <source>CANCEL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="690"/>
+        <location filename="../../ui/MainWindow.cpp" line="693"/>
         <source>Starting write...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="692"/>
+        <location filename="../../ui/MainWindow.cpp" line="695"/>
         <source>Starting formatting of %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="694"/>
+        <location filename="../../ui/MainWindow.cpp" line="697"/>
         <source>Starting write: %1 → %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="706"/>
+        <location filename="../../ui/MainWindow.cpp" line="709"/>
         <source>Cancelling...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="708"/>
+        <location filename="../../ui/MainWindow.cpp" line="711"/>
         <source>Cancelling write...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="732"/>
-        <source>Write failed: %1</source>
+        <location filename="../../ui/MainWindow.cpp" line="722"/>
+        <source>Write in progress</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="735"/>
-        <source>Write completed successfully, written %1</source>
+        <location filename="../../ui/MainWindow.cpp" line="723"/>
+        <source>A write is in progress. Cancel it and exit?
+The device may be left in an unusable state.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="769"/>
+        <location filename="../../ui/MainWindow.cpp" line="770"/>
+        <source>Write cancelled</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="772"/>
+        <source>Write failed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="775"/>
+        <source>Write completed successfully, written %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="812"/>
         <source>Select an image</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1030"/>
+        <location filename="../../ui/MainWindow.cpp" line="1070"/>
         <source>OPEN</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2283,49 +2374,49 @@ Continue?</source>
 <context>
     <name>lufsus::Persistence</name>
     <message>
-        <location filename="../../core/Persistence.cpp" line="34"/>
-        <location filename="../../core/Persistence.cpp" line="74"/>
-        <location filename="../../core/Persistence.cpp" line="90"/>
+        <location filename="../../core/Persistence.cpp" line="40"/>
+        <location filename="../../core/Persistence.cpp" line="80"/>
+        <location filename="../../core/Persistence.cpp" line="96"/>
         <source>Persistence creation cancelled</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="39"/>
+        <location filename="../../core/Persistence.cpp" line="45"/>
         <source>Persistence size is too small</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="46"/>
+        <location filename="../../core/Persistence.cpp" line="52"/>
         <source>Failed to create persistence file: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="51"/>
+        <location filename="../../core/Persistence.cpp" line="57"/>
         <source>Failed to allocate persistence file: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="59"/>
+        <location filename="../../core/Persistence.cpp" line="65"/>
         <source>Created persistence file: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="68"/>
+        <location filename="../../core/Persistence.cpp" line="74"/>
         <source>mkfs.ext4 not found: persistence cannot be formatted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="82"/>
+        <location filename="../../core/Persistence.cpp" line="88"/>
         <source>Failed to start %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="96"/>
+        <location filename="../../core/Persistence.cpp" line="102"/>
         <source>Failed to format persistence file: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="102"/>
+        <location filename="../../core/Persistence.cpp" line="108"/>
         <source>Persistence file ready: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2347,24 +2438,24 @@ Continue?</source>
     <message>
         <location filename="../../ui/PersistencePanel.cpp" line="60"/>
         <location filename="../../ui/PersistencePanel.cpp" line="109"/>
-        <source>Keep changes between sessions (Ubuntu, Debian, Linux Mint)</source>
+        <source>Keep changes between sessions (Ubuntu, Linux Mint)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>lufsus::ProgressPanel</name>
     <message>
-        <location filename="../../ui/ProgressPanel.cpp" line="94"/>
+        <location filename="../../ui/ProgressPanel.cpp" line="99"/>
         <source>Speed: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/ProgressPanel.cpp" line="104"/>
+        <location filename="../../ui/ProgressPanel.cpp" line="113"/>
         <source>  —  %1 of %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/ProgressPanel.cpp" line="133"/>
+        <location filename="../../ui/ProgressPanel.cpp" line="142"/>
         <source>ETA: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2372,112 +2463,112 @@ Continue?</source>
 <context>
     <name>lufsus::RawWriter</name>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="58"/>
+        <location filename="../../core/RawWriter.cpp" line="60"/>
         <source>No image selected for writing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="62"/>
+        <location filename="../../core/RawWriter.cpp" line="64"/>
         <source>No target device selected for writing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="66"/>
+        <location filename="../../core/RawWriter.cpp" line="68"/>
         <source>Image and target device are the same file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="72"/>
+        <location filename="../../core/RawWriter.cpp" line="74"/>
         <source>Image not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="78"/>
+        <location filename="../../core/RawWriter.cpp" line="80"/>
         <source>Image is empty: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="93"/>
+        <location filename="../../core/RawWriter.cpp" line="95"/>
         <source>Image is larger than device: %1 needed, device holds %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="110"/>
+        <location filename="../../core/RawWriter.cpp" line="112"/>
         <source>Failed to open image: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="128"/>
+        <location filename="../../core/RawWriter.cpp" line="130"/>
         <source>Error reading image at offset %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="134"/>
+        <location filename="../../core/RawWriter.cpp" line="136"/>
         <source>Image ended earlier than expected at offset %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="152"/>
+        <location filename="../../core/RawWriter.cpp" line="154"/>
         <source>Error writing to device at offset %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="153"/>
+        <location filename="../../core/RawWriter.cpp" line="155"/>
         <source>write</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="158"/>
+        <location filename="../../core/RawWriter.cpp" line="160"/>
         <source>Device stopped accepting data at offset %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="185"/>
+        <location filename="../../core/RawWriter.cpp" line="187"/>
         <source>Failed to open image for verification: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="204"/>
+        <location filename="../../core/RawWriter.cpp" line="206"/>
         <source>Verification aborted: image is unreadable at offset %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="220"/>
+        <location filename="../../core/RawWriter.cpp" line="222"/>
         <source>Device is unreadable at offset %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="221"/>
+        <location filename="../../core/RawWriter.cpp" line="223"/>
         <source>read</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="226"/>
+        <location filename="../../core/RawWriter.cpp" line="228"/>
         <source>Device returned less data than written: truncated at offset %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="242"/>
+        <location filename="../../core/RawWriter.cpp" line="244"/>
         <source>Data on device does not match image at offset %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="266"/>
+        <location filename="../../core/RawWriter.cpp" line="268"/>
         <source>Write chunk size cannot be zero</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="278"/>
+        <location filename="../../core/RawWriter.cpp" line="280"/>
         <source>Failed to open device for writing: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="287"/>
+        <location filename="../../core/RawWriter.cpp" line="289"/>
         <source>Failed to flush data to device: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RawWriter.cpp" line="320"/>
+        <location filename="../../core/RawWriter.cpp" line="322"/>
         <source>Failed to open device for verification: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2566,44 +2657,44 @@ Continue?</source>
 <context>
     <name>lufsus::RootAuthority</name>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="102"/>
-        <location filename="../../core/RootAuthority.cpp" line="222"/>
+        <location filename="../../core/RootAuthority.cpp" line="103"/>
+        <location filename="../../core/RootAuthority.cpp" line="224"/>
         <source>Write cancelled</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="106"/>
+        <location filename="../../core/RootAuthority.cpp" line="107"/>
         <source>Privileged process crashed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="109"/>
+        <location filename="../../core/RootAuthority.cpp" line="110"/>
         <source>Process finished with exit code %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="116"/>
-        <location filename="../../core/RootAuthority.cpp" line="149"/>
+        <location filename="../../core/RootAuthority.cpp" line="117"/>
+        <location filename="../../core/RootAuthority.cpp" line="150"/>
         <source>Failed to launch pkexec: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="118"/>
+        <location filename="../../core/RootAuthority.cpp" line="119"/>
         <source>Process error: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="156"/>
+        <location filename="../../core/RootAuthority.cpp" line="157"/>
         <source>Process is not running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="194"/>
+        <location filename="../../core/RootAuthority.cpp" line="195"/>
         <source>Invalid JSON from worker: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="224"/>
+        <location filename="../../core/RootAuthority.cpp" line="226"/>
         <source>Unknown event type: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3098,102 +3189,88 @@ Continue?</source>
 <context>
     <name>lufsus::WriteVerifier</name>
     <message>
-        <location filename="../../core/WriteVerifier.cpp" line="51"/>
+        <location filename="../../core/WriteVerifier.cpp" line="52"/>
         <source>Cannot open the device for verification: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/WriteVerifier.cpp" line="66"/>
-        <location filename="../../core/WriteVerifier.cpp" line="97"/>
+        <location filename="../../core/WriteVerifier.cpp" line="67"/>
+        <location filename="../../core/WriteVerifier.cpp" line="98"/>
         <source>Verification cancelled</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/WriteVerifier.cpp" line="70"/>
-        <location filename="../../core/WriteVerifier.cpp" line="101"/>
+        <location filename="../../core/WriteVerifier.cpp" line="71"/>
+        <location filename="../../core/WriteVerifier.cpp" line="102"/>
         <source>Cannot seek to %1 for verification</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/WriteVerifier.cpp" line="76"/>
+        <location filename="../../core/WriteVerifier.cpp" line="77"/>
         <source>Verification failed: short read in %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/WriteVerifier.cpp" line="85"/>
+        <location filename="../../core/WriteVerifier.cpp" line="86"/>
         <source>Verification failed: %1 differs at offset %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/WriteVerifier.cpp" line="107"/>
+        <location filename="../../core/WriteVerifier.cpp" line="108"/>
         <source>Verification failed: no %1 filesystem found in %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>lufsus::WriteWorker</name>
-    <message>
-        <location filename="../../core/WriteWorker.cpp" line="41"/>
-        <source>Cancelling...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../core/WriteWorker.cpp" line="78"/>
-        <location filename="../../core/WriteWorker.cpp" line="86"/>
-        <source>Writing image...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../core/WriteWorker.cpp" line="92"/>
-        <location filename="../../core/WriteWorker.cpp" line="154"/>
-        <source>Cancelled by user</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../core/WriteWorker.cpp" line="97"/>
-        <source>Verifying...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../core/WriteWorker.cpp" line="110"/>
-        <source>Analysing image...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../core/WriteWorker.cpp" line="121"/>
-        <source>Failed to determine device size</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../core/WriteWorker.cpp" line="125"/>
-        <source>Planning partition layout...</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>main</name>
     <message>
-        <location filename="../../main.cpp" line="276"/>
+        <location filename="../../main.cpp" line="280"/>
         <source>Image not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../main.cpp" line="278"/>
+        <location filename="../../main.cpp" line="290"/>
+        <location filename="../../main.cpp" line="305"/>
         <source>Device not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../main.cpp" line="280"/>
+        <location filename="../../main.cpp" line="288"/>
         <source>Invalid device path: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../main.cpp" line="292"/>
+        <location filename="../../main.cpp" line="294"/>
+        <source>Cannot resolve device path: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../main.cpp" line="296"/>
+        <source>Device path escapes /dev: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../main.cpp" line="307"/>
+        <source>Not a block device: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../main.cpp" line="322"/>
+        <source>Device probe failed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../main.cpp" line="336"/>
+        <source>Device is not in the system disk list: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../main.cpp" line="342"/>
         <source>Write forbidden: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../main.cpp" line="531"/>
+        <location filename="../../main.cpp" line="608"/>
         <source>Найдено битых блоков: %1</source>
         <translation type="unfinished"></translation>
     </message>

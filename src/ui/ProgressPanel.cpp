@@ -85,7 +85,12 @@ void ProgressPanel::applyProgress(const lufsus::Progress &progress)
     m_startedAt = QDateTime::currentMSecsSinceEpoch();
   }
 
-  if (progress.bytesTotal > 0) {
+  //--- ISO присылает проценты (percent >= 0), DD — реальные байты. Раньше
+  //    проценты подсовывались в done/total, и подпись показывала «50 B of 100 B» ---
+  const bool hasPercent = progress.percent >= 0;
+  if (hasPercent) {
+    m_progressBar->setValue(qBound(0, progress.percent * 10, 1000));
+  } else if (progress.bytesTotal > 0) {
     const double ratio = static_cast<double>(progress.bytesDone) / static_cast<double>(progress.bytesTotal);
     m_progressBar->setValue(qBound(0, static_cast<int>(ratio * 1000.0), 1000));
   }
@@ -94,13 +99,17 @@ void ProgressPanel::applyProgress(const lufsus::Progress &progress)
                             ? tr("Speed: %1").arg(formatSpeed(progress.speedBytesPerSecond))
                             : QString());
 
-  updateEta(progress.bytesDone, progress.bytesTotal, progress.speedBytesPerSecond);
+  if (!hasPercent) {
+    updateEta(progress.bytesDone, progress.bytesTotal, progress.speedBytesPerSecond);
+  } else {
+    m_etaLabel->clear();
+  }
 
   QString detail = writeStageName(progress.stage);
   if (!progress.message.isEmpty()) {
     detail += QStringLiteral(": ") + progress.message;
   }
-  if (progress.bytesTotal > 0) {
+  if (!hasPercent && progress.bytesTotal > 0) {
     detail += tr("  —  %1 of %2")
                   .arg(formatSize(progress.bytesDone), formatSize(progress.bytesTotal));
   }

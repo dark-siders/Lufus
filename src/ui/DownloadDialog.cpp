@@ -17,6 +17,7 @@
 #include <QPushButton>
 #include <QStandardPaths>
 #include <QVBoxLayout>
+#include <QtConcurrent>
 
 namespace lufsus {
 
@@ -87,7 +88,7 @@ DownloadDialog::DownloadDialog(QWidget* parent)
   connect(m_downloader, &FileDownloader::finished, this, [this](const QString& path) {
     m_downloadedPath = path;
     m_downloading = false;
-    accept();
+    verifyChecksum();
   });
   connect(m_downloader, &FileDownloader::failed, this, [this](const QString& error) {
     m_downloading = false;
@@ -111,6 +112,10 @@ DownloadDialog::~DownloadDialog()
 {
   if (m_downloader && m_downloader->isActive()) {
     m_downloader->cancel();
+  }
+  if (m_hashWatcher) {
+    m_cancelVerify = true;
+    m_hashWatcher->waitForFinished();
   }
 }
 
@@ -286,7 +291,7 @@ void DownloadDialog::onLanguageChanged()
 
 void DownloadDialog::updateControls()
 {
-  const bool idle = !m_busy && !m_downloading;
+  const bool idle = !m_busy && !m_downloading && !m_verifying;
   m_productCombo->setEnabled(idle);
   m_releaseCombo->setEnabled(idle && m_releaseCombo->count() > 0);
   m_editionCombo->setEnabled(idle && m_editionCombo->count() > 0);
@@ -334,10 +339,57 @@ void DownloadDialog::onDownloadClicked()
   m_downloader->start(QUrl(link.url), path);
 }
 
+void DownloadDialog::verifyChecksum()
+{
+  m_verifying = true;
+  m_cancelVerify = false;
+  m_progress->setVisible(true);
+  m_progress->setRange(0, 0);
+  m_status->setText(tr("Verifying download (SHA-256)..."));
+  updateControls();
+
+  m_hashWatcher = new QFutureWatcher<ImageChecksum::Result>(this);
+  connect(m_hashWatcher, &QFutureWatcherBase::finished, this, [this]() {
+    const ImageChecksum::Result result = m_hashWatcher->result();
+    m_hashWatcher->deleteLater();
+    m_hashWatcher = nullptr;
+    m_verifying = false;
+    m_progress->setVisible(false);
+    updateControls();
+
+    if (result.cancelled) {
+      m_status->setText(tr("Verification cancelled, the image was saved as is"));
+      return;
+    }
+    if (!result.ok || result.sha256.isEmpty()) {
+      //--- Скачанный файл цел; хэш посчитать не удалось — не блокируем ---
+      accept();
+      return;
+    }
+
+    const QString hash = QString::fromLatin1(result.sha256);
+    m_status->setText(tr("SHA-256: %1").arg(hash));
+    QMessageBox::information(
+        this, tr("Download complete"),
+        tr("The image has been downloaded.\n\nSHA-256:\n%1\n\nCompare it with the value "
+           "published by Microsoft before writing.")
+            .arg(hash));
+    accept();
+  });
+  m_hashWatcher->setFuture(QtConcurrent::run([this]() {
+    return ImageChecksum::compute(m_downloadedPath, {}, [this]() { return m_cancelVerify; });
+  }));
+}
+
 void DownloadDialog::onRejected()
 {
   if (m_downloading) {
     m_downloader->cancel();
+    return;
+  }
+  if (m_verifying) {
+    //--- Первое нажатие — отмена проверки, второе — закрытие ---
+    m_cancelVerify = true;
     return;
   }
   reject();

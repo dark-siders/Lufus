@@ -23,10 +23,12 @@ QString systemError(const QString &what)
   return QStringLiteral("%1: %2").arg(what, QString::fromLocal8Bit(std::strerror(errno)));
 }
 
-/// Открываем носитель без O_CREAT: если путь не существует, это ошибка, а не новый файл
+/// Открываем носитель без O_CREAT: если путь не существует, это ошибка, а не новый файл.
+/// O_NOFOLLOW — симлинк в конце пути не принимаем (TOCTOU-харденинг; жёсткая
+/// проверка блочности живёт в ревалидации привилегированного воркера)
 int openDevice(const QString &path, int flags)
 {
-  return ::open(QFile::encodeName(path).constData(), flags | O_CLOEXEC);
+  return ::open(QFile::encodeName(path).constData(), flags | O_CLOEXEC | O_NOFOLLOW);
 }
 
 } // namespace

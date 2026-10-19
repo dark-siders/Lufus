@@ -19,7 +19,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 | `LogDock` / `LogDialog` | Журнал операций (уровни Info/Warning/Error/Success) |
 | `AboutDialog` / `BlockCheckDialog` | О программе / проверка битых блоков |
 | `ChecksumDialog` | Контрольные суммы образа (MD5/SHA-1/SHA-256), копирование и сверка с эталоном |
-| `PersistencePanel` | Опция persistence (файл `writable`) для Ubuntu/Debian/Mint Live |
+| `PersistencePanel` | Опция persistence (файл `writable`) для Ubuntu/Mint Live |
 | `WindowsOptionsPanel` | Диалог «Настроить установку Windows?» — параметры WUE |
 | `DownloadDialog` | Мастер загрузки образа (Windows/UEFI Shell): версия→выпуск→издание→язык→архитектура, прогресс, отмена |
 
@@ -92,7 +92,7 @@ lufus — кроссплатформенное Qt 6 приложение для 
 
 ---
 
-### 4. Привилегированный воркер — `src/main.cpp` + `RootAuthority` / `WriteWorker`
+### 4. Привилегированный воркер — `src/main.cpp` + `RootAuthority`
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -105,21 +105,23 @@ lufus — кроссплатформенное Qt 6 приложение для 
                        ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                    runPrivilegedWorker()                    │
-│  - Ревалидация: путь образа, устройство, SystemDiskFilter  │
+│  - Ревалидация: канонический путь, S_ISBLK, обязательное    │
+│    совпадение с enumeration (lsblk) + SystemDiskFilter      │
 │  - ISO:  IsoWriter::run(job, progress_cb, cancel_cb)       │
 │  - Non bootable: IsoWriter::runFormat(job, ...)            │
 │  - DD:   RawWriter::run(opts, progress_cb, cancel_cb)      │
-│  - JSON события: progress (stage, done/total/speed/msg)    │
-│    done / error                                             │
+│  - JSON события: progress (stage, percent|done/total,      │
+│    speed, msg), done / error / cancelled                    │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 **JSON протокол (stdout):**
 ```json
-{"event":"progress","stage":"analysing","done":0,"total":100,"speed":0,"message":"Читаю образ...","device":"/dev/sdb"}
-{"event":"progress","stage":"writing_wim","done":50,"total":100,"speed":0,"message":"Применение модификаций Windows к загрузочному образу..."}
+{"event":"progress","stage":"analysing","percent":0,"speed":0,"message":"Читаю образ...","device":"/dev/sdb"}
+{"event":"progress","stage":"writing","done":524288000,"total":4294967296,"speed":31457280,"device":"/dev/sdb"}
 {"event":"done","written":123456789,"total":123456789,"verified":true,"device":"/dev/sdb"}
 {"event":"error","message":"...","device":"/dev/sdb"}
+{"event":"cancelled","written":123456789,"device":"/dev/sdb"}
 ```
 
 ---
@@ -257,5 +259,5 @@ ctest --test-dir build --output-on-failure
 - Legacy BIOS boot (гибридный MBR / Syslinux / GRUB BIOS) на старом железе
 - Флешка с битыми секторами → BlockChecker
 - Разные ФС (FAT32/NTFS/exFAT/ext4): запись/чтение, ручной размер кластера
-- Реальный persistence-сеанс (Ubuntu/Debian/Mint) на железе
+- Реальный persistence-сеанс (Ubuntu/Mint) на железе
 - Автообновление (проверка версии на GitLab)

@@ -26,7 +26,9 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
+#include <QCloseEvent>
 #include <QComboBox>
+#include <QEventLoop>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFrame>
@@ -37,6 +39,7 @@
 #include <QPushButton>
 #include <QStandardPaths>
 #include <QStatusBar>
+#include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QSettings>
@@ -487,7 +490,7 @@ void MainWindow::updatePersistenceSupport()
     updatePersistenceLimits();
   } else {
     m_persistence->setSupport(
-        false, tr("Persistence is available only for Ubuntu, Debian and Linux Mint live images"));
+        false, tr("Persistence is available only for Ubuntu and Linux Mint live images"));
   }
 }
 
@@ -708,6 +711,40 @@ void MainWindow::cancelWrite()
   log(LogLevel::Warning, tr("Cancelling write..."));
 }
 
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+  if (!m_writing) {
+    event->accept();
+    return;
+  }
+
+  const QMessageBox::StandardButton btn = QMessageBox::question(
+      this, tr("Write in progress"),
+      tr("A write is in progress. Cancel it and exit?\n"
+         "The device may be left in an unusable state."),
+      QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+  if (btn != QMessageBox::Yes) {
+    event->ignore();
+    return;
+  }
+
+  cancelWrite();
+
+  //--- Ждём, пока воркер корректно остановится (kill дочерних утилит,
+  //    размонтирование, сброс буферов). Раньше деструктор сразу делал SIGKILL,
+  //    и носитель оставался полуживым. По таймауту закрываемся всё равно. ---
+  if (m_writing) {
+    QEventLoop loop;
+    QTimer timeout;
+    timeout.setSingleShot(true);
+    connect(m_rootAuthority, &RootAuthority::finished, &loop, &QEventLoop::quit);
+    connect(&timeout, &QTimer::timeout, &loop, &QEventLoop::quit);
+    timeout.start(180000);
+    loop.exec();
+  }
+  event->accept();
+}
+
 void MainWindow::onWriteProgress(const Progress &progress)
 {
   m_progress->applyProgress(progress);
@@ -728,7 +765,10 @@ void MainWindow::onWriteFinished(const QString &error,
   m_startButton->setText(tr("READY"));
   applyStartButtonState();
 
-  if (!error.isEmpty()) {
+  if (result.cancelled) {
+    log(LogLevel::Warning, tr("Write cancelled"));
+    m_progress->applyFinished(false, tr("Write cancelled"));
+  } else if (!error.isEmpty()) {
     log(LogLevel::Error, tr("Write failed: %1").arg(error));
     m_progress->applyFinished(false, error);
   } else {

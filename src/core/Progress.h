@@ -29,6 +29,9 @@ struct Progress {
   quint64 bytesTotal = 0;
   quint64 speedBytesPerSecond = 0;
   QString message;
+  /// Процент 0..100 из IsoWriter; -1 — неизвестен, полоса считается по байтам.
+  /// Отдельное поле нужно, чтобы ISO-этапы не показывались как «50 B of 100 B»
+  int percent = -1;
 };
 
 QString writeStageName(WriteStage stage);
