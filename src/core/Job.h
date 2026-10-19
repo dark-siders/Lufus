@@ -50,9 +50,20 @@ struct WriteJob {
   /// ядра. Ноль — функция выключена.
   quint64 persistenceBytes = 0;
 
+  /// st_rdev носителя, вычисленный привилегированным воркером после
+  /// ревалидации. Каждое открытие устройства сверяет свой st_rdev с этим
+  /// значением: защита от подмены узла между ревалидацией и записью (TOCTOU).
+  /// В JSON не сериализуется — выставляется только воркером. 0 — не проверять.
+  quint64 deviceRdev = 0;
+
   QString toJson() const;
   /// Разбор задания в привилегированном процессе; пустая строка — ошибка
   static WriteJob fromJson(const QString &json, QString *error = nullptr);
+
+  /// Белый список трансформов: пути только из разрешённых корней Windows-ISO,
+  /// реестровые правки — только SYSTEM-hive boot.wim и ключ LabConfig.
+  /// Вызывается из fromJson; false + сообщение в error — задание отклонено.
+  bool validateTransforms(QString *error = nullptr) const;
 };
 
 } // namespace lufsus

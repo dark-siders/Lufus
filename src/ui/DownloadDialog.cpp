@@ -138,6 +138,8 @@ void DownloadDialog::buildUi()
 
   m_status = new QLabel(this);
   m_status->setWordWrap(true);
+  //--- URL источника длинный: даём копировать мышью для ручной сверки ---
+  m_status->setTextInteractionFlags(Qt::TextSelectableByMouse);
   m_status->setText(tr("Select a version, release, edition, language and architecture"));
   layout->addWidget(m_status);
 
@@ -368,12 +370,14 @@ void DownloadDialog::verifyChecksum()
     }
 
     const QString hash = QString::fromLatin1(result.sha256);
-    m_status->setText(tr("SHA-256: %1").arg(hash));
+    const QString source = m_downloader->finalUrl();
+    m_status->setText(tr("SHA-256: %1").arg(hash) + QLatin1Char('\n') +
+                      tr("Source: %1").arg(source));
     QMessageBox::information(
         this, tr("Download complete"),
         tr("The image has been downloaded.\n\nSHA-256:\n%1\n\nCompare it with the value "
-           "published by Microsoft before writing.")
-            .arg(hash));
+           "published by Microsoft before writing.\n\nSource:\n%2")
+            .arg(hash, source));
     accept();
   });
   m_hashWatcher->setFuture(QtConcurrent::run([this]() {

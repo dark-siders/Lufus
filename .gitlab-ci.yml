@@ -1,0 +1,39 @@
+#--- CI для lufus: eval flake + сборка в devShell + тесты + сборка пакета.
+#    Образ nixos/nix: experimental-features включаем через NIX_CONFIG.
+#    QT_QPA_PLATFORM=offscreen — в контейнере нет дисплея, а часть тестов
+#    создаёт QApplication (UI-тесты).
+
+stages:
+  - check
+
+variables:
+  NIX_CONFIG: "experimental-features = nix-command flakes"
+  QT_QPA_PLATFORM: "offscreen"
+
+#--- Быстрая проверка, что flake валиден и атрибуты существуют (без сборки).
+#    --all-systems не берём: syslinux (зависимость) не поддерживает aarch64,
+#    и оценка падает; актуален только текущий system CI-раннера (x86_64) ---
+flake-check:
+  stage: check
+  image: nixos/nix:latest
+  interruptible: true
+  cache:
+    key: nix-store
+    paths:
+      - /nix/store
+  script:
+    - nix flake check --no-build
+
+#--- Реальная сборка и тесты: cmake/Qt из devShell, затем пакет nix build ---
+build-and-test:
+  stage: check
+  image: nixos/nix:latest
+  interruptible: true
+  cache:
+    key: nix-store
+    paths:
+      - /nix/store
+  script:
+    - nix develop -c bash -c "cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build --output-on-failure"
+    #--- nix build падает при параллелизме (ICE gcc) — держим один джоб ---
+    - nix build .#lufus --max-jobs 1 --cores 2

@@ -47,6 +47,39 @@ QString writeStageName(WriteStage stage)
   return QString();
 }
 
+QString writeStageKey(WriteStage stage)
+{
+  switch (stage) {
+  case WriteStage::Idle:
+    return QStringLiteral("idle");
+  case WriteStage::Analysing:
+    return QStringLiteral("analysing");
+  case WriteStage::Unmounting:
+    return QStringLiteral("unmounting");
+  case WriteStage::WritingPartitionTable:
+    return QStringLiteral("partition_table");
+  case WriteStage::WritingFilesystem:
+    return QStringLiteral("filesystem");
+  case WriteStage::Mounting:
+    return QStringLiteral("mounting");
+  case WriteStage::CopyingFiles:
+    return QStringLiteral("copying");
+  case WriteStage::Writing:
+    return QStringLiteral("writing");
+  case WriteStage::Verifying:
+    return QStringLiteral("verifying");
+  case WriteStage::Finalising:
+    return QStringLiteral("finalising");
+  case WriteStage::Done:
+    return QStringLiteral("done");
+  case WriteStage::Cancelled:
+    return QStringLiteral("cancelled");
+  case WriteStage::Failed:
+    return QStringLiteral("failed");
+  }
+  return QStringLiteral("idle");
+}
+
 QString logLevelName(LogLevel level)
 {
   switch (level) {

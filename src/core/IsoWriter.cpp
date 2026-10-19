@@ -195,16 +195,16 @@ bool verifyWritten(const WriteJob &job, const QVector<WriteVerifier::Region> &re
   const QString verifying =
       QCoreApplication::translate("lufsus::IsoWriter", "Verifying written data...");
   if (progress != nullptr) {
-    progress(IsoWriter::Stage{97, verifying});
+    progress(IsoWriter::Stage{97, verifying, WriteStage::Verifying});
   }
   const auto onProgress = [&progress, &verifying](quint64 done, quint64 total) {
     if (progress != nullptr && total > 0) {
-      progress(IsoWriter::Stage{97 + int((2 * done) / total), verifying});
+      progress(IsoWriter::Stage{97 + int((2 * done) / total), verifying, WriteStage::Verifying});
     }
   };
 
   const WriteVerifier::Result verified =
-      WriteVerifier::verify(job.devicePath, regions, probes, onProgress, cancelled);
+      WriteVerifier::verify(job.devicePath, regions, probes, onProgress, cancelled, job.deviceRdev);
   if (verified.cancelled) {
     return false;
   }
@@ -289,7 +289,8 @@ QString IsoWriter::partitionPath(const QString &devicePath, int index, QString *
   return candidate;
 }
 
-bool IsoWriter::writeAt(const QString &devicePath, const quint64 offset, const QByteArray &data, QString *error)
+bool IsoWriter::writeAt(const QString &devicePath, const quint64 offset, const QByteArray &data,
+                        QString *error, const quint64 expectedRdev)
 {
   //--- O_NOFOLLOW: симлинк в конце пути не принимаем, блочность проверяем по
   //    fstat уже открытого дескриптора — без гонки между stat() и open() ---
@@ -309,13 +310,77 @@ bool IsoWriter::writeAt(const QString &devicePath, const quint64 offset, const Q
     }
     return false;
   }
+  //--- Идентичность устройства: узел, подменённый после ревалидации, не пройдёт ---
+  if (expectedRdev != 0 && quint64(deviceStat.st_rdev) != expectedRdev) {
+    ::close(fd);
+    if (error != nullptr) {
+      *error = QCoreApplication::translate("lufsus", "Device identity mismatch: %1").arg(devicePath);
+    }
+    return false;
+  }
 
   const bool ok = writeAll(fd, data.constData(), quint64(data.size()), offset, error);
   ::fsync(fd);
   ::close(fd);
 
   if (!ok && error != nullptr) {
-    *error = QCoreApplication::translate("lufsus::IsoWriter", "Failed to write partition table to %1: %2").arg(devicePath, *error);
+    *error = QCoreApplication::translate("lufsus::IsoWriter", "Failed to write data to %1: %2").arg(devicePath, *error);
+  }
+  return ok;
+}
+
+bool IsoWriter::cleanupCancelledWrite(const WriteJob &job, QStringList *log)
+{
+  const auto note = [log](const QString &line) {
+    if (log != nullptr) {
+      log->append(line);
+    }
+  };
+
+  //--- Сначала размонтирование: писать в носитель с активными ФС нельзя.
+  //    Ошибку не считаем фатальной — чистим настолько, насколько возможно ---
+  const MountGuard::Result unmounted =
+      MountGuard::unmountAll(job.devicePath, [&note](const QString &line) { note(line); });
+  if (!unmounted.ok) {
+    note(QCoreApplication::translate("lufsus::IsoWriter",
+             "Warning: could not unmount the device before cleanup: %1").arg(unmounted.error));
+  }
+
+  const quint64 diskBytes = RawWriter::deviceSize(job.devicePath);
+  if (diskBytes == 0) {
+    note(QCoreApplication::translate("lufsus::IsoWriter",
+             "Warning: failed to determine device size for cleanup: %1").arg(job.devicePath));
+    return false;
+  }
+
+  //--- Обнуляем начало (MBR/GPT + загрузочный код) и конец (резервная GPT):
+  //    частично записанный образ перестаёт быть загрузочным, а «пустой»
+  //    носитель в начале/конце — очевидный след отмены ---
+  const quint64 chunk = 1024 * 1024;
+  const QByteArray zeros(int(chunk), '\0');
+  QString error;
+  const quint64 startSize = qMin<quint64>(chunk, diskBytes);
+  bool ok = writeAt(job.devicePath, 0, zeros.left(int(startSize)), &error, job.deviceRdev);
+  if (!ok) {
+    note(QCoreApplication::translate("lufsus::IsoWriter",
+             "Warning: failed to wipe the start of the device: %1").arg(error));
+  }
+  if (ok && diskBytes > startSize) {
+    const quint64 tailSize = qMin<quint64>(chunk, diskBytes - chunk);
+    ok = writeAt(job.devicePath, diskBytes - tailSize, zeros.left(int(tailSize)), &error, job.deviceRdev);
+    if (!ok) {
+      note(QCoreApplication::translate("lufsus::IsoWriter",
+               "Warning: failed to wipe the end of the device: %1").arg(error));
+    }
+  }
+
+  if (ok) {
+    note(QCoreApplication::translate("lufsus::IsoWriter",
+             "Cancelled write cleaned up: the first and last 1 MiB were wiped, "
+             "the partial image is not bootable"));
+  } else {
+    note(QCoreApplication::translate("lufsus::IsoWriter",
+             "Warning: the device may contain a partial write and was not cleaned up"));
   }
   return ok;
 }
@@ -461,25 +526,30 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
 {
   Result result;
 
-  const auto step = [&progress, &result](int percent, const QString &message) {
+  const auto step = [&progress, &result](int percent, WriteStage kind, const QString &message) {
     result.log.append(message);
     if (progress != nullptr) {
-      progress(Stage{percent, message});
+      progress(Stage{percent, message, kind});
     }
   };
 
   const auto isCancelled = [&cancelled]() { return cancelled != nullptr && cancelled(); };
-  const auto abort = [&result, isCancelled]() {
+  //--- Носитель уже изменён (первый байт перезаписан): при отмене чистим края ---
+  bool deviceTouched = false;
+  const auto abort = [&result, isCancelled, &deviceTouched, &job]() {
     result.ok = false;
     if (isCancelled()) {
       result.cancelled = true;
       result.error = QCoreApplication::translate("lufsus", "Write cancelled");
+      if (deviceTouched) {
+        cleanupCancelledWrite(job, &result.log);
+      }
     }
     return result;
   };
 
   //--- Этап 1: читаем образ и проверяем носитель ---
-  step(0, QCoreApplication::translate("lufsus", "Reading image: %1").arg(job.imagePath));
+  step(0, WriteStage::Analysing, QCoreApplication::translate("lufsus", "Reading image: %1").arg(job.imagePath));
 
   QString isoError;
   const IsoImageInfo isoInfo = IsoImage::inspect(job.imagePath, &isoError);
@@ -487,7 +557,7 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     result.error = isoError;
     return result;
   }
-  step(2, QCoreApplication::translate("lufsus", "ISO9660 image: label \u00ab%1\u00bb, size %2 bytes, bootable: %3")
+  step(2, WriteStage::Analysing, QCoreApplication::translate("lufsus", "ISO9660 image: label \u00ab%1\u00bb, size %2 bytes, bootable: %3")
               .arg(isoInfo.volumeLabel.isEmpty() ? QCoreApplication::translate("lufsus", "no label") : isoInfo.volumeLabel)
               .arg(IsoImage::contentBytes(isoInfo))
               .arg(isoInfo.bootable ? QCoreApplication::translate("lufsus", "yes") : QCoreApplication::translate("lufsus", "no")));
@@ -513,10 +583,10 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
                                             job.windowsInstallExceeds4GiB);
   result.layout = layout;
   for (const QString &note : layout.notes) {
-    step(5, note);
+    step(5, WriteStage::Analysing, note);
   }
   for (const QString &warning : layout.warnings) {
-    step(5, QCoreApplication::translate("lufsus", "Warning: %1").arg(warning));
+    step(5, WriteStage::Analysing, QCoreApplication::translate("lufsus", "Warning: %1").arg(warning));
   }
   if (!layout.ok()) {
     result.error = layout.warnings.join(QStringLiteral(" "));
@@ -527,7 +597,7 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
   if (isCancelled()) {
     return abort();
   }
-  step(8, QCoreApplication::translate("lufsus", "Unmounting device %1").arg(job.devicePath));
+  step(8, WriteStage::Unmounting, QCoreApplication::translate("lufsus", "Unmounting device %1").arg(job.devicePath));
   const MountGuard::Result unmount = MountGuard::unmountAll(job.devicePath, [&result](const QString &line) {
     result.log.append(line);
   });
@@ -549,8 +619,9 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     firstPartitionLba = IsoLayoutPlanner::kAlignment / GptLayout::kSectorSize;
   }
   const quint64 wipeBytes = firstPartitionLba * GptLayout::kSectorSize;
-  step(9, QCoreApplication::translate("lufsus::IsoWriter",
+  step(9, WriteStage::WritingPartitionTable, QCoreApplication::translate("lufsus::IsoWriter",
               "Clearing the beginning of the device (%1 KiB)...").arg(wipeBytes / 1024));
+  deviceTouched = true;  //--- wipe — первая запись в носитель ---
   if (!wipeDiskStart(job.devicePath, wipeBytes, &result.error)) {
     return result;
   }
@@ -568,17 +639,17 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     result.error = tableError;
     return result;
   }
-  if (!writeAt(job.devicePath, 0, tables.primary, &result.error)) {
+  if (!writeAt(job.devicePath, 0, tables.primary, &result.error, job.deviceRdev)) {
     return result;
   }
-  if (!tables.backup.isEmpty() && !writeAt(job.devicePath, tables.backupOffset, tables.backup, &result.error)) {
+  if (!tables.backup.isEmpty() && !writeAt(job.devicePath, tables.backupOffset, tables.backup, &result.error, job.deviceRdev)) {
     return result;
   }
   //--- Таблица записана байтами: просим ядро перечитать её, иначе разделы не появятся ---
   if (!rereadPartitionTable(job.devicePath, &result.error)) {
     return result;
   }
-  step(20, QCoreApplication::translate("lufsus", "Partition table written (%1, %2 bytes)")
+  step(20, WriteStage::WritingPartitionTable, QCoreApplication::translate("lufsus", "Partition table written (%1, %2 bytes)")
              .arg(job.scheme == PartitionScheme::Gpt ? QCoreApplication::translate("lufsus", "GPT") : QCoreApplication::translate("lufsus", "MBR"))
              .arg(tables.primary.size()));
 
@@ -623,7 +694,7 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     }
 
     const int base = 20 + (60 * i) / qMax(1, partitionCount);
-    step(base, QCoreApplication::translate("lufsus::IsoWriter", "Partition %1/%2: %3 (%4)")
+    step(base, WriteStage::WritingFilesystem, QCoreApplication::translate("lufsus::IsoWriter", "Partition %1/%2: %3 (%4)")
                 .arg(i + 1)
                 .arg(partitionCount)
                 .arg(partition.devicePath, partitionSchemeName(layout.scheme)));
@@ -648,9 +719,9 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
             .arg(blob.size()).arg(partition.sizeBytes);
         return result;
       }
-      step(base + 10, QCoreApplication::translate("lufsus::IsoWriter",
+      step(base + 10, WriteStage::Writing, QCoreApplication::translate("lufsus::IsoWriter",
                    "Writing the UEFI:NTFS bootloader (%1 bytes)...").arg(blob.size()));
-      if (!writeAt(job.devicePath, partition.offsetBytes, blob, &result.error)) {
+      if (!writeAt(job.devicePath, partition.offsetBytes, blob, &result.error, job.deviceRdev)) {
         return result;
       }
       verifyRegions.append({partition.offsetBytes, blob,
@@ -697,6 +768,8 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     //    но несёт весь образ, поэтому префикс пустой ---
     const QString prefix = partition.isEsp && !partition.wholeContent ? QStringLiteral("EFI") : QString();
 
+    step(base + 4, WriteStage::Mounting, QCoreApplication::translate("lufsus::IsoWriter",
+                 "Mounting partition %1...").arg(partition.devicePath));
     QString mountError;
     const QString mountPoint = MountGuard::createTempDir(QStringLiteral("lufsus-mnt-"), &mountError);
     if (mountPoint.isEmpty()) {
@@ -717,6 +790,8 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     //    вместе с распаковкой: тот же проход, тот же префикс каталога ---
     const std::vector<IsoExtractor::Transform> transforms = extractorTransforms(job.transforms);
     const auto extractorLog = [&result](const QString &line) { result.log.append(line); };
+    step(base + 8, WriteStage::CopyingFiles, QCoreApplication::translate("lufsus::IsoWriter",
+                 "Extracting image contents to partition %1...").arg(partition.devicePath));
     const IsoExtractor::Result extracted =
         transforms.empty()
             ? IsoExtractor::extract(job.imagePath, mountPoint, extractorLog, prefix, job.fileSystem,
@@ -743,7 +818,7 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
         QDir(mountPoint).rmdir(mountPoint);
         return abort();
       }
-      step(base + 12, QCoreApplication::translate("lufsus::IsoWriter",
+      step(base + 12, WriteStage::CopyingFiles, QCoreApplication::translate("lufsus::IsoWriter",
                    "Applying Windows modifications to the boot image..."));
       const WindowsApplier::Result applied =
           WindowsApplier::applyWimActions(job.transforms, mountPoint, extractorLog, isCancelled);
@@ -761,7 +836,7 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
       for (const QString &warning : applied.warnings) {
         result.warnings << warning;
       }
-      step(base + 18, QCoreApplication::translate("lufsus::IsoWriter",
+      step(base + 18, WriteStage::CopyingFiles, QCoreApplication::translate("lufsus::IsoWriter",
                    "Windows modifications applied: %1 image(s) patched").arg(applied.patchedWims));
     }
 
@@ -778,7 +853,7 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
         QDir(mountPoint).rmdir(mountPoint);
         return abort();
       }
-      step(base + 14, QCoreApplication::translate("lufsus::IsoWriter",
+      step(base + 14, WriteStage::WritingFilesystem, QCoreApplication::translate("lufsus::IsoWriter",
                    "Creating the persistence file (%1, %2)...")
                    .arg(Persistence::storeFileName())
                    .arg(job.persistenceBytes / (1024 * 1024)));
@@ -810,7 +885,7 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
           mountPoint, isoLabel, mediaLabel,
           [&result](const QString &line) { result.log.append(line); }, persistenceEnabled);
       if (patchRes.filesPatched > 0) {
-        step(base + 19, QCoreApplication::translate("lufsus::IsoWriter",
+        step(base + 19, WriteStage::CopyingFiles, QCoreApplication::translate("lufsus::IsoWriter",
                      "Patched boot configs: %1 file(s)").arg(patchRes.filesPatched));
       }
     }
@@ -848,15 +923,15 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
           biosInstallDirectory = staged.directory;
           biosInstallPending = true;
           biosInstallFilesystem = partition.kind;
-          step(base + 13, QCoreApplication::translate("lufsus::IsoWriter",
+          step(base + 13, WriteStage::CopyingFiles, QCoreApplication::translate("lufsus::IsoWriter",
                        "BIOS bootloader files staged"));
         } else {
-          step(base + 13, QCoreApplication::translate("lufsus::IsoWriter",
+          step(base + 13, WriteStage::CopyingFiles, QCoreApplication::translate("lufsus::IsoWriter",
                        "Warning: BIOS bootloader files were not staged"));
         }
       } else if (!skipReason.isEmpty()) {
         result.warnings << skipReason;
-        step(base + 13, QCoreApplication::translate("lufsus::IsoWriter", "Warning: %1").arg(skipReason));
+        step(base + 13, WriteStage::CopyingFiles, QCoreApplication::translate("lufsus::IsoWriter", "Warning: %1").arg(skipReason));
       }
     }
 
@@ -866,7 +941,7 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     //    «грязный» том, из-за чего Windows Setup не читает установочные файлы
     //    («A media driver your computer needs is missing»). Даём sync время и
     //    размонтируем честно; отложенно — только аварийный откат. ---
-    step(base + 5, QCoreApplication::translate("lufsus::IsoWriter",
+    step(base + 5, WriteStage::Unmounting, QCoreApplication::translate("lufsus::IsoWriter",
                  "Flushing data to the device..."));
 
     QProcess sync;
@@ -879,14 +954,14 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
 
     MountGuard::Result unmounted = MountGuard::unmount(mountPoint, false);
     if (!unmounted.ok) {
-      step(base + 5, QCoreApplication::translate("lufsus::IsoWriter",
+      step(base + 5, WriteStage::Unmounting, QCoreApplication::translate("lufsus::IsoWriter",
                    "Warning: clean unmount failed (%1), falling back to lazy unmount").arg(unmounted.error));
       unmounted = MountGuard::unmount(mountPoint, true);
     }
     QDir(mountPoint).rmdir(mountPoint);
 
     if (!synced) {
-      step(base + 5, QCoreApplication::translate("lufsus", "Warning: failed to flush partition data to the device"));
+      step(base + 5, WriteStage::Unmounting, QCoreApplication::translate("lufsus", "Warning: failed to flush partition data to the device"));
     }
     if (!unmounted.ok) {
       result.error = unmounted.error;
@@ -907,7 +982,7 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
       boot.fileSystem = biosInstallFilesystem;
       boot.directory = biosInstallDirectory;
       const auto bootLog = [&result](const QString &line) { result.log.append(line); };
-      step(base + 16, QCoreApplication::translate("lufsus::IsoWriter",
+      step(base + 16, WriteStage::CopyingFiles, QCoreApplication::translate("lufsus::IsoWriter",
                    "Installing the BIOS boot sector..."));
       const BootloaderInstaller::Result installed =
           BootloaderInstaller::installBootSector(boot, bootLog, isCancelled);
@@ -918,29 +993,29 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
         result.error = installed.error;
         return result;
       }
-      step(base + 17, QCoreApplication::translate("lufsus::IsoWriter",
+      step(base + 17, WriteStage::CopyingFiles, QCoreApplication::translate("lufsus::IsoWriter",
                    "BIOS boot sector installed"));
     }
 
     result.log.append(IsoExtractor::describe(extracted));
     result.bytesWritten += extracted.bytes > 0 ? extracted.bytes : partition.sizeBytes;
-    step(base + 20, QCoreApplication::translate("lufsus", "Partition %1 ready: %2").arg(i + 1).arg(IsoExtractor::describe(extracted)));
+    step(base + 20, WriteStage::CopyingFiles, QCoreApplication::translate("lufsus", "Partition %1 ready: %2").arg(i + 1).arg(IsoExtractor::describe(extracted)));
 
     if (partition.isEsp && extracted.files == 0) {
       result.warnings << QCoreApplication::translate("lufsus", "Image has no EFI directory: UEFI boot may not work");
-      step(base + 22, QCoreApplication::translate("lufsus", "Warning: image has no EFI directory, UEFI boot may not work"));
+      step(base + 22, WriteStage::CopyingFiles, QCoreApplication::translate("lufsus", "Warning: image has no EFI directory, UEFI boot may not work"));
     }
   }
 
   //--- Этап 6: сброс буферов и итог ---
-  step(95, QCoreApplication::translate("lufsus", "Flushing device buffers"));
+  step(95, WriteStage::Finalising, QCoreApplication::translate("lufsus", "Flushing device buffers"));
   flushDeviceBuffers(job.devicePath);
 
   if (!verifyWritten(job, verifyRegions, verifyProbes, progress, cancelled, &result)) {
     return abort();
   }
 
-  step(100, QCoreApplication::translate("lufsus", "Done: %1 partitions, %2 bytes written")
+  step(100, WriteStage::Done, QCoreApplication::translate("lufsus", "Done: %1 partitions, %2 bytes written")
                .arg(layout.partitions.size())
                .arg(result.bytesWritten));
   result.ok = true;
@@ -951,19 +1026,24 @@ IsoWriter::Result IsoWriter::runFormat(const WriteJob &job, const ProgressFn &pr
 {
   Result result;
 
-  const auto step = [&progress, &result](int percent, const QString &message) {
+  const auto step = [&progress, &result](int percent, WriteStage kind, const QString &message) {
     result.log.append(message);
     if (progress != nullptr) {
-      progress(Stage{percent, message});
+      progress(Stage{percent, message, kind});
     }
   };
 
   const auto isCancelled = [&cancelled]() { return cancelled != nullptr && cancelled(); };
-  const auto abort = [&result, isCancelled]() {
+  //--- Носитель уже изменён (первый байт перезаписан): при отмене чистим края ---
+  bool deviceTouched = false;
+  const auto abort = [&result, isCancelled, &deviceTouched, &job]() {
     result.ok = false;
     if (isCancelled()) {
       result.cancelled = true;
       result.error = QCoreApplication::translate("lufsus", "Write cancelled");
+      if (deviceTouched) {
+        cleanupCancelledWrite(job, &result.log);
+      }
     }
     return result;
   };
@@ -975,7 +1055,7 @@ IsoWriter::Result IsoWriter::runFormat(const WriteJob &job, const ProgressFn &pr
     return result;
   }
 
-  step(5, QCoreApplication::translate("lufsus::IsoWriter", "Preparing the device for formatting"));
+  step(5, WriteStage::Analysing, QCoreApplication::translate("lufsus::IsoWriter", "Preparing the device for formatting"));
 
   const quint64 diskBytes = RawWriter::deviceSize(job.devicePath);
   if (diskBytes == 0) {
@@ -987,10 +1067,10 @@ IsoWriter::Result IsoWriter::runFormat(const WriteJob &job, const ProgressFn &pr
                                                   diskBytes, job.volumeLabel);
   result.layout = layout;
   for (const QString &note : layout.notes) {
-    step(6, note);
+    step(6, WriteStage::Analysing, note);
   }
   for (const QString &warning : layout.warnings) {
-    step(6, QCoreApplication::translate("lufsus", "Warning: %1").arg(warning));
+    step(6, WriteStage::Analysing, QCoreApplication::translate("lufsus", "Warning: %1").arg(warning));
   }
   if (!layout.ok()) {
     result.error = layout.warnings.join(QStringLiteral(" "));
@@ -1004,14 +1084,14 @@ IsoWriter::Result IsoWriter::runFormat(const WriteJob &job, const ProgressFn &pr
   if (job.fileSystem == FileSystemKind::Fat32 && job.clusterSize != 0) {
     const quint64 clusters = partition.sizeBytes / job.clusterSize;
     if (clusters < 65525) {
-      step(6, QCoreApplication::translate("lufsus::IsoWriter",
+      step(6, WriteStage::Analysing, QCoreApplication::translate("lufsus::IsoWriter",
                  "Warning: the device is too small for FAT32 with a %1 KB cluster "
                  "(fewer than 65525 clusters), mkfs.vfat may refuse the format")
                  .arg(job.clusterSize / 1024));
     }
   }
 
-  step(12, QCoreApplication::translate("lufsus", "Unmounting device %1").arg(job.devicePath));
+  step(12, WriteStage::Unmounting, QCoreApplication::translate("lufsus", "Unmounting device %1").arg(job.devicePath));
   const MountGuard::Result unmounted =
       MountGuard::unmountAll(job.devicePath, [&result](const QString &line) { result.log.append(line); });
   if (!unmounted.ok) {
@@ -1022,7 +1102,8 @@ IsoWriter::Result IsoWriter::runFormat(const WriteJob &job, const ProgressFn &pr
     return abort();
   }
 
-  step(16, QCoreApplication::translate("lufsus::IsoWriter", "Clearing the partition table area"));
+  step(16, WriteStage::WritingPartitionTable, QCoreApplication::translate("lufsus::IsoWriter", "Clearing the partition table area"));
+  deviceTouched = true;  //--- wipe — первая запись в носитель ---
   if (!wipeDiskStart(job.devicePath, partition.offsetBytes, &result.error)) {
     return result;
   }
@@ -1034,18 +1115,18 @@ IsoWriter::Result IsoWriter::runFormat(const WriteJob &job, const ProgressFn &pr
     result.error = tableError;
     return result;
   }
-  if (!writeAt(job.devicePath, 0, tables.primary, &result.error)) {
+  if (!writeAt(job.devicePath, 0, tables.primary, &result.error, job.deviceRdev)) {
     return result;
   }
   if (!tables.backup.isEmpty()) {
-    if (!writeAt(job.devicePath, tables.backupOffset, tables.backup, &result.error)) {
+    if (!writeAt(job.devicePath, tables.backupOffset, tables.backup, &result.error, job.deviceRdev)) {
       return result;
     }
   }
   if (!rereadPartitionTable(job.devicePath, &result.error)) {
     return result;
   }
-  step(25, QCoreApplication::translate("lufsus", "Partition table created"));
+  step(25, WriteStage::WritingPartitionTable, QCoreApplication::translate("lufsus", "Partition table created"));
 
   QVector<WriteVerifier::Region> verifyRegions;
   QVector<WriteVerifier::FilesystemProbe> verifyProbes;
@@ -1084,7 +1165,7 @@ IsoWriter::Result IsoWriter::runFormat(const WriteJob &job, const ProgressFn &pr
   format.label = partition.label;
   format.clusterSize = job.clusterSize;
 
-  step(35, QCoreApplication::translate("lufsus::IsoWriter", "Creating %1...").arg(fileSystemName(job.fileSystem)));
+  step(35, WriteStage::WritingFilesystem, QCoreApplication::translate("lufsus::IsoWriter", "Creating %1...").arg(fileSystemName(job.fileSystem)));
   const FilesystemFormatter::Result formatted =
       FilesystemFormatter::run(format, [&result](const QString &line) { result.log.append(line); },
                                isCancelled);
@@ -1101,14 +1182,14 @@ IsoWriter::Result IsoWriter::runFormat(const WriteJob &job, const ProgressFn &pr
 
   result.bytesWritten = partition.sizeBytes;
 
-  step(95, QCoreApplication::translate("lufsus", "Flushing device buffers"));
+  step(95, WriteStage::Finalising, QCoreApplication::translate("lufsus", "Flushing device buffers"));
   flushDeviceBuffers(job.devicePath);
 
   if (!verifyWritten(job, verifyRegions, verifyProbes, progress, cancelled, &result)) {
     return abort();
   }
 
-  step(100, QCoreApplication::translate("lufsus::IsoWriter", "Formatting complete: %1, %2")
+  step(100, WriteStage::Done, QCoreApplication::translate("lufsus::IsoWriter", "Formatting complete: %1, %2")
                 .arg(fileSystemName(job.fileSystem), formatSize(partition.sizeBytes)));
   result.ok = true;
   return result;

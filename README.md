@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/badge/OS-Linux-orange?style=flat-square&logo=linux&logoColor=white" alt="OS">
   <img src="https://img.shields.io/badge/Language-C%2B%2B_17/Qt_6-blue?style=flat-square&logo=c%2B%2B&logoColor=white" alt="Language">
   <img src="https://img.shields.io/gitlab/last-commit/dark_siders/lufus?style=flat-square&color=fabd2f&logo=git&logoColor=white" alt="Last Commit">
+  <a href="https://gitlab.com/dark_siders/lufus/-/pipelines"><img src="https://img.shields.io/gitlab/pipeline/dark_siders/lufus?style=flat-square" alt="Pipeline"></a>
   <a href="README_en.md"><img src="https://img.shields.io/badge/🇬🇧_English-blue?style=flat-square" alt="English"></a>
 </p>
 
@@ -75,6 +76,8 @@
 | Локализация ru/en | ✅ | |
 | Упаковка `.deb` | ✅ | |
 | Пакет NixOS | ✅ | |
+| CI (GitLab): flake check, сборка, тесты | ✅ | |
+| Очистка при отмене записи | 🟡 | Размонтирование + обнуление первых/последних 1 МиБ носителя |
 
 Не реализовано: FreeDOS/MS-DOS, Windows To Go, autorun-иконки, автообновление, полное форматирование, persistence кроме casper, безопасное стирание, advanced format (512e/4Kn).
 

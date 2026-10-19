@@ -24,7 +24,7 @@ MBR/GPT, целевая система BIOS/UEFI, ФС FAT32/NTFS/ext4/exFAT, п
 | Windows-опции | Паритет с Rufus: unattend + офлайн-правка реестра в `boot.wim`. Выбор редакции, ESD→WIM и удаление OneDrive/Outlook — НЕ делаем |
 | Linux Live | Mint/Ubuntu/Debian в ISO-режиме (single-volume + persistence); BIOS-загрузка Syslinux, для GRUB-only (openSUSE) GRUB BIOS реализован и проверен на железе |
 | Лицензия | GPL-3.0-or-later |
-| CI | Не добавляется на текущем этапе (решение владельца) |
+| CI | GitLab CI (`.gitlab-ci.yml`): `nix flake check` + сборка в devShell + `ctest` + `nix build .#lufus`; добавлен 2026-10-19 (раньше решение было «не на текущем этапе», владелец пересмотрел) |
 
 ## 2. Каналы распространения
 
@@ -113,6 +113,10 @@ nix build .#lufus                                # пакет
 - `nix build` иногда падает ICE gcc — лечится `--max-jobs 1 --cores 2`.
 - **В `nix build` попадают только git-индексированные файлы** (`git add -N`);
   `build/` исключён.
+- CI (`.gitlab-ci.yml`): два job'а на `nixos/nix` — `flake-check`
+  (`nix flake check --no-build`) и `build-and-test` (devShell + cmake/ninja +
+  ctest + `nix build`). `--all-systems` не используется: syslinux (зависимость)
+  не поддерживает aarch64. Тесты гоняются с `QT_QPA_PLATFORM=offscreen`.
 - Исходный язык приложения — **английский**, русский только в `lufus_ru.ts`
   (591 сообщение, 0 непереведённых; `lufus_en.ts` — пустые). Сборка `.qm`
   автоматическая (`lrelease` + цель `lufus_translations`).
@@ -368,9 +372,39 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   Microsoft; **(C)** удалён мёртвый `WriteWorker` (не вызывался, дублировал
   `main.cpp`); **(C)** polkit: `allow_active` = `auth_admin` вместо
   `auth_admin_keep` (пароль на каждый запуск воркера); добавлен `SECURITY.md`
-  (модель угроз, как сообщать об уязвимостях). Переводы ru обновлены
-  (lupdate + 25 новых строк), `docs/architecture` (ru/en) — реальные JSON-события
-  и проценты. Сборка и 17/17 тестов — зелёные; на железе пакет не проверялся.
+   (модель угроз, как сообщать об уязвимостях). Переводы ru обновлены
+   (lupdate + 25 новых строк), `docs/architecture` (ru/en) — реальные JSON-события
+   и проценты. Сборка и 17/17 тестов — зелёные; на железе пакет не проверялся.
+
+- **9.21 Вторая волна после внешней ревизии: CI и мелкие→крупные T-пункты (2026-10-19).**
+  Порядок согласован владельцем («всё по нарастающей, CI добавим»). Выполнено:
+  **CI:** `.gitlab-ci.yml` — два job'а на `nixos/nix:latest`: `flake-check`
+  (`nix flake check --no-build`, без `--all-systems` — syslinux не поддерживает
+  aarch64) и `build-and-test` (devShell + cmake/ninja + `ctest` + `nix build`,
+  `QT_QPA_PLATFORM=offscreen`); бейдж pipeline в README (ru/en); строка CI в §1.
+  **T5 (честный источник загрузки):** `FileDownloader::finalUrl()` (редиректы),
+  `DownloadDialog` показывает «Source: URL» в статусе и в итоговом сообщении.
+  **T2 (идентичность носителя):** поле `Job::deviceRdev` (не сериализуется) +
+  сверка `fstat().st_rdev` при каждом открытии — `RawWriter::openDevice`,
+  `IsoWriter::writeAt`, `WriteVerifier` (параметр `expectedRdev`, по умолчанию 0,
+  чтобы тесты RawWriter в обычные файлы работали); отказ «Device identity mismatch».
+  **T3 (whitelist трансформов):** `WriteJob::validateTransforms()` — вызывается из
+  `fromJson` (т.е. и в root-воркере): модификации только при `isWindows`, файлы
+  только из корней `autounattend.xml|sources/|efi/|boot/`, PatchRegistry — только
+  `sources/boot.wim` + hive `SYSTEM` + префикс HKLM + ключ `\Setup\LabConfig`,
+  чужие поля не по типу — отказ. 4 новых теста в `tst_core` (всего 25 методов).
+  **T6 (честный прогресс ISO):** `IsoWriter::Stage.kind` (реальная фаза) вместо
+  percent-бакетов в `main.cpp`; `writeStageKey()` в `Progress`; добавлена мапа
+  «mounting» в `RootAuthority` (раньше этап не отображался); новые шаги
+  «Mounting partition» и «Extracting image contents» (две долгие фазы раньше молчали).
+  **T1 (очистка при отмене):** `IsoWriter::cleanupCancelledWrite()` — unmountAll +
+  обнуление первых/последних 1 МиБ (`writeAt` с rdev) + честные строки в журнал;
+  вызывается из `abort()` ISO/Format при `deviceTouched` (флаг ставится перед первым
+  wipe) и в `main.cpp` после отменённого DD (если записана хоть страница).
+  Переводы: lupdate + 20 новых ru-строк (0 unfinished; en как source-language).
+  `docs/architecture` (ru/en) — stage из `Stage.kind` + очистка при отмене.
+  Сборка чистая, 17/17 ctest. **На железе второй волне не проверялась** (в т.ч.
+  очистка при отмене); T4 (PATH-харден) — не делалось, ограничение в SECURITY.md.
 
 ## 10. Известные риски и ограничения
 

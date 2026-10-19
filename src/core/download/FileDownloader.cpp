@@ -49,6 +49,7 @@ void FileDownloader::start(const QUrl& url, const QString& destination)
   m_finalPath = destination;
   m_partPath = destination + QStringLiteral(".part");
   m_received = 0;
+  m_finalUrl.clear();
 
   const QFileInfo info(destination);
   if (!info.absoluteDir().exists() && !QDir().mkpath(info.absolutePath())) {
@@ -101,6 +102,8 @@ void FileDownloader::start(const QUrl& url, const QString& destination)
       return;
     }
     reply->deleteLater();
+    //--- URL после редиректов: от него зависят и хост, и путь файла ---
+    m_finalUrl = reply->url().toString();
 
     if (reply->error() == QNetworkReply::OperationCanceledError) {
       cleanupPart();

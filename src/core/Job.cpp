@@ -243,6 +243,20 @@ bool transformFromJson(const QJsonObject &object, TransformAction *action, QStri
   return true;
 }
 
+//--- Белый список корней для трансформов: файлы можно трогать только в
+//    известных местах Windows-образа. isSafeEntryPath выше отсекает «..» и
+//    абсолютные пути, здесь — «куда вообще разрешено писать» ---
+bool isAllowedTransformRoot(const QString &path)
+{
+  const QString lower = path.toLower();
+  if (lower == QLatin1String("autounattend.xml")) {
+    return true;  //--- корень boot.wim либо корень тома ---
+  }
+  return lower.startsWith(QLatin1String("sources/"))
+         || lower.startsWith(QLatin1String("efi/"))
+         || lower.startsWith(QLatin1String("boot/"));
+}
+
 } // namespace
 
 QString WriteJob::toJson() const
@@ -360,7 +374,88 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
   }
 
   job.volumeLabel.truncate(fileSystemOption(job.fileSystem).maxLabelLength);
+  if (!job.validateTransforms(error)) {
+    return WriteJob{};
+  }
   return job;
+}
+
+bool WriteJob::validateTransforms(QString *error) const
+{
+  const auto fail = [error](const QString &message) {
+    if (error != nullptr) {
+      *error = message;
+    }
+    return false;
+  };
+  if (transforms.isEmpty()) {
+    return true;
+  }
+  //--- Модификации — только для Windows-образов: для Linux ISO белый список
+  //    путей (sources/efi/boot) всё равно недостаточен, а нужен он не был ---
+  if (!isWindows) {
+    return fail(QCoreApplication::translate("Job", "Transformations are only supported for Windows images"));
+  }
+
+  for (const TransformAction &action : transforms) {
+    const bool usesFile = action.type == TransformAction::Type::InjectFile
+                          || action.type == TransformAction::Type::ReplaceFile
+                          || action.type == TransformAction::Type::DeleteFile
+                          || action.type == TransformAction::Type::RenameFile
+                          || action.type == TransformAction::Type::InjectUnattend;
+    if (usesFile) {
+      if (!isAllowedTransformRoot(action.targetPath)) {
+        return fail(QCoreApplication::translate("Job", "Transformation path is outside the allowed locations: %1")
+                        .arg(action.targetPath));
+      }
+      if (action.type == TransformAction::Type::RenameFile
+          && !isAllowedTransformRoot(action.newName)) {
+        return fail(QCoreApplication::translate("Job", "Transformation path is outside the allowed locations: %1")
+                        .arg(action.newName));
+      }
+    }
+
+    if (action.type == TransformAction::Type::PatchRegistry) {
+      //--- Правится только SYSTEM-hive единственного загрузочного WIM и
+      //    только ключ LabConfig — всё остальное в офлайн-правке не нужно ---
+      if (action.wimPath.toLower() != QLatin1String("sources/boot.wim")) {
+        return fail(QCoreApplication::translate("Job", "Registry transformation must target sources/boot.wim: %1")
+                        .arg(action.wimPath));
+      }
+      if (action.hivePath.toLower() != QLatin1String("windows/system32/config/system")) {
+        return fail(QCoreApplication::translate("Job", "Unsupported registry hive path: %1").arg(action.hivePath));
+      }
+      if (action.hivePrefix != RegistryHive::defaultPrefix()) {
+        return fail(QCoreApplication::translate("Job", "Unsupported registry key prefix: %1").arg(action.hivePrefix));
+      }
+      if (action.hiveKeyPath.toLower() != QLatin1String("\\setup\\labconfig")) {
+        return fail(QCoreApplication::translate("Job", "Unsupported registry key: %1").arg(action.hiveKeyPath));
+      }
+      if (action.injectIntoBootWim) {
+        return fail(QCoreApplication::translate("Job", "Transformation has fields that do not match its type: %1")
+                        .arg(action.targetPath));
+      }
+      for (const RegistryDword &value : action.values) {
+        if (value.name.isEmpty() || value.name.size() > 255) {
+          return fail(QCoreApplication::translate("Job", "Transformation has an invalid registry value name"));
+        }
+      }
+      continue;
+    }
+
+    //--- Поля hive/registry не должны прилетать на файловые типы; wimPath
+    //    разрешён только unattend, уходящему внутрь boot.wim ---
+    const bool wimAllowed = action.type == TransformAction::Type::InjectUnattend
+                            && action.injectIntoBootWim;
+    if ((!wimAllowed && !action.wimPath.isEmpty())
+        || !action.hivePath.isEmpty() || !action.hivePrefix.isEmpty()
+        || !action.hiveKeyPath.isEmpty() || !action.values.isEmpty()
+        || (action.injectIntoBootWim && !wimAllowed)) {
+      return fail(QCoreApplication::translate("Job", "Transformation has fields that do not match its type: %1")
+                      .arg(action.targetPath));
+    }
+  }
+  return true;
 }
 
 } // namespace lufsus

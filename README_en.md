@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/badge/OS-Linux-orange?style=flat-square&logo=linux&logoColor=white" alt="OS">
   <img src="https://img.shields.io/badge/Language-C%2B%2B_17/Qt_6-blue?style=flat-square&logo=c%2B%2B&logoColor=white" alt="Language">
   <img src="https://img.shields.io/gitlab/last-commit/dark_siders/lufus?style=flat-square&color=fabd2f&logo=git&logoColor=white" alt="Last Commit">
+  <a href="https://gitlab.com/dark_siders/lufus/-/pipelines"><img src="https://img.shields.io/gitlab/pipeline/dark_siders/lufus?style=flat-square" alt="Pipeline"></a>
   <a href="README.md"><img src="https://img.shields.io/badge/🇷🇺_Русский-blue?style=flat-square" alt="Russian"></a>
 </p>
 
@@ -75,6 +76,8 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 | Localization ru/en | ✅ | |
 | `.deb` package | ✅ | |
 | NixOS package | ✅ | |
+| GitLab CI: flake check, build, tests | ✅ | |
+| Cleanup on cancelled write | 🟡 | Unmounts the device and wipes the first/last 1 MiB |
 
 Not implemented: FreeDOS/MS-DOS, Windows To Go, autorun icons, auto-update, full format, persistence other than casper, secure erase, advanced format (512e/4Kn).
 

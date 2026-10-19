@@ -27,6 +27,10 @@ class FileDownloader : public QObject {
 
   bool isActive() const { return m_reply != nullptr; }
 
+  /// Финальный URL после редиректов (пусто, пока загрузка не завершилась) —
+  /// показываем пользователю, чтобы он мог сверить источник сам
+  QString finalUrl() const { return m_finalUrl; }
+
  Q_SIGNALS:
   void progress(qint64 received, qint64 total);
   void finished(const QString& path);
@@ -41,6 +45,7 @@ class FileDownloader : public QObject {
   QFile m_file;
   QString m_partPath;
   QString m_finalPath;
+  QString m_finalUrl;
   qint64 m_received = 0;
   QElapsedTimer* m_throttle = nullptr;
 };

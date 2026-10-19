@@ -219,7 +219,7 @@ int runPrivilegedWorker()
   }
 
   QString error;
-  const lufsus::WriteJob job = lufsus::WriteJob::fromJson(payload, &error);
+  lufsus::WriteJob job = lufsus::WriteJob::fromJson(payload, &error);
   if (!error.isEmpty()) {
     return sendErrorAndExit(error, 2);
   }
@@ -298,13 +298,19 @@ int runPrivilegedWorker()
     }
   }
 
-  //--- Блочность: /dev/null, обычный файл или спецфайл с подходящим именем — отказ ---
+  //--- Блочность: /dev/null, обычный файл или спецфайл с подходящим именем — отказ.
+  //    Заодно запоминаем st_rdev: каждое дальнейшее открытие устройства сверяет
+  //    свой st_rdev с этим значением — узел нельзя подменить между ревалидацией
+  //    и записью (TOCTOU на уровне идентичности устройства) ---
+  quint64 deviceRdev = 0;
   if (revalError.isEmpty()) {
     struct stat deviceStat {};
     if (::stat(QFile::encodeName(canonicalDevice).constData(), &deviceStat) != 0) {
       revalError = QCoreApplication::translate("main", "Device not found: %1").arg(job.devicePath);
     } else if (!S_ISBLK(deviceStat.st_mode)) {
       revalError = QCoreApplication::translate("main", "Not a block device: %1").arg(job.devicePath);
+    } else {
+      deviceRdev = quint64(deviceStat.st_rdev);
     }
   }
 
@@ -356,12 +362,14 @@ int runPrivilegedWorker()
     cancelWatcher.join();
     return 5;
   }
+  job.deviceRdev = deviceRdev;
 
   if (job.mode == lufsus::WriteMode::DdRaw) {
     //--- Режим DD: копируем образ блоками, затем по требованию читаем носитель обратно ---
     lufsus::RawWriter::Options options;
     options.imagePath = job.imagePath;
     options.devicePath = job.devicePath;
+    options.expectedRdev = job.deviceRdev;
     options.verify = job.verifyAfterWrite;
 
     const lufsus::RawWriter::Limits limits = lufsus::RawWriter::checkLimits(options);
@@ -400,6 +408,22 @@ int runPrivilegedWorker()
       lufsus::ErrorLog::write(lufsus::LogLevel::Error, result.error);
     }
 
+    //--- Отмена DD: образ записан частично. Размонтируем и обнуляем первые и
+    //    последние 1 МиБ, чтобы носитель не выглядел загрузочным; строки
+    //    чистки отдаём в журнал отдельными log-событиями ---
+    if (result.cancelled && result.bytesWritten > 0) {
+      QStringList cleanupLog;
+      lufsus::IsoWriter::cleanupCancelledWrite(job, &cleanupLog);
+      for (const QString &line : cleanupLog) {
+        QJsonObject logEvent;
+        logEvent.insert(QStringLiteral("event"), QStringLiteral("log"));
+        logEvent.insert(QStringLiteral("message"), line);
+        logEvent.insert(QStringLiteral("device"), job.devicePath);
+        output << QString::fromUtf8(QJsonDocument(logEvent).toJson(QJsonDocument::Compact)) << Qt::endl;
+      }
+      output.flush();
+    }
+
     //--- Отмена DD раньше приходила как "done" (у RawWriter при отмене пустая
     //    ошибка), и GUI показывал «запись завершена успешно». Теперь — отдельное
     //    событие cancelled ---
@@ -426,21 +450,12 @@ int runPrivilegedWorker()
   }
 
   //--- Режимы ISO и форматирование: используем IsoWriter. Прогресс-эмиттер общий:
-  //    формат держит проценты в диапазонах analysing/unmounting/partition_table/
-  //    filesystem, поэтому UI не рисует несуществующие этапы копирования. ---
+  //    этап берётся из Stage.kind (настоящая фаза записи), а не выводится из
+  //    процента: проценты в IsoWriter не монотонны между этапами ---
   const auto isoProgress = [&output, &job](const lufsus::IsoWriter::Stage &stage) {
     QJsonObject progress;
     progress.insert(QStringLiteral("event"), QStringLiteral("progress"));
-    progress.insert(QStringLiteral("stage"), [stage]() {
-      if (stage.percent < 10) return QStringLiteral("analysing");
-      if (stage.percent < 20) return QStringLiteral("unmounting");
-      if (stage.percent < 30) return QStringLiteral("partition_table");
-      if (stage.percent < 50) return QStringLiteral("filesystem");
-      if (stage.percent < 70) return QStringLiteral("copying");
-      if (stage.percent < 90) return QStringLiteral("mounting");
-      if (stage.percent < 95) return QStringLiteral("finalising");
-      return QStringLiteral("done");
-    }());
+    progress.insert(QStringLiteral("stage"), lufsus::writeStageKey(stage.kind));
     //--- Проценты — настоящие вехи IsoWriter; done/total не подмешиваем,
     //    иначе ProgressPanel показывал бы их как байты («50 B of 100 B») ---
     progress.insert(QStringLiteral("percent"), stage.percent);

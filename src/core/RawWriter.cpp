@@ -13,6 +13,7 @@
 #include <fcntl.h>
 #include <linux/fs.h>
 #include <sys/ioctl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 namespace lufsus {
@@ -25,10 +26,28 @@ QString systemError(const QString &what)
 
 /// Открываем носитель без O_CREAT: если путь не существует, это ошибка, а не новый файл.
 /// O_NOFOLLOW — симлинк в конце пути не принимаем (TOCTOU-харденинг; жёсткая
-/// проверка блочности живёт в ревалидации привилегированного воркера)
-int openDevice(const QString &path, int flags)
+/// проверка блочности живёт в ревалидации привилегированного воркера).
+/// expectedRdev != 0 — сверяем st_rdev открытого дескриптора с ожидаемым:
+/// узел, подменённый между ревалидацией и открытием, будет отвергнут.
+int openDevice(const QString &path, int flags, quint64 expectedRdev = 0,
+               bool *identityMismatch = nullptr)
 {
-  return ::open(QFile::encodeName(path).constData(), flags | O_CLOEXEC | O_NOFOLLOW);
+  if (identityMismatch != nullptr) {
+    *identityMismatch = false;
+  }
+  const int fd = ::open(QFile::encodeName(path).constData(), flags | O_CLOEXEC | O_NOFOLLOW);
+  if (fd < 0 || expectedRdev == 0) {
+    return fd;
+  }
+  struct stat deviceStat {};
+  if (::fstat(fd, &deviceStat) != 0 || quint64(deviceStat.st_rdev) != expectedRdev) {
+    ::close(fd);
+    if (identityMismatch != nullptr) {
+      *identityMismatch = true;
+    }
+    return -1;
+  }
+  return fd;
 }
 
 } // namespace
@@ -275,10 +294,14 @@ RawWriter::Result RawWriter::run(const Options &options,
     return result;
   }
 
-  const int deviceFd = openDevice(options.devicePath, O_WRONLY);
+  bool identityMismatch = false;
+  const int deviceFd = openDevice(options.devicePath, O_WRONLY, options.expectedRdev, &identityMismatch);
   if (deviceFd < 0) {
-    result.error = QCoreApplication::translate("lufsus::RawWriter", "Failed to open device for writing: %1")
-                       .arg(systemError(options.devicePath));
+    result.error = identityMismatch
+                       ? QCoreApplication::translate("lufsus", "Device identity mismatch: %1")
+                             .arg(options.devicePath)
+                       : QCoreApplication::translate("lufsus::RawWriter", "Failed to open device for writing: %1")
+                             .arg(systemError(options.devicePath));
     return result;
   }
 
@@ -317,10 +340,14 @@ RawWriter::Result RawWriter::verify(const Options &options,
     return result;
   }
 
-  const int fd = openDevice(options.devicePath, O_RDONLY);
+  bool identityMismatch = false;
+  const int fd = openDevice(options.devicePath, O_RDONLY, options.expectedRdev, &identityMismatch);
   if (fd < 0) {
-    result.error = QCoreApplication::translate("lufsus::RawWriter", "Failed to open device for verification: %1")
-                       .arg(systemError(options.devicePath));
+    result.error = identityMismatch
+                       ? QCoreApplication::translate("lufsus", "Device identity mismatch: %1")
+                             .arg(options.devicePath)
+                       : QCoreApplication::translate("lufsus::RawWriter", "Failed to open device for verification: %1")
+                             .arg(systemError(options.devicePath));
     return result;
   }
 

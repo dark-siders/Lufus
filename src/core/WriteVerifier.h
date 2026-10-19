@@ -42,7 +42,8 @@ public:
 
   static Result verify(const QString &devicePath, const QVector<Region> &regions,
                        const QVector<FilesystemProbe> &probes = {},
-                       const ProgressFn &progress = {}, const CancelFn &cancelled = {});
+                       const ProgressFn &progress = {}, const CancelFn &cancelled = {},
+                       quint64 expectedRdev = 0);
 
   /// Совпадает ли первый сектор раздела с сигнатурой заданной ФС
   static bool matchesFilesystemSignature(const QByteArray &sector, FileSystemKind kind);

@@ -168,6 +168,80 @@ private Q_SLOTS:
     QCOMPARE(job.volumeLabel.size(), 11);
   }
 
+  void jobAcceptsAllowedTransforms()
+  {
+    //--- Валидный Windows-план: unattend в sources/ + правка LabConfig в boot.wim ---
+    QString error;
+    const WriteJob job = WriteJob::fromJson(
+        QStringLiteral("{\"mode\":\"iso\",\"imagePath\":\"/tmp/w.iso\","
+                       "\"devicePath\":\"/dev/sdb\",\"scheme\":\"gpt\","
+                       "\"target\":\"uefi\",\"fileSystem\":\"ntfs\",\"isWindows\":true,"
+                       "\"transforms\":["
+                       "{\"type\":\"unattend\","
+                       "\"targetPath\":\"sources/$OEM$/$$/Panther/unattend.xml\"},"
+                       "{\"type\":\"registry\",\"wimPath\":\"sources/boot.wim\","
+                       "\"hivePath\":\"Windows/System32/config/SYSTEM\","
+                       "\"hivePrefix\":\"HKEY_LOCAL_MACHINE\","
+                       "\"hiveKeyPath\":\"\\\\Setup\\\\LabConfig\","
+                       "\"values\":[{\"name\":\"BypassTPMCheck\",\"value\":1}]}]}"),
+        &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QCOMPARE(job.transforms.size(), 2);
+  }
+
+  void jobRejectsTransformOutsideAllowedRoots()
+  {
+    //--- Путь не из белого списка (и «..», и чужой каталог) — отказ на парсинге ---
+    for (const QString &badPath : {QStringLiteral("../etc/passwd"),
+                                   QStringLiteral("autorun/virus.exe"),
+                                   QStringLiteral("/bootkit/x")}) {
+      QString error;
+      const WriteJob job = WriteJob::fromJson(
+          QStringLiteral("{\"mode\":\"iso\",\"imagePath\":\"/tmp/w.iso\","
+                         "\"devicePath\":\"/dev/sdb\",\"scheme\":\"gpt\","
+                         "\"target\":\"uefi\",\"fileSystem\":\"ntfs\",\"isWindows\":true,"
+                         "\"transforms\":[{\"type\":\"inject\",\"targetPath\":\"%1\"}]}")
+              .arg(badPath),
+          &error);
+      QVERIFY2(!error.isEmpty(), qPrintable(badPath));
+      QVERIFY(job.transforms.isEmpty());
+    }
+  }
+
+  void jobRejectsTransformWithoutWindowsFlag()
+  {
+    //--- Модификации разрешены только для Windows-образов ---
+    QString error;
+    const WriteJob job = WriteJob::fromJson(
+        QStringLiteral("{\"mode\":\"iso\",\"imagePath\":\"/tmp/a.iso\","
+                       "\"devicePath\":\"/dev/sdb\",\"scheme\":\"mbr\","
+                       "\"target\":\"bios\",\"fileSystem\":\"vfat\","
+                       "\"transforms\":[{\"type\":\"inject\","
+                       "\"targetPath\":\"sources/evil.exe\"}]}"),
+        &error);
+    QVERIFY(!error.isEmpty());
+    QVERIFY(job.transforms.isEmpty());
+  }
+
+  void jobRejectsForeignRegistryKey()
+  {
+    //--- Правка чужого ключа вместо LabConfig — отказ ---
+    QString error;
+    const WriteJob job = WriteJob::fromJson(
+        QStringLiteral("{\"mode\":\"iso\",\"imagePath\":\"/tmp/w.iso\","
+                       "\"devicePath\":\"/dev/sdb\",\"scheme\":\"gpt\","
+                       "\"target\":\"uefi\",\"fileSystem\":\"ntfs\",\"isWindows\":true,"
+                       "\"transforms\":[{\"type\":\"registry\","
+                       "\"wimPath\":\"sources/boot.wim\","
+                       "\"hivePath\":\"Windows/System32/config/SYSTEM\","
+                       "\"hivePrefix\":\"HKEY_LOCAL_MACHINE\","
+                       "\"hiveKeyPath\":\"\\\\Software\\\\Evil\","
+                       "\"values\":[{\"name\":\"X\",\"value\":1}]}]}"),
+        &error);
+    QVERIFY(!error.isEmpty());
+    QVERIFY(job.transforms.isEmpty());
+  }
+
   void stagesHaveNames()
   {
     for (WriteStage stage : {WriteStage::Idle, WriteStage::Analysing, WriteStage::Unmounting,
@@ -179,9 +253,33 @@ private Q_SLOTS:
     }
 
     for (LogLevel level : {LogLevel::Info, LogLevel::Command, LogLevel::Success, LogLevel::Warning,
-                            LogLevel::Error}) {
+                           LogLevel::Error}) {
       QVERIFY(!logLevelName(level).isEmpty());
     }
+  }
+
+  void stagesHaveUniqueKeys()
+  {
+    //--- Ключи этапов уходят по каналу прогресса и парсятся RootAuthority:
+    //    дубли или пропуск (так было с «mounting») ломают отображение этапа ---
+    const QList<WriteStage> stages = {
+        WriteStage::Idle,      WriteStage::Analysing,   WriteStage::Unmounting,
+        WriteStage::WritingPartitionTable,              WriteStage::WritingFilesystem,
+        WriteStage::Mounting,  WriteStage::CopyingFiles, WriteStage::Writing,
+        WriteStage::Verifying, WriteStage::Finalising,  WriteStage::Done,
+        WriteStage::Cancelled, WriteStage::Failed};
+    QSet<QString> keys;
+    for (WriteStage stage : stages) {
+      const QString key = writeStageKey(stage);
+      QVERIFY2(!key.isEmpty(), qPrintable(writeStageName(stage)));
+      QVERIFY2(!keys.contains(key), qPrintable(key));
+      keys.insert(key);
+    }
+    //--- Набор, который ждёт RootAuthority::writeStageFromJson ---
+    const QSet<QString> expected = {
+        "idle", "analysing", "unmounting", "partition_table", "filesystem", "mounting",
+        "copying", "writing", "verifying", "finalising", "done", "cancelled", "failed"};
+    QCOMPARE(keys, expected);
   }
 };
 

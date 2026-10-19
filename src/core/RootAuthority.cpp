@@ -247,6 +247,7 @@ void RootAuthority::writeStageFromJson(const QJsonObject &event)
     else if (stageStr == QStringLiteral("unmounting")) p.stage = WriteStage::Unmounting;
     else if (stageStr == QStringLiteral("partition_table")) p.stage = WriteStage::WritingPartitionTable;
     else if (stageStr == QStringLiteral("filesystem")) p.stage = WriteStage::WritingFilesystem;
+    else if (stageStr == QStringLiteral("mounting")) p.stage = WriteStage::Mounting;
     else if (stageStr == QStringLiteral("copying")) p.stage = WriteStage::CopyingFiles;
     else if (stageStr == QStringLiteral("writing")) p.stage = WriteStage::Writing;
     else if (stageStr == QStringLiteral("verifying")) p.stage = WriteStage::Verifying;

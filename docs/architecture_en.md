@@ -124,6 +124,11 @@ lufus is a cross-platform Qt 6 application for writing ISO/IMG images to USB dri
 {"event":"cancelled","written":123456789,"device":"/dev/sdb"}
 ```
 
+The stage (`stage`) comes from the real write phase (`Stage.kind`), not derived
+from the percentage. On a cancelled write the worker unmounts the device and
+wipes the first and last 1 MiB so the partial image cannot boot (the same
+applies in DD mode — after the first written page).
+
 ---
 
 ### 5. Tests — `tests/`

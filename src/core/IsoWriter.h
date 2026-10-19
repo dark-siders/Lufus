@@ -5,6 +5,7 @@
 #include "core/IsoImage.h"
 #include "core/IsoLayout.h"
 #include "core/Job.h"
+#include "core/Progress.h"
 
 #include <QString>
 #include <functional>
@@ -18,6 +19,8 @@ public:
   struct Stage {
     int percent = 0;               ///< Общий процент 0–100
     QString message;
+    /// Реальный этап (не выводится из процента): GUI берёт имя этапа отсюда
+    WriteStage kind = WriteStage::Idle;
   };
 
   struct Result {
@@ -51,7 +54,13 @@ public:
   static QString partitionPath(const QString &devicePath, int index, QString *error = nullptr);
 
   /// Записать подготовленные байты в произвольное смещение носителя (разметка, MBR)
-  static bool writeAt(const QString &devicePath, quint64 offset, const QByteArray &data, QString *error);
+  static bool writeAt(const QString &devicePath, quint64 offset, const QByteArray &data,
+                      QString *error, quint64 expectedRdev = 0);
+
+  /// Отменённая запись: размонтировать всё на носителе и обнулить первые и
+  /// последние 1 МиБ, чтобы частично записанный образ не выглядел загрузочным.
+  /// Строки хода — в log (уходят в GUI отдельными log-событиями).
+  static bool cleanupCancelledWrite(const WriteJob &job, QStringList *log);
 
   /// Разметка по плану: основная таблица в начале носителя и резервная GPT в конце
   struct TableSet {

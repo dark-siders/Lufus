@@ -3,6 +3,8 @@
 #include <QCoreApplication>
 #include <QFile>
 
+#include <sys/stat.h>
+
 namespace lufsus {
 
 namespace {
@@ -33,7 +35,8 @@ bool WriteVerifier::matchesFilesystemSignature(const QByteArray &sector, FileSys
 
 WriteVerifier::Result WriteVerifier::verify(const QString &devicePath, const QVector<Region> &regions,
                                             const QVector<FilesystemProbe> &probes,
-                                            const ProgressFn &progress, const CancelFn &cancelled)
+                                            const ProgressFn &progress, const CancelFn &cancelled,
+                                            const quint64 expectedRdev)
 {
   Result result;
 
@@ -51,6 +54,17 @@ WriteVerifier::Result WriteVerifier::verify(const QString &devicePath, const QVe
   if (!device.open(QIODevice::ReadOnly)) {
     result.error = tr("Cannot open the device for verification: %1").arg(devicePath);
     return result;
+  }
+  //--- Сверка идентичности: после записи узел могут подменить — тогда
+  //    «проверка» сверяла бы не то, что мы записали ---
+  if (expectedRdev != 0) {
+    struct stat deviceStat {};
+    if (::fstat(device.handle(), &deviceStat) != 0
+        || quint64(deviceStat.st_rdev) != expectedRdev) {
+      result.error = QCoreApplication::translate("lufsus", "Device identity mismatch: %1")
+                         .arg(devicePath);
+      return result;
+    }
   }
 
   quint64 done = 0;

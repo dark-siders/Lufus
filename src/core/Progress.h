@@ -35,6 +35,8 @@ struct Progress {
 };
 
 QString writeStageName(WriteStage stage);
+/// JSON-ключ этапа для канала прогресса воркера (читает RootAuthority)
+QString writeStageKey(WriteStage stage);
 QString logLevelName(LogLevel level);
 
 } // namespace lufsus
