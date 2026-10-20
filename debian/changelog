@@ -1,3 +1,29 @@
+lufus (1.2.0-1) unstable; urgency=medium
+
+  * Update check: GitLab Releases API on startup (can be disabled) and via
+    the "Updates" button; a one-time banner with a link to the new release.
+  * Secure erase: overwrite the whole device with zeros or random data
+    (confirmed explicitly), with instant cancellation.
+  * Full format: wipe the partition with zeros before mkfs (ISO and
+    non-bootable modes); quick format remains mkfs only.
+  * Volume label and icon: write `autorun.inf` and `autorun.ico` (ISO and
+    non-bootable modes) so Windows Explorer shows the label and icon.
+  * Advanced format (512e/4Kn): detect the logical sector size and align
+    the cluster size; warn for 4Kn media.
+  * Extended persistence: live-boot (Debian Live) via a dedicated ext4
+    `persistence` partition and `persistence.conf` (BIOS and UEFI).
+  * Byte-level progress for ISO extraction (libarchive, 7z/bsdtar, WIM
+    split) with speed/ETA; live log streaming into the log window.
+  * "Save log" from the window; cleanup on cancelled write (unmount and
+    wipe the first and last 1 MiB).
+  * Fixes: O_DIRECT tail alignment (wipeRange/SecureErase), online log
+    dialog refresh, Debian Live extraction (hard links and symlinks),
+    NTFS cluster size (`-c` instead of `-s`), exFAT 64 KiB clusters,
+    button icon contrast.
+  * FreeDOS/MS-DOS support dropped (deliberate decision).
+
+ -- darkside <dark_siders@users.noreply.gitlab.com>  Wed, 21 Oct 2026 12:00:00 +0300
+
 lufus (1.1.2-1) unstable; urgency=medium
 
   * Built-in image download: Windows 11/10 (official Microsoft ISO) and

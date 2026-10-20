@@ -5,7 +5,7 @@
 <h1 align="center">lufus — Native ISO/IMG to USB Writer for Linux</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.1.2-blue?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/Version-1.2.0-blue?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-green?style=flat-square" alt="License">
   <img src="https://img.shields.io/badge/OS-Linux-orange?style=flat-square&logo=linux&logoColor=white" alt="OS">
   <img src="https://img.shields.io/badge/Language-C%2B%2B_17/Qt_6-blue?style=flat-square&logo=c%2B%2B&logoColor=white" alt="Language">
@@ -86,7 +86,7 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 | Cleanup on cancelled write | ✅ | Unmounts the device and wipes the first/last 1 MiB |
 | FreeDOS / MS-DOS | ❌ | Not planned (deliberate out-of-scope: vendoring binary files, no package in nixpkgs) |
 | Windows To Go | — | Not implemented |
-| Auto-update | 🟡 | Checks GitLab releases on startup (can be disabled) and via the "Updates" button; banner with a link to the release |
+| Auto-update | ✅ | Checks GitLab releases on startup (can be disabled) and via the "Updates" button; banner with a link to the release |
 
 Not implemented: Windows To Go.
 
