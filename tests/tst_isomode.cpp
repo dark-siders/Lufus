@@ -1,6 +1,7 @@
 //--- Тесты ядра ISO-режима: CRC32/GPT, разбор ISO9660, планирование разметки ---
 #include "core/Crc32.h"
 #include "core/FilesystemFormatter.h"
+#include "core/Types.h"
 #include "core/IsoExtractor.h"
 #include "core/IsoImage.h"
 #include "core/IsoWriter.h"
@@ -127,6 +128,7 @@ private slots:
 
   void formatCommandsMatchFileSystem();
   void clusterValidationPerFileSystem();
+  void uiClusterOptionsWithinValidatorRange();
   void suggestedClusterGrowsWithSize();
 
   void isoContentBytesFitPlan();
@@ -987,6 +989,16 @@ void TestIsoMode::formatCommandsMatchFileSystem()
   QVERIFY(ntfs.ok());
   QCOMPARE(ntfs.program, QStringLiteral("mkfs.ntfs"));
   QVERIFY(ntfs.arguments.contains(QStringLiteral("-Q")));
+  //--- Кластер у NTFS — это -c (cluster-size), а не -s (sector-size):
+  //    иначе mkfs.ntfs отвергает значения > 4096 ---
+  QVERIFY(ntfs.arguments.contains(QStringLiteral("-c")));
+  QVERIFY(!ntfs.arguments.contains(QStringLiteral("-s")));
+  QVERIFY(ntfs.arguments.contains(QStringLiteral("4096")));
+  request.clusterSize = 65536;
+  FormatCommand ntfs64 = FilesystemFormatter::buildCommand(request);
+  QVERIFY(ntfs64.ok());
+  QVERIFY(ntfs64.arguments.contains(QStringLiteral("65536")));
+  request.clusterSize = 4096;
 
   request.kind = FileSystemKind::Exfat;
   request.clusterSize = 32768;
@@ -1029,6 +1041,8 @@ void TestIsoMode::clusterValidationPerFileSystem()
   QVERIFY(!FilesystemFormatter::buildCommand(request).ok());
   request.clusterSize = 4096;
   QVERIFY(FilesystemFormatter::buildCommand(request).ok());
+  request.clusterSize = 65536;   // крупный кластер exFAT должен проходить
+  QVERIFY(FilesystemFormatter::buildCommand(request).ok());
 
   request.kind = FileSystemKind::Ntfs;
   request.clusterSize = 65536;
@@ -1042,6 +1056,27 @@ void TestIsoMode::clusterValidationPerFileSystem()
   const FilesystemFormatter::Result missing = FilesystemFormatter::run(request);
   QVERIFY(!missing.ok);
   QVERIFY(missing.error.contains(QStringLiteral("not found")));
+}
+
+/// Каждый вариант кластера, который предлагает UI (Types.cpp), обязан проходить
+/// валидацию форматтера: иначе выбор из списка падает на старте записи
+/// (так было с exFAT 64 КБ — список предлагал, а валидатор отвергал).
+void TestIsoMode::uiClusterOptionsWithinValidatorRange()
+{
+  for (const FileSystemOption &option : fileSystemOptions()) {
+    for (const ClusterSizeOption &cluster : option.clusterSizes) {
+      FilesystemFormatter::Request request;
+      request.devicePath = QStringLiteral("/dev/sdb1");
+      request.kind = option.kind;
+      request.clusterSize = cluster.bytes;
+      const QString error = FilesystemFormatter::validate(request);
+      QVERIFY2(error.isEmpty(),
+               qPrintable(QStringLiteral("%1 / %2: %3")
+                              .arg(fileSystemName(option.kind))
+                              .arg(cluster.bytes)
+                              .arg(error)));
+    }
+  }
 }
 
 void TestIsoMode::suggestedClusterGrowsWithSize()

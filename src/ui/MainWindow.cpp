@@ -961,8 +961,10 @@ WriteJob MainWindow::currentJob() const
   job.clusterSize = m_options->clusterSize();
   job.volumeLabel = m_options->volumeLabel();
   job.extendedLabel = m_options->extendedLabel();
-  //--- Стирание: вариант затирания (нули/random) забираем из строки режима Erase ---
-  job.eraseRandom = m_eraseRandom->isChecked();
+  //--- Стирание: вариант затирания (нули/random) забираем из строки Erase и
+  //    только в этом режиме — иначе установленный чекбокс из строки Erase
+  //    просачивался бы в ISO/Format и Job отвергал задание (проверяется в fromJson) ---
+  job.eraseRandom = job.mode == WriteMode::Erase && m_eraseRandom->isChecked();
   //--- Полное форматирование — только для ISO/Non bootable (проверяется в Job::fromJson) ---
   job.fullFormat = m_fullFormat->isChecked()
                    && (job.mode == WriteMode::Iso || job.mode == WriteMode::Format);

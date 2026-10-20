@@ -107,7 +107,9 @@ quint32 FilesystemFormatter::maxClusterSize(FileSystemKind kind)
   case FileSystemKind::Ext4:
     return 65536;
   case FileSystemKind::Exfat:
-    return 32768;
+    //--- exfatprogs допускает крупные кластеры (проверено до 256 КБ);
+    //    список в UI (Types.cpp) должен совпадать с этим максимумом ---
+    return 262144;
   }
   return 32768;
 }
@@ -189,12 +191,14 @@ FormatCommand FilesystemFormatter::buildCommand(const Request &request)
                       << QStringLiteral("-n") << label;
     break;
   case FileSystemKind::Ntfs:
-    //--- ntfs-3g: -s в байтах, -Q без проверки и -f быстро ---
+    //--- ntfs-3g: -c — размер кластера (в байтах), -s — размер сектора.
+    //    Кластер уходил в -s, из-за чего >4096 ntfs падал («sector size is invalid»).
+    //    -Q без проверки и -f быстро ---
     command.arguments << QStringLiteral("-Q");
     if (request.force) {
       command.arguments << QStringLiteral("-f");
     }
-    command.arguments << QStringLiteral("-s") << QString::number(request.clusterSize) << QStringLiteral("-L")
+    command.arguments << QStringLiteral("-c") << QString::number(request.clusterSize) << QStringLiteral("-L")
                       << label;
     break;
   case FileSystemKind::Exfat:

@@ -69,8 +69,6 @@ QList<ClusterSizeOption> ext4Clusters()
     {QStringLiteral("16 KB"), 16384},
     {QStringLiteral("32 KB"), 32768},
     {QStringLiteral("64 KB"), 65536},
-    {QStringLiteral("128 KB"), 131072},
-    {QStringLiteral("256 KB"), 262144},
   };
 }
 

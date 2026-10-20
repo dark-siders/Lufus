@@ -31,16 +31,37 @@ enum class WaitOutcome {
   Cancelled
 };
 
-/// Ожидание дочернего процесса с опросом отмены.
+/// Суммарный размер файлов в каталоге (для байтового прогресса: 7z/bsdtar и
+/// wimlib не отдают процентов, поэтому опрашиваем, сколько уже записано)
+quint64 directoryBytes(const QString &dirPath)
+{
+  quint64 bytes = 0;
+  QDirIterator it(dirPath, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
+  while (it.hasNext()) {
+    it.next();
+    bytes += quint64(it.fileInfo().size());
+  }
+  return bytes;
+}
+
+/// Ожидание дочернего процесса с опросом отмены и (опционально) прогресса.
 ///
 /// Раньше здесь стоял блокирующий waitForFinished(30–60 мин): отмена молча
 /// игнорировалась и распаковка дожидалась до конца. Теперь процесс убивается
 /// по флагу отмены в течение ~200 мс.
+///
+/// progress вызывается не чаще раза в секунду по размеру файлов watchDir
+/// (dirs с тысячами файлов на FAT32 — недёшево, поэтому троттлинг).
 WaitOutcome waitCancellable(QProcess &process, int timeoutMs,
-                            const IsoExtractor::CancelFn &cancelled)
+                            const IsoExtractor::CancelFn &cancelled,
+                            const IsoExtractor::ProgressFn &progress = {},
+                            const QString &watchDir = QString(),
+                            quint64 totalBytes = 0)
 {
   QElapsedTimer timer;
   timer.start();
+  QElapsedTimer progressTimer;
+  progressTimer.start();
   while (!process.waitForFinished(200)) {
     if (cancelled && cancelled()) {
       process.kill();
@@ -51,6 +72,10 @@ WaitOutcome waitCancellable(QProcess &process, int timeoutMs,
       process.kill();
       process.waitForFinished(2000);
       return WaitOutcome::TimedOut;
+    }
+    if (progress && !watchDir.isEmpty() && progressTimer.elapsed() >= 1000) {
+      progressTimer.restart();
+      progress(directoryBytes(watchDir), totalBytes);
     }
   }
   return WaitOutcome::Finished;
@@ -70,7 +95,8 @@ IsoExtractor::Result runBsdtar(const QString &imagePath,
                                const QString &destinationDir,
                                const QString &prefix,
                                const QStringList &excludePaths,
-                               const IsoExtractor::CancelFn &cancelled)
+                               const IsoExtractor::CancelFn &cancelled,
+                               const IsoExtractor::ProgressFn &progress = {})
 {
   IsoExtractor::Result result;
   result.usedProgram = QStringLiteral("bsdtar");
@@ -112,7 +138,7 @@ IsoExtractor::Result runBsdtar(const QString &imagePath,
     result.error = QCoreApplication::translate("lufus", "Failed to launch bsdtar: %1").arg(process.errorString());
     return result;
   }
-  switch (waitCancellable(process, 30 * 60 * 1000, cancelled)) {
+  switch (waitCancellable(process, 30 * 60 * 1000, cancelled, progress, destinationDir, 0)) {
   case WaitOutcome::Cancelled:
     return cancelledResult(QStringLiteral("bsdtar"));
   case WaitOutcome::TimedOut:
@@ -149,7 +175,8 @@ IsoExtractor::Result run7z(const QString &imagePath,
                            const QString &prefix,
                            const IsoExtractor::LogFn &log,
                            const QStringList &excludePaths,
-                           const IsoExtractor::CancelFn &cancelled)
+                           const IsoExtractor::CancelFn &cancelled,
+                           const IsoExtractor::ProgressFn &progress = {})
 {
   IsoExtractor::Result result;
   result.usedProgram = QStringLiteral("7z");
@@ -184,7 +211,7 @@ IsoExtractor::Result run7z(const QString &imagePath,
     result.error = QCoreApplication::translate("lufus", "Failed to launch 7z: %1").arg(process.errorString());
     return result;
   }
-  switch (waitCancellable(process, 30 * 60 * 1000, cancelled)) {
+  switch (waitCancellable(process, 30 * 60 * 1000, cancelled, progress, destinationDir, 0)) {
   case WaitOutcome::Cancelled:
     return cancelledResult(QStringLiteral("7z"));
   case WaitOutcome::TimedOut:
@@ -467,7 +494,8 @@ QString performWimSplit(const QString &imagePath,
                         quint64 requiredBytes,
                         const IsoExtractor::LogFn &log,
                         const IsoExtractor::CancelFn &cancelled,
-                        bool *wasCancelled)
+                        bool *wasCancelled,
+                        const IsoExtractor::ProgressFn &progress = {})
 {
   if (wasCancelled != nullptr) {
     *wasCancelled = false;
@@ -521,7 +549,10 @@ QString performWimSplit(const QString &imagePath,
     if (!extract.waitForStarted(10000)) {
       return QCoreApplication::translate("lufus", "Failed to launch 7z: %1").arg(extract.errorString());
     }
-    const WaitOutcome outcome = waitCancellable(extract, 30 * 60 * 1000, cancelled);
+    //--- Байтовый прогресс: опрашиваем staging — там растёт install.wim.
+    //    total = ожидаемый размер файла (requiredBytes), иначе 0. ---
+    const WaitOutcome outcome = waitCancellable(extract, 30 * 60 * 1000, cancelled,
+                                                progress, stage.path(), requiredBytes);
     if (outcome == WaitOutcome::Cancelled) {
       if (wasCancelled != nullptr) {
         *wasCancelled = true;
@@ -571,7 +602,12 @@ QString performWimSplit(const QString &imagePath,
     if (!split.waitForStarted(10000)) {
       return QCoreApplication::translate("lufus", "Failed to launch wimlib-imagex: %1").arg(split.errorString());
     }
-    const WaitOutcome outcome = waitCancellable(split, 60 * 60 * 1000, cancelled);
+    //--- Байтовый прогресс сплита: опрашиваем sources/ — там растут install*.swm.
+    //    total = размер исходного wim, сумма частей примерно равна ему. ---
+    const quint64 stagedBytes = quint64(QFileInfo(staged).size());
+    const WaitOutcome outcome = waitCancellable(split, 60 * 60 * 1000, cancelled,
+                                                progress, destinationDir + QStringLiteral("/sources"),
+                                                stagedBytes);
     if (outcome == WaitOutcome::Cancelled) {
       if (wasCancelled != nullptr) {
         *wasCancelled = true;
@@ -686,7 +722,7 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
     bool splitCancelled = false;
     const QString splitError =
         performWimSplit(imagePath, installMember, destinationDir, installMemberBytes, log,
-                        cancelled, &splitCancelled);
+                        cancelled, &splitCancelled, progress);
     if (!splitError.isEmpty()) {
       res.ok = false;
       res.error = splitError;
@@ -714,7 +750,7 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
   //    «успешно» распакуют пустой ISO9660-корень (135 байт маркера), и запись
   //    будет отчитаться как выполненная, хотя содержимого на носителе нет. ---
   if (IsoExtractor::imageHasUdf(imagePath)) {
-    Result udf = run7z(imagePath, destinationDir, prefix, log, excludePaths, cancelled);
+    Result udf = run7z(imagePath, destinationDir, prefix, log, excludePaths, cancelled, progress);
     QDir::setCurrent(oldCwd);
     if (udf.cancelled) {
       return udf;
@@ -771,7 +807,7 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
   //--- Восстановление каталога перед fallback ---
   QDir::setCurrent(oldCwd);
 
-  Result fallback = runBsdtar(imagePath, destinationDir, prefix, excludePaths, cancelled);
+  Result fallback = runBsdtar(imagePath, destinationDir, prefix, excludePaths, cancelled, progress);
   if (fallback.cancelled) {
     return fallback;
   }
@@ -783,7 +819,7 @@ IsoExtractor::Result IsoExtractor::extract(const QString &imagePath,
       fallback.ok = false;
     }
     // попробуем 7z
-    Result r7 = run7z(imagePath, destinationDir, prefix, log, excludePaths, cancelled);
+    Result r7 = run7z(imagePath, destinationDir, prefix, log, excludePaths, cancelled, progress);
     if (r7.cancelled) {
       return r7;
     }

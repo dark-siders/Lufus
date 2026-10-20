@@ -970,9 +970,11 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     step(base + 8, WriteStage::CopyingFiles, QCoreApplication::translate("lufus::IsoWriter",
                  "Extracting image contents to partition %1...").arg(partition.devicePath));
     //--- Байтовый прогресс распаковки: как при затирании, GUI считает скорость и ETA.
-    //    total берём из размера раздела — точный объём содержимого до распаковки
-    //    неизвестен; к концу этапа вехи base+8..base+19 добираются сами. ---
-    const quint64 extractTotal = partition.sizeBytes;
+    //    Якорь — размер файла образа: ISO9660/UDF хранят файлы без сжатия, поэтому
+    //    распакованное содержимое не больше образа, и «X of Y» читается как
+    //    «распаковано от образа», а не «заполнено от раздела». Размер раздела (чаще
+    //    больше) давал бы ETA в разы завышенным и почти неподвижные проценты. ---
+    const quint64 extractTotal = quint64(QFileInfo(job.imagePath).size());
     const auto extractProgress = [&progress, base, extractTotal](quint64 done, quint64) {
       if (progress != nullptr) {
         const int inner = extractTotal > 0
