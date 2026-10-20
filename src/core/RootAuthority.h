@@ -40,6 +40,9 @@ private:
     /// Итог отдаётся ровно один раз: иначе успешный "done" дублировался бы
     /// сигналом об ошибке при завершении процесса.
     bool m_resultEmitted = false;
+    /// Незавершённая строка stdout между readyRead: без неё JSON, разорванный
+    /// границей чтения, превращался бы в "Invalid JSON" и терялся бы хвост
+    QByteArray m_outputBuffer;
 
     void setupProcess();
     void sendJob();
@@ -47,6 +50,7 @@ private:
     void readErrorOutput();
     void emitFinishedOnce(const QString &error, quint64 bytesWritten, bool cancelled = false);
     void parseEvent(const QJsonObject &event);
+    void processOutputLine(const QByteArray &line);
     void writeStageFromJson(const QJsonObject &event);
 
     static QString pkexecPath();

@@ -12,6 +12,7 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QScrollBar>
 #include <QTextStream>
 #include <QTimer>
 #include <QUrl>
@@ -75,6 +76,18 @@ LogDialog::LogDialog(QWidget *parent)
 void LogDialog::setText(const QString &text)
 {
   m_view->setPlainText(text);
+}
+
+void LogDialog::appendLine(const QString &line)
+{
+  //--- Прокручиваем вниз только если пользователь и так внизу: не рвём
+  //     чтение, если он листает журнал назад ---
+  QScrollBar *scrollBar = m_view->verticalScrollBar();
+  const bool atBottom = scrollBar->maximum() - scrollBar->value() < 4;
+  m_view->appendPlainText(line);
+  if (atBottom) {
+    scrollBar->setValue(scrollBar->maximum());
+  }
 }
 
 QString LogDialog::text() const

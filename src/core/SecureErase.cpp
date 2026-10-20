@@ -159,6 +159,31 @@ SecureErase::Result SecureErase::run(const Options &options, const ProgressFn &p
     return result;
   }
 
+  //--- O_DIRECT требует кратности логическому сектору у каждого write, включая
+  //    хвост. BLKGETSIZE64 на реальном носителе кратен всегда, но на всякий
+  //    случай при некратности размера отказываемся от прямого ввода-вывода
+  //    целиком: весь прогон идёт буферно, хвост пишется корректно ---
+  if (direct) {
+    int logicalSector = 0;
+    if (::ioctl(deviceFd, BLKSSZGET, &logicalSector) != 0 || logicalSector <= 0) {
+      logicalSector = 512;
+    }
+    if ((result.bytesTotal % quint64(logicalSector)) != 0) {
+      ::close(deviceFd);
+      deviceFd = openDevice(options.devicePath, O_WRONLY, options.expectedRdev, &identityMismatch);
+      direct = false;
+      if (deviceFd < 0) {
+        result.error = identityMismatch
+                           ? QCoreApplication::translate("lufus", "Device identity mismatch: %1")
+                                 .arg(options.devicePath)
+                           : QCoreApplication::translate("lufus::SecureErase",
+                                                         "Failed to open device for writing: %1")
+                                 .arg(systemError(options.devicePath));
+        return result;
+      }
+    }
+  }
+
   int randomFd = -1;
   //--- Буфер выровнен на сектор (posix_memalign): нужен для O_DIRECT, а также
   //    безопасен в буферном режиме. Блок 1 МиБ — отмена проверяется чаще.

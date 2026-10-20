@@ -32,6 +32,9 @@ public Q_SLOTS:
 
 Q_SIGNALS:
   void expandedChanged(bool expanded);
+  /// Новая строка журнала в том же виде, в какой она попадает в plainText():
+  /// окно полного журнала подписывается на неё и обновляется онлайн
+  void lineAppended(const QString &plainLine);
 
 private:
   QToolButton *m_toggleButton = nullptr;

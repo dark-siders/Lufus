@@ -857,6 +857,9 @@ void MainWindow::showAbout()
 void MainWindow::showFullLog()
 {
   LogDialog dialog(this);
+  //--- Подписка до снапшота, чтобы окно получало строки, приходящие, пока
+  //     оно открыто: раньше показывался устаревший текст до переоткрытия ---
+  connect(m_logDock, &LogDock::lineAppended, &dialog, &LogDialog::appendLine);
   dialog.setText(m_logDock->plainText());
   dialog.exec();
 }

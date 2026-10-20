@@ -69,6 +69,12 @@ void LogDock::append(LogLevel level, const QString &message)
       QStringLiteral("%1&nbsp;&nbsp;<span style=\"color:%2;\">%3</span>&nbsp;&nbsp;%4")
           .arg(stamp, logLevelColor(level), logLevelName(level), message.toHtmlEscaped());
 
+  //--- Та же строка без HTML — окно полного журнала показывает её онлайн,
+  //     пока открыто, вместо устаревшего снапшота при каждом открытии ---
+  const QString plainLine = QStringLiteral("%1\u00A0\u00A0%2\u00A0\u00A0%3")
+                                .arg(stamp, logLevelName(level), message);
+  Q_EMIT lineAppended(plainLine);
+
   QScrollBar *scrollBar = m_view->verticalScrollBar();
   const bool atBottom = scrollBar->maximum() - scrollBar->value() < 4;
   m_view->appendHtml(text);

@@ -11,7 +11,6 @@
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QStandardPaths>
-#include <QTextStream>
 
 namespace lufus {
 
@@ -36,6 +35,7 @@ void RootAuthority::start(const WriteJob &job)
     m_job = job;
     m_cancelled = false;
     m_resultEmitted = false;
+    m_outputBuffer.clear();
     setupProcess();
     sendJob();
 }
@@ -95,6 +95,11 @@ void RootAuthority::setupProcess()
     connect(m_process, &QProcess::readyReadStandardError, this, &RootAuthority::readErrorOutput);
 
     connect(m_process, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus status) {
+        //--- Последняя строка могла прийти без завершающего \n ---
+        if (!m_outputBuffer.isEmpty()) {
+            processOutputLine(m_outputBuffer);
+            m_outputBuffer.clear();
+        }
         // Если воркер уже отчитался через "done"/"error", повторно не сообщаем.
         if (m_resultEmitted) {
             return;
@@ -182,22 +187,31 @@ void RootAuthority::readOutput()
 {
     if (!m_process) return;
 
-    QTextStream stream(m_process);
-    stream.setEncoding(QStringConverter::Utf8);
+    //--- Строка JSON может разорваться границей readyRead: дописываем хвост
+    //     в буфер и обрабатываем только завершённые (по \n) строки ---
+    m_outputBuffer += m_process->readAllStandardOutput();
 
-    while (!stream.atEnd()) {
-        const QString line = stream.readLine();
-        if (line.trimmed().isEmpty()) continue;
-
-        QJsonParseError parseError{};
-        const QJsonDocument doc = QJsonDocument::fromJson(line.toUtf8(), &parseError);
-        if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
-            emit logMessage(tr("Invalid JSON from worker: %1").arg(line));
-            continue;
-        }
-
-        parseEvent(doc.object());
+    qsizetype newline = -1;
+    while ((newline = m_outputBuffer.indexOf('\n')) >= 0) {
+        const QByteArray line = m_outputBuffer.left(newline);
+        m_outputBuffer.remove(0, newline + 1);
+        processOutputLine(line);
     }
+}
+
+void RootAuthority::processOutputLine(const QByteArray &rawLine)
+{
+    const QString line = QString::fromUtf8(rawLine);
+    if (line.trimmed().isEmpty()) return;
+
+    QJsonParseError parseError{};
+    const QJsonDocument doc = QJsonDocument::fromJson(line.toUtf8(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
+        emit logMessage(tr("Invalid JSON from worker: %1").arg(line));
+        return;
+    }
+
+    parseEvent(doc.object());
 }
 
 void RootAuthority::parseEvent(const QJsonObject &event)

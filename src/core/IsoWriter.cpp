@@ -234,9 +234,36 @@ bool wipeRange(const QString &devicePath, quint64 offset, quint64 bytes, quint64
     return false;
   }
 
+  //--- O_DIRECT требует кратности логическому сектору у смещения и размера,
+  //    включая хвостовой write. Размер раздела планировщик выравнивает всегда,
+  //    но на всякий случай при некратности переоткрываем буферно ---
+  if (direct) {
+    int logicalSector = 0;
+    if (::ioctl(fd, BLKSSZGET, &logicalSector) != 0 || logicalSector <= 0) {
+      logicalSector = 512;
+    }
+    const quint64 sector = quint64(logicalSector);
+    if ((offset % sector) != 0 || (bytes % sector) != 0) {
+      ::close(fd);
+      fd = ::open(encodedPath.constData(), O_WRONLY | O_CLOEXEC | O_NOFOLLOW);
+      direct = false;
+      if (fd < 0 || ::fstat(fd, &deviceStat) != 0 || !S_ISBLK(deviceStat.st_mode)
+          || (expectedRdev != 0 && quint64(deviceStat.st_rdev) != expectedRdev)) {
+        if (fd >= 0) {
+          ::close(fd);
+        }
+        if (error != nullptr) {
+          *error = QCoreApplication::translate("lufus", "Failed to open device for writing: %1")
+                       .arg(devicePath);
+        }
+        return false;
+      }
+    }
+  }
+
   //--- Для O_DIRECT буфер и смещение должны быть выровнены на сектор.
   //    Физический сектор может быть 4096 — берём 1 МиБ: он всегда выровнен ---
-  const quint64 blockBytes = direct ? quint64(1024 * 1024) : quint64(1024 * 1024);
+  const quint64 blockBytes = quint64(1024 * 1024);
   void *raw = nullptr;
   if (::posix_memalign(&raw, 4096, size_t(blockBytes)) != 0 || raw == nullptr) {
     ::close(fd);
