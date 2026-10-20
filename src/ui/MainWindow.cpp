@@ -7,6 +7,7 @@
 #include "core/Job.h"
 #include "core/Persistence.h"
 #include "core/RootAuthority.h"
+#include "core/download/QNetworkHttpClient.h"
 #include "core/windows/WindowsApplier.h"
 #include "core/windows/WindowsCustomizer.h"
 #include "core/windows/WindowsImage.h"
@@ -30,6 +31,7 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDateTime>
+#include <QDesktopServices>
 #include <QDir>
 #include <QEventLoop>
 #include <QFileDialog>
@@ -44,6 +46,7 @@
 #include <QStatusBar>
 #include <QTimer>
 #include <QToolButton>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QSettings>
 
@@ -78,6 +81,13 @@ MainWindow::MainWindow(bool demoDevices, QWidget *parent, bool includeInternal)
   m_translationManager = new TranslationManager(this);
   connect(m_translationManager, &TranslationManager::languageChanged, this, &MainWindow::onLanguageChanged);
 
+  //--- Проверка обновлений: HTTP-клиент и проверяльщик релизов GitLab.
+  //     Проверка необязательна и никогда не мешает работе (см. loadSettings) ---
+  m_httpClient = new QNetworkHttpClient(this);
+  m_updateChecker = new UpdateChecker(m_httpClient, this);
+  connect(m_updateChecker, &UpdateChecker::finished, this, &MainWindow::onUpdateChecked);
+  connect(m_updateChecker, &UpdateChecker::failed, this, &MainWindow::onUpdateCheckFailed);
+
   m_rootAuthority = new RootAuthority(this);
   connect(m_rootAuthority, &RootAuthority::progress, this, &MainWindow::onWriteProgress);
   connect(m_rootAuthority, &RootAuthority::logMessage, this, &MainWindow::onWriteLog);
@@ -103,6 +113,12 @@ MainWindow::MainWindow(bool demoDevices, QWidget *parent, bool includeInternal)
 
   loadSettings();
   refreshDevices();
+
+  //--- Проверка обновлений при запуске: фоном, чтобы старт окна не ждал сеть.
+  //     Отключается чекбоксом в меню «Настройки» ---
+  if (m_updateCheckOnStartup) {
+    QTimer::singleShot(0, this, &MainWindow::checkForUpdates);
+  }
 }
 
 MainWindow::~MainWindow()
@@ -211,6 +227,16 @@ void MainWindow::buildUi()
   m_actSaveLog = settingsMenu->addAction(tr("Save log..."), this, &MainWindow::saveLog);
   m_actClearLog = settingsMenu->addAction(tr("Clear log"), this, [this]() { m_logDock->clear(); });
   m_actFullLog = settingsMenu->addAction(tr("Show full log..."), this, &MainWindow::showFullLog);
+
+  settingsMenu->addSeparator();
+  m_actCheckUpdatesOnStartup = settingsMenu->addAction(tr("Check for updates on startup"));
+  m_actCheckUpdatesOnStartup->setCheckable(true);
+  m_actCheckUpdatesOnStartup->setChecked(m_updateCheckOnStartup);
+  connect(m_actCheckUpdatesOnStartup, &QAction::toggled, this, [this](bool checked) {
+    m_updateCheckOnStartup = checked;
+    saveSettings();
+  });
+
   m_settingsButton->setMenu(settingsMenu);
 
   m_selectButton = new QPushButton(tr("SELECT"), central);
@@ -313,6 +339,29 @@ void MainWindow::buildUi()
   m_aboutButton->setObjectName(QStringLiteral("aboutButton"));
   m_aboutButton->setMinimumSize(90, 40);
 
+  //--- Кнопка ручной проверки обновлений (рядом с «Настройки») ---
+  m_checkUpdatesButton = new QPushButton(tr("Updates"), central);
+  m_checkUpdatesButton->setObjectName(QStringLiteral("checkUpdatesButton"));
+  m_checkUpdatesButton->setIcon(QIcon(QStringLiteral(":/icons/refresh.svg")));
+  m_checkUpdatesButton->setMinimumSize(110, 40);
+  m_checkUpdatesButton->setToolTip(tr("Check whether a newer Lufus version is available"));
+
+  //--- Одноразовый баннер «доступна новая версия»: полоса над нижней строкой.
+  //     Скрыт, пока проверка не нашла более свежую версию ---
+  m_updateBanner = new QFrame(central);
+  m_updateBanner->setObjectName(QStringLiteral("updateBanner"));
+  m_updateBanner->setFrameShape(QFrame::StyledPanel);
+  auto *bannerLayout = new QHBoxLayout(m_updateBanner);
+  bannerLayout->setContentsMargins(8, 4, 8, 4);
+  m_updateBannerText = new QLabel(m_updateBanner);
+  m_updateBannerText->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  m_updateBannerOpen = new QPushButton(tr("Open release"), m_updateBanner);
+  m_updateBannerClose = new QPushButton(tr("Dismiss"), m_updateBanner);
+  bannerLayout->addWidget(m_updateBannerText, 1);
+  bannerLayout->addWidget(m_updateBannerOpen);
+  bannerLayout->addWidget(m_updateBannerClose);
+  m_updateBanner->setVisible(false);
+
   auto *bottomRow = new QHBoxLayout;
   bottomRow->setContentsMargins(0, 0, 0, 0);
   bottomRow->setSpacing(6);
@@ -321,6 +370,7 @@ void MainWindow::buildUi()
   bottomRow->addStretch(1);
   bottomRow->addWidget(m_driveSizeLabel);
   bottomRow->addWidget(m_startButton);
+  bottomRow->addWidget(m_checkUpdatesButton);
   bottomRow->addWidget(m_settingsButton);
   bottomRow->addWidget(m_aboutButton);
 
@@ -329,6 +379,7 @@ void MainWindow::buildUi()
   rootLayout->setSpacing(6);
   rootLayout->addWidget(m_deviceSelector);
   rootLayout->addWidget(imageFrame, 1);
+  rootLayout->addWidget(m_updateBanner);
   rootLayout->addLayout(bottomRow);
   rootLayout->addWidget(m_logDock);
 
@@ -346,6 +397,15 @@ void MainWindow::buildUi()
   connect(m_persistence, &PersistencePanel::optionsChanged, this, &MainWindow::onOptionsChanged);
   connect(m_startButton, &QPushButton::clicked, this, &MainWindow::onStartClicked);
   connect(m_aboutButton, &QPushButton::clicked, this, &MainWindow::showAbout);
+  connect(m_checkUpdatesButton, &QPushButton::clicked, this, &MainWindow::checkForUpdates);
+  connect(m_updateBannerClose, &QPushButton::clicked, this, [this]() {
+    m_updateBanner->setVisible(false);
+  });
+  connect(m_updateBannerOpen, &QPushButton::clicked, this, [this]() {
+    if (m_updateInfo.releaseUrl.isValid()) {
+      QDesktopServices::openUrl(m_updateInfo.releaseUrl);
+    }
+  });
 
   m_modeLabel->setText(writeModeName(currentMode()));
   updateDriveSizeLabel();
@@ -863,6 +923,53 @@ void MainWindow::showAbout()
   dialog.exec();
 }
 
+void MainWindow::checkForUpdates()
+{
+  if (m_updateChecker == nullptr) {
+    return;
+  }
+  m_checkUpdatesButton->setEnabled(false);
+  log(LogLevel::Info, tr("Checking for updates..."));
+  m_updateChecker->check();
+}
+
+void MainWindow::onUpdateChecked(const UpdateInfo &info)
+{
+  m_checkUpdatesButton->setEnabled(true);
+  m_updateInfo = info;
+
+  if (info.available) {
+    log(LogLevel::Success,
+        tr("A new Lufus version is available: %1 (you have %2). Download: %3")
+            .arg(info.latestVersion, info.currentVersion, info.releaseUrl.toString()));
+    if (!m_updateBannerShown) {
+      showUpdateBanner(info);
+    }
+  } else {
+    log(LogLevel::Info, tr("Lufus is up to date (%1)").arg(info.currentVersion));
+  }
+}
+
+void MainWindow::onUpdateCheckFailed(const QString &error)
+{
+  m_checkUpdatesButton->setEnabled(true);
+  //--- Проверка обновлений не критична: пишем предупреждение в журнал и молчим.
+  //     Для сетевого сбоя — понятная формулировка вместо технического текста Qt ---
+  log(LogLevel::Warning,
+      tr("Could not check for updates: the network is unavailable (or the server is "
+         "unreachable). Details: %1")
+          .arg(error));
+}
+
+void MainWindow::showUpdateBanner(const UpdateInfo &info)
+{
+  m_updateBannerShown = true;
+  m_updateBannerText->setText(
+      tr("New version %1 is available (you have %2).").arg(info.latestVersion, info.currentVersion));
+  m_updateBannerOpen->setVisible(info.releaseUrl.isValid());
+  m_updateBanner->setVisible(true);
+}
+
 void MainWindow::showFullLog()
 {
   LogDialog dialog(this);
@@ -1027,6 +1134,11 @@ void MainWindow::loadSettings()
   if (m_deviceSelector) {
     m_deviceSelector->setIncludeInternal(m_includeInternal);
   }
+  //--- Проверка обновлений при запуске (по умолчанию включена) ---
+  m_updateCheckOnStartup = m_settings.value("checkUpdatesOnStartup", true).toBool();
+  if (m_actCheckUpdatesOnStartup) {
+    m_actCheckUpdatesOnStartup->setChecked(m_updateCheckOnStartup);
+  }
   m_currentTheme = Theme(m_settings.value("theme", int(Theme::System)).toInt());
   applyTheme(m_currentTheme);
 
@@ -1098,6 +1210,7 @@ void MainWindow::saveSettings()
   m_settings.setValue("geometry", saveGeometry());
   m_settings.setValue("windowState", saveState());
   m_settings.setValue("includeInternal", m_includeInternal);
+  m_settings.setValue("checkUpdatesOnStartup", m_updateCheckOnStartup);
   if (m_persistence) {
     m_settings.setValue("persistenceEnabled", m_persistence->enabled());
     m_settings.setValue("persistenceBytes", qint64(m_persistence->bytes()));
@@ -1165,6 +1278,15 @@ void MainWindow::retranslateUi()
          "Secure erase: the whole device is overwritten with zeros or random data."));
   m_settingsButton->setText(tr("Settings"));
   m_settingsButton->setToolTip(tr("Theme, language and log settings"));
+  m_checkUpdatesButton->setText(tr("Updates"));
+  m_checkUpdatesButton->setToolTip(tr("Check whether a newer Lufus version is available"));
+  m_updateBannerOpen->setText(tr("Open release"));
+  m_updateBannerClose->setText(tr("Dismiss"));
+  if (m_updateBanner->isVisible()) {
+    m_updateBannerText->setText(
+        tr("New version %1 is available (you have %2).")
+            .arg(m_updateInfo.latestVersion, m_updateInfo.currentVersion));
+  }
   m_downloadButton->setText(tr("Download"));
   m_downloadButton->setToolTip(tr("Download a Windows or UEFI Shell image"));
   m_checksumButton->setText(tr("Checksum"));
@@ -1185,6 +1307,9 @@ void MainWindow::retranslateUi()
   if (m_actSaveLog) m_actSaveLog->setText(tr("Save log..."));
   if (m_actClearLog) m_actClearLog->setText(tr("Clear log"));
   if (m_actFullLog) m_actFullLog->setText(tr("Show full log..."));
+  if (m_actCheckUpdatesOnStartup) {
+    m_actCheckUpdatesOnStartup->setText(tr("Check for updates on startup"));
+  }
 
   if (!m_writing) {
     m_selectButton->setText(m_imagePath.isEmpty() ? tr("SELECT") : tr("OPEN"));

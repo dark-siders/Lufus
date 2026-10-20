@@ -416,3 +416,39 @@ target_link_libraries(tst_i18n PRIVATE PkgConfig::LIBARCHIVE
 )
 
 add_test(NAME i18n COMMAND tst_i18n)
+
+#--- tst_versioncompare: сравнение версий (v-префикс, сегменты, суффиксы) ---#
+qt_add_executable(tst_versioncompare
+  tst_versioncompare.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/VersionCompare.cpp
+)
+
+target_include_directories(tst_versioncompare PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+)
+
+target_link_libraries(tst_versioncompare PRIVATE
+  Qt6::Test
+  Qt6::Core
+)
+
+add_test(NAME versioncompare COMMAND tst_versioncompare)
+
+#--- tst_updatechecker: разбор релизов GitLab и определение новой версии ---#
+qt_add_executable(tst_updatechecker
+  tst_updatechecker.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/UpdateChecker.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/VersionCompare.cpp
+)
+
+target_include_directories(tst_updatechecker PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+  ${CMAKE_BINARY_DIR}/generated
+)
+
+target_link_libraries(tst_updatechecker PRIVATE
+  Qt6::Test
+  Qt6::Core
+)
+
+add_test(NAME updatechecker COMMAND tst_updatechecker)

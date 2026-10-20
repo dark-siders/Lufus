@@ -114,6 +114,7 @@ private slots:
   void isoExtractorRejectsUnsafePaths();
   void isoExtractorUnpacksNestedDirectories();
   void isoExtractorFiltersByPrefix();
+  void isoExtractorCopiesHardLinks();
 
   void extractTransformsInjectCreatesOnlyIfMissing();
   void extractTransformsReplaceOverwrites();
@@ -552,6 +553,48 @@ void TestIsoMode::isoExtractorFiltersByPrefix()
   QCOMPARE(result.files, quint64(1));
   QVERIFY(QFileInfo::exists(target + QStringLiteral("/EFI/BOOT/BOOTX64.EFI")));
   QVERIFY(!QFileInfo::exists(target + QStringLiteral("/README.TXT")));
+}
+
+//--- Жёсткие ссылки в образе (Debian Live: live/initrd.img-<ver> → live/initrd.img)
+//    распаковываются копией содержимого цели: FAT32/exFAT/NTFS не умеют link(),
+//    а libarchive на такой записи возвращает ARCHIVE_FAILED ---
+
+void TestIsoMode::isoExtractorCopiesHardLinks()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString image = dir.filePath(QStringLiteral("hardlink.iso"));
+  QVERIFY(IsoImageBuilder::write(image, IsoImageBuilder::Options{
+                                      .volumeLabel = QStringLiteral("HL"),
+                                      .volumeSpaceSectors = 200,
+                                      .files = {QStringLiteral("live/initrd.img")},
+                                      .fileContents = {{QStringLiteral("live/initrd.img"),
+                                                        QByteArray("INITRD-CONTENT-XYZ")}},
+                                      .hardlinks = {{QStringLiteral("live/initrd.img-7.2.11+deb14-amd64"),
+                                                     QStringLiteral("live/initrd.img")}},
+                                  }));
+
+  const QString target = dir.filePath(QStringLiteral("out"));
+  QVERIFY(QDir(target).mkpath(QStringLiteral(".")));
+
+  QStringList log;
+  const IsoExtractor::Result result =
+      IsoExtractor::extract(image, target, [&log](const QString &line) { log.append(line); });
+  QVERIFY2(result.ok, qPrintable(result.error));
+  QCOMPARE(result.usedProgram, QStringLiteral("libarchive"));
+  QCOMPARE(result.files, quint64(2));
+
+  //--- Синтетический ISO — чистый ISO9660 (без Joliet/RockRidge), поэтому
+  //    libarchive отдаёт имена в верхнем регистре с ;1-суффиксом ---
+  const QString original = target + QStringLiteral("/LIVE/INITRD.IMG");
+  const QString linkPath = target + QStringLiteral("/LIVE/INITRD.IMG-7.2.11+DEB14-AMD64");
+  QVERIFY(QFileInfo::exists(original));
+  QVERIFY(QFileInfo::exists(linkPath));
+
+  //--- Ссылка получает копию содержимого цели (жёсткая ссылка на FAT невозможна) ---
+  QFile linkFile(linkPath);
+  QVERIFY(linkFile.open(QIODevice::ReadOnly));
+  QCOMPARE(linkFile.readAll(), QByteArray("INITRD-CONTENT-XYZ"));
 }
 
 //--- Трансформации при извлечении (9.7): инъекция, замена, удаление, переименование ---

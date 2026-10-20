@@ -176,6 +176,18 @@ Switch: **Settings** button (gear icon) → **Theme** → System / Light / Dark 
 
 ---
 
+## Update Check
+
+Lufus can check for new versions in the project's GitLab releases.
+
+- On startup (if the option is enabled) a background check runs. It can be turned off in the **Settings** menu → **Check for updates on startup**.
+- The **Updates** button next to "Settings" runs the check manually at any time.
+- If a newer version is available, a banner appears at the bottom of the window with a link: **Open release** opens the release page in the browser, **Dismiss** hides the banner until the next launch. The message is also written to the log.
+- If the network is unavailable or the project is unreachable, the check quietly logs a warning and does not interfere.
+- No tokens are required: the project is public, and the request goes to the public GitLab Releases API.
+
+---
+
 ## Common Issues
 
 | Problem | Solution |

@@ -77,43 +77,43 @@ docs/                 — документация (ru/en) и plans/
 - Windows 10/11: unattend, обход проверок, локальная учётка, UEFI + Secure Boot;
   Windows >4 ГиБ: NTFS + UEFI:NTFS и FAT32 + split WIM (26H2, GPT + UEFI).
 - Linux Live: UEFI single-volume; BIOS (Syslinux, Mint, MBR); BIOS GRUB-only (openSUSE).
-- Persistence (Ubuntu/Mint, файл `writable`); контрольные суммы и verify; проверка
-  битых блоков (на исправном носителе); защита системных дисков; встроенная загрузка
+- Persistence: casper (Ubuntu/Mint, файл `writable`) и live-boot (Debian Live,
+  раздел `persistence`) — BIOS и UEFI; установка Mint в UEFI.
+- Контрольные суммы и verify; проверка битых блоков (на исправном носителе,
+  битых не найдено); безопасное стирание нулями до конца + случайными данными и
+  отмена; защита системных дисков; встроенная загрузка
   Windows ISO и UEFI Shell; темы (тёмная/светлая/системная); локализация ru/en;
   упаковка `.deb` и пакет NixOS.
 
 ### 4.2 На железе не проверялось (🟡)
-- Проверка битых блоков на заведомо «убитой» флешке.
-- **Третья волна** (§9.22): метка/иконка тома (`autorun.inf` + `.ico`),
-  «Save log» и безопасное стирание (Erase) проверены на железе — нули и
-  случайные данные, отмена (§9.25).
-- **Четвёртая волна** (§9.23): advanced format (512e/4Kn) — отображение 4Kn
-  (`4096e/4096n`) и предупреждение проверены через `null_blk` (`bs=4096`);
-  реальная запись на 4Kn-носителе не гонялась (нет железа). Полное
-  форматирование и его отмена проверены на железе (§9.24).
-- **Пятая волна** (§9.26): байтовый прогресс распаковки ISO + живой журнал — код и
-  тесты зелёные; на железе подтверждено (§9.28, полный прогон ISO).
-- **Шестая волна** (§9.27): O_DIRECT-хвост (wipeRange/SecureErase) и онлайн-обновление
-  окна полного журнала — проверено на железе (§9.27, отмены мгновенные).
-- **Седьмая волна** (§9.33): расширенный persistence — live-boot (Debian Live):
-  отдельный ext4-раздел `persistence` + `persistence.conf`. Код и тесты зелёные;
-  на железе **не проверялось** (нужен прогон Debian Live ISO). casper-путь
-  (Ubuntu/Mint) не менялся — проверен ранее.
+- Advanced format: реальная запись на 4Kn-носителе (нет железа). Отображение
+  4Kn (`4096e/4096n`) и предупреждение проверены через `null_blk` (§9.32);
+  512e-носитель тоже не гонялся.
+
+> Проверено на железе (2026-10-20): проверка битых блоков (битых не найдено,
+> исправный носитель); полное стирание нулями до конца + обнуление; persistence
+> live-boot (Debian Live) в **BIOS и UEFI** (§9.33); установка Mint в UEFI и
+> регрессия casper-пути (`writable` + `persistent`). См. `docs/testing.md`.
+> Ранее: третья волна (§9.22: метка/иконка, «Save log», Erase — нули и случайные
+> данные + отмена, §9.25), четвёртая (§9.23/§9.24: полное форматирование и отмена,
+> advanced format через `null_blk`), пятая (§9.28: байтовый прогресс ISO + живой
+> журнал, полный прогон), шестая (§9.27: O_DIRECT-хвост, онлайн-обновление журнала).
 
 > Матрица ФС × размеры кластеров закрыта на железе (FAT32/NTFS/exFAT, §9.30/§9.31);
 > ext4 проверялся ранее (Fedora Everything, 4096, §9.17), в Non bootable недоступен
 > по дизайну.
 
 ### 4.3 Не реализовано
-Windows To Go, автообновление (проверка версии на GitLab), persistence для Fedora
-Live (overlay). FreeDOS/MS-DOS — **не планируется** (сознательный отказ, §9.33).
+Windows To Go, persistence для Fedora Live (overlay). FreeDOS/MS-DOS — **не
+планируется** (сознательный отказ, §9.33).
 
 ### 4.4 Планы (не согласовано)
-Бэклог паритета с Rufus — `docs/plans/rufus-parity-backlog.md`; план Non bootable —
-`docs/plans/non-bootable.md`. Выполнено: метка/иконка тома, «Save log», безопасное
+Бэклог паритета с Rufus — `docs/plans/rufus-parity-backlog.md`. Выполнено:
+метка/иконка тома, «Save log», безопасное
 стирание (§9.22), быстрое/полное форматирование, advanced format (§9.23),
-расширенный persistence live-boot (§9.33). Ориентир: автообновление → persistence
-для Fedora Live → Windows To Go. «Не делаем» — §1, §7 (FreeDOS/MS-DOS — там же).
+расширенный persistence live-boot (§9.33), автообновление (§9.34). Ориентир:
+persistence для Fedora Live (отказ владельца, 2026-10-20) → Windows To Go.
+«Не делаем» — §1, §7 (FreeDOS/MS-DOS — там же).
 
 ## 5. Сборка и тесты
 
@@ -631,6 +631,31 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   (2026-10-20) — не поддерживать вообще. Бэклог §4a помечен «снято с планов»,
   README (ru/en) обновлены. `docs/plans/rufus-parity-backlog.md` §4a + раздел
   «Осознанно НЕ делаем».
+
+- **9.34 Автообновление: проверка релизов на GitLab (2026-10-20).** Реализована
+  проверка новых версий по публичному GitLab Releases API проекта
+  (`dark_siders/lufus`, без токенов).
+  **Модули:** `src/core/VersionCompare.{h,cpp}` — `normalizeVersion` (снимает
+  ведущий `v`) и `compareVersions` (по числовым сегментам, недостающие = 0,
+  суффиксы `-rc1`/`+build` отбрасываются); `src/core/UpdateChecker.{h,cpp}` —
+  `UpdateChecker : QObject`, DI через `HttpClient` (как `WindowsIsoService`),
+  `check()` → `finished(UpdateInfo)`/`failed(QString)`, URL
+  `https://gitlab.com/api/v4/projects/dark_siders%2Flufus/releases?per_page=20`;
+  выбирается **максимальная** версия по `tag_name` (имена/теги прошлых релизов
+  расходились), ссылка — `_links.self` (fallback — страница релиза).
+  **UI (`MainWindow`):** кнопка **Updates** (`m_checkUpdatesButton`, иконка
+  `refresh.svg`) рядом с «Настройки» — ручная проверка; чекбокс **«Check for
+  updates on startup»** в меню «Настройки» (`checkUpdatesOnStartup`, default on);
+  фоновая проверка при запуске (`QTimer::singleShot(0, ...)`); одноразовый баннер
+  (`m_updateBanner`: текст, **Open release** → `QDesktopServices::openUrl`,
+  **Dismiss**). Результат — строки в журнал (`Success` при новой версии, `Info`
+  при актуальной, `Warning` при сетевом сбое: «Could not check for updates...»).
+  **Тесты:** `tests/tst_versioncompare.cpp` (normalize/сравнение/сегменты/суффиксы)
+  и `tests/tst_updatechecker.cpp` (фейковый `HttpClient`: новая/текущая версия,
+  выбор максимума, сетевой/HTTP/malformed/пустой ответ, URL запроса); всего
+  **18/18** (было 16). `lupdate`: +14 строк, переведены, `lufus_ru.qm` = 692/692.
+  README (ru/en) — автообновление 🟡; `docs/usage` (ru/en) — раздел «Проверка
+  обновлений»; бэклог §1 помечен выполненным. **На железе не проверялось.**
 
 ## 10. Известные риски и ограничения
 

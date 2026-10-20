@@ -289,6 +289,7 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
 
   struct archive_entry *entry = nullptr;
   int status = ARCHIVE_OK;
+  int skippedSymlinks = 0;   // симлинки, невоспроизводимые на разделе (vfat и т.п.)
   while ((status = archive_read_next_header(source, &entry)) == ARCHIVE_OK) {
     //--- Отмена проверяется на каждой записи: libarchive работает в нашем
     //    процессе, прервать его можно только выходом из цикла ---
@@ -322,11 +323,86 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
       continue;
     }
 
-    if (log && result.files % 512 == 0) {
+    //--- Жёсткие ссылки внутри образа (Debian Live: live/initrd.img-<ver> →
+    //    live/initrd.img) нельзя воссоздать на разделе назначения: FAT32,
+    //    exFAT и NTFS не поддерживают link(), а libarchive в таком случае
+    //    возвращает ARCHIVE_FAILED и рушит всю распаковку (в итоге образ
+    //    распаковывался через 7z, который просто дублирует содержимое).
+    //    Поэтому вместо жёсткой ссылки копируем уже извлечённый файл-цель:
+    //    данных у такой записи нет, повторно образ не читаем. ---
+    const QString hardlinkTarget = QString::fromUtf8(archive_entry_hardlink_utf8(entry));
+    if (!hardlinkTarget.isEmpty()) {
+      const QString sourceFile = destinationDir + QLatin1Char('/') + hardlinkTarget;
+      const QString targetFile = destinationDir + QLatin1Char('/') + name;
+      if (!IsoExtractor::isSafeEntryPath(hardlinkTarget) || !QFileInfo::exists(sourceFile)) {
+        if (log) {
+          log(QCoreApplication::translate("lufus", "Skipped hard link %1 (target %2 is missing)")
+                  .arg(name, hardlinkTarget));
+        }
+        archive_read_data_skip(source);
+        continue;
+      }
+      QFile in(sourceFile);
+      QDir().mkpath(QFileInfo(targetFile).absolutePath());
+      QFile out(targetFile);
+      if (!in.open(QIODevice::ReadOnly) || !out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        result.error = QCoreApplication::translate("lufus", "Failed to copy hard link %1").arg(name);
+        break;
+      }
+      bool copyFailed = false;
+      quint64 lastReported = result.bytes;
+      while (!in.atEnd()) {
+        if (cancelled && cancelled()) {
+          result.cancelled = true;
+          result.error = QCoreApplication::translate("lufus", "Extraction cancelled");
+          break;
+        }
+        const QByteArray chunk = in.read(1024 * 1024);
+        if (chunk.isEmpty() || out.write(chunk) != chunk.size()) {
+          result.error = QCoreApplication::translate("lufus", "Failed to copy hard link %1").arg(name);
+          copyFailed = true;
+          break;
+        }
+        result.bytes += chunk.size();
+        if (progress && result.bytes - lastReported >= 1024 * 1024) {
+          progress(result.bytes, 0);
+          lastReported = result.bytes;
+        }
+      }
+      in.close();
+      out.close();
+      if (!result.error.isEmpty() || copyFailed) {
+        break;
+      }
+      result.files += 1;
+      continue;
+    }
+
+    //--- Вехи по числу извлечённых файлов. Ноль не логируем: result.files
+    //    растёт только после завершения записи обычного файла, поэтому на
+    //    длинном дереве каталогов и симлинков «0 % 512 == 0» спамило бы
+    //    строкой «Files extracted: 0» на каждый заголовок ---
+    if (log && result.files > 0 && result.files % 512 == 0) {
       log(QCoreApplication::translate("lufus", "Files extracted: %1").arg(result.files));
     }
 
     if (archive_write_header(destination, entry) != ARCHIVE_OK) {
+      //--- Симлинки вида `debian -> .` (Debian Live) отбраковываются
+      //    SECURE_SYMLINKS: цель (корень или сама ссылка) — существующий
+      //    каталог. Такая ссылка для загрузки не нужна, и падение из-за неё
+      //    рушило всю распаковку (libarchive → bsdtar → 7z). Пропускаем
+      //    только симлинки; любые другие ошибки остаются фатальными. ---
+      if (archive_entry_filetype(entry) == AE_IFLNK) {
+        //--- Пишем только первую строку: на Debian Live таких ссылок десятки
+        //    (firmware/*.deb), построчный лог засорял бы журнал ---
+        if (log && skippedSymlinks == 0) {
+          log(QCoreApplication::translate("lufus", "Skipped symbolic link %1: %2")
+                  .arg(name, QString::fromLocal8Bit(archive_error_string(destination))));
+        }
+        skippedSymlinks += 1;
+        archive_read_data_skip(source);
+        continue;
+      }
       result.error = QCoreApplication::translate("lufus", "Failed to create %1: %2")
                          .arg(name, QString::fromLocal8Bit(archive_error_string(destination)));
       break;
@@ -371,6 +447,12 @@ IsoExtractor::Result runLibarchive(const QString &imagePath,
     if (archive_entry_filetype(entry) == AE_IFREG) {
       result.files += 1;
     }
+  }
+
+  if (result.error.isEmpty() && skippedSymlinks > 0 && log) {
+    log(QCoreApplication::translate(
+            "lufus", "Skipped %1 symbolic link(s): the destination file system does not support them")
+            .arg(skippedSymlinks));
   }
 
   if (result.error.isEmpty() && status != ARCHIVE_EOF && status != ARCHIVE_OK) {

@@ -9,6 +9,7 @@
 #include "core/RootAuthority.h"
 #include "core/TranslationManager.h"
 #include "core/Types.h"
+#include "core/UpdateChecker.h"
 #include "core/windows/UnattendOptions.h"
 
 #include <QFutureWatcher>
@@ -18,6 +19,7 @@
 class QLabel;
 class QCheckBox;
 class QComboBox;
+class QFrame;
 class QPushButton;
 class QMenu;
 
@@ -28,6 +30,7 @@ class ImageOptionsPanel;
 class LogDock;
 class PersistencePanel;
 class ProgressPanel;
+class QNetworkHttpClient;
 
 enum class Theme {
   System,
@@ -61,6 +64,13 @@ private Q_SLOTS:
   void showBadBlocks(const lufus::DeviceInfo &device);
   void onThemeChanged(Theme theme);
   void onLanguageChanged(TranslationManager::Language language);
+  /// Ручная проверка обновлений (кнопка у «Настройки»)
+  void checkForUpdates();
+  /// Результат проверки: строка в журнале + одноразовый баннер, если есть новее
+  void onUpdateChecked(const lufus::UpdateInfo &info);
+  void onUpdateCheckFailed(const QString &error);
+  /// Показывает/скрывает баннер новой версии
+  void showUpdateBanner(const lufus::UpdateInfo &info);
 
 private:
   void buildUi();
@@ -122,6 +132,18 @@ private:
   TranslationManager *m_translationManager = nullptr;
   bool m_writing = false;
 
+  /// Проверка обновлений: кнопка у «Настройки», HTTP-клиент и состояние баннера
+  QNetworkHttpClient *m_httpClient = nullptr;
+  UpdateChecker *m_updateChecker = nullptr;
+  QPushButton *m_checkUpdatesButton = nullptr;
+  QFrame *m_updateBanner = nullptr;
+  QLabel *m_updateBannerText = nullptr;
+  QPushButton *m_updateBannerOpen = nullptr;
+  QPushButton *m_updateBannerClose = nullptr;
+  UpdateInfo m_updateInfo;
+  bool m_updateCheckOnStartup = true;
+  bool m_updateBannerShown = false;
+
   QSettings m_settings;
   Theme m_currentTheme = Theme::System;
 
@@ -141,6 +163,7 @@ private:
   QAction *m_actSaveLog = nullptr;
   QAction *m_actClearLog = nullptr;
   QAction *m_actFullLog = nullptr;
+  QAction *m_actCheckUpdatesOnStartup = nullptr;
   QLabel *m_bootCaption = nullptr;
   QLabel *m_statusCaption = nullptr;
 };

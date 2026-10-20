@@ -25,6 +25,10 @@ public:
     /// Точное содержимое отдельных файлов по пути внутри образа («ei.cfg»).
     /// Не указанные файлы получают fileContentSize байт заполнителя.
     QHash<QString, QByteArray> fileContents;
+    /// Жёсткие ссылки внутри образа: новый путь → путь-цель, на который он
+    /// ссылается (как в Debian Live: live/initrd.img-<ver> → live/initrd.img).
+    /// Оба каталога получают записи с одним экстентом — так их видит libarchive.
+    QHash<QString, QString> hardlinks;
     quint8 elToritoPlatform = 0xEF;      ///< 0xEF — x86-64 EFI, 0x00 — без загрузки
   };
 

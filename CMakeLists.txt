@@ -122,6 +122,8 @@ set(LUFUS_SOURCES
   src/core/SecureErase.cpp
   src/core/RootAuthority.cpp
   src/core/TranslationManager.cpp
+  src/core/VersionCompare.cpp
+  src/core/UpdateChecker.cpp
   src/core/ErrorLog.cpp
 
   src/core/windows/WindowsImage.cpp
@@ -181,6 +183,8 @@ set(LUFUS_HEADERS
   src/core/SecureErase.h
   src/core/RootAuthority.h
   src/core/TranslationManager.h
+  src/core/VersionCompare.h
+  src/core/UpdateChecker.h
 
   src/core/windows/WindowsImage.h
   src/core/windows/WindowsUnattend.h

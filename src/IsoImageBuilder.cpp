@@ -62,6 +62,7 @@ struct IsoFileEntry {
   quint32 lba = 0;
   quint32 size = 0;
   QByteArray content;   ///< Пусто, если содержимое не задано явно
+  bool hardlink = false; ///< Запись-ссылка: делит экстент с целью, данных не пишет
 };
 
 struct DirNode {
@@ -215,6 +216,24 @@ QByteArray IsoImageBuilder::build(const Options &options)
   nodes.append(DirNode{.path = QString(), .name = QString(), .parent = -1});
   byPath.insert(QString(), 0);
 
+  //--- Разбор пути на каталоги: создаёт недостающие узлы и возвращает каталог-родитель ---
+  const auto ensureDir = [&nodes, &byPath](const QString &path) {
+    QStringList parts = path.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    QString current;
+    for (const QString &part : parts) {
+      const QString childPath = current.isEmpty() ? part : current + QLatin1Char('/') + part;
+      if (!byPath.contains(childPath)) {
+        const int parent = byPath.value(current, 0);
+        const int index = nodes.size();
+        nodes.append(DirNode{.path = childPath, .name = part, .parent = parent});
+        nodes[parent].children.append(index);
+        byPath.insert(childPath, index);
+      }
+      current = childPath;
+    }
+    return current;
+  };
+
   struct PendingFile {
     QString dirPath;
     QString name;
@@ -234,18 +253,7 @@ QByteArray IsoImageBuilder::build(const Options &options)
       continue;
     }
 
-    QString current;
-    for (const QString &part : parts) {
-      const QString childPath = current.isEmpty() ? part : current + QLatin1Char('/') + part;
-      if (!byPath.contains(childPath)) {
-        const int parent = byPath.value(current, 0);
-        const int index = nodes.size();
-        nodes.append(DirNode{.path = childPath, .name = part, .parent = parent});
-        nodes[parent].children.append(index);
-        byPath.insert(childPath, index);
-      }
-      current = childPath;
-    }
+    const QString current = ensureDir(parts.join(QLatin1Char('/')));
 
     //--- Явно заданное содержимое идёт по полному пути внутри образа ---
     const QString fullPath =
@@ -291,6 +299,48 @@ QByteArray IsoImageBuilder::build(const Options &options)
     });
     nextLba += (contentSize + kSectorSize - 1) / kSectorSize;
     neededSectors = nextLba;
+  }
+
+  //--- Жёсткие ссылки: запись каталога указывает на тот же экстент, что и цель,
+  //    новых секторов не занимает. Такой образ для libarchive неотличим от
+  //    настоящего (Debian Live: live/initrd.img-<ver> → live/initrd.img). ---
+  const auto findFile = [&nodes, &byPath](const QString &fullPath) -> IsoFileEntry * {
+    const QString path = fullPath.simplified();
+    QStringList parts = path.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    if (parts.isEmpty()) {
+      return nullptr;
+    }
+    const QString name = parts.takeLast();
+    const QString dirPath = parts.join(QLatin1Char('/'));
+    if (!byPath.contains(dirPath)) {
+      return nullptr;
+    }
+    for (IsoFileEntry &entry : nodes[byPath.value(dirPath)].files) {
+      if (entry.name == name) {
+        return &entry;
+      }
+    }
+    return nullptr;
+  };
+
+  for (auto it = options.hardlinks.constBegin(); it != options.hardlinks.constEnd(); ++it) {
+    IsoFileEntry *target = findFile(it.value());
+    if (target == nullptr) {
+      continue;   //--- цель не найдена: ссылку не создаём ---
+    }
+    QStringList parts = it.key().simplified().split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    if (parts.isEmpty()) {
+      continue;
+    }
+    const QString linkName = parts.takeLast();
+    const QString linkDir = ensureDir(parts.join(QLatin1Char('/')));
+    nodes[byPath.value(linkDir, 0)].files.append(IsoFileEntry{
+        .name = linkName,
+        .lba = target->lba,
+        .size = target->size,
+        .content = QByteArray(),
+        .hardlink = true,
+    });
   }
 
   if (neededSectors > options.volumeSpaceSectors) {
@@ -373,6 +423,9 @@ QByteArray IsoImageBuilder::build(const Options &options)
   //--- Содержимое файлов: заполняем сектор образа, чтобы было видно границы ---
   for (const DirNode &node : nodes) {
     for (const IsoFileEntry &file : node.files) {
+      if (file.hardlink) {
+        continue;   //--- ссылка делит экстент с целью: свой экстент не пишем ---
+      }
       const int sectors = int((file.size + kSectorSize - 1) / kSectorSize);
       if (!file.content.isEmpty()) {
         //--- Явное содержимое пишем дословно, остаток сектора остаётся нулевым ---

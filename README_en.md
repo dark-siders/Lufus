@@ -72,7 +72,7 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 | Linux Live: BIOS (Syslinux) | ✅ | |
 | Linux Live: BIOS (GRUB) | ✅ | GRUB-only Live (openSUSE tested on hardware) |
 | Persistence (`writable`, casper) | ✅ | Ubuntu/Mint Live: session survives reboots |
-| Persistence (live-boot, Debian Live) | 🟡 | Separate ext4 `persistence` partition + `persistence.conf`; not yet verified on hardware |
+| Persistence (live-boot, Debian Live) | ✅ | Separate ext4 `persistence` partition + `persistence.conf`; BIOS and UEFI |
 | Bad block check | ✅ | Verified on healthy media; not yet on a failing USB drive |
 | System disk protection | ✅ | |
 | Built-in Windows ISO download | ✅ | |
@@ -86,9 +86,9 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 | Cleanup on cancelled write | ✅ | Unmounts the device and wipes the first/last 1 MiB |
 | FreeDOS / MS-DOS | ❌ | Not planned (deliberate out-of-scope: vendoring binary files, no package in nixpkgs) |
 | Windows To Go | — | Not implemented |
-| Auto-update | — | Not implemented (version check on GitLab) |
+| Auto-update | 🟡 | Checks GitLab releases on startup (can be disabled) and via the "Updates" button; banner with a link to the release |
 
-Not implemented: Windows To Go, auto-update.
+Not implemented: Windows To Go.
 
 ---
 
