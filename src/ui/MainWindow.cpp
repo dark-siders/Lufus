@@ -516,6 +516,7 @@ void MainWindow::updatePersistenceSupport()
 {
   if (m_imagePath.isEmpty() || currentMode() != WriteMode::Iso) {
     const WriteMode mode = currentMode();
+    m_persistenceKind = PersistenceKind::None;
     m_persistence->setActive(false);
     m_persistence->setSupport(
         false,
@@ -535,19 +536,27 @@ void MainWindow::updatePersistenceSupport()
   QApplication::restoreOverrideCursor();
 
   m_persistence->setActive(true);
-  if (live.isLive && Persistence::isCasper(live.distroId)) {
+  const PersistenceKind kind = live.isLive ? Persistence::kindFor(live.distroId)
+                                           : PersistenceKind::None;
+  m_persistenceKind = kind;
+  if (kind != PersistenceKind::None) {
     m_persistence->setSupport(true, QString());
     updatePersistenceLimits();
   } else {
     m_persistence->setSupport(
-        false, tr("Persistence is available only for Ubuntu and Linux Mint live images"));
+        false, tr("Persistence is available only for Ubuntu, Linux Mint and Debian live images"));
   }
 }
 
 void MainWindow::updatePersistenceLimits()
 {
-  //--- Файл фиксированного размера: он должен поместиться рядом с образом ---
-  quint64 maxBytes = Persistence::maxBytes(m_options->fileSystem());
+  //--- Файл фиксированного размера: он должен поместиться рядом с образом.
+  //    live-boot пишет ОТДЕЛЬНЫЙ ext4-раздел, поэтому предел FAT32 к нему не
+  //    применяется (иначе необоснованные 4 ГиБ). ---
+  const FileSystemKind persistenceFs = m_persistenceKind == PersistenceKind::LiveBoot
+                                           ? FileSystemKind::Ext4
+                                           : m_options->fileSystem();
+  quint64 maxBytes = Persistence::maxBytes(persistenceFs);
   if (m_deviceSelector->hasSelection() && m_imageSize > 0) {
     const quint64 deviceBytes = m_deviceSelector->selectedDevice().size;
     const quint64 overhead = IsoLayoutPlanner::kEspBytes + 256ull * 1024ull * 1024ull;

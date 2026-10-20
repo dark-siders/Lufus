@@ -95,20 +95,25 @@ docs/                 — документация (ru/en) и plans/
   тесты зелёные; на железе подтверждено (§9.28, полный прогон ISO).
 - **Шестая волна** (§9.27): O_DIRECT-хвост (wipeRange/SecureErase) и онлайн-обновление
   окна полного журнала — проверено на железе (§9.27, отмены мгновенные).
+- **Седьмая волна** (§9.33): расширенный persistence — live-boot (Debian Live):
+  отдельный ext4-раздел `persistence` + `persistence.conf`. Код и тесты зелёные;
+  на железе **не проверялось** (нужен прогон Debian Live ISO). casper-путь
+  (Ubuntu/Mint) не менялся — проверен ранее.
 
 > Матрица ФС × размеры кластеров закрыта на железе (FAT32/NTFS/exFAT, §9.30/§9.31);
 > ext4 проверялся ранее (Fedora Everything, 4096, §9.17), в Non bootable недоступен
 > по дизайну.
 
 ### 4.3 Не реализовано
-FreeDOS/MS-DOS, Windows To Go, автообновление (проверка версии на GitLab),
-persistence кроме casper.
+Windows To Go, автообновление (проверка версии на GitLab), persistence для Fedora
+Live (overlay). FreeDOS/MS-DOS — **не планируется** (сознательный отказ, §9.33).
 
 ### 4.4 Планы (не согласовано)
 Бэклог паритета с Rufus — `docs/plans/rufus-parity-backlog.md`; план Non bootable —
 `docs/plans/non-bootable.md`. Выполнено: метка/иконка тома, «Save log», безопасное
-стирание (§9.22), быстрое/полное форматирование, advanced format (§9.23).
-Ориентир: автообновление → persistence шире casper → Windows To Go. «Не делаем» — §1, §7.
+стирание (§9.22), быстрое/полное форматирование, advanced format (§9.23),
+расширенный persistence live-boot (§9.33). Ориентир: автообновление → persistence
+для Fedora Live → Windows To Go. «Не делаем» — §1, §7 (FreeDOS/MS-DOS — там же).
 
 ## 5. Сборка и тесты
 
@@ -595,6 +600,37 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   показал `4096e/4096n`, предупреждение — по коду. Записи не гонялись (данные в
   никуда). README (ru/en): advanced format 🟡 → ✅ с оговоркой «отображение через
   null_blk»; §4.2 обновлён.
+
+- **9.33 Расширенный persistence (live-boot/Debian) и отказ от FreeDOS (2026-10-20).**
+  **(A) Persistence обобщён, casper-путь не изменён.** Новый `enum class
+  PersistenceKind { None, Casper, LiveBoot }` в `Persistence.h`; `kindFor(distroId)`
+  (ubuntu/mint → Casper, debian → LiveBoot, иначе None), `kernelToken(kind)`
+  (Casper — `persistent`, LiveBoot — `persistence`), `partitionLabel()` = `persistence`,
+  `liveBootConfigName()` = `persistence.conf`, `prepareLiveBoot(mountPoint, log,
+  cancelled)` пишет `/ union` в `persistence.conf`. `BootConfigPatcher::patch(...)`
+  получил параметр `const QString &persistenceToken = QString()` вместо `bool
+  addPersistent`; `hasOptionToken`/`addPersistentOption` обобщены на токен.
+  Детект Debian Live в `IsoImage` (`live/vmlinuz`, `live/initrd`,
+  `live/filesystem.squashfs` → distroId `debian`). Планировщик: для LiveBoot
+  резервируется **отдельный** хвостовой ext4-раздел `persistence`
+  (`IsoLayoutPlanner::plan(..., PersistenceKind)`), основной single-volume том
+  ужимается; в BIOS-ветке байты persistence в основной том не добавляются
+  (не двойной резерв). `IsoWriter`: casper-ветка без изменений (файл `writable`),
+  для live-boot — mkfs ext4 с меткой `persistence`, монтирование и запись
+  `persistence.conf`. UI: `MainWindow::updatePersistenceSupport()` включает панель
+  для любого non-None kind, хранит `m_persistenceKind`; предел FAT32 (4 ГиБ) к
+  live-boot не применяется (там ext4). Тесты: `tst_persistence` +5
+  (`persistenceKindForDistro`, `kernelTokenPerKind`, `bootConfigAddsLiveBootToken`,
+  `bootConfigDoesNotTreatPersistenceAsPersistent`, `prepareLiveBootWritesConfig`),
+  `tst_isomode` +1 (`planLiveBootAddsPersistencePartition`). Сборка чистая, 17/17.
+  README (ru/en): casper → ✅ отдельной строкой, live-boot — 🟡 (на железе не
+  проверялось).
+  **(B) FreeDOS/MS-DOS снят с планов.** Требует вендоринга бинарных файлов
+  FreeDOS; официальный BootCD недоступен из окружения (нет сети для
+  скачивания/извлечения), готового пакета в nixpkgs нет. Решение владельца
+  (2026-10-20) — не поддерживать вообще. Бэклог §4a помечен «снято с планов»,
+  README (ru/en) обновлены. `docs/plans/rufus-parity-backlog.md` §4a + раздел
+  «Осознанно НЕ делаем».
 
 ## 10. Известные риски и ограничения
 

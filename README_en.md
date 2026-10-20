@@ -47,7 +47,7 @@
 
 ## Feature Status
 
-Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented but not yet verified on hardware; — not implemented.
+Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented but not yet verified on hardware; ❌ — not planned; — not implemented.
 
 | Feature | Status | Note |
 |---------|--------|------|
@@ -71,7 +71,8 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 | Linux Live: UEFI single-volume | ✅ | |
 | Linux Live: BIOS (Syslinux) | ✅ | |
 | Linux Live: BIOS (GRUB) | ✅ | GRUB-only Live (openSUSE tested on hardware) |
-| Persistence (`writable`) | ✅ | Ubuntu/Mint Live: session survives reboots |
+| Persistence (`writable`, casper) | ✅ | Ubuntu/Mint Live: session survives reboots |
+| Persistence (live-boot, Debian Live) | 🟡 | Separate ext4 `persistence` partition + `persistence.conf`; not yet verified on hardware |
 | Bad block check | ✅ | Verified on healthy media; not yet on a failing USB drive |
 | System disk protection | ✅ | |
 | Built-in Windows ISO download | ✅ | |
@@ -83,8 +84,11 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 | GitLab CI: flake check, build, tests | ✅ | |
 | Save log from the main window | ✅ | |
 | Cleanup on cancelled write | ✅ | Unmounts the device and wipes the first/last 1 MiB |
+| FreeDOS / MS-DOS | ❌ | Not planned (deliberate out-of-scope: vendoring binary files, no package in nixpkgs) |
+| Windows To Go | — | Not implemented |
+| Auto-update | — | Not implemented (version check on GitLab) |
 
-Not implemented: FreeDOS/MS-DOS, Windows To Go, auto-update, persistence other than casper.
+Not implemented: Windows To Go, auto-update.
 
 ---
 

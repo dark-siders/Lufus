@@ -24,7 +24,7 @@ public:
 
   static Result patch(const QString &rootDir, const QString &isoLabel,
                       const QString &mediaLabel, const LogFn &log = nullptr,
-                      bool addPersistent = false);
+                      const QString &persistenceToken = QString());
 };
 
 } // namespace lufus

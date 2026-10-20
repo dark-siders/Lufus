@@ -215,6 +215,15 @@ void noteLivePath(const QString &pathLower, LiveImageInfo *info)
       info->distroId = QStringLiteral("ubuntu");
     }
   }
+  //--- Debian Live (live-boot): каталог live/ с vmlinuz/initrd/squashfs ---
+  if (pathLower.contains(QLatin1String("live/vmlinuz"))
+      || pathLower.contains(QLatin1String("live/initrd"))
+      || pathLower.contains(QLatin1String("live/filesystem.squashfs"))) {
+    info->isLive = true;
+    if (info->distroId.isEmpty()) {
+      info->distroId = QStringLiteral("debian");
+    }
+  }
   if (pathLower.contains(QLatin1String("airootfs.sfs")) || pathLower.startsWith(QLatin1String("arch/"))) {
     info->isLive = true;
     if (info->distroId.isEmpty()) {
@@ -278,7 +287,7 @@ LiveImageInfo scanForLive(struct archive *a)
       if (relevant) {
         const QByteArray data = readEntryData(a, archive_entry_size(entry), 200 * 1024);
         if (data.contains("root=live:") || data.contains("root=live ") || data.contains("root=live\t")
-            || data.contains("CDLABEL")) {
+            || data.contains("boot=live") || data.contains("CDLABEL")) {
           info.isLive = true;
         }
       }

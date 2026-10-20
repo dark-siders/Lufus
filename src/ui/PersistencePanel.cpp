@@ -57,7 +57,7 @@ void PersistencePanel::setSupport(bool supported, const QString &reason)
 {
   m_supported = supported;
   m_reason = reason;
-  m_check->setToolTip(reason.isEmpty() ? tr("Keep changes between sessions (Ubuntu, Linux Mint)")
+  m_check->setToolTip(reason.isEmpty() ? tr("Keep changes between sessions (Ubuntu, Linux Mint, Debian)")
                                        : reason);
   if (!supported) {
     m_check->setChecked(false);
@@ -106,7 +106,7 @@ void PersistencePanel::retranslate()
   m_check->setText(tr("Persistent partition"));
   m_sizeCaption->setText(tr("Persistent size (MB):"));
   m_check->setToolTip(m_supported
-                          ? tr("Keep changes between sessions (Ubuntu, Linux Mint)")
+                          ? tr("Keep changes between sessions (Ubuntu, Linux Mint, Debian)")
                           : m_reason);
 }
 

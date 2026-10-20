@@ -730,7 +730,9 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
                                             diskBytes, IsoImage::contentBytes(isoInfo), isoInfo.bootable,
                                             isoInfo.hybrid, job.transformReserveBytes, job.volumeLabel,
                                             job.isWindows, isoInfo.isLive, job.persistenceBytes,
-                                            job.windowsInstallExceeds4GiB);
+                                            job.windowsInstallExceeds4GiB,
+                                            isoInfo.isLive ? Persistence::kindFor(isoInfo.distroId)
+                                                           : PersistenceKind::None);
   result.layout = layout;
   for (const QString &note : layout.notes) {
     step(5, WriteStage::Analysing, note);
@@ -933,9 +935,53 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
       return abort();
     }
 
+    //--- После mkfs ядру может потребоваться время, чтобы увидеть новую ФС.
+    //    Особенно важно для persistence-раздела, который монтируется сразу. ---
+    const QString settle = QStandardPaths::findExecutable(QStringLiteral("udevadm"));
+    if (!settle.isEmpty()) {
+      QProcess process;
+      process.start(settle, {QStringLiteral("settle")});
+      process.waitForFinished(5000);
+    }
+
     verifyProbes.append({partition.offsetBytes, partition.kind, partition.name});
 
     if (!partition.extractContent) {
+      //--- live-boot persistence: раздел уже размечен ext4 с меткой `persistence`;
+      //    остаётся смонтировать его и положить `persistence.conf` (`/ union`) ---
+      if (partition.kind == FileSystemKind::Ext4 && partition.label == Persistence::partitionLabel()) {
+        step(base + 4, WriteStage::Mounting, QCoreApplication::translate("lufus::IsoWriter",
+                     "Mounting persistence partition %1...").arg(partition.devicePath));
+        QString pMountError;
+        const QString pMountPoint = MountGuard::createTempDir(QStringLiteral("lufus-mnt-"), &pMountError);
+        if (pMountPoint.isEmpty()) {
+          result.error = pMountError;
+          return result;
+        }
+        const MountGuard::Result pMounted =
+            MountGuard::mount(partition.devicePath, pMountPoint, partition.kind,
+                              [&emitLog](const QString &line) { emitLog(line); });
+        if (!pMounted.ok) {
+          QDir(pMountPoint).rmdir(pMountPoint);
+          result.error = pMounted.error;
+          return result;
+        }
+        step(base + 14, WriteStage::WritingFilesystem, QCoreApplication::translate("lufus::IsoWriter",
+                     "Creating the persistence config (%1)...").arg(Persistence::liveBootConfigName()));
+        const Persistence::Result prepared =
+            Persistence::prepareLiveBoot(pMountPoint,
+                                         [&emitLog](const QString &line) { emitLog(line); },
+                                         isCancelled);
+        MountGuard::unmount(pMountPoint, true);
+        QDir(pMountPoint).rmdir(pMountPoint);
+        if (prepared.cancelled) {
+          return abort();
+        }
+        if (!prepared.ok) {
+          result.error = prepared.error;
+          return result;
+        }
+      }
       result.bytesWritten += partition.sizeBytes;
       continue;
     }
@@ -1061,9 +1107,11 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
     //    токен `persistent` в командной строке ядра. Casper 20.04+/Mint 20+
     //    ищет файл с именем `writable` (см. Persistence::storeFileName);
     //    старое имя `casper-rw` — только для раздела с такой меткой. ---
+    const PersistenceKind persistenceKind = isoInfo.isLive
+                                                ? Persistence::kindFor(isoInfo.distroId)
+                                                : PersistenceKind::None;
     const bool persistenceEnabled =
-        isContentPartition && job.persistenceBytes > 0 && isoInfo.isLive
-        && Persistence::isCasper(isoInfo.distroId);
+        isContentPartition && job.persistenceBytes > 0 && persistenceKind == PersistenceKind::Casper;
     if (persistenceEnabled) {
       if (isCancelled()) {
         MountGuard::unmount(mountPoint, true);
@@ -1098,9 +1146,12 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
         isoLabel = job.volumeLabel;
       }
       QString mediaLabel = FilesystemFormatter::sanitizedLabel(partition.kind, partition.label);
+      const QString persistenceToken = job.persistenceBytes > 0 && isContentPartition
+                                           ? Persistence::kernelToken(persistenceKind)
+                                           : QString();
       BootConfigPatcher::Result patchRes = BootConfigPatcher::patch(
           mountPoint, isoLabel, mediaLabel,
-          [&emitLog](const QString &line) { emitLog(line); }, persistenceEnabled);
+          [&emitLog](const QString &line) { emitLog(line); }, persistenceToken);
       if (patchRes.filesPatched > 0) {
         step(base + 19, WriteStage::CopyingFiles, QCoreApplication::translate("lufus::IsoWriter",
                      "Patched boot configs: %1 file(s)").arg(patchRes.filesPatched));

@@ -4,6 +4,7 @@
 #include "core/DeviceEnumerator.h"
 #include "core/DeviceInfo.h"
 #include "core/Job.h"
+#include "core/Persistence.h"
 #include "core/Progress.h"
 #include "core/RootAuthority.h"
 #include "core/TranslationManager.h"
@@ -92,6 +93,7 @@ private:
   bool m_includeInternal = false;
   QString m_imagePath;
   quint64 m_imageSize = 0;
+  PersistenceKind m_persistenceKind = PersistenceKind::None;
 
   DeviceSelector *m_deviceSelector = nullptr;
   QComboBox *m_bootCombo = nullptr;

@@ -486,7 +486,7 @@
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="627"/>
-        <location filename="../../core/IsoWriter.cpp" line="1299"/>
+        <location filename="../../core/IsoWriter.cpp" line="1341"/>
         <source>Failed to determine device size: %1</source>
         <translation>Не удалось определить размер носителя: %1</translation>
     </message>
@@ -497,7 +497,7 @@
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="680"/>
-        <location filename="../../core/IsoWriter.cpp" line="1269"/>
+        <location filename="../../core/IsoWriter.cpp" line="1311"/>
         <source>Write cancelled</source>
         <translation>Запись отменена</translation>
     </message>
@@ -532,70 +532,70 @@
         <translation>Не удалось определить размер носителя</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="739"/>
-        <location filename="../../core/IsoWriter.cpp" line="1310"/>
+        <location filename="../../core/IsoWriter.cpp" line="741"/>
+        <location filename="../../core/IsoWriter.cpp" line="1352"/>
         <source>Warning: %1</source>
         <translation>Предупреждение: %1</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="750"/>
-        <location filename="../../core/IsoWriter.cpp" line="1331"/>
+        <location filename="../../core/IsoWriter.cpp" line="752"/>
+        <location filename="../../core/IsoWriter.cpp" line="1373"/>
         <source>Unmounting device %1</source>
         <translation>Размонтирование носителя %1</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="802"/>
+        <location filename="../../core/IsoWriter.cpp" line="804"/>
         <source>Partition table written (%1, %2 bytes)</source>
         <translation>Таблица разделов записана (%1, %2 байт)</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="803"/>
+        <location filename="../../core/IsoWriter.cpp" line="805"/>
         <source>GPT</source>
         <translation>GPT</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="803"/>
+        <location filename="../../core/IsoWriter.cpp" line="805"/>
         <source>MBR</source>
         <translation>MBR</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1181"/>
+        <location filename="../../core/IsoWriter.cpp" line="1223"/>
         <source>Warning: failed to flush partition data to the device</source>
         <translation>Предупреждение: не удалось сбросить данные раздела на носитель</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1219"/>
+        <location filename="../../core/IsoWriter.cpp" line="1261"/>
         <source>Partition %1 ready: %2</source>
         <translation>Раздел %1 готов: %2</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1222"/>
+        <location filename="../../core/IsoWriter.cpp" line="1264"/>
         <source>Image has no EFI directory: UEFI boot may not work</source>
         <translation>В образе нет каталога EFI: загрузка UEFI может не работать</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1223"/>
+        <location filename="../../core/IsoWriter.cpp" line="1265"/>
         <source>Warning: image has no EFI directory, UEFI boot may not work</source>
         <translation>Предупреждение: в образе нет каталога EFI, загрузка UEFI может не работать</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1228"/>
-        <location filename="../../core/IsoWriter.cpp" line="1487"/>
+        <location filename="../../core/IsoWriter.cpp" line="1270"/>
+        <location filename="../../core/IsoWriter.cpp" line="1529"/>
         <source>Flushing device buffers</source>
         <translation>Сброс буферов носителя</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1235"/>
+        <location filename="../../core/IsoWriter.cpp" line="1277"/>
         <source>Done: %1 partitions, %2 bytes written</source>
         <translation>Готово: разделов %1, записано %2 байт</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1366"/>
+        <location filename="../../core/IsoWriter.cpp" line="1408"/>
         <source>Partition table created</source>
         <translation>Таблица разделов создана</translation>
     </message>
     <message>
-        <location filename="../../core/BootConfigPatcher.cpp" line="236"/>
+        <location filename="../../core/BootConfigPatcher.cpp" line="238"/>
         <source>Patched boot config: %1</source>
         <translation>Загрузочный конфиг исправлен: %1</translation>
     </message>
@@ -1147,72 +1147,72 @@ SHA-256:
 <context>
     <name>lufus::FilesystemFormatter</name>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="136"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="138"/>
         <source>No partition given for formatting</source>
         <translation>Не задан раздел для форматирования</translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="139"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="141"/>
         <source>Partition path must start with /dev/: %1</source>
         <translation>Путь раздела должен начинаться с /dev/: %1</translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="146"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="148"/>
         <source>Cluster size %1 is outside the %2-%3 range for %4</source>
         <translation>Размер кластера %1 вне диапазона %2–%3 для %4</translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="153"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="155"/>
         <source>Cluster size %1 must be a power of two for %2</source>
         <translation>Размер кластера %1 должен быть степенью двойки для %2</translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="158"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="160"/>
         <source>Cluster size %1 is not a multiple of the %2 sector size</source>
         <translation>Размер кластера %1 не кратен размеру сектора %2</translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="164"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="166"/>
         <source>FAT32 does not support a cluster smaller than 512 bytes</source>
         <translation>FAT32 не поддерживает кластер меньше 512 байт</translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="235"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="239"/>
         <source>Not a block device: %1</source>
         <translation>Не блочное устройство: %1</translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="268"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="272"/>
         <source>%1 cancelled</source>
         <translation>%1 отменено</translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="275"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="279"/>
         <source>%1 did not finish within 10 minutes</source>
         <translation>%1 не завершился за 10 минут</translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="287"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="291"/>
         <source>%1 exited with code %2: %3</source>
         <translation>%1 завершился с кодом %2: %3</translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="226"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="230"/>
         <source>Partition not found: %1</source>
         <translation>Раздел не найден: %1</translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="243"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="247"/>
         <source>Utility %1 not found: install %2 or dosfstools/exfatprogs/e2fsprogs</source>
         <translation>Утилита %1 не найдена: установите %2 или dosfstools/exfatprogs/e2fsprogs</translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="250"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="254"/>
         <source>Creating %1: %2</source>
         <translation>Создание %1: %2</translation>
     </message>
     <message>
-        <location filename="../../core/FilesystemFormatter.cpp" line="256"/>
+        <location filename="../../core/FilesystemFormatter.cpp" line="260"/>
         <source>Failed to launch %1: %2</source>
         <translation>Не удалось запустить %1: %2</translation>
     </message>
@@ -1555,12 +1555,12 @@ SHA-256:
 <context>
     <name>lufus::IsoLayout</name>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="59"/>
+        <location filename="../../core/IsoLayout.cpp" line="60"/>
         <source>Scheme: %1, target: %2</source>
         <translation>Схема: %1, цель: %2</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="61"/>
+        <location filename="../../core/IsoLayout.cpp" line="62"/>
         <source>%1: %2, offset %3, size %4 (%5 sectors)</source>
         <translation>%1: %2, смещение %3, размер %4 (%5 секторов)</translation>
     </message>
@@ -1568,145 +1568,156 @@ SHA-256:
 <context>
     <name>lufus::IsoLayoutPlanner</name>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="190"/>
+        <location filename="../../core/IsoLayout.cpp" line="198"/>
         <source>ESP</source>
         <translation>ESP</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="191"/>
+        <location filename="../../core/IsoLayout.cpp" line="199"/>
         <source>Creating an ESP (FAT32, %1) for UEFI bootloaders</source>
         <translation>Создание ESP (FAT32, %1) для загрузчиков UEFI</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="233"/>
+        <location filename="../../core/IsoLayout.cpp" line="248"/>
         <source>Device is too small for both an ESP and a content partition: created a single partition, UEFI boot may not work</source>
         <translation>Носитель слишком мал для ESP и раздела с содержимым: создан один раздел, загрузка UEFI может не работать</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="237"/>
-        <location filename="../../core/IsoLayout.cpp" line="388"/>
+        <location filename="../../core/IsoLayout.cpp" line="252"/>
+        <location filename="../../core/IsoLayout.cpp" line="420"/>
         <source>Main</source>
         <translation>Основной</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="242"/>
+        <location filename="../../core/IsoLayout.cpp" line="257"/>
         <source>Device is too small for a partition holding the image contents</source>
         <translation>Носитель слишком мал для раздела с содержимым образа</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="250"/>
+        <location filename="../../core/IsoLayout.cpp" line="265"/>
+        <source>Persistence</source>
+        <translation>Persistence</translation>
+    </message>
+    <message>
+        <location filename="../../core/IsoLayout.cpp" line="274"/>
         <source>UEFI:NTFS</source>
         <translation>UEFI:NTFS</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="258"/>
+        <location filename="../../core/IsoLayout.cpp" line="282"/>
         <source>Windows image: using a single FAT32 partition so that the boot manager and the boot image share the same volume</source>
         <translation>Windows-образ: используется один FAT32-раздел, чтобы загрузчик и образ загрузки лежали на одном томе</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="262"/>
+        <location filename="../../core/IsoLayout.cpp" line="286"/>
         <source>Windows boot files require FAT32: the whole image is written to a FAT32 partition</source>
         <translation>Загрузочные файлы Windows требуют FAT32: весь образ записывается в FAT32-раздел</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="270"/>
+        <location filename="../../core/IsoLayout.cpp" line="294"/>
         <source>Windows image: the install image is larger than 4 GB, using NTFS</source>
         <translation>Windows-образ: установочный образ больше 4 ГБ, используется NTFS</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="273"/>
+        <location filename="../../core/IsoLayout.cpp" line="297"/>
         <source>UEFI boot from NTFS uses the UEFI:NTFS bootloader (FAT32, %1)</source>
         <translation>Загрузка UEFI из NTFS выполняется загрузчиком UEFI:NTFS (FAT32, %1)</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="277"/>
+        <location filename="../../core/IsoLayout.cpp" line="301"/>
         <source>BIOS boot from NTFS is not guaranteed: prefer the UEFI target</source>
         <translation>Загрузка BIOS из NTFS не гарантируется: предпочтительна цель UEFI</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="285"/>
+        <location filename="../../core/IsoLayout.cpp" line="309"/>
         <source>Linux Live image: using a single FAT32 partition so that the bootloader and live system share the same volume</source>
         <translation>Образ Linux Live: используется один раздел FAT32, чтобы загрузчик и live-система находились на одном томе</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="289"/>
+        <location filename="../../core/IsoLayout.cpp" line="313"/>
         <source>Live boot requires FAT32: the whole image is written to a FAT32 partition</source>
         <translation>Для live-загрузки требуется FAT32: весь образ записывается на раздел FAT32</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="297"/>
+        <location filename="../../core/IsoLayout.cpp" line="321"/>
         <source>Linux Live image: using FAT32 so that the Syslinux BIOS bootloader and the live system share the same volume</source>
         <translation>Образ Linux Live: используется FAT32, чтобы BIOS-загрузчик Syslinux и live-система находились на одном томе</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="303"/>
+        <location filename="../../core/IsoLayout.cpp" line="327"/>
+        <source>Persistence partition: %1 (ext4 `persistence` partition, live-boot)</source>
+        <translation>Раздел persistence: %1 (ext4-раздел `persistence`, live-boot)</translation>
+    </message>
+    <message>
+        <location filename="../../core/IsoLayout.cpp" line="335"/>
         <source>Persistence file: %1 (ext4 image `writable` inside the content partition)</source>
         <translation>Файл постоянного хранилища: %1 (образ ext4 `writable` внутри раздела с содержимым)</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="307"/>
+        <location filename="../../core/IsoLayout.cpp" line="331"/>
+        <location filename="../../core/IsoLayout.cpp" line="339"/>
         <source>Persistence does not fit on the device together with the image: reduce its size</source>
         <translation>Постоянное хранилище не помещается на носитель вместе с образом: уменьшите его размер</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="313"/>
+        <location filename="../../core/IsoLayout.cpp" line="345"/>
         <source>Image contents do not fit on the device: %1 needed, %2 available</source>
         <translation>Содержимое образа не помещается на носитель: нужно %1, доступно %2</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="320"/>
+        <location filename="../../core/IsoLayout.cpp" line="352"/>
         <source>Writing the hybrid MBR from the image: legacy BIOS boot is possible</source>
         <translation>Запись гибридного MBR из образа: загрузка в legacy BIOS возможна</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="323"/>
+        <location filename="../../core/IsoLayout.cpp" line="355"/>
         <source>Image is bootable (El Torito) but has no hybrid MBR</source>
         <translation>Образ загрузочный (El Torito), но без гибридного MBR</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="324"/>
+        <location filename="../../core/IsoLayout.cpp" line="356"/>
         <source>Image contains no hybrid MBR: legacy BIOS boot may not work</source>
         <translation>В образе нет гибридного MBR: загрузка в legacy BIOS может не работать</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="327"/>
+        <location filename="../../core/IsoLayout.cpp" line="359"/>
         <source>Image has no El Torito boot record: legacy BIOS boot is impossible</source>
         <translation>В образе нет загрузочной записи El Torito: загрузка в legacy BIOS невозможна</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="332"/>
+        <location filename="../../core/IsoLayout.cpp" line="364"/>
         <source>GPT scheme selected: the content partition is flagged active in the MBR for compatibility with legacy bootloaders</source>
         <translation>Выбрана схема GPT: раздел с содержимым помечен активным в MBR для совместимости с legacy-загрузчиками</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="338"/>
+        <location filename="../../core/IsoLayout.cpp" line="370"/>
         <source>No hybrid MBR found in the image: BIOS boot is not provided</source>
         <translation>Гибридный MBR в образе не найден: загрузка в BIOS не обеспечена</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="347"/>
+        <location filename="../../core/IsoLayout.cpp" line="379"/>
         <source>Filesystem %1 is not readable by Windows: installation from this device will fail</source>
         <translation>Файловая система %1 не читается Windows: установка с этого носителя не удастся</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="351"/>
+        <location filename="../../core/IsoLayout.cpp" line="383"/>
         <source>Windows bootloader expects an NTFS or FAT32 partition: ESP stays FAT32, main partition stays NTFS</source>
         <translation>Загрузчик Windows ожидает раздел NTFS или FAT32: ESP остаётся FAT32, основной раздел остаётся NTFS</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="356"/>
-        <location filename="../../core/IsoLayout.cpp" line="408"/>
+        <location filename="../../core/IsoLayout.cpp" line="388"/>
+        <location filename="../../core/IsoLayout.cpp" line="440"/>
         <source>Main partition cluster size: %1</source>
         <translation>Размер кластера основного раздела: %1</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="359"/>
-        <location filename="../../core/IsoLayout.cpp" line="412"/>
+        <location filename="../../core/IsoLayout.cpp" line="391"/>
+        <location filename="../../core/IsoLayout.cpp" line="444"/>
         <source>Device usage: %1 of %2</source>
         <translation>Занято носителя: %1 из %2</translation>
     </message>
     <message>
-        <location filename="../../core/IsoLayout.cpp" line="382"/>
+        <location filename="../../core/IsoLayout.cpp" line="414"/>
         <source>Device is too small for a partition</source>
         <translation>Носитель слишком мал для раздела</translation>
     </message>
@@ -1788,182 +1799,192 @@ SHA-256:
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="699"/>
-        <location filename="../../core/IsoWriter.cpp" line="1292"/>
+        <location filename="../../core/IsoWriter.cpp" line="1334"/>
         <source>Warning: the device reports 4096-byte logical sectors (4Kn); the partition table is written in 512-byte LBA and the write may be rejected</source>
         <translation>Предупреждение: носитель сообщает логический сектор 4096 байт (4Kn); таблица разделов пишется в LBA по 512 байт, и запись может быть отклонена</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="772"/>
+        <location filename="../../core/IsoWriter.cpp" line="774"/>
         <source>Clearing the beginning of the device (%1 KiB)...</source>
         <translation>Очистка начала носителя (%1 КБ)…</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="816"/>
-        <location filename="../../core/IsoWriter.cpp" line="1371"/>
+        <location filename="../../core/IsoWriter.cpp" line="818"/>
+        <location filename="../../core/IsoWriter.cpp" line="1413"/>
         <source>partition table</source>
         <translation>таблица разделов</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="820"/>
-        <location filename="../../core/IsoWriter.cpp" line="1374"/>
+        <location filename="../../core/IsoWriter.cpp" line="822"/>
+        <location filename="../../core/IsoWriter.cpp" line="1416"/>
         <source>backup partition table</source>
         <translation>резервная таблица разделов</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="847"/>
+        <location filename="../../core/IsoWriter.cpp" line="849"/>
         <source>Partition %1/%2: %3 (%4)</source>
         <translation>Раздел %1/%2: %3 (%4)</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="861"/>
+        <location filename="../../core/IsoWriter.cpp" line="863"/>
         <source>Cannot read the UEFI:NTFS boot image from resources</source>
         <translation>Не удалось прочитать образ загрузчика UEFI:NTFS из ресурсов</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="867"/>
+        <location filename="../../core/IsoWriter.cpp" line="869"/>
         <source>UEFI:NTFS boot image (%1 bytes) does not fit into the partition (%2 bytes)</source>
         <translation>Образ загрузчика UEFI:NTFS (%1 байт) не помещается в раздел (%2 байт)</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="872"/>
+        <location filename="../../core/IsoWriter.cpp" line="874"/>
         <source>Writing the UEFI:NTFS bootloader (%1 bytes)...</source>
         <translation>Запись загрузчика UEFI:NTFS (%1 байт)…</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="878"/>
+        <location filename="../../core/IsoWriter.cpp" line="880"/>
         <source>UEFI:NTFS bootloader</source>
         <translation>загрузчик UEFI:NTFS</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="907"/>
+        <location filename="../../core/IsoWriter.cpp" line="909"/>
         <source>Full format: wiping partition %1 (%2)...</source>
         <translation>Полное форматирование: затирание раздела %1 (%2)…</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="914"/>
-        <location filename="../../core/IsoWriter.cpp" line="1417"/>
+        <location filename="../../core/IsoWriter.cpp" line="916"/>
+        <location filename="../../core/IsoWriter.cpp" line="1459"/>
         <source>Full format: wiping the partition...</source>
         <translation>Полное форматирование: затирание раздела…</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="948"/>
+        <location filename="../../core/IsoWriter.cpp" line="944"/>
+        <source>Mounting persistence partition %1...</source>
+        <translation>Монтирование раздела persistence %1...</translation>
+    </message>
+    <message>
+        <location filename="../../core/IsoWriter.cpp" line="960"/>
+        <source>Creating the persistence config (%1)...</source>
+        <translation>Создание конфигурации persistence (%1)...</translation>
+    </message>
+    <message>
+        <location filename="../../core/IsoWriter.cpp" line="985"/>
         <source>Mounting partition %1...</source>
         <translation>Монтирование раздела %1...</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="970"/>
+        <location filename="../../core/IsoWriter.cpp" line="1007"/>
         <source>Extracting image contents to partition %1...</source>
         <translation>Распаковка содержимого образа в раздел %1...</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="984"/>
+        <location filename="../../core/IsoWriter.cpp" line="1021"/>
         <source>Extracting image contents...</source>
         <translation>Распаковка содержимого образа...</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1022"/>
-        <location filename="../../core/IsoWriter.cpp" line="1475"/>
+        <location filename="../../core/IsoWriter.cpp" line="1059"/>
+        <location filename="../../core/IsoWriter.cpp" line="1517"/>
         <source>Extended label files written (autorun.inf)</source>
         <translation>Файлы расширенной метки записаны (autorun.inf)</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1026"/>
-        <location filename="../../core/IsoWriter.cpp" line="1479"/>
+        <location filename="../../core/IsoWriter.cpp" line="1063"/>
+        <location filename="../../core/IsoWriter.cpp" line="1521"/>
         <source>Warning: failed to write extended label files: %1</source>
         <translation>Предупреждение: не удалось записать файлы расширенной метки: %1</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1038"/>
+        <location filename="../../core/IsoWriter.cpp" line="1075"/>
         <source>Applying Windows modifications to the boot image...</source>
         <translation>Применение модификаций Windows к загрузочному образу...</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1056"/>
+        <location filename="../../core/IsoWriter.cpp" line="1093"/>
         <source>Windows modifications applied: %1 image(s) patched</source>
         <translation>Модификации Windows применены: изменено образов — %1</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1073"/>
+        <location filename="../../core/IsoWriter.cpp" line="1112"/>
         <source>Creating the persistence file (%1, %2)...</source>
         <translation>Создание файла постоянного хранилища (%1, %2)…</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1105"/>
+        <location filename="../../core/IsoWriter.cpp" line="1147"/>
         <source>Patched boot configs: %1 file(s)</source>
         <translation>Исправлено загрузочных конфигов: %1</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1143"/>
+        <location filename="../../core/IsoWriter.cpp" line="1185"/>
         <source>BIOS bootloader files staged</source>
         <translation>Загрузочные файлы BIOS подготовлены</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1146"/>
+        <location filename="../../core/IsoWriter.cpp" line="1188"/>
         <source>Warning: BIOS bootloader files were not staged</source>
         <translation>Предупреждение: загрузочные файлы BIOS не подготовлены</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1151"/>
+        <location filename="../../core/IsoWriter.cpp" line="1193"/>
         <source>Warning: %1</source>
         <translation>Предупреждение: %1</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1161"/>
+        <location filename="../../core/IsoWriter.cpp" line="1203"/>
         <source>Flushing data to the device...</source>
         <translation>Сброс данных на носитель…</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1174"/>
+        <location filename="../../core/IsoWriter.cpp" line="1216"/>
         <source>Warning: clean unmount failed (%1), falling back to lazy unmount</source>
         <translation>Предупреждение: чистое размонтирование не удалось (%1), перехожу на ленивое размонтирование</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1202"/>
+        <location filename="../../core/IsoWriter.cpp" line="1244"/>
         <source>Installing the BIOS boot sector...</source>
         <translation>Установка загрузочного сектора BIOS…</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1213"/>
+        <location filename="../../core/IsoWriter.cpp" line="1255"/>
         <source>BIOS boot sector installed</source>
         <translation>Загрузочный сектор BIOS установлен</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1283"/>
+        <location filename="../../core/IsoWriter.cpp" line="1325"/>
         <source>ext4 is not available in non-bootable mode: choose FAT32, NTFS or exFAT</source>
         <translation>ext4 недоступен в режиме «Незагрузочный»: выберите FAT32, NTFS или exFAT</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1288"/>
+        <location filename="../../core/IsoWriter.cpp" line="1330"/>
         <source>Preparing the device for formatting</source>
         <translation>Подготовка носителя к форматированию</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1324"/>
+        <location filename="../../core/IsoWriter.cpp" line="1366"/>
         <source>Warning: the device is too small for FAT32 with a %1 KB cluster (fewer than 65525 clusters), mkfs.vfat may refuse the format</source>
         <translation>Предупреждение: носитель слишком мал для FAT32 с кластером %1 КБ (менее 65525 кластеров), mkfs.vfat может отказать в форматировании</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1342"/>
+        <location filename="../../core/IsoWriter.cpp" line="1384"/>
         <source>Clearing the partition table area</source>
         <translation>Очистка области таблицы разделов</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1411"/>
+        <location filename="../../core/IsoWriter.cpp" line="1453"/>
         <source>Full format: wiping the partition (%1)...</source>
         <translation>Полное форматирование: затирание раздела (%1)…</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1430"/>
+        <location filename="../../core/IsoWriter.cpp" line="1472"/>
         <source>Full format: partition wiped</source>
         <translation>Полное форматирование: раздел затёрт</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1434"/>
+        <location filename="../../core/IsoWriter.cpp" line="1476"/>
         <source>Creating %1...</source>
         <translation>Создание %1...</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="1494"/>
+        <location filename="../../core/IsoWriter.cpp" line="1536"/>
         <source>Formatting complete: %1, %2</source>
         <translation>Форматирование завершено: %1, %2</translation>
     </message>
@@ -2036,8 +2057,8 @@ SHA-256:
     <message>
         <location filename="../../ui/MainWindow.cpp" line="94"/>
         <location filename="../../ui/MainWindow.cpp" line="443"/>
-        <location filename="../../ui/MainWindow.cpp" line="847"/>
-        <location filename="../../ui/MainWindow.cpp" line="906"/>
+        <location filename="../../ui/MainWindow.cpp" line="856"/>
+        <location filename="../../ui/MainWindow.cpp" line="915"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
@@ -2053,38 +2074,38 @@ SHA-256:
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="132"/>
-        <location filename="../../ui/MainWindow.cpp" line="1138"/>
+        <location filename="../../ui/MainWindow.cpp" line="1147"/>
         <source>Boot selection:</source>
         <translation>Выбор загрузки:</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="135"/>
-        <location filename="../../ui/MainWindow.cpp" line="1145"/>
+        <location filename="../../ui/MainWindow.cpp" line="1154"/>
         <source>ISO Image file</source>
         <translation>Образ ISO</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="136"/>
-        <location filename="../../ui/MainWindow.cpp" line="1146"/>
+        <location filename="../../ui/MainWindow.cpp" line="1155"/>
         <source>Raw disk image (DD)</source>
         <translation>Образ диска DD (побайтово)</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="151"/>
-        <location filename="../../ui/MainWindow.cpp" line="1164"/>
+        <location filename="../../ui/MainWindow.cpp" line="1173"/>
         <source>Theme</source>
         <translation>Тема</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="137"/>
-        <location filename="../../ui/MainWindow.cpp" line="1147"/>
+        <location filename="../../ui/MainWindow.cpp" line="1156"/>
         <source>Non bootable</source>
         <translation>Незагрузочный</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="138"/>
-        <location filename="../../ui/MainWindow.cpp" line="738"/>
-        <location filename="../../ui/MainWindow.cpp" line="1148"/>
+        <location filename="../../ui/MainWindow.cpp" line="747"/>
+        <location filename="../../ui/MainWindow.cpp" line="1157"/>
         <source>Secure erase</source>
         <translation>Безопасное стирание</translation>
     </message>
@@ -2095,31 +2116,31 @@ SHA-256:
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="159"/>
-        <location filename="../../ui/MainWindow.cpp" line="1167"/>
+        <location filename="../../ui/MainWindow.cpp" line="1176"/>
         <source>System</source>
         <translation>Системная</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="165"/>
-        <location filename="../../ui/MainWindow.cpp" line="1168"/>
+        <location filename="../../ui/MainWindow.cpp" line="1177"/>
         <source>Light</source>
         <translation>Светлая</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="171"/>
-        <location filename="../../ui/MainWindow.cpp" line="1169"/>
+        <location filename="../../ui/MainWindow.cpp" line="1178"/>
         <source>Dark</source>
         <translation>Тёмная</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="182"/>
-        <location filename="../../ui/MainWindow.cpp" line="1165"/>
+        <location filename="../../ui/MainWindow.cpp" line="1174"/>
         <source>Language</source>
         <translation>Язык</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="188"/>
-        <location filename="../../ui/MainWindow.cpp" line="1172"/>
+        <location filename="../../ui/MainWindow.cpp" line="1181"/>
         <source>System language</source>
         <translation>Системный</translation>
     </message>
@@ -2130,87 +2151,87 @@ SHA-256:
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="211"/>
-        <location filename="../../ui/MainWindow.cpp" line="1176"/>
+        <location filename="../../ui/MainWindow.cpp" line="1185"/>
         <source>Save log...</source>
         <translation>Сохранить журнал...</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="212"/>
-        <location filename="../../ui/MainWindow.cpp" line="1177"/>
+        <location filename="../../ui/MainWindow.cpp" line="1186"/>
         <source>Clear log</source>
         <translation>Очистить журнал</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="213"/>
-        <location filename="../../ui/MainWindow.cpp" line="1178"/>
+        <location filename="../../ui/MainWindow.cpp" line="1187"/>
         <source>Show full log...</source>
         <translation>Показать журнал целиком...</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="216"/>
-        <location filename="../../ui/MainWindow.cpp" line="1181"/>
+        <location filename="../../ui/MainWindow.cpp" line="1190"/>
         <source>SELECT</source>
         <translation>ОБРАЗ</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="221"/>
-        <location filename="../../ui/MainWindow.cpp" line="1159"/>
+        <location filename="../../ui/MainWindow.cpp" line="1168"/>
         <source>Download</source>
         <translation>Загрузить</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="224"/>
-        <location filename="../../ui/MainWindow.cpp" line="1160"/>
+        <location filename="../../ui/MainWindow.cpp" line="1169"/>
         <source>Download a Windows or UEFI Shell image</source>
         <translation>Загрузить образ Windows или UEFI Shell</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="227"/>
-        <location filename="../../ui/MainWindow.cpp" line="1161"/>
+        <location filename="../../ui/MainWindow.cpp" line="1170"/>
         <source>Checksum</source>
         <translation>Контрольная сумма</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="230"/>
-        <location filename="../../ui/MainWindow.cpp" line="1162"/>
+        <location filename="../../ui/MainWindow.cpp" line="1171"/>
         <source>Show MD5, SHA-1 and SHA-256 checksums of the image</source>
         <translation>Показать контрольные суммы MD5, SHA-1 и SHA-256 для образа</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="261"/>
-        <location filename="../../ui/MainWindow.cpp" line="1188"/>
+        <location filename="../../ui/MainWindow.cpp" line="1197"/>
         <source>Random data instead of zeros</source>
         <translation>Случайные данные вместо нулей</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="263"/>
-        <location filename="../../ui/MainWindow.cpp" line="1190"/>
+        <location filename="../../ui/MainWindow.cpp" line="1199"/>
         <source>Overwrite with random data from the system entropy source instead of zeros</source>
         <translation>Перезаписать случайными данными из системного источника энтропии вместо нулей</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="272"/>
-        <location filename="../../ui/MainWindow.cpp" line="1193"/>
+        <location filename="../../ui/MainWindow.cpp" line="1202"/>
         <source>Full format (wipe the partition with zeros)</source>
         <translation>Полное форматирование (затереть раздел нулями)</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="274"/>
-        <location filename="../../ui/MainWindow.cpp" line="1195"/>
+        <location filename="../../ui/MainWindow.cpp" line="1204"/>
         <source>Overwrite the partition with zeros before creating the filesystem. Slower, but the previous data cannot be recovered</source>
         <translation>Затереть раздел нулями перед созданием файловой системы. Дольше, но прежние данные не восстановить</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="280"/>
-        <location filename="../../ui/MainWindow.cpp" line="1139"/>
+        <location filename="../../ui/MainWindow.cpp" line="1148"/>
         <source>Status:</source>
         <translation>Состояние:</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="306"/>
-        <location filename="../../ui/MainWindow.cpp" line="836"/>
-        <location filename="../../ui/MainWindow.cpp" line="903"/>
-        <location filename="../../ui/MainWindow.cpp" line="1182"/>
+        <location filename="../../ui/MainWindow.cpp" line="845"/>
+        <location filename="../../ui/MainWindow.cpp" line="912"/>
+        <location filename="../../ui/MainWindow.cpp" line="1191"/>
         <source>READY</source>
         <translation>ГОТОВО</translation>
     </message>
@@ -2276,7 +2297,7 @@ SHA-256:
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="470"/>
-        <location filename="../../ui/MainWindow.cpp" line="570"/>
+        <location filename="../../ui/MainWindow.cpp" line="579"/>
         <source>Format only</source>
         <translation>Только форматирование</translation>
     </message>
@@ -2297,15 +2318,15 @@ SHA-256:
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="503"/>
-        <location filename="../../ui/MainWindow.cpp" line="741"/>
-        <location filename="../../ui/MainWindow.cpp" line="766"/>
+        <location filename="../../ui/MainWindow.cpp" line="750"/>
+        <location filename="../../ui/MainWindow.cpp" line="775"/>
         <source>random data</source>
         <translation>случайные данные</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="503"/>
-        <location filename="../../ui/MainWindow.cpp" line="741"/>
-        <location filename="../../ui/MainWindow.cpp" line="766"/>
+        <location filename="../../ui/MainWindow.cpp" line="750"/>
+        <location filename="../../ui/MainWindow.cpp" line="775"/>
         <source>zeros</source>
         <translation>нули</translation>
     </message>
@@ -2315,84 +2336,84 @@ SHA-256:
         <translation>Режим ISO: носитель получит таблицу разделов %1, файловую систему %2 и содержимое образа</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="523"/>
+        <location filename="../../ui/MainWindow.cpp" line="524"/>
         <source>Persistence is not available in non-bootable mode</source>
         <translation>Persistence недоступен в режиме «Незагрузочный»</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="525"/>
+        <location filename="../../ui/MainWindow.cpp" line="526"/>
         <source>Persistence is not available in DD mode</source>
         <translation>Постоянное хранилище недоступно в режиме DD</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="527"/>
+        <location filename="../../ui/MainWindow.cpp" line="528"/>
         <source>Persistence is not available in erase mode</source>
         <translation>Persistence недоступен в режиме стирания</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="528"/>
+        <location filename="../../ui/MainWindow.cpp" line="529"/>
         <source>Select a bootable image to enable persistence</source>
         <translation>Выберите загрузочный образ, чтобы включить постоянное хранилище</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="565"/>
+        <location filename="../../ui/MainWindow.cpp" line="547"/>
+        <source>Persistence is available only for Ubuntu, Linux Mint and Debian live images</source>
+        <translation>Persistence доступен только для Live-образов Ubuntu, Linux Mint и Debian</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="574"/>
         <source>Settings: %1, %2, cluster %3 bytes, label «%4»</source>
         <translation>Настройки: %1, %2, кластер %3 байт, метка «%4»</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="578"/>
+        <location filename="../../ui/MainWindow.cpp" line="587"/>
         <source>Settings: %1, %2, %3, cluster %4 bytes, label «%5»</source>
         <translation>Настройки: %1, %2, %3, кластер %4 байт, метка «%5»</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="581"/>
+        <location filename="../../ui/MainWindow.cpp" line="590"/>
         <source>UEFI</source>
         <translation>UEFI</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="582"/>
+        <location filename="../../ui/MainWindow.cpp" line="591"/>
         <source>BIOS (or UEFI)</source>
         <translation>BIOS (или UEFI)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="616"/>
+        <location filename="../../ui/MainWindow.cpp" line="625"/>
         <source>Could not inspect the image for Windows modifications: %1</source>
         <translation>Не удалось разобрать образ для модификаций Windows: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="623"/>
+        <location filename="../../ui/MainWindow.cpp" line="632"/>
         <source>Windows image detected: %1</source>
         <translation>Обнаружен образ Windows: %1</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="142"/>
-        <location filename="../../ui/MainWindow.cpp" line="1157"/>
+        <location filename="../../ui/MainWindow.cpp" line="1166"/>
         <source>Settings</source>
         <translation>Настройки</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="146"/>
-        <location filename="../../ui/MainWindow.cpp" line="1158"/>
+        <location filename="../../ui/MainWindow.cpp" line="1167"/>
         <source>Theme, language and log settings</source>
         <translation>Тема, язык и журнал</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="543"/>
-        <source>Persistence is available only for Ubuntu and Linux Mint live images</source>
-        <translation>Постоянное хранилище доступно только для live-образов Ubuntu и Linux Mint</translation>
-    </message>
-    <message>
-        <location filename="../../ui/MainWindow.cpp" line="603"/>
+        <location filename="../../ui/MainWindow.cpp" line="612"/>
         <source>Windows options are not available in this mode: the image is not modified</source>
         <translation>Опции Windows недоступны в этом режиме: образ не модифицируется</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="640"/>
+        <location filename="../../ui/MainWindow.cpp" line="649"/>
         <source>Windows options unavailable</source>
         <translation>Опции Windows недоступны</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="641"/>
+        <location filename="../../ui/MainWindow.cpp" line="650"/>
         <source>Windows modifications are disabled:
 %1
 
@@ -2403,17 +2424,17 @@ The image will be written without changes.</source>
 Образ будет записан без изменений.</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="643"/>
+        <location filename="../../ui/MainWindow.cpp" line="652"/>
         <source>Windows modifications disabled: %1</source>
         <translation>Модификации Windows отключены: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="652"/>
+        <location filename="../../ui/MainWindow.cpp" line="661"/>
         <source>Device is too small</source>
         <translation>Носитель слишком мал</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="653"/>
+        <location filename="../../ui/MainWindow.cpp" line="662"/>
         <source>The contents of this image may not fit on the selected device (about %1 needed, %2 available).
 
 Windows Setup will not be able to install Windows. Continue anyway?</source>
@@ -2422,56 +2443,56 @@ Windows Setup will not be able to install Windows. Continue anyway?</source>
 Установка Windows станет невозможной. Всё равно продолжить?</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="664"/>
+        <location filename="../../ui/MainWindow.cpp" line="673"/>
         <source>Windows customization cancelled</source>
         <translation>Настройка установки Windows отменена</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="680"/>
+        <location filename="../../ui/MainWindow.cpp" line="689"/>
         <source>Windows options</source>
         <translation>Опции Windows</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="681"/>
+        <location filename="../../ui/MainWindow.cpp" line="690"/>
         <source>Failed to prepare Windows modifications:
 %1</source>
         <translation>Не удалось подготовить модификации Windows:
 %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="696"/>
+        <location filename="../../ui/MainWindow.cpp" line="705"/>
         <source>Windows modifications: %1 action(s), about %2 reserved on the device</source>
         <translation>Модификации Windows: действий — %1, зарезервировано около %2</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="713"/>
+        <location filename="../../ui/MainWindow.cpp" line="722"/>
         <source>Job is incomplete: select an image and a device</source>
         <translation>Задание неполное: выберите образ и носитель</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="714"/>
+        <location filename="../../ui/MainWindow.cpp" line="723"/>
         <source>Job is incomplete: select a device</source>
         <translation>Задание неполное: выберите носитель</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="720"/>
+        <location filename="../../ui/MainWindow.cpp" line="729"/>
         <source>Write forbidden</source>
         <translation>Запись запрещена</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="721"/>
+        <location filename="../../ui/MainWindow.cpp" line="730"/>
         <source>Write to this device is forbidden:
 %1</source>
         <translation>Запись на этот носитель запрещена:
 %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="726"/>
+        <location filename="../../ui/MainWindow.cpp" line="735"/>
         <source>Confirm write</source>
         <translation>Подтверждение записи</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="727"/>
+        <location filename="../../ui/MainWindow.cpp" line="736"/>
         <source>Writing to this device requires confirmation:
 %1
 
@@ -2482,7 +2503,7 @@ Continue?</source>
 Продолжить?</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="739"/>
+        <location filename="../../ui/MainWindow.cpp" line="748"/>
         <source>The whole device %1 will be overwritten with %2.
 All data on it will be destroyed permanently.
 
@@ -2493,100 +2514,100 @@ Continue?</source>
 Продолжить?</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="755"/>
+        <location filename="../../ui/MainWindow.cpp" line="764"/>
         <source>CANCEL</source>
         <translation>ОТМЕНА</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="760"/>
+        <location filename="../../ui/MainWindow.cpp" line="769"/>
         <source>Starting write...</source>
         <translation>Начало записи...</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="762"/>
+        <location filename="../../ui/MainWindow.cpp" line="771"/>
         <source>Starting formatting of %1</source>
         <translation>Начало форматирования %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="764"/>
+        <location filename="../../ui/MainWindow.cpp" line="773"/>
         <source>Starting secure erase of %1 (%2)</source>
         <translation>Начало безопасного стирания %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="768"/>
+        <location filename="../../ui/MainWindow.cpp" line="777"/>
         <source>Starting write: %1 → %2</source>
         <translation>Начало записи: %1 → %2</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="780"/>
+        <location filename="../../ui/MainWindow.cpp" line="789"/>
         <source>Cancelling...</source>
         <translation>Отмена...</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="782"/>
+        <location filename="../../ui/MainWindow.cpp" line="791"/>
         <source>Cancelling write...</source>
         <translation>Отмена записи...</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="793"/>
+        <location filename="../../ui/MainWindow.cpp" line="802"/>
         <source>Write in progress</source>
         <translation>Идёт запись</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="794"/>
+        <location filename="../../ui/MainWindow.cpp" line="803"/>
         <source>A write is in progress. Cancel it and exit?
 The device may be left in an unusable state.</source>
         <translation>Идёт запись. Отменить её и выйти?
 Носитель может остаться в нерабочем состоянии.</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="840"/>
-        <location filename="../../ui/MainWindow.cpp" line="841"/>
+        <location filename="../../ui/MainWindow.cpp" line="849"/>
+        <location filename="../../ui/MainWindow.cpp" line="850"/>
         <source>Write cancelled</source>
         <translation>Запись отменена</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="843"/>
+        <location filename="../../ui/MainWindow.cpp" line="852"/>
         <source>Write failed: %1</source>
         <translation>Запись не удалась: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="846"/>
+        <location filename="../../ui/MainWindow.cpp" line="855"/>
         <source>Write completed successfully, written %1</source>
         <translation>Запись успешно завершена, записано %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="875"/>
+        <location filename="../../ui/MainWindow.cpp" line="884"/>
         <source>Save log</source>
         <translation>Сохранение журнала</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="876"/>
+        <location filename="../../ui/MainWindow.cpp" line="885"/>
         <source>Text files (*.txt);;All files (*)</source>
         <translation>Текстовые файлы (*.txt);;Все файлы (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="882"/>
+        <location filename="../../ui/MainWindow.cpp" line="891"/>
         <source>Save failed</source>
         <translation>Не удалось сохранить</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="885"/>
+        <location filename="../../ui/MainWindow.cpp" line="894"/>
         <source>Log saved: %1</source>
         <translation>Журнал сохранён: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="908"/>
+        <location filename="../../ui/MainWindow.cpp" line="917"/>
         <source>Select an image</source>
         <translation>Выберите образ</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1154"/>
+        <location filename="../../ui/MainWindow.cpp" line="1163"/>
         <source>ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte. Secure erase: the whole device is overwritten with zeros or random data.</source>
         <translation>ISO: образ распаковывается, носитель получает таблицу разделов и файловую систему. DD: образ копируется байт в байт. Безопасное стирание: весь носитель перезаписывается нулями или случайными данными.</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1181"/>
+        <location filename="../../ui/MainWindow.cpp" line="1190"/>
         <source>OPEN</source>
         <translation>ОТКРЫТЬ</translation>
     </message>
@@ -2697,51 +2718,67 @@ The device may be left in an unusable state.</source>
 <context>
     <name>lufus::Persistence</name>
     <message>
-        <location filename="../../core/Persistence.cpp" line="40"/>
-        <location filename="../../core/Persistence.cpp" line="80"/>
-        <location filename="../../core/Persistence.cpp" line="96"/>
+        <location filename="../../core/Persistence.cpp" line="70"/>
+        <location filename="../../core/Persistence.cpp" line="110"/>
+        <location filename="../../core/Persistence.cpp" line="126"/>
+        <location filename="../../core/Persistence.cpp" line="153"/>
         <source>Persistence creation cancelled</source>
         <translation>Создание постоянного хранилища отменено</translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="45"/>
+        <location filename="../../core/Persistence.cpp" line="75"/>
         <source>Persistence size is too small</source>
         <translation>Размер постоянного хранилища слишком мал</translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="52"/>
+        <location filename="../../core/Persistence.cpp" line="82"/>
         <source>Failed to create persistence file: %1</source>
         <translation>Не удалось создать файл постоянного хранилища: %1</translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="57"/>
+        <location filename="../../core/Persistence.cpp" line="87"/>
         <source>Failed to allocate persistence file: %1</source>
         <translation>Не удалось выделить место под файл постоянного хранилища: %1</translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="65"/>
+        <location filename="../../core/Persistence.cpp" line="95"/>
         <source>Created persistence file: %1</source>
         <translation>Файл постоянного хранилища создан: %1</translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="74"/>
+        <location filename="../../core/Persistence.cpp" line="104"/>
         <source>mkfs.ext4 not found: persistence cannot be formatted</source>
         <translation>mkfs.ext4 не найден: невозможно отформатировать постоянное хранилище</translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="88"/>
+        <location filename="../../core/Persistence.cpp" line="118"/>
         <source>Failed to start %1</source>
         <translation>Не удалось запустить %1</translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="102"/>
+        <location filename="../../core/Persistence.cpp" line="132"/>
         <source>Failed to format persistence file: %1</source>
         <translation>Не удалось отформатировать файл постоянного хранилища: %1</translation>
     </message>
     <message>
-        <location filename="../../core/Persistence.cpp" line="108"/>
+        <location filename="../../core/Persistence.cpp" line="138"/>
         <source>Persistence file ready: %1</source>
         <translation>Файл постоянного хранилища готов: %1</translation>
+    </message>
+    <message>
+        <location filename="../../core/Persistence.cpp" line="162"/>
+        <source>Failed to create persistence config: %1</source>
+        <translation>Не удалось создать конфигурацию persistence: %1</translation>
+    </message>
+    <message>
+        <location filename="../../core/Persistence.cpp" line="167"/>
+        <source>Failed to write persistence config: %1</source>
+        <translation>Не удалось записать конфигурацию persistence: %1</translation>
+    </message>
+    <message>
+        <location filename="../../core/Persistence.cpp" line="175"/>
+        <source>Created persistence config: %1</source>
+        <translation>Создана конфигурация persistence: %1</translation>
     </message>
 </context>
 <context>
@@ -2761,8 +2798,8 @@ The device may be left in an unusable state.</source>
     <message>
         <location filename="../../ui/PersistencePanel.cpp" line="60"/>
         <location filename="../../ui/PersistencePanel.cpp" line="109"/>
-        <source>Keep changes between sessions (Ubuntu, Linux Mint)</source>
-        <translation>Сохранять изменения между сеансами (Ubuntu, Linux Mint)</translation>
+        <source>Keep changes between sessions (Ubuntu, Linux Mint, Debian)</source>
+        <translation>Сохранять изменения между сеансами (Ubuntu, Linux Mint, Debian)</translation>
     </message>
 </context>
 <context>

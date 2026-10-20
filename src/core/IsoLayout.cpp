@@ -1,6 +1,7 @@
 #include "core/IsoLayout.h"
 
 #include "core/PartitionTable.h"
+#include "core/Persistence.h"
 
 #include <QCoreApplication>
 
@@ -118,7 +119,8 @@ IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
                                  const bool windowsIso,
                                  const bool linuxIso,
                                  const quint64 persistenceBytes,
-                                 const bool windowsInstallExceeds4GiB)
+                                 const bool windowsInstallExceeds4GiB,
+                                 const PersistenceKind persistenceKind)
 {
   IsoLayout layout;
   layout.scheme = scheme;
@@ -185,6 +187,12 @@ const bool needEsp = target == TargetSystem::Uefi;
   //    чтобы firmware нашёл EFI/BOOT/BOOTX64.EFI на любом FAT. ---
   const bool linuxOneVolume = needEsp && linuxIso;
 
+  //--- live-boot (Debian Live): persistence — это ОТДЕЛЬНЫЙ раздел с меткой
+  //    `persistence`, а не файл внутри контентного тома (casper). Поэтому
+  //    оставляем место под trailing ext4-раздел, уменьшая основной том. ---
+  const bool liveBootPersistence = linuxIso && persistenceKind == PersistenceKind::LiveBoot
+                                   && persistenceBytes >= Persistence::kMinBytes;
+
   if (needEsp && !windowsFat32OneVolume && !linuxOneVolume && !windowsNtfs) {
     //--- ESP получается больше: туда уходит только каталог EFI, но ФС нужна полноценная ---
     addPartition(QCoreApplication::translate("lufus::IsoLayoutPlanner", "ESP"), FileSystemKind::Fat32, kEspBytes, true, true, QStringLiteral("ESP"), true);
@@ -216,11 +224,18 @@ const quint64 reserved = scheme == PartitionScheme::Gpt
 
   //--- Для Windows/Linux в один том — раздел на весь диск (минус выравнивание/резерв),
   //    иначе — по размеру ISO + 10% запас, не более 95% диска. ---
+  //--- Для live-boot persistence резервируем хвост диска под отдельный раздел. ---
+  const quint64 persistencePartSectors = liveBootPersistence
+      ? PartitionTable::alignUp((persistenceBytes + kAlignment - 1) / sectorSize, alignmentSectors)
+      : 0;
   quint64 mainBytes;
   if (oneVolume) {
-    mainBytes = (layout.diskSectors - cursor - reserved) * sectorSize;
+    mainBytes = (layout.diskSectors - cursor - reserved - persistencePartSectors) * sectorSize;
   } else {
-    mainBytes = contentPartitionBytes(contentWithPersistence(isoBytes, persistenceBytes),
+    //--- live-boot persistence — отдельный раздел, поэтому в основной том её
+    //    байты не добавляем (иначе место резервируется дважды) ---
+    const quint64 mainPersistence = liveBootPersistence ? 0 : persistenceBytes;
+    mainBytes = contentPartitionBytes(contentWithPersistence(isoBytes, mainPersistence),
                                       qMax<quint64>(diskBytes, kAlignment),
                                       extraReserveBytes);
   }
@@ -241,6 +256,15 @@ const quint64 reserved = scheme == PartitionScheme::Gpt
   if (layout.partitions.isEmpty()) {
     layout.warnings << QCoreApplication::translate("lufus::IsoLayoutPlanner", "Device is too small for a partition holding the image contents");
     return layout;
+  }
+
+  //--- live-boot persistence: отдельный ext4-раздел с меткой `persistence` в
+  //    хвосте диска. live-boot ищет раздел по метке и читает из его корня
+  //    `persistence.conf`. ---
+  if (liveBootPersistence) {
+    addPartition(QCoreApplication::translate("lufus::IsoLayoutPlanner", "Persistence"),
+                 FileSystemKind::Ext4, persistenceBytes, false, false,
+                 Persistence::partitionLabel());
   }
 
   //--- UEFI:NTFS: маленький FAT-раздел с загрузчиком, который учит прошивку UEFI
@@ -299,7 +323,15 @@ const quint64 reserved = scheme == PartitionScheme::Gpt
                      "bootloader and the live system share the same volume");
   }
 
-  if (persistenceBytes > 0) {
+  if (persistenceBytes > 0 && persistenceKind == PersistenceKind::LiveBoot) {
+    layout.notes << QCoreApplication::translate("lufus::IsoLayoutPlanner",
+                     "Persistence partition: %1 (ext4 `persistence` partition, live-boot)")
+                     .arg(humanSize(persistenceBytes));
+    if (persistencePartSectors * sectorSize > diskBytes) {
+      layout.warnings << QCoreApplication::translate("lufus::IsoLayoutPlanner",
+                          "Persistence does not fit on the device together with the image: reduce its size");
+    }
+  } else if (persistenceBytes > 0) {
     layout.notes << QCoreApplication::translate("lufus::IsoLayoutPlanner",
                      "Persistence file: %1 (ext4 image `writable` inside the content partition)")
                      .arg(humanSize(persistenceBytes));

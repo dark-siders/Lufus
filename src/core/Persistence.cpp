@@ -20,7 +20,37 @@ quint64 Persistence::maxBytes(FileSystemKind kind)
 
 bool Persistence::isCasper(const QString &distroId)
 {
-  return distroId == QLatin1String("ubuntu");
+  return kindFor(distroId) == PersistenceKind::Casper;
+}
+
+PersistenceKind Persistence::kindFor(const QString &distroId)
+{
+  if (distroId == QLatin1String("ubuntu") || distroId == QLatin1String("mint")) {
+    return PersistenceKind::Casper;
+  }
+  if (distroId == QLatin1String("debian")) {
+    return PersistenceKind::LiveBoot;
+  }
+  return PersistenceKind::None;
+}
+
+QString Persistence::kernelToken(PersistenceKind kind)
+{
+  //--- casper читает `persistent`, live-boot — `persistence` ---
+  return kind == PersistenceKind::LiveBoot ? QStringLiteral("persistence")
+                                           : QStringLiteral("persistent");
+}
+
+const QString &Persistence::partitionLabel()
+{
+  static const QString label = QStringLiteral("persistence");
+  return label;
+}
+
+const QString &Persistence::liveBootConfigName()
+{
+  static const QString name = QStringLiteral("persistence.conf");
+  return name;
 }
 
 const QString &Persistence::storeFileName()
@@ -106,6 +136,43 @@ Persistence::Result Persistence::createStore(const QString &mountPoint, quint64 
 
   if (log) {
     log(QCoreApplication::translate("lufus::Persistence", "Persistence file ready: %1").arg(filePath));
+  }
+
+  result.ok = true;
+  return result;
+}
+
+Persistence::Result Persistence::prepareLiveBoot(const QString &mountPoint,
+                                                 const LogFn &log, const CancelFn &cancelled)
+{
+  Result result;
+
+  const auto isCancelled = [&cancelled]() { return cancelled != nullptr && cancelled(); };
+  if (isCancelled()) {
+    result.cancelled = true;
+    result.error = QCoreApplication::translate("lufus::Persistence", "Persistence creation cancelled");
+    return result;
+  }
+
+  //--- live-boot монтирует раздел с меткой `persistence` и читает из его корня
+  //    `persistence.conf`; строка `/ union` складывает весь корень через overlay ---
+  const QString filePath = QDir(mountPoint).filePath(liveBootConfigName());
+  QFile file(filePath);
+  if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    result.error = QCoreApplication::translate("lufus::Persistence", "Failed to create persistence config: %1")
+                       .arg(file.errorString());
+    return result;
+  }
+  if (file.write("/ union\n") < 0 || !file.flush()) {
+    result.error = QCoreApplication::translate("lufus::Persistence", "Failed to write persistence config: %1")
+                       .arg(file.errorString());
+    file.close();
+    return result;
+  }
+  file.close();
+
+  if (log) {
+    log(QCoreApplication::translate("lufus::Persistence", "Created persistence config: %1").arg(filePath));
   }
 
   result.ok = true;

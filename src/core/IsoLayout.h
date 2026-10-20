@@ -1,6 +1,7 @@
 //--- План разметки носителя для ISO-режима: разделы, размеры, предупреждения ---
 #pragma once
 
+#include "core/Persistence.h"
 #include "core/Types.h"
 
 #include <QString>
@@ -70,7 +71,8 @@ public:
                         bool windowsIso = false,
                         bool linuxIso = false,
                         quint64 persistenceBytes = 0,
-                        bool windowsInstallExceeds4GiB = false);
+                        bool windowsInstallExceeds4GiB = false,
+                        PersistenceKind persistenceKind = PersistenceKind::None);
 
   /// Сколько байт отдать разделу с содержимым: содержимое плюс запас
   /// Объём раздела с содержимым образа: сам образ, запас под ФС и хвост носителя

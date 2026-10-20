@@ -46,11 +46,15 @@ class TestPersistence : public QObject
 
 private slots:
   void isCasperRules();
+  void persistenceKindForDistro();
+  void kernelTokenPerKind();
   void maxBytesForFileSystem();
 
   void bootConfigAddsPersistentToken();
   void bootConfigAddsPersistentToTabbedLine();
+  void bootConfigAddsLiveBootToken();
   void bootConfigDoesNotDuplicatePersistent();
+  void bootConfigDoesNotTreatPersistenceAsPersistent();
   void bootConfigLeavesNonKernelLines();
   void bootConfigPatchesLabels();
 
@@ -58,6 +62,7 @@ private slots:
   void layoutWarnsWhenPersistenceDoesNotFit();
 
   void createsStoreWhenToolsAvailable();
+  void prepareLiveBootWritesConfig();
 };
 
 void TestPersistence::isCasperRules()
@@ -66,6 +71,71 @@ void TestPersistence::isCasperRules()
   QVERIFY(!Persistence::isCasper(QStringLiteral("fedora")));
   QVERIFY(!Persistence::isCasper(QStringLiteral("arch")));
   QVERIFY(!Persistence::isCasper(QString()));
+}
+
+void TestPersistence::persistenceKindForDistro()
+{
+  QCOMPARE(Persistence::kindFor(QStringLiteral("ubuntu")), PersistenceKind::Casper);
+  QCOMPARE(Persistence::kindFor(QStringLiteral("mint")), PersistenceKind::Casper);
+  QCOMPARE(Persistence::kindFor(QStringLiteral("debian")), PersistenceKind::LiveBoot);
+  QCOMPARE(Persistence::kindFor(QStringLiteral("fedora")), PersistenceKind::None);
+  QCOMPARE(Persistence::kindFor(QString()), PersistenceKind::None);
+}
+
+void TestPersistence::kernelTokenPerKind()
+{
+  QCOMPARE(Persistence::kernelToken(PersistenceKind::Casper), QStringLiteral("persistent"));
+  QCOMPARE(Persistence::kernelToken(PersistenceKind::LiveBoot), QStringLiteral("persistence"));
+}
+
+void TestPersistence::bootConfigAddsLiveBootToken()
+{
+  //--- Debian Live: параметр ядра `persistence`, а не `persistent` ---
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("boot/grub"))));
+  const QString cfgPath = dir.filePath(QStringLiteral("boot/grub/grub.cfg"));
+  QFile cfg(cfgPath);
+  QVERIFY(cfg.open(QIODevice::WriteOnly));
+  cfg.write("menuentry \"Debian Live\" {\n"
+            "\tlinux /live/vmlinuz-6.1 boot=live quiet splash ---\n"
+            "}\n");
+  cfg.close();
+
+  const BootConfigPatcher::Result result = BootConfigPatcher::patch(
+      dir.path(), QStringLiteral("DEBIAN"), QStringLiteral("DEBIAN"), nullptr,
+      Persistence::kernelToken(PersistenceKind::LiveBoot));
+  QCOMPARE(result.filesPatched, 1);
+
+  QFile patched(cfgPath);
+  QVERIFY(patched.open(QIODevice::ReadOnly));
+  const QString text = QString::fromUtf8(patched.readAll());
+  QVERIFY2(text.contains(QStringLiteral("splash persistence ---")), qPrintable(text));
+  QVERIFY2(!text.contains(QStringLiteral("persistent")), qPrintable(text));
+}
+
+void TestPersistence::bootConfigDoesNotTreatPersistenceAsPersistent()
+{
+  //--- casper-токен `persistent` не должен считаться уже вставленным, если
+  //    в строке стоит чужой токен `persistence` (и наоборот) ---
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString cfgPath = dir.filePath(QStringLiteral("syslinux.cfg"));
+  QFile cfg(cfgPath);
+  QVERIFY(cfg.open(QIODevice::WriteOnly));
+  cfg.write("append boot=live persistence quiet\n");
+  cfg.close();
+
+  const BootConfigPatcher::Result result = BootConfigPatcher::patch(
+      dir.path(), QStringLiteral("DEBIAN"), QStringLiteral("DEBIAN"), nullptr,
+      Persistence::kernelToken(PersistenceKind::Casper));
+  QCOMPARE(result.filesPatched, 1);
+
+  QFile file(cfgPath);
+  QVERIFY(file.open(QIODevice::ReadOnly));
+  const QString text = QString::fromLatin1(file.readAll());
+  //--- `persistence` — чужой токен, поэтому `persistent` всё равно дописывается ---
+  QVERIFY2(text.contains(QStringLiteral("persistence quiet persistent")), qPrintable(text));
 }
 
 void TestPersistence::maxBytesForFileSystem()
@@ -91,7 +161,7 @@ void TestPersistence::bootConfigAddsPersistentToken()
 
   const BootConfigPatcher::Result result = BootConfigPatcher::patch(
       dir.path(), QStringLiteral("UBUNTU"), QStringLiteral("UBUNTU"), nullptr,
-      /*addPersistent=*/true);
+      QStringLiteral("persistent"));
   QCOMPARE(result.filesPatched, 1);
 
   QFile patched(cfgPath);
@@ -118,7 +188,7 @@ void TestPersistence::bootConfigAddsPersistentToTabbedLine()
 
   const BootConfigPatcher::Result result = BootConfigPatcher::patch(
       dir.path(), QStringLiteral("Linux Mint 22.3"), QStringLiteral("LIVE"), nullptr,
-      /*addPersistent=*/true);
+      QStringLiteral("persistent"));
   QCOMPARE(result.filesPatched, 1);
 
   QFile patched(cfgPath);
@@ -139,7 +209,8 @@ void TestPersistence::bootConfigDoesNotDuplicatePersistent()
   cfg.close();
 
   const BootConfigPatcher::Result result = BootConfigPatcher::patch(
-      dir.path(), QStringLiteral("UBUNTU"), QStringLiteral("UBUNTU"), nullptr, true);
+      dir.path(), QStringLiteral("UBUNTU"), QStringLiteral("UBUNTU"), nullptr,
+      QStringLiteral("persistent"));
   QCOMPARE(result.filesPatched, 0);
 
   QFile file(cfgPath);
@@ -161,7 +232,8 @@ void TestPersistence::bootConfigLeavesNonKernelLines()
   cfg.close();
 
   const BootConfigPatcher::Result result = BootConfigPatcher::patch(
-      dir.path(), QStringLiteral("UBUNTU"), QStringLiteral("UBUNTU"), nullptr, true);
+      dir.path(), QStringLiteral("UBUNTU"), QStringLiteral("UBUNTU"), nullptr,
+      QStringLiteral("persistent"));
   QCOMPARE(result.filesPatched, 0);
   QVERIFY(QFileInfo(cfgPath).size() > 0);
 }
@@ -181,7 +253,8 @@ void TestPersistence::bootConfigPatchesLabels()
   cfg.close();
 
   const BootConfigPatcher::Result result = BootConfigPatcher::patch(
-      dir.path(), QStringLiteral("Fedora-KDE-Live-44"), QStringLiteral("FEDORA-LIVE"), nullptr, false);
+      dir.path(), QStringLiteral("Fedora-KDE-Live-44"), QStringLiteral("FEDORA-LIVE"), nullptr,
+      QString());
   QCOMPARE(result.filesPatched, 1);
 
   QFile patched(cfgPath);
@@ -237,6 +310,22 @@ void TestPersistence::createsStoreWhenToolsAvailable()
   const QString filePath = mount.filePath(Persistence::storeFileName());
   QVERIFY(QFile::exists(filePath));
   QCOMPARE(QFileInfo(filePath).size(), qint64(size));
+}
+
+void TestPersistence::prepareLiveBootWritesConfig()
+{
+  QTemporaryDir mount;
+  QVERIFY(mount.isValid());
+
+  const Persistence::Result result = Persistence::prepareLiveBoot(mount.path());
+  QVERIFY2(result.ok, qPrintable(result.error));
+
+  const QString confPath = mount.filePath(Persistence::liveBootConfigName());
+  QVERIFY(QFile::exists(confPath));
+  QFile conf(confPath);
+  QVERIFY(conf.open(QIODevice::ReadOnly));
+  const QString text = QString::fromLatin1(conf.readAll());
+  QVERIFY2(text.contains(QStringLiteral("/ union")), qPrintable(text));
 }
 
 QTEST_MAIN(TestPersistence)

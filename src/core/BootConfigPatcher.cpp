@@ -95,9 +95,8 @@ static bool isKernelLine(const QString &line)
   return false;
 }
 
-static bool hasPersistentToken(const QString &line)
+static bool hasOptionToken(const QString &line, const QString &token)
 {
-  static const QString token = QStringLiteral("persistent");
   int pos = 0;
   while (true) {
     const int found = line.indexOf(token, pos, Qt::CaseInsensitive);
@@ -114,15 +113,17 @@ static bool hasPersistentToken(const QString &line)
   }
 }
 
-//--- Дописывает `persistent` в командную строку ядра (перед разделителем `---`).
-//    Пропускает строки без ядра и уже содержащие токен ---
-static bool addPersistentOption(const QString &line, QString *patchedLine)
+//--- Дописывает токен persistence в командную строку ядра (перед разделителем
+//    `---`/`--`). Токен зависит от механизма: casper — `persistent`,
+//    live-boot — `persistence`. Пропускает строки без ядра и уже содержащие
+//    токен ---
+static bool addPersistentOption(const QString &line, const QString &token, QString *patchedLine)
 {
-  if (!isKernelLine(line) || hasPersistentToken(line)) {
+  if (token.isEmpty() || !isKernelLine(line) || hasOptionToken(line, token)) {
     return false;
   }
   //--- После аргументов может идти разделитель `---` (Ubuntu) или `--` (Mint):
-  //    токен ставим перед ним, чтобы casper прочитал его из командной строки ---
+  //    токен ставим перед ним, чтобы система прочитала его из командной строки ---
   int sepPos = -1;
   if (line.endsWith(QLatin1String("---"))) {
     sepPos = line.size() - 3;
@@ -134,22 +135,23 @@ static bool addPersistentOption(const QString &line, QString *patchedLine)
     *patchedLine = (before.endsWith(QLatin1Char(' ')) || before.endsWith(QLatin1Char('\t'))
                     ? before
                     : before + QLatin1Char(' '))
-                   + QStringLiteral("persistent ") + line.mid(sepPos);
+                   + token + QLatin1Char(' ') + line.mid(sepPos);
   } else {
-    *patchedLine = line + QStringLiteral(" persistent");
+    *patchedLine = line + QLatin1Char(' ') + token;
   }
   return true;
 }
 
 BootConfigPatcher::Result BootConfigPatcher::patch(const QString &rootDir, const QString &isoLabel,
                                                    const QString &mediaLabel, const LogFn &log,
-                                                   bool addPersistent)
+                                                   const QString &persistenceToken)
 {
   Result result;
   if (rootDir.isEmpty()) {
     return result;
   }
   const bool patchLabels = !isoLabel.isEmpty() && !mediaLabel.isEmpty() && isoLabel != mediaLabel;
+  const bool addPersistent = !persistenceToken.isEmpty();
 
   QDirIterator iterator(rootDir, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
   while (iterator.hasNext()) {
@@ -199,7 +201,7 @@ BootConfigPatcher::Result BootConfigPatcher::patch(const QString &rootDir, const
       if (addPersistent) {
         QString persistentLine;
         const QString source = changedLine ? patchedLine : line;
-        if (addPersistentOption(source, &persistentLine)) {
+        if (addPersistentOption(source, persistenceToken, &persistentLine)) {
           patchedLine = persistentLine;
           changedLine = true;
         }

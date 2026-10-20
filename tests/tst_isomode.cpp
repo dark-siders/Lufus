@@ -137,6 +137,7 @@ private slots:
   void planStartsFirstPartitionAfterReservedArea();
   void planRejectsTinyDisk();
   void planExt4WarnsAboutWindows();
+  void planLiveBootAddsPersistencePartition();
   void partitionPathUsesPForNvme();
   void tablesRoundTripForBothSchemes();
   void gptTypeGuidFollowsPartitionRole();
@@ -1192,6 +1193,44 @@ void TestIsoMode::planExt4WarnsAboutWindows()
                              8ull * 1024 * 1024 * 1024, 2ull * 1024 * 1024 * 1024, false, false);
   QVERIFY(layout.ok());
   QVERIFY(layout.warnings.join(QStringLiteral(" ")).contains(QStringLiteral("ext4")));
+}
+
+//--- live-boot (Debian Live): persistence — отдельный ext4-раздел с меткой
+//    `persistence` в хвосте диска; основной FAT32-том ужимается, чтобы не
+//    перекрыть его. Контентный том остаётся первым. ---
+void TestIsoMode::planLiveBootAddsPersistencePartition()
+{
+  const quint64 disk = 16ull * 1024 * 1024 * 1024;
+  const quint64 iso = 2ull * 1024 * 1024 * 1024;
+  const quint64 persistence = 2ull * 1024 * 1024 * 1024;
+
+  const IsoLayout layout = IsoLayoutPlanner::plan(
+      PartitionScheme::Gpt, TargetSystem::Uefi, FileSystemKind::Fat32, 4096, disk, iso, true, false,
+      0, QStringLiteral("DEBIAN"), false, /*linuxIso=*/true, persistence, false,
+      PersistenceKind::LiveBoot);
+  QVERIFY(layout.ok());
+  QCOMPARE(layout.partitions.size(), 2);
+
+  const PlannedPartition &content = layout.partitions.at(0);
+  QCOMPARE(content.kind, FileSystemKind::Fat32);
+  QVERIFY(content.wholeContent);
+
+  const PlannedPartition &persist = layout.partitions.at(1);
+  QCOMPARE(persist.kind, FileSystemKind::Ext4);
+  QCOMPARE(persist.label, Persistence::partitionLabel());
+  QVERIFY(!persist.extractContent);
+  QVERIFY(persist.sizeBytes >= persistence);
+
+  //--- Разделы не перекрываются и второй лежит за первым ---
+  QVERIFY(persist.firstLba >= content.firstLba + content.sectors);
+  QVERIFY(persist.firstLba + persist.sectors <= layout.diskSectors);
+
+  //--- casper-вариант для того же образа НЕ добавляет второго раздела ---
+  const IsoLayout casper = IsoLayoutPlanner::plan(
+      PartitionScheme::Gpt, TargetSystem::Uefi, FileSystemKind::Fat32, 4096, disk, iso, true, false,
+      0, QStringLiteral("MINT"), false, /*linuxIso=*/true, persistence, false,
+      PersistenceKind::Casper);
+  QCOMPARE(casper.partitions.size(), 1);
 }
 
 //--- Режим «Non bootable»: один раздел на весь диск под выбранную ФС, без образа,
