@@ -498,11 +498,40 @@ void MainWindow::applySelectedImage(const QString &fileName, bool logIt)
     log(LogLevel::Info, tr("Mode: %1").arg(writeModeName(currentMode())));
   }
 
+  //--- Инспектируем образ для предупреждений (squashfs > 4 ГБ и т.д.) ---
+  QApplication::setOverrideCursor(Qt::WaitCursor);
+  QString inspectError;
+  const IsoImageInfo isoInfo = IsoImage::inspect(m_imagePath, &inspectError);
+  QApplication::restoreOverrideCursor();
+
+  if (!inspectError.isEmpty()) {
+    log(LogLevel::Warning, tr("Could not inspect image: %1").arg(inspectError));
+  } else {
+    m_options->setIsoInfo(isoInfo);
+  }
+
   m_options->setActive(true);
-  updatePersistenceSupport();
+  updatePersistenceSupport(isoInfo);
   m_progress->setIdle(tr("Done"));
   reportCompatibility();
   applyStartButtonState();
+
+  //--- В BIOS режиме с squashfs > 4 ГБ: показываем диалог с предложением DD ---
+  if (isoInfo.hasLargeSquashfs && currentMode() == WriteMode::Iso
+      && m_options->target() == TargetSystem::Bios) {
+    QMessageBox::StandardButton btn = QMessageBox::question(
+        this, tr("Large squashfs detected"),
+        tr("This image contains a squashfs file larger than 4 GB (%1). "
+           "FAT32 cannot store files > 4 GB, so ISO mode in BIOS will fail.\n\n"
+           "Switch to DD mode instead?")
+           .arg(formatSize(isoInfo.maxFileSize)),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
+    if (btn == QMessageBox::Yes) {
+      m_bootCombo->setCurrentIndex(
+          m_bootCombo->findData(int(WriteMode::DdRaw)));
+      onBootModeChanged();
+    }
+  }
 }
 
 void MainWindow::onBootModeChanged()
@@ -572,7 +601,7 @@ void MainWindow::onBootModeChanged()
   reportCompatibility();
 }
 
-void MainWindow::updatePersistenceSupport()
+void MainWindow::updatePersistenceSupport(const IsoImageInfo &isoInfo)
 {
   if (m_imagePath.isEmpty() || currentMode() != WriteMode::Iso) {
     const WriteMode mode = currentMode();
@@ -590,10 +619,11 @@ void MainWindow::updatePersistenceSupport()
     return;
   }
 
-  //--- Детект читает каталог образа: на большом ISO это заметная пауза ---
-  QApplication::setOverrideCursor(Qt::WaitCursor);
-  const LiveImageInfo live = IsoImage::detectLive(m_imagePath);
-  QApplication::restoreOverrideCursor();
+  //--- Используем уже полученную информацию из isoInfo ---
+  LiveImageInfo live;
+  live.isLive = isoInfo.isLive;
+  live.distroId = isoInfo.distroId;
+  live.bootloader = isoInfo.bootloader;
 
   m_persistence->setActive(true);
   const PersistenceKind kind = live.isLive ? Persistence::kindFor(live.distroId)

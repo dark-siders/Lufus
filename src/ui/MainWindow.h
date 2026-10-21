@@ -3,6 +3,7 @@
 
 #include "core/DeviceEnumerator.h"
 #include "core/DeviceInfo.h"
+#include "core/IsoImage.h"
 #include "core/Job.h"
 #include "core/Persistence.h"
 #include "core/Progress.h"
@@ -84,7 +85,7 @@ private:
   /// false — запись не начинается: пользователь отказался или план не построен.
   bool prepareWindowsCustomization(WriteJob *job);
   /// Persistence доступен только для casper-образов; пересчитывает поддержку
-  void updatePersistenceSupport();
+  void updatePersistenceSupport(const IsoImageInfo &isoInfo = IsoImageInfo());
   /// Предел размера persistence по свободному месту на выбранном носителе
   void updatePersistenceLimits();
   void cancelWrite();

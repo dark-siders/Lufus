@@ -117,6 +117,28 @@
 
 ---
 
+### Большой squashfs (> 4 ГБ) — FAT32 limit
+
+Некоторые Linux Live-образы (в частности Kubuntu, а также Ubuntu/Mint с большим squashfs) содержат файл `casper/filesystem.squashfs` размером более 4 ГБ.
+
+**Проблема:** FAT32 не поддерживает файлы больше 4 ГБ. В ISO-режиме Linux Live для UEFI и BIOS **принудительно используется FAT32** (single-volume layout), чтобы загрузчик нашёл squashfs на том же разделе. Поэтому запись такого образа в ISO-режиме **упадёт** с ошибкой «File too large» (errno=27) при попытке распаковать squashfs.
+
+**Что делает lufus:**
+- При выборе образа автоматически сканирует его и обнаруживает squashfs > 4 ГБ
+- В панели «Image options» показывает **предупреждение** (оранжевый баннер):
+  - **BIOS:** «This image contains a squashfs file larger than 4 GB. FAT32 cannot store files > 4 GB. BIOS boot in ISO mode will fail. Recommended: use DD mode instead.» + кнопка **«Switch to DD mode»**
+  - **UEFI:** «This image contains a squashfs file larger than 4 GB. FAT32 cannot store files > 4 GB. Consider using NTFS filesystem for UEFI boot.» (предупреждение скрывается, если уже выбрана NTFS)
+- При выборе образа в BIOS-режиме: **модальный диалог** с предложением переключиться в DD-режим
+
+**Рекомендуемые решения:**
+1. **DD-режим** (побайтовая запись) — работает всегда, загрузка в BIOS и UEFI (если образ поддерживает)
+2. **UEFI + NTFS** — вручную выберите NTFS в списке ФС для UEFI-цели (требует UEFI-загрузчик в образе)
+3. **BIOS + DD** — единственный рабочий вариант для BIOS
+
+> **Примечание:** В Rufus для Windows `install.wim` > 4 ГБ делается авто-сплит на `.swm` части. Для Linux squashfs сплит не применяется (squashfs — это read-only образ файловой системы, его нельзя разбить на части без пересборки).
+
+---
+
 ## Windows-модификации (Windows 10/11)
 
 > **Протестировано:** Windows 11 24H2, 25H2, 26H2 (установка проходит полностью, обходы работают).

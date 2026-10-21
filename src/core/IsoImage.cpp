@@ -161,8 +161,9 @@ IsoImageInfo IsoImage::inspect(const QString &imagePath, QString *error)
 
   //--- Детект Linux Live: сканируем образ через libarchive на наличие LiveOS/, casper/,
   //    а также ищем root=live: в загрузочных конфигах (grub.cfg, isolinux.cfg).
-  //    Заодно определяем семейство дистрибутива и загрузчик (isolinux/syslinux/grub). ---
-  const LiveImageInfo live = IsoImage::detectLive(imagePath);
+  //    Заодно определяем семейство дистрибутива и загрузчик (isolinux/syslinux/grub).
+  //    Одновременно отслеживаем размеры файлов для детекта squashfs > 4 ГБ.
+  const LiveImageInfo live = IsoImage::detectLive(imagePath, &info);
   info.isLive = live.isLive;
   info.distroId = live.distroId;
   info.bootloader = live.bootloader;
@@ -244,12 +245,15 @@ void noteLivePath(const QString &pathLower, LiveImageInfo *info)
   }
 }
 
-/// Один проход по архиву: Live-признаки, семейство дистрибутива и загрузчик
-LiveImageInfo scanForLive(struct archive *a)
+/// Один проход по архиву: Live-признаки, семейство дистрибутива, загрузчик
+/// и отслеживание крупных файлов (squashfs > 4 ГБ и maxFileSize).
+LiveImageInfo scanForLive(struct archive *a, IsoImageInfo *isoInfo = nullptr)
 {
   LiveImageInfo info;
   struct archive_entry *entry;
   int r;
+
+  constexpr quint64 kFourGiB = 4ull * 1024 * 1024 * 1024;
 
   while ((r = archive_read_next_header(a, &entry)) == ARCHIVE_OK) {
     const char *path = archive_entry_pathname(entry);
@@ -259,6 +263,30 @@ LiveImageInfo scanForLive(struct archive *a)
 
     const QString lower = QString::fromUtf8(path).toLower();
     noteLivePath(lower, &info);
+
+    //--- Отслеживаем размеры файлов ---
+    const la_int64_t entrySize = archive_entry_size(entry);
+    if (entrySize > 0) {
+      const quint64 size = static_cast<quint64>(entrySize);
+      if (isoInfo != nullptr) {
+        if (size > isoInfo->maxFileSize) {
+          isoInfo->maxFileSize = size;
+          isoInfo->maxFilePath = QString::fromUtf8(path);
+        }
+        if (size > kFourGiB) {
+          isoInfo->largeFiles.append(qMakePair(QString::fromUtf8(path), size));
+        }
+      }
+      //--- Детектим squashfs > 4 ГБ ---
+      if (size > kFourGiB &&
+          (lower.endsWith(QLatin1String("filesystem.squashfs")) ||
+           lower.endsWith(QLatin1String("squashfs.img")) ||
+           lower.endsWith(QLatin1String("airootfs.sfs")))) {
+        if (isoInfo != nullptr) {
+          isoInfo->hasLargeSquashfs = true;
+        }
+      }
+    }
 
     //--- isolinux.bin: загрузочный сектор. Он же несёт версию Syslinux ---
     if (lower.endsWith(QLatin1String("isolinux.bin"))) {
@@ -301,7 +329,7 @@ LiveImageInfo scanForLive(struct archive *a)
 
 } // namespace
 
-LiveImageInfo IsoImage::detectLive(const QString &imagePath)
+LiveImageInfo IsoImage::detectLive(const QString &imagePath, IsoImageInfo *isoInfo)
 {
   LiveImageInfo info;
 
@@ -317,7 +345,7 @@ LiveImageInfo IsoImage::detectLive(const QString &imagePath)
     return info;
   }
 
-  info = scanForLive(a);
+  info = scanForLive(a, isoInfo);
 
   archive_read_close(a);
   archive_read_free(a);

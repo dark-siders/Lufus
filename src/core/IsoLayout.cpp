@@ -1,4 +1,5 @@
 #include "core/IsoLayout.h"
+#include "core/IsoImage.h"
 
 #include "core/PartitionTable.h"
 #include "core/Persistence.h"
@@ -95,32 +96,34 @@ quint64 IsoLayoutPlanner::contentPartitionBytes(quint64 isoBytes, quint64 diskBy
 }
 
 IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
-                                 const TargetSystem target,
-                                 const FileSystemKind mainFs,
-                                 const quint32 mainClusterSize,
-                                 const quint64 diskBytes,
-                                 const quint64 isoBytes,
-                                 const bool isoBootable,
-                                 const bool isoHybrid)
+                                  const TargetSystem target,
+                                  const FileSystemKind mainFs,
+                                  const quint32 mainClusterSize,
+                                  const quint64 diskBytes,
+                                  const quint64 isoBytes,
+                                  const bool isoBootable,
+                                  const bool isoHybrid,
+                                  const IsoImageInfo &isoInfo)
 {
-  return plan(scheme, target, mainFs, mainClusterSize, diskBytes, isoBytes, isoBootable, isoHybrid, 0);
+  return plan(scheme, target, mainFs, mainClusterSize, diskBytes, isoBytes, isoBootable, isoHybrid, 0, QString(), false, false, 0, false, PersistenceKind::None, isoInfo);
 }
 
 IsoLayout IsoLayoutPlanner::plan(const PartitionScheme scheme,
-                                 const TargetSystem target,
-                                 const FileSystemKind mainFs,
-                                 const quint32 mainClusterSize,
-                                 const quint64 diskBytes,
-                                 const quint64 isoBytes,
-                                 const bool isoBootable,
-                                 const bool isoHybrid,
-                                 const quint64 extraReserveBytes,
-                                 const QString &volumeLabel,
-                                 const bool windowsIso,
-                                 const bool linuxIso,
-                                 const quint64 persistenceBytes,
-                                 const bool windowsInstallExceeds4GiB,
-                                 const PersistenceKind persistenceKind)
+                                  const TargetSystem target,
+                                  const FileSystemKind mainFs,
+                                  const quint32 mainClusterSize,
+                                  const quint64 diskBytes,
+                                  const quint64 isoBytes,
+                                  const bool isoBootable,
+                                  const bool isoHybrid,
+                                  const quint64 extraReserveBytes,
+                                  const QString &volumeLabel,
+                                  const bool windowsIso,
+                                  const bool linuxIso,
+                                  const quint64 persistenceBytes,
+                                  const bool windowsInstallExceeds4GiB,
+                                  const PersistenceKind persistenceKind,
+                                  const IsoImageInfo &isoInfo)
 {
   IsoLayout layout;
   layout.scheme = scheme;
@@ -321,6 +324,27 @@ const quint64 reserved = scheme == PartitionScheme::Gpt
     layout.notes << QCoreApplication::translate("lufus::IsoLayoutPlanner",
                      "Linux Live image: using FAT32 so that the Syslinux BIOS "
                      "bootloader and the live system share the same volume");
+  }
+
+  //--- Предупреждение: squashfs > 4 ГБ на FAT32 невозможен ---
+  //    В BIOS-режиме Linux Live форсится FAT32 (forceFat32), поэтому запись
+  //    упадёт. В UEFI можно использовать NTFS.
+  const bool linuxLargeSquashfs = linuxIso && isoInfo.hasLargeSquashfs;
+  if (linuxLargeSquashfs) {
+    if (target == TargetSystem::Bios) {
+      layout.warnings << QCoreApplication::translate("lufus::IsoLayoutPlanner",
+              "This image contains a squashfs file larger than 4 GB (%1). "
+              "FAT32 cannot store files > 4 GB. "
+              "BIOS boot in ISO mode will fail. "
+              "Recommended: use DD mode instead.")
+              .arg(humanSize(isoInfo.maxFileSize));
+    } else {
+      layout.warnings << QCoreApplication::translate("lufus::IsoLayoutPlanner",
+              "This image contains a squashfs file larger than 4 GB (%1). "
+              "FAT32 cannot store files > 4 GB. "
+              "Consider using NTFS filesystem for UEFI boot.")
+              .arg(humanSize(isoInfo.maxFileSize));
+    }
   }
 
   if (persistenceBytes > 0 && persistenceKind == PersistenceKind::LiveBoot) {

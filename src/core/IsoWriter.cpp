@@ -732,7 +732,8 @@ IsoWriter::Result IsoWriter::run(const WriteJob &job, const ProgressFn &progress
                                             job.isWindows, isoInfo.isLive, job.persistenceBytes,
                                             job.windowsInstallExceeds4GiB,
                                             isoInfo.isLive ? Persistence::kindFor(isoInfo.distroId)
-                                                           : PersistenceKind::None);
+                                                           : PersistenceKind::None,
+                                            isoInfo);
   result.layout = layout;
   for (const QString &note : layout.notes) {
     step(5, WriteStage::Analysing, note);

@@ -3,6 +3,7 @@
 
 #include "core/Persistence.h"
 #include "core/Types.h"
+#include "core/IsoImage.h"
 
 #include <QString>
 #include <QStringList>
@@ -49,6 +50,7 @@ class IsoLayoutPlanner {
 public:
   /// Расчёт плана под образ, схему и целевую систему
   /// diskBytes — реальный размер носителя; isoBytes — объём содержимого образа
+  /// isoInfo — информация об образе (для предупреждений о squashfs > 4 ГБ и т.д.)
   static IsoLayout plan(const PartitionScheme scheme,
                         const TargetSystem target,
                         const FileSystemKind mainFs,
@@ -56,7 +58,8 @@ public:
                         quint64 diskBytes,
                         quint64 isoBytes,
                         bool isoBootable,
-                        bool isoHybrid);
+                        bool isoHybrid,
+                        const IsoImageInfo &isoInfo = IsoImageInfo());
 
   static IsoLayout plan(const PartitionScheme scheme,
                         const TargetSystem target,
@@ -72,7 +75,8 @@ public:
                         bool linuxIso = false,
                         quint64 persistenceBytes = 0,
                         bool windowsInstallExceeds4GiB = false,
-                        PersistenceKind persistenceKind = PersistenceKind::None);
+                        PersistenceKind persistenceKind = PersistenceKind::None,
+                        const IsoImageInfo &isoInfo = IsoImageInfo());
 
   /// Сколько байт отдать разделу с содержимым: содержимое плюс запас
   /// Объём раздела с содержимым образа: сам образ, запас под ФС и хвост носителя

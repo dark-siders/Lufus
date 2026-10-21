@@ -2,6 +2,8 @@
 #pragma once
 
 #include <QString>
+#include <QList>
+#include <QPair>
 
 namespace lufus {
 
@@ -20,6 +22,10 @@ struct IsoImageInfo {
   bool isLive = false;           ///< Linux Live-образ (Fedora, Ubuntu, openSUSE, Arch и др.)
   QString distroId;              ///< Семейство дистрибутива: fedora, ubuntu, arch, opensuse, nixos…
   QString bootloader;            ///< Найденный загрузчик: isolinux, syslinux, grub
+  quint64 maxFileSize = 0;       ///< Максимальный размер файла в образе
+  QString maxFilePath;           ///< Путь к максимальному файлу
+  QList<QPair<QString, quint64>> largeFiles;  ///< Файлы > 4 ГБ (путь, размер)
+  bool hasLargeSquashfs = false; ///< Есть squashfs > 4 ГБ (casper/filesystem.squashfs, live/filesystem.squashfs, liveos/squashfs.img)
 };
 
 /// Результат сканирования образа на признаки Linux Live и его загрузчика
@@ -41,7 +47,8 @@ public:
   static quint64 contentBytes(const IsoImageInfo &info);
 
   /// Детект Linux Live-образа вместе с семейством дистрибутива и загрузчиком
-  static LiveImageInfo detectLive(const QString &imagePath);
+  /// Если передан isoInfo, также заполняет maxFileSize, largeFiles, hasLargeSquashfs
+  static LiveImageInfo detectLive(const QString &imagePath, IsoImageInfo *isoInfo = nullptr);
 };
 
 } // namespace lufus

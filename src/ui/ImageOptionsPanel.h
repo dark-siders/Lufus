@@ -2,6 +2,7 @@
 #pragma once
 
 #include "core/Types.h"
+#include "core/IsoImage.h"
 
 #include <QWidget>
 
@@ -10,6 +11,7 @@ class QCheckBox;
 class QLabel;
 class QLineEdit;
 class QToolButton;
+class QPushButton;
 
 namespace lufus {
 
@@ -42,17 +44,24 @@ public:
   /// Предупреждение о совместимости текущей комбинации, пустая строка — всё в порядке
   QString compatibilityWarning() const;
 
+  /// Установить информацию об образе ISO для показа предупреждений
+  /// (squashfs > 4 ГБ и т.д.)
+  void setIsoInfo(const IsoImageInfo &info);
+
   /// Обновить все надписи после смены языка интерфейса
   void retranslate();
 
 Q_SIGNALS:
   void optionsChanged();
+  /// Пользователь запросил переключение в DD-режим (для squashfs > 4 ГБ в BIOS)
+  void switchToDdModeRequested();
 
 private:
   void rebuildClusterSizes();
   void fillFileSystems();
   void updateLabelLimit();
   void showInfo(const QString &text);
+  void updateLargeSquashfsWarning();
 
   QLabel *m_optionsCaption = nullptr;
   QLabel *m_schemeCaption = nullptr;
@@ -68,11 +77,14 @@ private:
   QToolButton *m_labelInfo = nullptr;
   QLineEdit *m_labelEdit = nullptr;
   QCheckBox *m_extendedLabelCheck = nullptr;
+  QLabel *m_warningLabel = nullptr;           ///< Предупреждение о squashfs > 4 ГБ
+  QPushButton *m_switchToDdButton = nullptr;  ///< Кнопка «Переключить в DD-режим»
 
   bool m_active = false;
   bool m_ddMode = false;
   bool m_formatMode = false;
   bool m_extendedLabelAvailable = true;
+  IsoImageInfo m_isoInfo;  ///< Информация об образе для предупреждений
 };
 
 } // namespace lufus

@@ -1,4 +1,5 @@
 #include "ui/ImageOptionsPanel.h"
+#include "core/Types.h"
 
 #include <QComboBox>
 #include <QCheckBox>
@@ -8,6 +9,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -77,6 +79,18 @@ ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
       tr("Adds autorun.inf and a volume icon to the root of the drive so Windows "
          "Explorer shows the label and the icon"));
 
+  //--- Предупреждение о squashfs > 4 ГБ и кнопка переключения в DD-режим ---
+  m_warningLabel = new QLabel(this);
+  m_warningLabel->setWordWrap(true);
+  m_warningLabel->setStyleSheet(
+      QStringLiteral("QLabel { color: #ff9800; background: #fff3e0; padding: 6px; border-radius: 4px; }"));
+  m_warningLabel->setVisible(false);
+
+  m_switchToDdButton = new QPushButton(tr("Switch to DD mode"), this);
+  m_switchToDdButton->setVisible(false);
+  connect(m_switchToDdButton, &QPushButton::clicked, this,
+          &ImageOptionsPanel::switchToDdModeRequested);
+
   auto *grid = new QGridLayout;
   grid->setContentsMargins(0, 0, 0, 0);
   grid->setHorizontalSpacing(8);
@@ -111,6 +125,9 @@ ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
   layout->addWidget(m_optionsCaption);
   layout->addLayout(grid);
   layout->addSpacing(4);
+  layout->addWidget(m_warningLabel);       // Предупреждение о squashfs > 4 ГБ
+  layout->addWidget(m_switchToDdButton);   // Кнопка переключения в DD
+  layout->addSpacing(4);
   layout->addWidget(m_labelCaption);
   layout->addLayout(labelRow);
   layout->addWidget(m_labelEdit);
@@ -128,6 +145,7 @@ ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
   connect(m_fileSystemCombo, &QComboBox::currentIndexChanged, this, [this]() {
     rebuildClusterSizes();
     updateLabelLimit();
+    updateLargeSquashfsWarning();
     Q_EMIT optionsChanged();
   });
   connect(m_clusterCombo, &QComboBox::currentIndexChanged, this, &ImageOptionsPanel::optionsChanged);
@@ -309,6 +327,7 @@ void ImageOptionsPanel::retranslate()
   m_clusterCaption->setText(tr("Cluster size:"));
   m_labelCaption->setText(tr("New volume label:"));
   m_extendedLabelCheck->setText(tr("Create extended label and icon files (autorun.inf)"));
+  m_switchToDdButton->setText(tr("Switch to DD mode"));
 
   m_schemeCombo->setToolTip(tr("MBR compatible with BIOS and UEFI, GPT only with UEFI"));
   m_targetCombo->setToolTip(tr("Target system for written media"));
@@ -357,6 +376,57 @@ void ImageOptionsPanel::retranslate()
   index = m_clusterCombo->findData(cluster);
   if (index >= 0) {
     m_clusterCombo->setCurrentIndex(index);
+  }
+
+  updateLargeSquashfsWarning();
+}
+
+void ImageOptionsPanel::setIsoInfo(const IsoImageInfo &info)
+{
+  m_isoInfo = info;
+  updateLargeSquashfsWarning();
+}
+
+void ImageOptionsPanel::updateLargeSquashfsWarning()
+{
+  // Показываем предупреждение только если:
+  // 1. Образ имеет большой squashfs
+  // 2. Не в режиме DD (в DD режиме предупреждение не актуально)
+  // 3. Панель активна
+  if (!m_isoInfo.hasLargeSquashfs || m_ddMode || !m_active) {
+    m_warningLabel->setVisible(false);
+    m_switchToDdButton->setVisible(false);
+    return;
+  }
+
+  const TargetSystem currentTarget = target();
+  const FileSystemKind currentFs = fileSystem();
+
+  if (currentTarget == TargetSystem::Bios) {
+    // В BIOS режиме: показываем сильное предупреждение и кнопку переключения в DD
+    m_warningLabel->setText(tr(
+        "⚠ This image contains a squashfs file larger than 4 GB (%1). "
+        "FAT32 cannot store files > 4 GB. "
+        "BIOS boot in ISO mode will fail. "
+        "Recommended: use DD mode instead.")
+        .arg(formatSize(m_isoInfo.maxFileSize)));
+    m_warningLabel->setVisible(true);
+    m_switchToDdButton->setVisible(true);
+  } else {
+    // В UEFI режиме: показываем предупреждение, но не принуждаем к DD
+    m_warningLabel->setText(tr(
+        "⚠ This image contains a squashfs file larger than 4 GB (%1). "
+        "FAT32 cannot store files > 4 GB. "
+        "Consider using NTFS filesystem for UEFI boot.")
+        .arg(formatSize(m_isoInfo.maxFileSize)));
+    m_warningLabel->setVisible(true);
+    m_switchToDdButton->setVisible(false);
+  }
+
+  // Если выбрана NTFS в UEFI — предупреждение можно скрыть (пользователь уже выбрал правильно)
+  if (currentTarget == TargetSystem::Uefi && currentFs == FileSystemKind::Ntfs) {
+    m_warningLabel->setVisible(false);
+    m_switchToDdButton->setVisible(false);
   }
 }
 
