@@ -1,0 +1,512 @@
+# План реализации: Windows To Go
+
+Дата: 2026-10-21. Статус: **решения согласованы, ведётся только документация;
+реализация не начата** (решение владельца: сначала документация).
+
+Нативный аналог Rufus для Linux: запись ISO/IMG на USB, схема MBR/GPT, BIOS/UEFI,
+ФС FAT32/NTFS/ext4/exFAT, проверка на битые блоки. Компоновка Rufus 1:1, но
+иконка/лого/название свои (проект не связан с Rufus/Aibo, чужие товарные знаки не
+используются).
+
+**Windows To Go** — перенос установленной Windows 10/11 на USB-носитель: носитель
+загружается как полноценная система, с которой можно работать на любом железе.
+В Rufus это отдельный режим, в lufus его пока нет.
+
+---
+
+## 1. Границы MVP
+
+### Входит
+
+- Отдельный режим записи `Windows To Go` рядом с `ISO` / `DD-RAW` / `Non bootable` /
+  `Безопасное стирание`.
+- Только **GPT + UEFI**. Схема/цель фиксированы, выбор в UI отключается.
+- Источник: ISO с установочным носителем Windows (`sources/install.wim` или
+  `sources/install.esd`). Дополнительно — файл `.wim`/`.esd`, выбранный напрямую.
+- Выбор редакции Windows (индекс образа в WIM) через комбобокс в UI.
+- Разметка: раздел 1 — ESP (FAT32, 300 МиБ), раздел 2 — NTFS на остаток носителя.
+- Применение WIM **на несмонтированный** NTFS-раздел (`wimlib-imagex apply`).
+- Файлы загрузчика: `EFI/Microsoft/Boot/` (bootmgfw.efi, шрифты, `BCD`),
+  `EFI/BOOT/bootx64.efi`.
+- Собственный BCD, собираемый утилитой `hivexsh` из вендоренного шаблона.
+- Обязательные предупреждения: носитель будет стёрт, требуется ≥ 32 ГиБ,
+  режим работает только с установочным носителем Windows.
+
+### Не входит
+
+- BIOS/MBR для Windows To Go.
+- Windows To Go поверх существующей установки (только чистый носитель).
+- Драйверы, `san`-политика, привязка к конкретной версии Windows.
+- Recovery-раздел WinRE, `memtest`, полный набор объектов BCD из BCD-SYS.
+- Полный паритет с Rufus по WTG (в Rufus есть выбор редакции, шифрование и пр.).
+- Полное покрытие аппаратными прогонами в CI (невозможно физически).
+
+---
+
+## 2. Зафиксированные решения
+
+| Вопрос | Решение |
+|---|---|
+| Стек | C++17 + Qt 6 Widgets, без QML (как и весь проект) |
+| BCD | `hivexsh` + вендоренный бинарный шаблон `BCD-NEW`; Perl (`hivexregedit`) и bash не используются |
+| Apply WIM | `wimlib-imagex apply` на **несмонтированный** NTFS-раздел |
+| Редакция Windows | комбобокс в UI, список из `WimTool::listImages` |
+| Размер ESP | фиксированно 300 МиБ |
+| Привилегии | `pkexec` + polkit-action, задание — JSON через stdin (как у остальных режимов) |
+| Оболочка | только `QProcess` со списком аргументов, никакого `sh -c` |
+| Отмена | `CancelFn` + убийство дочерних процессов, как в ISO/DD/Erase |
+| Зависимости | `hivex` (утилита `hivexsh`): nixpkgs `hivex`, Debian `libhivex-bin` |
+
+---
+
+## 3. Что выяснено при исследовании
+
+### 3.1 BCD-SYS — устройство BCD
+
+Источник: <https://github.com/jpz4085/BCD-SYS> (GPL-3.0), проверенный на железе
+референс. Полный BCD собирается **одним скриптом `hivexsh`** — Perl-утилита
+`hivexregedit` и слияние `.reg` не обязательны:
+
+```sh
+hivexsh -w <hive> -f <script>     # запись в hive, -f — выполнить скрипт
+```
+
+Поддерживаемые команды скрипта: `cd`, `add`, `setval`, `del`, `lsval`, `commit`,
+`unload`. Форматы значений: `hex:3:…` (3 байта), `hex:7:…` (7 байт),
+`dword:0x…`, `string:…`.
+
+Состав BCD для Windows To Go (объекты и элементы):
+
+| Объект | GUID | Назначение |
+|---|---|---|
+| Windows Boot Manager | `{9dea862c-5cdd-4e70-acc1-f32b344d4795}` | Точка входа, список загрузчиков |
+| Windows Boot Loader | генерируемый | Собственно Windows |
+| Windows Resume Application | генерируемый | Загрузка гибернации (опционально) |
+| Windows Memory Diagnostic | `{b2721d73-1db4-4c62-bf78-c548a880142d}` | В шаблоне BCD-NEW, в MVP не трогаем |
+
+Ключевые элементы загрузчика Windows: `11000001` (device), `12000002`
+(`\Windows\system32\winload.efi`), `12000004` (имя), `12000005` (язык),
+`14000006` (display order), `21000001` (device path), `22000002` (`\Windows`),
+`23000003` (resume object), `16000060`, `17000077`, `25000020`, `250000c2`.
+
+### 3.2 Device-element (элементы `11000001` / `21000001`)
+
+Формат BCD-SYS (`Linux/update_device.sh`) для физического GPT-устройства —
+ровно **92 байта**:
+
+```
+смещение  длина  содержимое
+   0        16   нули
+  16         8   06 00 00 00 00 00 00 00
+  24         8   48 00 00 00 00 00 00 00
+  32        16   GUID раздела (mixed-endian, как в GPT)
+  48         4   нули
+  52         4   байт схемы: 00 = GPT, затем три нулевых байта
+  56        16   GUID диска (mixed-endian, как в GPT)
+  72        20   нули
+```
+
+Порядок байт GUID в BCD совпадает с порядком хранения в GPT: первые три
+32-битных поля — little-endian, последние два — big-endian. Значит, в BCD
+подставляются **те же GUID**, что lufus пишет в таблицу разделов, — ничего
+читать с носителя не нужно.
+
+### 3.3 Apply WIM: почему нельзя «в смонтированный каталог»
+
+`wimlib-imagex apply <wim> <index> <dest>` умеет писать прямо в raw-устройство
+NTFS (wimlib ≥ 1.13, libntfs-3g). При применении в смонтированный каталог теряются
+ACL и junctions, из-за чего установка Windows уходит в бесконечный цикл OOBE —
+это подтверждено референсом <https://github.com/langstsr-web/wintogo-creator>
+(проверен на железе) и в самом BCD-SYS. Поэтому: раздел **не монтируется** на
+этапе apply.
+
+### 3.4 Файлы загрузчика
+
+Из применённого WIM (`\Windows\Boot\`) на ESP копируются:
+
+```
+Windows\Boot\EFI\*   →  EFI\Microsoft\Boot\        (bootmgfw.efi и др.)
+Windows\Boot\Fonts\  →  EFI\Microsoft\Boot\Fonts\
+bootmgfw.efi         →  EFI\BOOT\bootx64.efi       (fallback removable media)
+```
+
+Собственный BCD: `EFI\Microsoft\Boot\BCD`.
+
+### 3.5 Доступность зависимости
+
+`hivex` есть в закреплённых nixpkgs репозитория (`hivex-1.3.24`). В Debian
+это пакет `libhivex-bin` (только `hivexsh`; Perl-инструмент `hivexregedit`
+живёт в отдельном пакете `libwin-hivex-perl` и нам не нужен).
+
+### 3.6 Эмпирическая проверка: что внутри шаблона и как работает `hivexsh`
+
+Проверено на реальном бинарнике `hivex-1.3.24` (сборка из закреплённого nixpkgs)
+на файле `Templates/BCD-NEW` из BCD-SYS.
+
+**Шаблон `BCD-NEW` (8192 Б) почти пуст.** Разбор через `hivexml`:
+
+```
+NewStoreRoot (root)
+├── Description
+│   └── KeyName = "BCD00000001"   (строка)
+└── Objects                      (пусто)
+```
+
+То есть объектов BCD в шаблоне **нет** — они появляются после слияния
+`Templates/winload.reg` утилитой `hivexregedit --merge --prefix BCD00000001`.
+Справедливости ради: имя корня остаётся `NewStoreRoot` (префикс reg-файла
+сопоставляется с корнем hive), и такой BCD-BCD-SYS использует в production —
+Windows такой корень принимает.
+
+**Вывод для lufus:** объекты BCD создаёт **наш** скрипт, а не reg-merge.
+Значит, в шаблон скрипта переносится содержимое `winload.reg` целиком — как
+минимум объекты WBM и загрузчика Windows (см. §3.1), а для полного паритета
+также memory tester и firmware-объекты.
+
+**Флаги `hivexsh`:** `hivexsh [-dfwu] [hivefile]`
+
+| Флаг | Смысл |
+|---|---|
+| `-w` | Разрешить запись (иначе `commit` не работает) |
+| `-f file` | Читать команды из файла, а не из stdin |
+| `-d` | Отладочный вывод |
+| `-u` | Терпеть повреждения hive (не нужен) |
+
+Эталонный вызов BCD-SYS: `hivexsh -w <hive> -f <script>`.
+
+**Семантика команд (из man page `hivexsh(1)`):**
+
+- `add name` — создать подключ; **если подключ уже существует — команда
+  падает**. Для замены: `cd name`, затем `del`.
+- `cd path` — путь в стиле Windows через `\`, `\` — корень hive, `cd ..` —
+  родитель, имена узлов регистронезависимы, `cd \` имеет особенность readline
+  (лучше не использовать, а писать абсолютные пути).
+- `setval nrvals` — **заменяет все** значения узла, читает `2 * nrvals` строк
+  (имя значения, затем значение).
+- `del` — удалить текущий узел и перейти на уровень вверх.
+- `commit [newfile]` — записать изменения (только с `-w`).
+- Форматы значений: `string:…` (тип 1, только 7-битный ASCII), `expandstring:…`,
+  `dword:0x…` (тип 4), `qword:0x…`, `hex:<тип>:<байты>` — универсальный
+  способ; тип 7 = `REG_MULTI_SZ`.
+
+**Структура эталонного BCD после reg-merge** (разбор `hivexml`):
+
+| Объект | `Description/Type` | Элементы |
+|---|---|---|
+| `{9dea862c-5cdd-4e70-acc1-f32b344d4795}` — Windows Boot Manager | `0x10100002` | 11000001, 12000004, 12000005, 14000006, 23000003, 23000006, 24000001, 24000010, 25000004 |
+| `{b2721d73-1db4-4c62-bf78-c548a880142d}` — Windows Memory Diagnostic | `0x10200005` | 11000001, 12000002, 12000004, 12000005, 14000006, 1600000b |
+| `{0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}` | `0x20100000` | 16000020 |
+| `{1afa9c49-16ab-4a5c-901b-212802da9460}` | `0x20200004` | 14000006 |
+| `{4636856e-540f-4170-a130-a84776f4c654}` | `0x20100000` | 15000011 |
+| `{5189b25c-5558-4bf2-bca4-289b11bd29e2}` | `0x20100000` | — |
+| `{6efb52bf-1766-41db-a6b3-0ee5eff72bd7}` | `0x20200003` | 14000006 |
+| `{7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}` | `0x20100000` | 14000006 |
+| `{7ff607e0-4395-11db-b0de-0800200c9a66}` | `0x20200003` | 250000f3, 250000f4, 250000f5 |
+
+Для MVP (только UEFI) обязательны **WBM** и **Windows Boot Loader**; объект
+Windows Resume Application создаётся по эталону BCD-SYS, а остальные
+(firmware-объекты для BIOS и других платформ) в MVP не нужны.
+
+**Значения-особенности:**
+
+- `14000006` (display order) и `24000010` — `REG_MULTI_SZ` (тип 7) со списком
+  GUID в фигурных скобках в UTF-16LE; переносятся из BCD-SYS побайтно.
+- `24000001` (порядок загрузчиков в WBM) — `REG_MULTI_SZ` с GUID загрузчика
+  Windows; формируется нами: `{<guid>}` в UTF-16LE + завершающий `00 00`.
+- `25000004` (таймаут меню загрузки) — двоичное `1e,00,00,00,00,00,00,00`
+  (30 секунд).
+- `23000003` / `23000006` — GUID загрузчика и объекта resume в фигурных скобках
+  (строки).
+
+**Идемпотентность:** `add` падает на существующем ключе, поэтому скрипт
+рассчитан на свежую копию шаблона (мы всегда делаем `cp BCD-NEW` в
+временный файл перед правкой) и не требует повторного применения.
+
+---
+
+## 4. Архитектура
+
+### 4.1 Поток
+
+```
+GUI: выбор образа (ISO) → режим «Windows To Go»
+  └─ фоновая задача: найти sources/install.wim|esd
+     → извлечь файл в staging → wimlib-imagex info --xml
+     → комбобокс «Редакция» (index + DISPLAYNAME/DISPLAYDESCRIPTION)
+  └─ START → подтверждения (стереть носитель, ≥32 ГиБ) → job JSON → pkexec
+
+Worker (root):
+  1. ревалидация: SystemDiskFilter, S_ISBLK, сверка rdev, размер ≥ 32 ГиБ,
+     размер ≥ contentSize + ESP + запас
+  2. WIM: stagedWimPath валиден → используем, иначе извлекаем сами
+  3. wimlib-imagex info → проверяем, что выбранный индекс существует
+     (иначе стоп ДО записи на носитель)
+  4. GPT: ESP (FAT32, 300 Миб, ESP-GUID) + NTFS (Basic Data)
+  5. mkfs.vfat + mkfs.ntfs
+  6. wimlib-imagex apply <wim> <index> /dev/sdX2   (без монтирования)
+  7. монтируем NTFS → копируем Windows\Boot\EFI и Fonts на ESP
+  8. BCD: BcdBuilder → hivexsh → EFI\Microsoft\Boot\BCD
+  9. лёгкая проверка: перечитывание GPT + наличие BCD и bootmgfw.efi на ESP
+```
+
+### 4.2 Что переиспользуем из существующего кода
+
+| Что | Откуда |
+|---|---|
+| Запись в блочное устройство с `S_ISBLK`/`O_NOFOLLOW`/сверкой rdev | `IsoWriter::writeAt` (public static) |
+| Сборка GPT и резервной копии | `PartitionTable::buildGpt` / `buildGptBackup`, type-GUID через `gptTypeGuidFor` |
+| Форматирование (FAT32, NTFS) | `FilesystemFormatter::run` |
+| Монтирование/размонтирование | `MountGuard` |
+| Список образов WIM | `WimTool::listImages` (`info --xml`) |
+| Распаковка образа | `IsoExtractor` (libarchive, fallback 7z для UDF) |
+| Отмена записи с очисткой | `IsoWriter::cleanupCancelledWrite` (public static) |
+| Защита носителей | `SystemDiskFilter` |
+| Поток и привилегии | `RootAuthority` + `main.cpp --worker-path` |
+
+`IsoWriter` при этом **не расширяется** — вся новая логика в отдельном модуле.
+
+### 4.3 Контракт задания (`WriteJob`)
+
+Новые поля:
+
+| Поле | Тип | Смысл |
+|---|---|---|
+| `wimIndex` | `int` | Номер редакции в WIM (1-based), 0 — не выбрано |
+| `stagedWimPath` | `QString` | Путь к уже извлечённому WIM/ESD (может быть пустым) |
+
+JSON-ключи режима: `writeMode = "wtg"`.
+
+Проверки в `WriteJob::fromJson` для WTG:
+
+- `scheme == Gpt`, `target == Uefi` — иначе задание отклоняется;
+- `imagePath` непустой, `wimIndex >= 1`;
+- `stagedWimPath`, если задан: абсолютный путь, без `..`.
+
+### 4.4 Модель безопасности (fail-closed)
+
+- Режим доступен только для установочного носителя Windows: worker сам проверяет
+  образ через `WindowsImage::inspectIso` (нужны `install.wim`/`install.esd`).
+- `stagedWimPath` из GUI не принимается на веру: worker проверяет, что это обычный
+  файл, его размер совпадает с `installImageSize` из ISO, а каталог принадлежит
+  пользователю из `PKEXEC_UID` (pkexec выставляет его). При любом несовпадении
+  worker извлекает WIM сам.
+- Все открытия устройств — с проверкой `S_ISBLK`, `O_NOFOLLOW` и сверкой
+  `st_rdev` с `job.deviceRdev` (защита от TOCTOU-подмены узла).
+- Носитель из `SystemDiskFilter` (системный диск, LVM/RAID/LUKS, активный swap) —
+  жёсткий отказ, без исключений.
+- Никакого shell: `QProcess` со списком аргументов, путь к утилите ищется в PATH,
+  который передаётся в воркер явно.
+
+---
+
+## 5. Фазы реализации
+
+### Ф0. Ресурсы BCD
+
+- `src/resources/windows/bcd/BCD-NEW` — бинарный шаблон (8192 Б) из BCD-SYS
+  (sha256 `887169c357cef4741dbbaacf0d49456cd9c4f449067aa57fa5afea6f23ecabbf`,
+  сигнатура `regf`).
+- `src/resources/windows/bcd/winload.hivex` — текстовый шаблон скрипта `hivexsh`:
+  порт `Linux/winload.sh` + `Templates/winload.reg` из BCD-SYS. **Скрипт сам
+  создаёт все объекты** (в шаблоне их нет — см. §3.6), reg-merge не нужен.
+- `src/resources/windows/bcd/README` — источник, лицензия (GPL-3.0), что изменено
+  при портировании. Аналогично вендорингу `uefi-ntfs.img` из Rufus.
+- Плейсхолдеры шаблона: `%LOADER_GUID%`, `%RESUME_GUID%`, `%DEVICE%` (раздел
+  Windows), `%DEVICE_ESP%` (ESP), `%LOCALE%`, `%PRODUCT%`, `%DISPLAY_ORDER%`.
+
+Порядок работы скрипта (для каждого объекта: `add` → `cd` → `add Description` →
+`setval 1 / Type / dword:…` → `cd ..` → `add Elements` → элементы):
+
+| Объект | `Description/Type` | Элементы и значения |
+|---|---|---|
+| WBM `{9dea862c-5cdd-4e70-acc1-f32b344d4795}` | `dword:0x10100002` | `11000001` = `%DEVICE_ESP%`; `12000002` = `string:\EFI\Microsoft\Boot\bootmgfw.efi`; `12000004` = `string:Windows Boot Manager`; `12000005` = `string:%LOCALE%`; `14000006` = блоб из BCD-SYS; `23000003` = `string:{%LOADER_GUID%}`; `23000006` = `string:{%RESUME_GUID%}`; `24000001` = `hex:7:` + `%DISPLAY_ORDER%`; `24000010` = блоб из BCD-SYS; `25000004` = `hex:3:1e,00,00,00,00,00,00,00` |
+| Windows Boot Loader `{%LOADER_GUID%}` | `dword:0x10200003` | `11000001` = `%DEVICE%`; `12000002` = `string:\Windows\system32\winload.efi`; `12000004` = `string:%PRODUCT%`; `12000005` = `string:%LOCALE%`; `14000006` = блоб из BCD-SYS; `16000060` = `hex:3:01`; `17000077` = `hex:3:75,00,00,15,00,00,00,00`; `21000001` = `%DEVICE%`; `22000002` = `string:Windows`; `23000003` = `string:{%RESUME_GUID%}`; `25000020` = `hex:3:00,00,00,00,00,00,00,00`; `250000c2` = `hex:3:01,00,00,00,00,00,00,00` |
+| Windows Resume Application `{%RESUME_GUID%}` | `dword:0x10200004` | `11000001` = `%DEVICE%`; `12000002` = `string:\Windows\system32\winresume.efi`; `12000004` = `string:Windows Resume Application`; `12000005` = `string:%LOCALE%`; `14000006` = блоб из BCD-SYS; `16000060` = `hex:3:01`; `17000077` = `hex:3:75,00,00,15,00,00,00,00`; `21000001` = `%DEVICE%`; `22000002` = `string:\hiberfil.sys`; `25000008` = `hex:3:01,00,00,00,00,00,00,00` |
+
+В конце скрипта — `commit`, затем выход. Скрипт выполняется как
+`hivexsh -w <hive> -f <script>`; при ошибке — код возврата != 0, запись
+прерывается.
+
+### Ф1. Модель и контракт
+
+- `src/core/Types.h` / `Types.cpp`: `WriteMode::WindowsToGo` — **в конец** enum
+  (иначе поедут сохранённые `QSettings["writeMode"]` и порядок `BootMode` в
+  `MainWindow`), `writeModeName()`.
+- `src/core/Job.h` / `Job.cpp`: поля, сериализация, разбор, проверки.
+
+### Ф2. Ядро WTG
+
+- Новый `src/core/windows/WindowsToGoWriter.{h,cpp}` — оркестратор по образцу
+  `IsoWriter::run`: стадии, `Progress`, `LogFn`, `CancelFn`, отмена с очисткой.
+- Новый `src/core/windows/BcdBuilder.{h,cpp}` — сборка скрипта, device-element,
+  запуск `hivexsh -w -f`, проверка кода возврата.
+- `src/core/windows/WimTool.{h,cpp}`: `apply()` и `buildApplyCommand()`
+  (команда собирается отдельно — тестируется без утилиты).
+- `src/core/IsoExtractor.{h,cpp}`: `extractSingleFile()` — точечное извлечение
+  `sources/install.wim|esd` (libarchive + 7z для UDF).
+
+### Ф3. Worker
+
+- `src/main.cpp`: ветка `WriteMode::WindowsToGo` — ревалидация, запуск
+  `WindowsToGoWriter`, отмена, прогресс, журнал, `finished`.
+
+### Ф4. UI
+
+- `src/ui/MainWindow.{h,cpp}`: пункт «Windows To Go» в комбобоксе режимов,
+  перевод в `retranslateUi()`, гейт «нужен установочный носитель Windows»,
+  требование ≥ 32 ГиБ, предупреждение об уничтожении содержимого, отключение
+  ISO-only опций (Windows-модификации, persistence, extended label, выбор ФС,
+  кластера, схемы и цели).
+- `src/ui/ImageOptionsPanel.{h,cpp}`: комбобокс редакций + фоновая задача чтения
+  списка образов (с прогрессом и отменой) + состояние «готово/читаем/ошибка».
+
+### Ф5. Тесты (без железа)
+
+`tests/tst_wtg.cpp`:
+
+1. device-element: байт-в-байт против эталонной hex-строки из BCD-SYS (GPT);
+2. порядок байт GUID (mixed-endian) — свой тест на известном GUID;
+3. подстановка плейсхолдеров и ожидаемые строки скрипта (`add`, `setval`,
+   `hex:3:…`, `commit`);
+4. планировщик разметки: размеры ESP/NTFS, type-GUID, отказ при нехватке места;
+5. `WriteJob::toJson/fromJson` для WTG и отказы при неверной схеме/цели/индексе;
+6. `WimTool::buildApplyCommand()` — аргументы `apply <wim> <index> <dest>`;
+7. (опционально, skip без утилиты) интеграционный тест: собрать BCD через
+   `hivexsh` из шаблона и проверить `12000002 = \Windows\system32\winload.efi`.
+
+### Ф6. Сборка и зависимости
+
+- `hivex` в `default.nix` (runtime), `flake.nix` (devShell + пакет),
+  `debian/control` (`libhivex-bin`), `packaging/docker/Dockerfile.deb`.
+- `CMakeLists.txt`: новые исходники и ресурсы; `tests/CMakeLists.txt`: новый тест.
+
+### Ф7. Документация
+
+- `README.md` / `README_en.md`: Windows To Go — 🟡, требования, ограничения.
+- `docs/usage.md` / `docs/usage_en.md`: раздел «Windows To Go».
+- `docs/plans/rufus-parity-backlog.md`: пункт WTG.
+- `docs/testing.md`: запись ручного прогона.
+- `AGENTS.md`: журнал реализации.
+
+---
+
+## 6. Файлы
+
+### Новые
+
+```
+src/core/windows/WindowsToGoWriter.h
+src/core/windows/WindowsToGoWriter.cpp
+src/core/windows/BcdBuilder.h
+src/core/windows/BcdBuilder.cpp
+src/resources/windows/bcd/BCD-NEW
+src/resources/windows/bcd/winload.hivex
+src/resources/windows/bcd/README
+tests/tst_wtg.cpp
+docs/plans/windows-to-go.md
+```
+
+### Изменяемые
+
+```
+src/core/Types.h, src/core/Types.cpp        — WriteMode::WindowsToGo
+src/core/Job.h, src/core/Job.cpp            — поля, JSON, проверки
+src/core/windows/WimTool.h/.cpp             — apply()
+src/core/IsoExtractor.h/.cpp                 — extractSingleFile()
+src/main.cpp                                 — ветка worker
+src/ui/MainWindow.h/.cpp                     — режим, гейты, предупреждения
+src/ui/ImageOptionsPanel.h/.cpp              — комбобокс редакций
+src/resources/lufus.qrc                      — новые ресурсы
+CMakeLists.txt, tests/CMakeLists.txt
+default.nix, flake.nix, debian/control, packaging/docker/Dockerfile.deb
+README.md, README_en.md, docs/usage*.md, docs/testing.md, AGENTS.md
+src/resources/translations/lufus_ru.ts (+ .qm)
+```
+
+---
+
+## 7. Риски и ограничения
+
+1. **Проверка только на железе.** Полный apply и загрузка с USB требуют
+   физического носителя ≥ 32 ГиБ — в CI невозможно. Статус в README остаётся 🟡
+   до ручного прогона.
+2. **Вендорится GPL-3.0.** `BCD-NEW` и портированный скрипт — из BCD-SYS
+   (GPL-3.0). Обязательна атрибуция (README в каталоге ресурса + заголовок
+   исходника), как при вендоринге `uefi-ntfs.img` из Rufus.
+3. **Новая зависимость.** `hivex`/`libhivex-bin` в пакетах; без неё режим WTG
+   отключается с понятным пояснением (как сейчас у Windows-модификаций).
+4. **Версия wimlib.** Нужен wimlib ≥ 1.13 (raw NTFS в `apply`). Проверяется в
+   devShell.
+5. **Мульти-редакционные ISO.** Читаются все редакции; применяется выбранная.
+   Индекс сверяется повторно в worker — до записи на носитель.
+6. **Secure Boot.** Не проверялось; WTG обычно требует отключения Secure Boot
+   (как и в Rufus) — упоминается в документации.
+7. **Версия Windows.** Ожидается Windows 10/11 x64; поведение ARM-образов и
+   корпоративных LTSC не проверялось.
+
+---
+
+## 8. Чек-лист ручного прогона (владелец)
+
+- [ ] USB-носитель ≥ 32 ГиБ, GPT-разметка.
+- [ ] Образ Windows 10/11 (ISO) с `sources/install.wim`.
+- [ ] Режим «Windows To Go»: выбор образа → список редакций → выбор.
+- [ ] START → подтверждения → запись (стадии: разметка, ФС, apply, копирование
+      загрузчика, BCD, проверка).
+- [ ] Носитель в UEFI-режиме загружает Windows (проверка в меню загрузки).
+- [ ] В Windows работает: сеть, звук, USB-порты, «Завершение работы»,
+      перезагрузка без вынимания носителя.
+- [ ] Журнал прогона — в `docs/testing.md`.
+
+---
+
+## 9. Журнал проверок (2026-10-21)
+
+Что проверено эмпирически, на реальных бинарниках и файлах:
+
+| Проверка | Результат |
+|---|---|
+| `hivex` в закреплённых nixpkgs | есть, `hivex-1.3.24`; собран из кэша, `hivexsh`/`hivexml` работают |
+| Флаги `hivexsh` | `hivexsh [-dfwu] [hivefile]`: `-w` — запись, `-f` — скрипт из файла, `-d` — отладка, `-u` — терпеть повреждения (man page) |
+| Команды `hivexsh` | `add` (падает на существующем ключе), `cd` (абсолютные пути через `\`), `setval` (заменяет все значения, читает 2×n строк), `del`, `commit`; форматы `string:`, `dword:0x…`, `hex:<тип>:<байты>` |
+| Шаблон `BCD-NEW` | 8192 Б, sha256 `887169c3…`, сигнатура `regf`; корень `NewStoreRoot`, `Description/KeyName = BCD00000001`, `Objects` **пуст** |
+| Reg-merge BCD-SYS | `hivexregedit --merge --prefix BCD00000001` отрабатывает без ошибок; корень остаётся `NewStoreRoot`; объектная структура — в §3.6 |
+| Значения BCD | `14000006`/`24000010` — `REG_MULTI_SZ` (тип 7) с GUID в фигурных скобках; `25000004` — `1e,00,…` (30 с); `23000003`/`23000006` — строки с GUID |
+| Device-element | раскладка 92 байта — из исходника BCD-SYS (`update_device.sh`), порядок байт GUID совпадает с GPT |
+| Порядок GUID в GPT | первые три поля — little-endian, последние два — big-endian (совпадает с `guid_bytes` в BCD-SYS) |
+
+Что **не** проверено и требует прогона на железе:
+
+- байт-в-байт совпадение нашего device-element с эталонным BCD, снятым с
+  рабочего Windows To Go;
+- приёмлемость собранного BCD загрузчиком Windows (загрузка по USB);
+- поведение apply на разделе NTFS, созданном `mkfs.ntfs` (нужен wimlib ≥ 1.13);
+- перенос `hiberfil.sys`/объекта resume в практическом сценарии.
+
+---
+
+## 10. Открытые вопросы к моменту реализации
+
+1. **`%PRODUCT%`** — имя редакции для элемента `12000004` загрузчика. Кандидаты:
+   `ProductName` из SOFTWARE-hive (как в BCD-SYS) либо описание редакции из WIM
+   (`WimImageInfo::displayDescription`). Для MVP достаточно описания из WIM.
+2. **`%LOCALE%`** — язык загрузчика (`12000005`). Кандидаты: `languageCode` из
+   `WindowsImageInfo` (например `0409`) либо `en-us`, как в эталоне.
+3. **Объект resume** — в эталоне он есть и связан с `hiberfil.sys`. Оставляем
+   как в эталоне; если на практике мешает — убирается вместе с `23000006`.
+4. **Порядок загрузчиков `24000001`** — список из одного GUID (загрузчик Windows).
+5. **Проверка размера** — «≥ 32 ГиБ» как нижняя граница носителя и
+   `contentSize + ESP + запас` как оценка вместимости; конкретные константы
+   уточняются при реализации.
+
+---
+
+## 11. Атрибуция
+
+- **BCD-SYS** — Joseph P. Zeller, GPL-3.0: <https://github.com/jpz4085/BCD-SYS>
+  (шаблон `Templates/BCD-NEW`, скрипты `Linux/winload.sh`,
+  `Linux/update_device.sh`, `Templates/winload.reg`).
+- **wintogo-creator** — langstsr-web, MIT: <https://github.com/langstsr-web/wintogo-creator>
+  (референс по apply на несмонтированный раздел и по раскладке ESP/NTFS).
+- **wimlib** — GNU LGPL, `wimlib-imagex apply`.
+- **hivex** — LGPL, `hivexsh` (проверялась версия 1.3.24).
