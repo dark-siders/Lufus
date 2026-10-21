@@ -104,7 +104,8 @@ docs/                 — документация (ru/en) и plans/
 > по дизайну.
 
 ### 4.3 Не реализовано
-Windows To Go, persistence для Fedora Live (overlay). FreeDOS/MS-DOS — **не
+Windows To Go (план: `docs/plans/windows-to-go.md`, реализация не начата),
+persistence для Fedora Live (overlay). FreeDOS/MS-DOS — **не
 планируется** (сознательный отказ, §9.33).
 
 ### 4.4 Планы (не согласовано)
@@ -656,6 +657,30 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   **18/18** (было 16). `lupdate`: +14 строк, переведены, `lufus_ru.qm` = 692/692.
   README (ru/en) — автообновление 🟡; `docs/usage` (ru/en) — раздел «Проверка
   обновлений»; бэклог §1 помечен выполненным. **На железе не проверялось.**
+
+- **9.35 Windows To Go: план и документация (2026-10-21).** Отдельная
+  подсистема «переносная Windows»: WIM на NTFS-раздел + собственный BCD.
+  **Решения владельца:** BCD — `hivexsh` + вендоренный бинарный шаблон
+  `BCD-NEW` из BCD-SYS (GPL-3.0, обязательна атрибуция; Perl `hivexregedit` и
+  bash не используются); apply — `wimlib-imagex` на **несмонтированный**
+  NTFS-раздел (в смонтированный каталог теряются ACL/junctions → бесконечный
+  OOBE при установке); редакция Windows — выбор в UI (список из
+  `WimTool::listImages`); ESP — фиксированно 300 МиБ; режим только GPT+UEFI;
+  имя редакции в BCD — `WimImageInfo::displayName`; язык загрузчика — `en-US`;
+  объект resume — как в эталоне; минимальный носитель — 32 ГиБ; запас места —
+  `contentSize + 300 МиБ + 512 МиБ`.
+  **План и разбор BCD:** `docs/plans/windows-to-go.md` (границы MVP, research,
+  архитектура, контракт `WriteJob`, фазы Ф0–Ф7, карта файлов, риски, чек-лист
+  ручного прогона). Связано с бэклогом `docs/plans/rufus-parity-backlog.md` §7.
+  **Эмпирически проверено на `hivex-1.3.24`:** шаблон `BCD-NEW` (8192 Б,
+  sha256 `887169c3…`, сигнатура `regf`) почти пуст — корень `NewStoreRoot`,
+  `Description/KeyName = BCD00000001`, `Objects` **пуст**; объекты BCD создаёт
+  reg-merge `hivexregedit --merge --prefix BCD00000001`, значит в lufus их
+  создаёт наш скрипт; флаги `hivexsh [-dfwu]`, команды `add/cd/setval/del/
+  commit`, форматы значений `string:`/`dword:0x…`/`hex:<тип>:<байты>`
+  (тип 7 = REG_MULTI_SZ); разобран состав объектов и значений эталонного BCD
+  (см. §3.6 плана).
+  **Реализация не начата** — по решению владельца ведётся только документация.
 
 ## 10. Известные риски и ограничения
 
