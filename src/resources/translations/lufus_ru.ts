@@ -81,6 +81,31 @@
         <translation>Полное форматирование доступно только в режимах ISO и «Незагрузочный»</translation>
     </message>
     <message>
+        <location filename="../../core/Job.cpp" line="452" />
+        <source>Windows To Go requires GPT partitioning</source>
+        <translation>Windows To Go требует разметки GPT</translation>
+    </message>
+    <message>
+        <location filename="../../core/Job.cpp" line="456" />
+        <source>Windows To Go requires UEFI target</source>
+        <translation>Windows To Go требует цели UEFI</translation>
+    </message>
+    <message>
+        <location filename="../../core/Job.cpp" line="460" />
+        <source>Windows To Go requires a selected Windows edition</source>
+        <translation>Windows To Go требует выбранной редакции Windows</translation>
+    </message>
+    <message>
+        <location filename="../../core/Job.cpp" line="465" />
+        <source>Windows To Go requires an absolute path to the staged Windows image</source>
+        <translation>Windows To Go требует абсолютного пути к извлечённому образу Windows</translation>
+    </message>
+    <message>
+        <location filename="../../core/Job.cpp" line="469" />
+        <source>Windows To Go staged image path must not contain '..'</source>
+        <translation>Путь к извлечённому образу Windows To Go не должен содержать «..»</translation>
+    </message>
+    <message>
         <location filename="../../core/Job.cpp" line="408" />
         <source>Unsupported logical sector size: %1</source>
         <translation>Неподдерживаемый размер логического сектора: %1</translation>

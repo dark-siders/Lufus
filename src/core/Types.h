@@ -12,7 +12,8 @@ enum class WriteMode {
   Iso,    ///< ISO: создать разделы, ФС и скопировать содержимое образа
   DdRaw,  ///< DD: скопировать образ на носитель байт в байт
   Format, ///< Non bootable: разметка и ФС без образа и загрузчика
-  Erase   ///< Secure erase: перезапись всего носителя нулями/random
+  Erase,  ///< Secure erase: перезапись всего носителя нулями/random
+  WindowsToGo ///< Windows To Go: WIM на NTFS + ESP + собственный BCD
 };
 
 enum class PartitionScheme { Mbr, Gpt };

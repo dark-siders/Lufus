@@ -104,8 +104,8 @@ docs/                 — документация (ru/en) и plans/
 > по дизайну.
 
 ### 4.3 Не реализовано
-Windows To Go (план: `docs/plans/windows-to-go.md`; фаза Ф0 — ресурсы BCD —
-выполнена, §9.36; сама функция не начата),
+Windows To Go (план: `docs/plans/windows-to-go.md`; фазы Ф0 — ресурсы BCD — и
+Ф1 — модель/контракт — выполнены, §9.36/§9.37; ядро, воркер и UI не начаты),
 persistence для Fedora Live (overlay). FreeDOS/MS-DOS — **не
 планируется** (сознательный отказ, §9.33).
 
@@ -708,11 +708,34 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   было без обратного слэша); `%DISPLAY_ORDER%` — 80 байт (UTF-16LE «{guid}» +
   `00` конец строки + `00 00` конец списка); корневой `Description` создаёт
   наш скрипт (в BCD-SYS это делает `winload.sh`, а не reg-файл).
-  **Открытый вопрос (на владельца):** `14000006` (WBM → firmware-объект
-  `{7ea2e1ac…}`, загрузчик → `{6efb52bf…}`, resume → `{1afa9c49…}`) и
-  `24000010` (→ объект Windows Memory Diagnostic `{b2721d73…}`) ссылаются на
-  объекты, которые в MVP не создаются; значения перенесены из эталона как есть.
+  **Висящие ссылки (решение владельца 2026-10-22):** `14000006` (WBM →
+  firmware-объект `{7ea2e1ac…}`, загрузчик → `{6efb52bf…}`, resume →
+  `{1afa9c49…}`) и `24000010` (→ Windows Memory Diagnostic `{b2721d73…}`)
+  ссылаются на объекты, которые в MVP не создаются; значения оставлены как в
+  эталоне, загрузку проверить на железе.
   **На железе не проверялось.**
+
+- **9.37 Windows To Go: фаза Ф1 — модель и контракт (2026-10-22).** Модельная
+  часть режима (план `docs/plans/windows-to-go.md`, Ф1); ядро, воркер и UI не
+  начаты. **`WriteMode::WindowsToGo`** добавлен **в конец** enum `WriteMode`
+  (`Types.h`) — `QSettings["writeMode"]` хранит int, порядок прежних значений
+  не смещается; `writeModeName()` → «Windows To Go».
+  **`WriteJob`:** поля `wimIndex` (int, 1-based, 0 — редакция не выбрана) и
+  `stagedWimPath` (QString, пусто — воркер извлечёт WIM сам). Ключ режима в
+  JSON — канонический `"writeMode"` (по контракту плана); рядом пишется прежний
+  `"mode"` с тем же значением, разбор предпочитает `"writeMode"` (задания без
+  него читаются по `"mode"`). `wimIndex`/`stagedWimPath` сериализуются только
+  когда заданы (как `persistenceBytes`).
+  **Проверки `fromJson` для WTG:** `scheme == Gpt`, `target == Uefi`,
+  `wimIndex >= 1`, `stagedWimPath` — абсолютный и без компонента «..»
+  (`hasParentDirComponent`); пустой `imagePath` отсекается общей проверкой, а
+  трансформы, persistence, extended label, full format и random data —
+  прежними проверками (fail-closed).
+  **Тесты:** `tst_core` +4 функции (`wtgJobRoundTrip`, `wtgModeKeyIsCanonical`,
+  `wtgJobRejectsUnsupportedLayout`, `wtgJobRejectsBadEditionAndPath`) —
+  39 passed; всего `ctest` 19/19. **Переводы:** +5 строк в `lufus_ru.ts`
+  (ошибки проверок), `lrelease` — 705/705 finished. **На железе не
+  проверялось** (модельная фаза).
 
 ## 10. Известные риски и ограничения
 

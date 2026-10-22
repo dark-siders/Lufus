@@ -4,6 +4,7 @@
 
 #include <QCoreApplication>
 
+#include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -25,6 +26,8 @@ QString writeModeKey(WriteMode mode)
     return QStringLiteral("format");
   case WriteMode::Erase:
     return QStringLiteral("erase");
+  case WriteMode::WindowsToGo:
+    return QStringLiteral("wtg");
   }
   return QStringLiteral("iso");
 }
@@ -42,6 +45,9 @@ WriteMode writeModeFromKey(const QString &key, bool *ok)
   }
   if (key == QLatin1String("erase")) {
     return WriteMode::Erase;
+  }
+  if (key == QLatin1String("wtg")) {
+    return WriteMode::WindowsToGo;
   }
   *ok = false;
   return WriteMode::Iso;
@@ -262,12 +268,37 @@ bool isAllowedTransformRoot(const QString &path)
          || lower.startsWith(QLatin1String("boot/"));
 }
 
+//--- Компонент пути «..» — признак выхода за пределы каталога ---
+bool hasParentDirComponent(const QString &path)
+{
+  const QStringList parts = path.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+  for (const QString &part : parts) {
+    if (part == QLatin1String("..")) {
+      return true;
+    }
+  }
+  return false;
+}
+
+//--- Режим записи берём из канонического ключа "writeMode"; старый "mode"
+//    читается, если "writeMode" в задании нет (задания от прежних версий) ---
+QString modeKeyOf(const QJsonObject &object)
+{
+  if (object.contains(QStringLiteral("writeMode"))) {
+    return object.value(QStringLiteral("writeMode")).toString();
+  }
+  return object.value(QStringLiteral("mode")).toString();
+}
+
 } // namespace
 
 QString WriteJob::toJson() const
 {
   QJsonObject object;
   object.insert(QStringLiteral("mode"), writeModeKey(mode));
+  //--- Каноническое имя ключа режима — "writeMode" (по контракту Windows To Go),
+  //    "mode" остаётся рядом для совместимости с прежним разбором задания ---
+  object.insert(QStringLiteral("writeMode"), writeModeKey(mode));
   object.insert(QStringLiteral("imagePath"), imagePath);
   object.insert(QStringLiteral("devicePath"), devicePath);
   object.insert(QStringLiteral("deviceModel"), deviceModel);
@@ -305,6 +336,14 @@ QString WriteJob::toJson() const
     object.insert(QStringLiteral("persistenceBytes"), static_cast<double>(persistenceBytes));
   }
 
+  //--- Windows To Go: выбранная редакция и, возможно, уже извлечённый WIM ---
+  if (wimIndex > 0) {
+    object.insert(QStringLiteral("wimIndex"), wimIndex);
+  }
+  if (!stagedWimPath.isEmpty()) {
+    object.insert(QStringLiteral("stagedWimPath"), stagedWimPath);
+  }
+
   return QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact));
 }
 
@@ -327,7 +366,7 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
   WriteJob job;
   bool ok = true;
 
-  job.mode = writeModeFromKey(object.value(QStringLiteral("mode")).toString(), &ok);
+  job.mode = writeModeFromKey(modeKeyOf(object), &ok);
   job.imagePath = object.value(QStringLiteral("imagePath")).toString();
   job.devicePath = object.value(QStringLiteral("devicePath")).toString();
   job.deviceModel = object.value(QStringLiteral("deviceModel")).toString();
@@ -366,6 +405,8 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
       static_cast<quint64>(object.value(QStringLiteral("transformReserveBytes")).toDouble());
   job.persistenceBytes =
       static_cast<quint64>(object.value(QStringLiteral("persistenceBytes")).toDouble());
+  job.wimIndex = object.value(QStringLiteral("wimIndex")).toInt(0);
+  job.stagedWimPath = object.value(QStringLiteral("stagedWimPath")).toString();
 
   if (!ok) {
     return fail(QCoreApplication::translate("Job", "Job contains an unknown value"));
@@ -401,6 +442,33 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
     //--- В DD раздела нет: затирать нечего, а весь носитель затирает режим Erase ---
     return fail(QCoreApplication::translate("Job",
                    "Full format is only supported in ISO and Non bootable modes"));
+  }
+  if (job.mode == WriteMode::WindowsToGo) {
+    //--- Windows To Go: только GPT + UEFI, редакция выбрана, путь к извлечённому
+    //    WIM (если он задан) — абсолютный и без «..»: иначе привилегированный
+    //    воркер писал бы туда, куда указал отправитель задания ---
+    if (job.scheme != PartitionScheme::Gpt) {
+      return fail(QCoreApplication::translate("Job",
+                     "Windows To Go requires GPT partitioning"));
+    }
+    if (job.target != TargetSystem::Uefi) {
+      return fail(QCoreApplication::translate("Job",
+                     "Windows To Go requires UEFI target"));
+    }
+    if (job.wimIndex < 1) {
+      return fail(QCoreApplication::translate("Job",
+                     "Windows To Go requires a selected Windows edition"));
+    }
+    if (!job.stagedWimPath.isEmpty()) {
+      if (!QDir::isAbsolutePath(job.stagedWimPath)) {
+        return fail(QCoreApplication::translate("Job",
+                       "Windows To Go requires an absolute path to the staged Windows image"));
+      }
+      if (hasParentDirComponent(job.stagedWimPath)) {
+        return fail(QCoreApplication::translate("Job",
+                       "Windows To Go staged image path must not contain '..'"));
+      }
+    }
   }
   if (job.sectorSize != 512 && job.sectorSize != 4096) {
     //--- Логический сектор бывает 512 (512n/512e) или 4096 (4Kn): прочие

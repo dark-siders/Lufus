@@ -317,6 +317,114 @@ private Q_SLOTS:
     QVERIFY(isoParsed.extendedLabel);
   }
 
+  void wtgJobRoundTrip()
+  {
+    //--- Windows To Go: GPT + UEFI, образ, выбранная редакция и путь к WIM ---
+    WriteJob job;
+    job.mode = WriteMode::WindowsToGo;
+    job.devicePath = QStringLiteral("/dev/sdb");
+    job.imagePath = QStringLiteral("/tmp/windows.iso");
+    job.scheme = PartitionScheme::Gpt;
+    job.target = TargetSystem::Uefi;
+    job.fileSystem = FileSystemKind::Ntfs;
+    job.wimIndex = 2;
+    job.stagedWimPath = QStringLiteral("/var/tmp/install.wim");
+
+    QString error;
+    const WriteJob parsed = WriteJob::fromJson(job.toJson(), &error);
+
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QCOMPARE(parsed.mode, WriteMode::WindowsToGo);
+    QCOMPARE(parsed.scheme, PartitionScheme::Gpt);
+    QCOMPARE(parsed.target, TargetSystem::Uefi);
+    QCOMPARE(parsed.wimIndex, 2);
+    QCOMPARE(parsed.stagedWimPath, job.stagedWimPath);
+  }
+
+  void wtgModeKeyIsCanonical()
+  {
+    //--- Канонический ключ режима — "writeMode", старый "mode" читается как есть ---
+    WriteJob job;
+    job.mode = WriteMode::WindowsToGo;
+    job.devicePath = QStringLiteral("/dev/sdb");
+    job.imagePath = QStringLiteral("/tmp/windows.iso");
+    job.scheme = PartitionScheme::Gpt;
+    job.target = TargetSystem::Uefi;
+    job.wimIndex = 1;
+
+    QVERIFY(job.toJson().contains(QStringLiteral("\"writeMode\":\"wtg\"")));
+
+    //--- Задание без "writeMode" (прежняя версия) разбирается по "mode" ---
+    QJsonObject object = QJsonDocument::fromJson(job.toJson().toUtf8()).object();
+    object.remove(QStringLiteral("writeMode"));
+    QString error;
+    const WriteJob parsed =
+        WriteJob::fromJson(QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact)), &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QCOMPARE(parsed.mode, WriteMode::WindowsToGo);
+  }
+
+  void wtgJobRejectsUnsupportedLayout()
+  {
+    //--- Windows To Go возможен только на GPT и только с UEFI ---
+    WriteJob job;
+    job.mode = WriteMode::WindowsToGo;
+    job.devicePath = QStringLiteral("/dev/sdb");
+    job.imagePath = QStringLiteral("/tmp/windows.iso");
+    job.scheme = PartitionScheme::Mbr;
+    job.target = TargetSystem::Uefi;
+    job.wimIndex = 1;
+
+    QString error;
+    const WriteJob rejected = WriteJob::fromJson(job.toJson(), &error);
+    Q_UNUSED(rejected);
+    QVERIFY(!error.isEmpty());
+    QVERIFY(error.contains(QStringLiteral("GPT")));
+
+    //--- BIOS-цель отклоняется ---
+    job.scheme = PartitionScheme::Gpt;
+    job.target = TargetSystem::Bios;
+    error.clear();
+    const WriteJob biosRejected = WriteJob::fromJson(job.toJson(), &error);
+    Q_UNUSED(biosRejected);
+    QVERIFY(!error.isEmpty());
+    QVERIFY(error.contains(QStringLiteral("UEFI")));
+  }
+
+  void wtgJobRejectsBadEditionAndPath()
+  {
+    //--- Редакция не выбрана — задание неполно ---
+    WriteJob job;
+    job.mode = WriteMode::WindowsToGo;
+    job.devicePath = QStringLiteral("/dev/sdb");
+    job.imagePath = QStringLiteral("/tmp/windows.iso");
+    job.scheme = PartitionScheme::Gpt;
+    job.target = TargetSystem::Uefi;
+
+    QString error;
+    const WriteJob rejected = WriteJob::fromJson(job.toJson(), &error);
+    Q_UNUSED(rejected);
+    QVERIFY(!error.isEmpty());
+    QVERIFY(error.contains(QStringLiteral("edition")));
+
+    //--- Путь к извлечённому WIM должен быть абсолютным ---
+    job.wimIndex = 1;
+    job.stagedWimPath = QStringLiteral("install.wim");
+    error.clear();
+    const WriteJob relativeRejected = WriteJob::fromJson(job.toJson(), &error);
+    Q_UNUSED(relativeRejected);
+    QVERIFY(!error.isEmpty());
+    QVERIFY(error.contains(QStringLiteral("absolute")));
+
+    //--- И без «..» в компонентах пути ---
+    job.stagedWimPath = QStringLiteral("/var/tmp/../tmp/install.wim");
+    error.clear();
+    const WriteJob dotsRejected = WriteJob::fromJson(job.toJson(), &error);
+    Q_UNUSED(dotsRejected);
+    QVERIFY(!error.isEmpty());
+    QVERIFY(error.contains(QStringLiteral("..")));
+  }
+
   void jobRoundTrip()
   {
     WriteJob job;

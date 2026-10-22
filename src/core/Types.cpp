@@ -158,6 +158,8 @@ QString writeModeName(WriteMode mode)
     return QStringLiteral("Non bootable");
   case WriteMode::Erase:
     return QStringLiteral("Secure erase");
+  case WriteMode::WindowsToGo:
+    return QStringLiteral("Windows To Go");
   }
   return QString();
 }
