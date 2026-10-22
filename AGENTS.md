@@ -104,7 +104,8 @@ docs/                 — документация (ru/en) и plans/
 > по дизайну.
 
 ### 4.3 Не реализовано
-Windows To Go (план: `docs/plans/windows-to-go.md`, реализация не начата),
+Windows To Go (план: `docs/plans/windows-to-go.md`; фаза Ф0 — ресурсы BCD —
+выполнена, §9.36; сама функция не начата),
 persistence для Fedora Live (overlay). FreeDOS/MS-DOS — **не
 планируется** (сознательный отказ, §9.33).
 
@@ -681,6 +682,37 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   (тип 7 = REG_MULTI_SZ); разобран состав объектов и значений эталонного BCD
   (см. §3.6 плана).
   **Реализация не начата** — по решению владельца ведётся только документация.
+
+- **9.36 Windows To Go: фаза Ф0 — ресурсы BCD (2026-10-22).** Подготовлены
+  ресурсы для сборки собственного BCD (план `docs/plans/windows-to-go.md`, Ф0).
+  **Файлы:** `src/resources/windows/bcd/BCD-NEW` (8192 Б, sha256 `887169c3…`,
+  из BCD-SYS `Templates/BCD-NEW`, без изменений), `src/resources/windows/bcd/
+  winload.hivex` (шаблон скрипта `hivexsh` — порт `Linux/winload.sh` +
+  `Templates/winload.reg`), `src/resources/windows/bcd/README` (атрибуция,
+  GPL-3.0, что изменено при портировании); регистрация в
+  `src/resources/lufus.qrc` (`/windows/bcd/…`).
+  **Плейсхолдеры шаблона:** `%LOADER_GUID%`, `%RESUME_GUID%`, `%DEVICE%`
+  (раздел Windows, полное значение `hex:3:…`), `%DEVICE_ESP%`, `%LOCALE%`,
+  `%PRODUCT%`, `%DISPLAY_ORDER%` (80 байт REG_MULTI_SZ).
+  **Проверено:** подстановка плейсхолдеров + `hivexsh -w -f` (hivex 1.3.24) →
+  разбор `hivexml`: все три объекта (WBM, Windows Boot Loader, Windows Resume
+  Application) **побайтно совпадают** с эталонным BCD BCD-SYS; корневой
+  `Description` — `KeyName = BCD00000000`, `System = 1`; ресурсы извлекаются
+  из бинаря байт-в-байт (sha256 совпадает). Сборка чистая, `ctest` 19/19.
+  **Особенности `hivexsh`:** `setval N` читает ровно 2×N следующих строк (пустые
+  строки и комментарии между именем и значением ломают значение); `cd ..` —
+  вверх, `cd \путь` — от корня; `add` падает на существующем ключе (скрипт
+  только на свежую копию `BCD-NEW`); `string:` — только 7-битный ASCII; `hex:`
+  игнорирует не-hex символы (запятые допустимы).
+  **Уточнения к плану:** `22000002` загрузчика — `string:\Windows` (в плане
+  было без обратного слэша); `%DISPLAY_ORDER%` — 80 байт (UTF-16LE «{guid}» +
+  `00` конец строки + `00 00` конец списка); корневой `Description` создаёт
+  наш скрипт (в BCD-SYS это делает `winload.sh`, а не reg-файл).
+  **Открытый вопрос (на владельца):** `14000006` (WBM → firmware-объект
+  `{7ea2e1ac…}`, загрузчик → `{6efb52bf…}`, resume → `{1afa9c49…}`) и
+  `24000010` (→ объект Windows Memory Diagnostic `{b2721d73…}`) ссылаются на
+  объекты, которые в MVP не создаются; значения перенесены из эталона как есть.
+  **На железе не проверялось.**
 
 ## 10. Известные риски и ограничения
 

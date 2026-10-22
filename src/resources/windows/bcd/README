@@ -1,0 +1,55 @@
+# BCD для Windows To Go
+
+`BCD-NEW` — бинарный шаблон реестрового hive (BCD store), из которого
+собирается загрузочная запись для переносной Windows. `winload.hivex` —
+текстовый шаблон скрипта `hivexsh`, который создаёт в нём нужные объекты.
+
+Порядок применения (делает `BcdBuilder`):
+
+1. `cp BCD-NEW` во временный файл;
+2. подставить плейсхолдеры в копию `winload.hivex`;
+3. `hivexsh -w <временный файл> -f <скрипт>`;
+4. результат копируется на ESP как `EFI\Microsoft\Boot\BCD`.
+
+Плейсхолдеры шаблона: `%LOADER_GUID%`, `%RESUME_GUID%`, `%DEVICE%`,
+`%DEVICE_ESP%`, `%LOCALE%`, `%PRODUCT%`, `%DISPLAY_ORDER%` — описание
+см. в шапке `winload.hivex`.
+
+## Источник и лицензия
+
+- `BCD-NEW` — из проекта **BCD-SYS** (Joseph P. Zeller):
+  <https://github.com/jpz4085/BCD-SYS>, файл `Templates/BCD-NEW`.
+  - SHA-256: `887169c357cef4741dbbaacf0d49456cd9c4f449067aa57fa5afea6f23ecabbf`
+  - Размер: 8192 байт, сигнатура `regf`.
+  - Файл скопирован без изменений.
+- `winload.hivex` — порт скриптов `Linux/winload.sh` и `Templates/winload.reg`
+  того же BCD-SYS.
+- Лицензия BCD-SYS — GNU GPL v3 (совместима с лицензией проекта,
+  GPL-3.0-or-later).
+
+## Что изменено при портировании
+
+- Объекты создаёт сам скрипт: слияние `.reg` утилитой `hivexregedit` не
+  используется — в шаблоне `BCD-NEW` объектов нет (в оригинале их создаёт
+  reg-файл).
+- Взяты только три объекта: **Windows Boot Manager**, **Windows Boot
+  Loader** и **Windows Resume Application**. Firmware-объекты (для BIOS и
+  других платформ) и **Windows Memory Diagnostic** в MVP не создаются, как и
+  предусмотрено планом `docs/plans/windows-to-go.md`.
+- Device-element (элементы `11000001` / `21000001`) не вычисляется в shell, а
+  подставляется плейсхолдерами `%DEVICE%` и `%DEVICE_ESP%` — 92 байта,
+  раскладка описана в плане (§3.2).
+- Значения, которые BCD-SYS вычисляет сам (`%PRODUCT%`, `%LOCALE%`,
+  `%DISPLAY_ORDER%`, `%LOADER_GUID%`, `%RESUME_GUID%`), заменены
+  плейсхолдерами.
+- Готовые блобы `14000006` и `24000010` (списки GUID в фигурных скобках,
+  `REG_MULTI_SZ`) перенесены из BCD-SYS побайтно.
+- Корневой `Description` получает `KeyName = BCD00000000` и `System = 1` —
+  как в эталоне BCD-SYS.
+- Пути в скрипте заданы явно: `cd \Objects`, `cd {guid}`, `cd Description`,
+  `cd Elements` — без расчёта «`cd ..` на N уровней вверх».
+
+Известное ограничение MVP: элементы `14000006` и `24000010` ссылаются на
+firmware-объекты и объект Windows Memory Diagnostic, которые в MVP не
+создаются. Значения перенесены из эталона без изменений; как поведёт себя
+загрузчик Windows с такими ссылками — проверяется на железе.

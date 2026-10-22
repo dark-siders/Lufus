@@ -1,0 +1,272 @@
+#--- Шаблон скрипта hivexsh для сборки BCD (режим Windows To Go) ---
+#
+# Порядок применения (BcdBuilder):
+#   1. cp BCD-NEW <рабочий файл>
+#   2. подставить плейсхолдеры в копию этого шаблона
+#   3. hivexsh -w <рабочий файл> -f <скрипт>
+#   4. результат копируется на ESP как EFI\Microsoft\Boot\BCD
+#
+# Плейсхолдеры:
+#   %LOADER_GUID%    — GUID объекта «Windows Boot Loader» (без фигурных скобок)
+#   %RESUME_GUID%   — GUID объекта «Windows Resume Application»
+#   %DEVICE%        — device-element раздела Windows: полное значение «hex:3:…»
+#   %DEVICE_ESP%    — device-element раздела ESP: полное значение «hex:3:…»
+#   %LOCALE%        — язык загрузчика (en-US)
+#   %PRODUCT%       — название редакции Windows (DISPLAYNAME из WIM)
+#   %DISPLAY_ORDER% — байты REG_MULTI_SZ для 24000001 (без префикса «hex:7:»):
+#     80 байт — UTF-16LE строки «{<guid>}» (76 байт), 00 (конец строки),
+#     00 00 (конец списка); ровно как в эталоне BCD-SYS
+#
+# Особенности hivexsh, важные для этого шаблона:
+#   * setval N читает ровно 2*N следующих строк: имя значения и само значение.
+#     Между ними не должно быть ни пустых строк, ни комментариев.
+#   * cd .. — переход на уровень вверх; cd \путь — путь от корня hive.
+#   * add падает, если ключ уже существует, поэтому скрипт рассчитан только
+#     на свежую копию шаблона BCD-NEW и не требует повторного применения.
+#   * string: принимает только 7-битный ASCII — название редакции (%PRODUCT%)
+#     приходит из WIM и может содержать только такие символы.
+#
+# Подстановка плейсхолдеров — глобальная замена строк; %DEVICE_ESP% нужно
+# подставлять раньше %DEVICE%, иначе совпадёт префикс.
+
+#--- Корневой Description: KeyName и System (как в эталоне BCD-SYS) ---
+cd \Description
+setval 2
+KeyName
+string:BCD00000000
+System
+dword:1
+
+#--- Windows Boot Manager: {9dea862c-5cdd-4e70-acc1-f32b344d4795} ---
+cd \Objects
+add {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+cd {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+add Description
+cd Description
+setval 1
+Type
+dword:0x10100002
+cd ..
+add Elements
+cd Elements
+add 11000001
+cd 11000001
+setval 1
+Element
+%DEVICE_ESP%
+cd ..
+add 12000002
+cd 12000002
+setval 1
+Element
+string:\EFI\Microsoft\Boot\bootmgfw.efi
+cd ..
+add 12000004
+cd 12000004
+setval 1
+Element
+string:Windows Boot Manager
+cd ..
+add 12000005
+cd 12000005
+setval 1
+Element
+string:%LOCALE%
+cd ..
+add 14000006
+cd 14000006
+setval 1
+Element
+hex:7:7b,00,37,00,65,00,61,00,32,00,65,00,31,00,61,00,63,00,2d,00,32,00,65,00,36,00,31,00,2d,00,34,00,37,00,32,00,38,00,2d,00,61,00,61,00,61,00,33,00,2d,00,38,00,39,00,36,00,64,00,39,00,64,00,30,00,61,00,39,00,66,00,30,00,65,00,7d,00,00,00,00,00
+cd ..
+add 23000003
+cd 23000003
+setval 1
+Element
+string:{%LOADER_GUID%}
+cd ..
+add 23000006
+cd 23000006
+setval 1
+Element
+string:{%RESUME_GUID%}
+cd ..
+add 24000001
+cd 24000001
+setval 1
+Element
+hex:7:%DISPLAY_ORDER%
+cd ..
+add 24000010
+cd 24000010
+setval 1
+Element
+hex:7:7b,00,62,00,32,00,37,00,32,00,31,00,64,00,37,00,33,00,2d,00,31,00,64,00,62,00,34,00,2d,00,34,00,63,00,36,00,32,00,2d,00,62,00,66,00,37,00,38,00,2d,00,63,00,35,00,34,00,38,00,61,00,38,00,38,00,30,00,31,00,34,00,32,00,64,00,7d,00,00,00,00,00
+cd ..
+add 25000004
+cd 25000004
+setval 1
+Element
+hex:3:1e,00,00,00,00,00,00,00
+cd ..
+
+#--- Windows Boot Loader: {%LOADER_GUID%} ---
+cd \Objects
+add {%LOADER_GUID%}
+cd {%LOADER_GUID%}
+add Description
+cd Description
+setval 1
+Type
+dword:0x10200003
+cd ..
+add Elements
+cd Elements
+add 11000001
+cd 11000001
+setval 1
+Element
+%DEVICE%
+cd ..
+add 12000002
+cd 12000002
+setval 1
+Element
+string:\Windows\system32\winload.efi
+cd ..
+add 12000004
+cd 12000004
+setval 1
+Element
+string:%PRODUCT%
+cd ..
+add 12000005
+cd 12000005
+setval 1
+Element
+string:%LOCALE%
+cd ..
+add 14000006
+cd 14000006
+setval 1
+Element
+hex:7:7b,00,36,00,65,00,66,00,62,00,35,00,32,00,62,00,66,00,2d,00,31,00,37,00,36,00,36,00,2d,00,34,00,31,00,64,00,62,00,2d,00,61,00,36,00,62,00,33,00,2d,00,30,00,65,00,65,00,35,00,65,00,66,00,66,00,37,00,32,00,62,00,64,00,37,00,7d,00,00,00,00,00
+cd ..
+add 16000060
+cd 16000060
+setval 1
+Element
+hex:3:01
+cd ..
+add 17000077
+cd 17000077
+setval 1
+Element
+hex:3:75,00,00,15,00,00,00,00
+cd ..
+add 21000001
+cd 21000001
+setval 1
+Element
+%DEVICE%
+cd ..
+add 22000002
+cd 22000002
+setval 1
+Element
+string:\Windows
+cd ..
+add 23000003
+cd 23000003
+setval 1
+Element
+string:{%RESUME_GUID%}
+cd ..
+add 25000020
+cd 25000020
+setval 1
+Element
+hex:3:00,00,00,00,00,00,00,00
+cd ..
+add 250000c2
+cd 250000c2
+setval 1
+Element
+hex:3:01,00,00,00,00,00,00,00
+cd ..
+
+#--- Windows Resume Application: {%RESUME_GUID%} ---
+cd \Objects
+add {%RESUME_GUID%}
+cd {%RESUME_GUID%}
+add Description
+cd Description
+setval 1
+Type
+dword:0x10200004
+cd ..
+add Elements
+cd Elements
+add 11000001
+cd 11000001
+setval 1
+Element
+%DEVICE%
+cd ..
+add 12000002
+cd 12000002
+setval 1
+Element
+string:\Windows\system32\winresume.efi
+cd ..
+add 12000004
+cd 12000004
+setval 1
+Element
+string:Windows Resume Application
+cd ..
+add 12000005
+cd 12000005
+setval 1
+Element
+string:%LOCALE%
+cd ..
+add 14000006
+cd 14000006
+setval 1
+Element
+hex:7:7b,00,31,00,61,00,66,00,61,00,39,00,63,00,34,00,39,00,2d,00,31,00,36,00,61,00,62,00,2d,00,34,00,61,00,35,00,63,00,2d,00,39,00,30,00,31,00,62,00,2d,00,32,00,31,00,32,00,38,00,30,00,32,00,64,00,61,00,39,00,34,00,36,00,30,00,7d,00,00,00,00,00
+cd ..
+add 16000060
+cd 16000060
+setval 1
+Element
+hex:3:01
+cd ..
+add 17000077
+cd 17000077
+setval 1
+Element
+hex:3:75,00,00,15,00,00,00,00
+cd ..
+add 21000001
+cd 21000001
+setval 1
+Element
+%DEVICE%
+cd ..
+add 22000002
+cd 22000002
+setval 1
+Element
+string:\hiberfil.sys
+cd ..
+add 25000008
+cd 25000008
+setval 1
+Element
+hex:3:01,00,00,00,00,00,00,00
+cd ..
+
+commit
+unload
