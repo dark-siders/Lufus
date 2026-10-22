@@ -1,0 +1,922 @@
+#include "core/windows/WindowsToGoWriter.h"
+
+#include "core/FilesystemFormatter.h"
+#include "core/IsoExtractor.h"
+#include "core/IsoWriter.h"
+#include "core/MountGuard.h"
+#include "core/PartitionTable.h"
+#include "core/RawWriter.h"
+#include "core/windows/BcdBuilder.h"
+#include "core/windows/WimTool.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QDirIterator>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QProcess>
+#include <QStandardPaths>
+#include <QStorageInfo>
+#include <QTemporaryDir>
+#include <QThread>
+#include <QUuid>
+
+#include <cerrno>
+#include <cstring>
+#include <memory>
+#include <utility>
+#include <fcntl.h>
+#include <linux/fs.h>
+#include <sys/ioctl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+namespace lufus {
+
+namespace {
+
+constexpr quint64 kSectorSize = GptLayout::kSectorSize;
+constexpr quint64 kAlignmentBytes = 1024ull * 1024ull;
+constexpr quint64 kAlignmentSectors = kAlignmentBytes / kSectorSize;
+constexpr quint64 kStagingMarginBytes = 512ull * 1024ull * 1024ull;
+
+QString memberPath(const QString &path)
+{
+  QString member = path;
+  member.replace(QLatin1Char('\\'), QLatin1Char('/'));
+  while (member.startsWith(QLatin1Char('/'))) {
+    member.remove(0, 1);
+  }
+  return member;
+}
+
+/// Ждём, пока ядро и udev создадут узел раздела (как в IsoWriter)
+bool waitForPartitionNode(const QString &partitionPath, QString *error)
+{
+  const QString name = QFileInfo(partitionPath).fileName();
+  const QString sysNode = QStringLiteral("/sys/class/block/%1").arg(name);
+
+  QElapsedTimer timer;
+  timer.start();
+  while (timer.elapsed() < 15000) {
+    if (QFileInfo::exists(sysNode) && QFileInfo::exists(partitionPath)) {
+      return true;
+    }
+    QThread::msleep(250);
+  }
+
+  const QString settle = QStandardPaths::findExecutable(QStringLiteral("udevadm"));
+  if (!settle.isEmpty()) {
+    QProcess process;
+    process.start(settle, {QStringLiteral("settle")});
+    process.waitForFinished(10000);
+    if (QFileInfo::exists(sysNode)) {
+      return true;
+    }
+  }
+
+  if (error != nullptr) {
+    *error = QCoreApplication::translate("lufus", "partition did not appear in the system: %1")
+                 .arg(partitionPath);
+  }
+  return false;
+}
+
+/// Ядро не перечитывает таблицу разделов само: нужен BLKRRPART (как в IsoWriter)
+bool rereadPartitionTable(const QString &devicePath, QString *error)
+{
+  const int fd = ::open(QFile::encodeName(devicePath).constData(), O_RDONLY | O_CLOEXEC);
+  if (fd < 0) {
+    if (error != nullptr) {
+      *error = QCoreApplication::translate("lufus::IsoWriter",
+                                           "Failed to reread the partition table of %1: %2")
+                   .arg(devicePath, QString::fromLocal8Bit(strerror(errno)));
+    }
+    return false;
+  }
+
+  int savedErrno = 0;
+  bool ok = false;
+  for (int attempt = 0; attempt < 10; ++attempt) {
+    if (::ioctl(fd, BLKRRPART, 0) == 0) {
+      ok = true;
+      break;
+    }
+    savedErrno = errno;
+    if (savedErrno != EBUSY && savedErrno != EAGAIN && savedErrno != EINTR) {
+      break;
+    }
+    QThread::msleep(300);
+  }
+  ::close(fd);
+
+  if (!ok && error != nullptr) {
+    *error = QCoreApplication::translate("lufus::IsoWriter",
+                                         "Failed to reread the partition table of %1: %2")
+                 .arg(devicePath, QString::fromLocal8Bit(strerror(savedErrno)));
+  }
+  return ok;
+}
+
+/// Каталог под временный WIM: достаточно места, ФС не FAT (файл > 4 ГиБ)
+QString stagingParentFor(const QString &imagePath, quint64 requiredBytes, QString *error)
+{
+  const quint64 needed = requiredBytes + kStagingMarginBytes;
+  QStringList candidates;
+  const QString imageDir = QFileInfo(imagePath).absolutePath();
+  if (!imageDir.isEmpty()) {
+    candidates << imageDir;
+  }
+  candidates << QStringLiteral("/var/tmp") << QDir::tempPath() << QDir::homePath();
+
+  quint64 bestFree = 0;
+  QString bestPath;
+  for (const QString &candidate : std::as_const(candidates)) {
+    if (candidate.isEmpty()) {
+      continue;
+    }
+    const QStorageInfo storage(candidate);
+    if (!storage.isValid() || !storage.isReady() || storage.isReadOnly()) {
+      continue;
+    }
+    const QString fsType = QString::fromLatin1(storage.fileSystemType()).toLower();
+    if (fsType == QLatin1String("vfat") || fsType == QLatin1String("fat")
+        || fsType == QLatin1String("msdos") || fsType == QLatin1String("exfat")) {
+      continue;
+    }
+    const quint64 free = quint64(storage.bytesAvailable());
+    if (free > bestFree) {
+      bestFree = free;
+      bestPath = candidate;
+    }
+    if (free >= needed) {
+      return candidate;
+    }
+  }
+
+  if (error != nullptr) {
+    if (bestPath.isEmpty()) {
+      *error = QCoreApplication::translate(
+          "lufus::WindowsToGoWriter",
+          "No filesystem with enough space for the temporary WIM (about %1 required)")
+                   .arg(formatSize(needed));
+    } else {
+      *error = QCoreApplication::translate(
+          "lufus::WindowsToGoWriter",
+          "Not enough free space for the temporary WIM: %1 required, %2 available in %3")
+                   .arg(formatSize(needed), formatSize(bestFree), bestPath);
+    }
+  }
+  return QString();
+}
+
+bool copyDirectory(const QString &sourceDir, const QString &targetDir,
+                   const WindowsToGoWriter::CancelFn &cancelled,
+                   const WindowsToGoWriter::LogFn &log, QString *error, int *fileCount,
+                   quint64 *byteCount)
+{
+  int files = 0;
+  quint64 bytes = 0;
+  QDirIterator it(sourceDir, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
+  while (it.hasNext()) {
+    if (cancelled && cancelled()) {
+      if (error != nullptr) {
+        *error = QCoreApplication::translate("lufus", "Cancelled");
+      }
+      return false;
+    }
+    const QString source = it.next();
+    const QString relative = source.mid(sourceDir.size() + 1);
+    const QString target = targetDir + QLatin1Char('/') + relative;
+    if (!QDir().mkpath(QFileInfo(target).absolutePath())) {
+      if (error != nullptr) {
+        *error = QCoreApplication::translate("lufus", "Failed to create directory: %1")
+                     .arg(QFileInfo(target).absolutePath());
+      }
+      return false;
+    }
+    QFile::remove(target);
+    if (!QFile::copy(source, target)) {
+      if (error != nullptr) {
+        *error = QCoreApplication::translate("lufus", "Failed to copy %1 to %2")
+                     .arg(source, target);
+      }
+      return false;
+    }
+    ++files;
+    bytes += quint64(QFileInfo(source).size());
+  }
+
+  if (fileCount != nullptr) {
+    *fileCount = files;
+  }
+  if (byteCount != nullptr) {
+    *byteCount = bytes;
+  }
+  if (log) {
+    log(QCoreApplication::translate("lufus::WindowsToGoWriter", "Copied %1 files (%2)")
+            .arg(files)
+            .arg(formatSize(bytes)));
+  }
+  return true;
+}
+
+}  // namespace
+
+const WtgPartition *WtgLayout::esp() const
+{
+  for (const WtgPartition &partition : partitions) {
+    if (partition.isEsp) {
+      return &partition;
+    }
+  }
+  return nullptr;
+}
+
+const WtgPartition *WtgLayout::windows() const
+{
+  for (const WtgPartition &partition : partitions) {
+    if (!partition.isEsp) {
+      return &partition;
+    }
+  }
+  return nullptr;
+}
+
+quint64 WtgLayout::usedBytes() const
+{
+  quint64 bytes = 0;
+  for (const WtgPartition &partition : partitions) {
+    bytes += partition.sizeBytes;
+  }
+  return bytes;
+}
+
+QString WtgLayout::describe() const
+{
+  QStringList parts;
+  for (const WtgPartition &partition : partitions) {
+    parts << QStringLiteral("%1 (%2, %3)")
+                 .arg(partition.name,
+                      formatSize(partition.sizeBytes),
+                      FilesystemFormatter::filesystemType(partition.kind));
+  }
+  return QCoreApplication::translate("lufus::WindowsToGoWriter", "GPT: %1")
+      .arg(parts.join(QStringLiteral(", ")));
+}
+
+WtgLayout WindowsToGoWriter::planLayout(const quint64 diskBytes, const quint64 contentBytes)
+{
+  WtgLayout layout;
+  layout.diskSectors = diskBytes / kSectorSize;
+
+  if (diskBytes < kMinDeviceBytes) {
+    layout.warnings << QCoreApplication::translate(
+                           "lufus::WindowsToGoWriter",
+                           "Windows To Go requires a device of at least %1")
+                           .arg(formatSize(kMinDeviceBytes));
+    return layout;
+  }
+
+  if (contentBytes == 0) {
+    layout.warnings << QCoreApplication::translate(
+                           "lufus::WindowsToGoWriter",
+                           "The image content size is unknown; cannot plan the layout");
+    return layout;
+  }
+
+  const quint64 lastUsableLba = GptLayout::lastUsableLba(layout.diskSectors);
+  if (lastUsableLba <= kAlignmentSectors) {
+    layout.warnings << QCoreApplication::translate(
+                           "lufus::WindowsToGoWriter",
+                           "The device is too small for the GPT layout");
+    return layout;
+  }
+
+  const QByteArray diskGuid = PartitionTable::uuidV4();
+  if (diskGuid.size() != 16) {
+    layout.warnings << QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                                   "Failed to generate the disk GUID");
+    return layout;
+  }
+  layout.diskGuid = diskGuid;
+
+  WtgPartition esp;
+  esp.name = QCoreApplication::translate("lufus::WindowsToGoWriter", "EFI system partition");
+  esp.kind = FileSystemKind::Fat32;
+  esp.isEsp = true;
+  esp.label = QStringLiteral("SYSTEM");
+  esp.firstLba = kAlignmentSectors;
+  esp.sectors = kEspBytes / kSectorSize;
+  esp.offsetBytes = esp.firstLba * kSectorSize;
+  esp.sizeBytes = esp.sectors * kSectorSize;
+  esp.uniqueGuid = PartitionTable::uuidV4();
+  if (esp.uniqueGuid.size() != 16) {
+    layout.warnings << QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                                   "Failed to generate the ESP GUID");
+    return layout;
+  }
+
+  WtgPartition windows;
+  windows.name = QCoreApplication::translate("lufus::WindowsToGoWriter", "Windows");
+  windows.kind = FileSystemKind::Ntfs;
+  windows.isEsp = false;
+  windows.label = QStringLiteral("Windows");
+  windows.firstLba = PartitionTable::alignUp(esp.firstLba + esp.sectors, kAlignmentSectors);
+  if (windows.firstLba >= lastUsableLba) {
+    layout.warnings << QCoreApplication::translate(
+                           "lufus::WindowsToGoWriter",
+                           "The device is too small for the Windows partition");
+    return layout;
+  }
+  windows.sectors = lastUsableLba - windows.firstLba + 1;
+  windows.offsetBytes = windows.firstLba * kSectorSize;
+  windows.sizeBytes = windows.sectors * kSectorSize;
+  windows.uniqueGuid = PartitionTable::uuidV4();
+  if (windows.uniqueGuid.size() != 16) {
+    layout.warnings << QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                                   "Failed to generate the Windows GUID");
+    return layout;
+  }
+
+  const quint64 required = contentBytes + kWindowsReserveBytes;
+  if (windows.sizeBytes < required) {
+    layout.warnings << QCoreApplication::translate(
+                           "lufus::WindowsToGoWriter",
+                           "Not enough space: about %1 is required, the Windows partition is %2")
+                           .arg(formatSize(required), formatSize(windows.sizeBytes));
+    return layout;
+  }
+
+  layout.partitions << esp << windows;
+  layout.notes << QCoreApplication::translate(
+                      "lufus::WindowsToGoWriter",
+                      "Device usage: %1 of %2")
+                      .arg(formatSize(layout.usedBytes()), formatSize(diskBytes));
+  return layout;
+}
+
+WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
+                                                 const WindowsImageInfo &imageInfo,
+                                                 const ProgressFn &progress,
+                                                 const CancelFn &cancelled,
+                                                 const LogFn &logLine)
+{
+  Result result;
+  const auto isCancelled = [&]() { return cancelled && cancelled(); };
+  const auto emitLog = [&](const QString &line) {
+    result.log.append(line);
+    if (logLine) {
+      logLine(line);
+    }
+  };
+  const auto emitProgress = [&](int percent, WriteStage kind, const QString &message,
+                                quint64 done = 0, quint64 total = 0) {
+    if (!progress) {
+      return;
+    }
+    Progress event;
+    event.stage = kind;
+    event.percent = percent;
+    event.message = message;
+    event.bytesDone = done;
+    event.bytesTotal = total;
+    progress(event);
+  };
+  const auto step = [&](int percent, WriteStage kind, const QString &message,
+                        quint64 done = 0, quint64 total = 0) {
+    emitLog(message);
+    emitProgress(percent, kind, message, done, total);
+  };
+
+  bool deviceTouched = false;
+  bool partitionsMounted = false;
+  QStringList mountPoints;
+  const auto removeMountDirs = [&]() {
+    for (const QString &point : std::as_const(mountPoints)) {
+      QDir().rmdir(point);
+    }
+    mountPoints.clear();
+  };
+  const auto unmountDevice = [&]() -> QString {
+    if (!partitionsMounted) {
+      removeMountDirs();
+      return QString();
+    }
+    const MountGuard::Result unmounted = MountGuard::unmountAll(job.devicePath, emitLog, true);
+    if (!unmounted.ok) {
+      return unmounted.error;
+    }
+    partitionsMounted = false;
+    removeMountDirs();
+    return QString();
+  };
+
+  const auto fail = [&](const QString &message) -> Result {
+    const QString unmountError = unmountDevice();
+    if (!unmountError.isEmpty()) {
+      emitLog(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                          "Warning: could not unmount the device: %1")
+                  .arg(unmountError));
+    }
+    result.ok = false;
+    result.error = message;
+    emitLog(message);
+    return result;
+  };
+  const auto abort = [&]() -> Result {
+    result.ok = false;
+    result.cancelled = true;
+    result.error = QCoreApplication::translate("lufus", "Write cancelled");
+    const QString unmountError = unmountDevice();
+    if (!unmountError.isEmpty()) {
+      emitLog(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                          "Warning: could not unmount the device: %1")
+                  .arg(unmountError));
+    }
+    if (deviceTouched) {
+      QStringList cleanupLog;
+      IsoWriter::cleanupCancelledWrite(job, &cleanupLog);
+      for (const QString &line : std::as_const(cleanupLog)) {
+        emitLog(line);
+      }
+    }
+    return result;
+  };
+
+  //--- Проверки до любых изменений на носителе ---
+  if (job.mode != WriteMode::WindowsToGo) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "The job is not a Windows To Go job"));
+  }
+  if (job.scheme != PartitionScheme::Gpt || job.target != TargetSystem::Uefi) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "Windows To Go requires GPT and UEFI"));
+  }
+  if (job.wimIndex < 1) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "No Windows edition is selected"));
+  }
+  if (!imageInfo.isWindows || imageInfo.installImagePath.isEmpty()) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "The image is not a Windows installation image"));
+  }
+  if (!WimTool::isAvailable()) {
+    return fail(WimTool::missingReason());
+  }
+  if (!BcdBuilder::isAvailable()) {
+    return fail(BcdBuilder::missingReason());
+  }
+
+  step(0, WriteStage::Analysing,
+       QCoreApplication::translate("lufus::WindowsToGoWriter", "Preparing Windows To Go: %1")
+           .arg(WindowsImage::describe(imageInfo)));
+  if (isCancelled()) {
+    return abort();
+  }
+
+  //--- Носитель: размонтировать всё, что держит udisks/автомонт ---
+  step(2, WriteStage::Unmounting,
+       QCoreApplication::translate("lufus", "Unmounting the device..."));
+  const MountGuard::Result unmounted = MountGuard::unmountAll(job.devicePath, emitLog, true);
+  if (!unmounted.ok) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "Failed to unmount the device: %1")
+                    .arg(unmounted.error));
+  }
+  if (isCancelled()) {
+    return abort();
+  }
+
+  const quint64 diskBytes = RawWriter::deviceSize(job.devicePath);
+  if (diskBytes == 0) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "Failed to determine the device size: %1")
+                    .arg(job.devicePath));
+  }
+
+  const WtgLayout layout = planLayout(diskBytes, imageInfo.contentSize);
+  if (!layout.ok()) {
+    return fail(layout.warnings.isEmpty()
+                    ? QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                                  "Cannot plan the Windows To Go layout")
+                    : layout.warnings.join(QStringLiteral("; ")));
+  }
+  result.layout = layout;
+  result.warnings = layout.warnings;
+  emitLog(layout.describe());
+  for (const QString &note : std::as_const(layout.notes)) {
+    emitLog(note);
+  }
+  for (const QString &warning : std::as_const(layout.warnings)) {
+    emitLog(warning);
+  }
+
+  //--- WIM: заранее подготовленный GUI-процессом либо извлечённый воркером ---
+  QString wimPath = job.stagedWimPath;
+  std::unique_ptr<QTemporaryDir> staging;
+  if (!wimPath.isEmpty()) {
+    if (!QFileInfo(wimPath).isFile()) {
+      return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                              "The prepared WIM was not found: %1")
+                      .arg(wimPath));
+    }
+  } else {
+    step(4, WriteStage::Analysing,
+         QCoreApplication::translate("lufus", "Extracting %1 from the image...")
+             .arg(imageInfo.installImagePath));
+    QString stagingError;
+    const QString parent = stagingParentFor(job.imagePath, imageInfo.installImageSize,
+                                            &stagingError);
+    if (parent.isEmpty()) {
+      return fail(stagingError);
+    }
+    staging = std::make_unique<QTemporaryDir>(parent + QStringLiteral("/lufus-wtg-XXXXXX"));
+    if (!staging->isValid()) {
+      return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                              "Failed to create a temporary directory in %1")
+                      .arg(parent));
+    }
+
+    const IsoExtractor::Result extracted = IsoExtractor::extractSingleFile(
+        job.imagePath, imageInfo.installImagePath, staging->path(), emitLog, isCancelled,
+        [&](quint64 done, quint64 total) {
+          const int percent = total > 0 ? 4 + int((10 * done) / total) : 4;
+          emitProgress(percent, WriteStage::Analysing,
+                       QCoreApplication::translate("lufus", "Extracting %1 from the image...")
+                           .arg(imageInfo.installImagePath),
+                       done, total);
+        });
+    if (isCancelled()) {
+      return abort();
+    }
+    if (!extracted.ok) {
+      return fail(extracted.error);
+    }
+    wimPath = staging->path() + QLatin1Char('/') + memberPath(imageInfo.installImagePath);
+    if (!QFileInfo(wimPath).isFile()) {
+      return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                              "The extracted WIM was not found: %1")
+                      .arg(wimPath));
+    }
+  }
+
+  //--- Редакция проверяется до изменения носителя: номер из UI мог устареть ---
+  step(15, WriteStage::Analysing,
+       QCoreApplication::translate("lufus::WindowsToGoWriter", "Reading the WIM description..."));
+  QString wimError;
+  const QList<WimImageInfo> images = WimTool::listImages(wimPath, &wimError);
+  if (!wimError.isEmpty()) {
+    return fail(wimError);
+  }
+  if (isCancelled()) {
+    return abort();
+  }
+  QString productName;
+  for (const WimImageInfo &image : images) {
+    if (image.index != job.wimIndex) {
+      continue;
+    }
+    productName = image.displayName.isEmpty() ? image.displayDescription : image.displayName;
+    break;
+  }
+  if (productName.isEmpty()) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "Edition %1 was not found in the WIM")
+                    .arg(job.wimIndex));
+  }
+
+  const WtgPartition *espPartition = layout.esp();
+  const WtgPartition *windowsPartition = layout.windows();
+  if (espPartition == nullptr || windowsPartition == nullptr) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "The layout has no ESP or Windows partition"));
+  }
+
+  //--- GPT: начало носителя очищаем, затем пишем основную и резервную таблицы ---
+  step(18, WriteStage::WritingPartitionTable,
+       QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                   "Clearing the beginning of the device..."));
+  deviceTouched = true;
+  if (!IsoWriter::writeAt(job.devicePath, 0, QByteArray(int(kAlignmentBytes), '\0'),
+                          &result.error, job.deviceRdev)) {
+    return fail(result.error);
+  }
+  if (isCancelled()) {
+    return abort();
+  }
+
+  QVector<GptPartition> gptPartitions;
+  for (const WtgPartition &partition : std::as_const(layout.partitions)) {
+    GptPartition entry;
+    entry.typeGuid = PartitionTable::gptTypeGuidFor(partition.kind, partition.isEsp);
+    entry.uniqueGuid = partition.uniqueGuid;
+    entry.firstLba = partition.firstLba;
+    entry.lastLba = partition.firstLba + partition.sectors - 1;
+    entry.attributes = 0;
+    entry.name = partition.name;
+    gptPartitions << entry;
+  }
+  const QByteArray primary = PartitionTable::buildGpt(gptPartitions, layout.diskSectors,
+                                                      layout.diskGuid);
+  const QByteArray backup = PartitionTable::buildGptBackup(gptPartitions, layout.diskSectors,
+                                                           layout.diskGuid);
+  if (primary.isEmpty() || backup.isEmpty()) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "Failed to build the GPT"));
+  }
+  if (!IsoWriter::writeAt(job.devicePath, 0, primary, &result.error, job.deviceRdev)) {
+    return fail(result.error);
+  }
+  const quint64 backupOffset = (layout.diskSectors - GptLayout::kBackupSectors) * kSectorSize;
+  if (!IsoWriter::writeAt(job.devicePath, backupOffset, backup, &result.error, job.deviceRdev)) {
+    return fail(result.error);
+  }
+  if (!rereadPartitionTable(job.devicePath, &result.error)) {
+    return fail(result.error);
+  }
+
+  step(22, WriteStage::WritingPartitionTable,
+       QCoreApplication::translate("lufus::WindowsToGoWriter", "GPT written: %1")
+           .arg(layout.describe()));
+  if (isCancelled()) {
+    return abort();
+  }
+
+  QString pathError;
+  const QString espPath = IsoWriter::partitionPath(job.devicePath, 1, &pathError);
+  if (espPath.isEmpty()) {
+    return fail(pathError);
+  }
+  const QString windowsPath = IsoWriter::partitionPath(job.devicePath, 2, &pathError);
+  if (windowsPath.isEmpty()) {
+    return fail(pathError);
+  }
+  if (!waitForPartitionNode(espPath, &result.error)
+      || !waitForPartitionNode(windowsPath, &result.error)) {
+    return fail(result.error);
+  }
+
+  //--- ФС: ESP — FAT32 (SYSTEM), Windows — NTFS с меткой Windows ---
+  const auto formatPartition = [&](const WtgPartition *partition, const QString &path,
+                                   int percent, const QString &message) -> Result {
+    step(percent, WriteStage::WritingFilesystem, message);
+    FilesystemFormatter::Request request;
+    request.devicePath = path;
+    request.kind = partition->kind;
+    request.label = partition->label;
+    request.clusterSize =
+        FilesystemFormatter::suggestedClusterSize(partition->kind, partition->sizeBytes);
+    request.sectorSize = job.sectorSize == 0 ? 512 : job.sectorSize;
+    request.force = true;
+
+    const QString invalid = FilesystemFormatter::validate(request);
+    if (!invalid.isEmpty()) {
+      return fail(invalid);
+    }
+    const FilesystemFormatter::Result formatted =
+        FilesystemFormatter::run(request, emitLog, isCancelled);
+    if (formatted.cancelled) {
+      return abort();
+    }
+    if (!formatted.ok) {
+      return fail(formatted.error);
+    }
+    return result;
+  };
+
+  Result formatted = formatPartition(
+      espPartition, espPath, 24,
+      QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                  "Formatting the EFI system partition..."));
+  if (!formatted.ok) {
+    return formatted;
+  }
+  if (isCancelled()) {
+    return abort();
+  }
+  formatted = formatPartition(
+      windowsPartition, windowsPath, 32,
+      QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                  "Formatting the Windows partition..."));
+  if (!formatted.ok) {
+    return formatted;
+  }
+  if (isCancelled()) {
+    return abort();
+  }
+
+  //--- Apply прямо в NTFS-раздел: смонтированный каталог теряет ACL/junctions ---
+  step(36, WriteStage::CopyingFiles,
+       QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                   "Applying the Windows image (%1)...")
+           .arg(productName));
+  const bool applied = WimTool::apply(
+      wimPath, job.wimIndex, windowsPath,
+      [&](int percent) {
+        const int mapped = 36 + (percent * 50) / 100;
+        emitProgress(mapped, WriteStage::CopyingFiles,
+                     QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                                 "Applying the Windows image: %1%")
+                         .arg(percent));
+      },
+      isCancelled, &wimError);
+  if (!applied) {
+    if (isCancelled()) {
+      return abort();
+    }
+    return fail(wimError);
+  }
+
+  //--- Монтирование: копируем загрузчик Windows на ESP и собираем BCD ---
+  step(87, WriteStage::Mounting,
+       QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                   "Mounting the Windows and EFI partitions..."));
+  QString mountError;
+  const QString ntfsMount = MountGuard::createTempDir(QStringLiteral("lufus-wtg-ntfs"),
+                                                      &mountError);
+  if (ntfsMount.isEmpty()) {
+    return fail(mountError);
+  }
+  mountPoints << ntfsMount;
+  const QString espMount = MountGuard::createTempDir(QStringLiteral("lufus-wtg-esp"),
+                                                     &mountError);
+  if (espMount.isEmpty()) {
+    return fail(mountError);
+  }
+  mountPoints << espMount;
+
+  const MountGuard::Result mountedNtfs = MountGuard::mount(windowsPath, ntfsMount,
+                                                           FileSystemKind::Ntfs, emitLog);
+  if (!mountedNtfs.ok) {
+    return fail(mountedNtfs.error);
+  }
+  partitionsMounted = true;
+  const MountGuard::Result mountedEsp = MountGuard::mount(espPath, espMount,
+                                                          FileSystemKind::Fat32, emitLog);
+  if (!mountedEsp.ok) {
+    return fail(mountedEsp.error);
+  }
+
+  step(90, WriteStage::CopyingFiles,
+       QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                   "Copying the Windows boot files to the ESP..."));
+  const QString bootEfiSource = ntfsMount + QStringLiteral("/Windows/Boot/EFI");
+  if (!QFileInfo(bootEfiSource).isDir()) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "Windows\\Boot\\EFI was not found in the applied image"));
+  }
+  const QString bootEfiTarget = espMount + QStringLiteral("/EFI/Microsoft/Boot");
+  int copiedFiles = 0;
+  quint64 copiedBytes = 0;
+  if (!copyDirectory(bootEfiSource, bootEfiTarget, isCancelled, emitLog, &result.error,
+                     &copiedFiles, &copiedBytes)) {
+    if (isCancelled()) {
+      return abort();
+    }
+    return fail(result.error);
+  }
+
+  const QString fontsSource = ntfsMount + QStringLiteral("/Windows/Boot/Fonts");
+  if (QFileInfo(fontsSource).isDir()) {
+    if (!copyDirectory(fontsSource, bootEfiTarget + QStringLiteral("/Fonts"), isCancelled,
+                       emitLog, &result.error, &copiedFiles, &copiedBytes)) {
+      if (isCancelled()) {
+        return abort();
+      }
+      return fail(result.error);
+    }
+  } else {
+    const QString warning = QCoreApplication::translate(
+        "lufus::WindowsToGoWriter",
+        "Windows\\Boot\\Fonts was not found; the boot menu will use the default font");
+    result.warnings << warning;
+    emitLog(warning);
+  }
+
+  const QString bootmgfw = bootEfiTarget + QStringLiteral("/bootmgfw.efi");
+  if (!QFileInfo::exists(bootmgfw)) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "bootmgfw.efi was not copied to the ESP"));
+  }
+  const QString fallbackDir = espMount + QStringLiteral("/EFI/BOOT");
+  if (!QDir().mkpath(fallbackDir)) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "Failed to create EFI\\BOOT on the ESP"));
+  }
+  const QString fallbackLoader = fallbackDir + QStringLiteral("/bootx64.efi");
+  QFile::remove(fallbackLoader);
+  if (!QFile::copy(bootmgfw, fallbackLoader)) {
+    return fail(QCoreApplication::translate(
+        "lufus::WindowsToGoWriter",
+        "Failed to copy bootmgfw.efi to EFI\\BOOT\\bootx64.efi"));
+  }
+
+  step(93, WriteStage::Finalising,
+       QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                   "Building the boot configuration database..."));
+  const QString bcdTempDir = MountGuard::createTempDir(QStringLiteral("lufus-wtg-bcd"),
+                                                       &mountError);
+  if (bcdTempDir.isEmpty()) {
+    return fail(mountError);
+  }
+  const QString bcdHive = bcdTempDir + QStringLiteral("/BCD");
+  BcdBuilder::Options bcdOptions;
+  bcdOptions.loaderGuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
+  bcdOptions.resumeGuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
+  bcdOptions.diskGuid = layout.diskGuid;
+  bcdOptions.espPartitionGuid = espPartition->uniqueGuid;
+  bcdOptions.windowsPartitionGuid = windowsPartition->uniqueGuid;
+  bcdOptions.productName = productName;
+  bcdOptions.locale = QStringLiteral("en-US");
+
+  const bool bcdBuilt = BcdBuilder::build(
+      QStringLiteral(":/windows/bcd/BCD-NEW"),
+      QStringLiteral(":/windows/bcd/winload.hivex"), bcdHive, bcdOptions, emitLog,
+      isCancelled, &result.error);
+  if (!bcdBuilt) {
+    QDir(bcdTempDir).removeRecursively();
+    if (isCancelled()) {
+      return abort();
+    }
+    return fail(result.error);
+  }
+
+  const QString bcdTarget = bootEfiTarget + QStringLiteral("/BCD");
+  QFile::remove(bcdTarget);
+  if (!QFile::copy(bcdHive, bcdTarget)) {
+    QDir(bcdTempDir).removeRecursively();
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "Failed to copy BCD to the ESP"));
+  }
+  QDir(bcdTempDir).removeRecursively();
+
+  //--- Проверка содержимого ESP, пока разделы смонтированы ---
+  step(96, WriteStage::Verifying,
+       QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                   "Verifying the boot files on the ESP..."));
+  const QStringList requiredFiles{bcdTarget, bootmgfw, fallbackLoader};
+  for (const QString &file : requiredFiles) {
+    if (!QFileInfo(file).isFile() || QFileInfo(file).size() == 0) {
+      return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                              "Missing or empty file on the ESP: %1")
+                      .arg(file));
+    }
+  }
+
+  //--- Размонтирование перед проверкой разметки носителя ---
+  step(97, WriteStage::Finalising,
+       QCoreApplication::translate("lufus", "Unmounting the device..."));
+  const QString unmountError = unmountDevice();
+  if (!unmountError.isEmpty()) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "Failed to unmount the device: %1")
+                    .arg(unmountError));
+  }
+
+  step(99, WriteStage::Verifying,
+       QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                   "Verifying the partition table..."));
+  QFile deviceFile(job.devicePath);
+  if (!deviceFile.open(QIODevice::ReadOnly)) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "Failed to read the device for verification: %1")
+                    .arg(deviceFile.errorString()));
+  }
+  const QByteArray head = deviceFile.read(static_cast<qint64>(GptLayout::totalBytes()));
+  deviceFile.close();
+  quint64 verifiedSectors = 0;
+  QVector<GptPartition> verifiedPartitions;
+  QString verifyError;
+  if (!PartitionTable::parseGpt(head, &verifiedSectors, &verifiedPartitions, &verifyError)) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "GPT verification failed: %1")
+                    .arg(verifyError));
+  }
+  if (verifiedSectors != layout.diskSectors || verifiedPartitions.size() != 2) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "GPT verification failed: the layout does not match"));
+  }
+  for (int i = 0; i < verifiedPartitions.size(); ++i) {
+    const WtgPartition &expected = layout.partitions.at(i);
+    const GptPartition &actual = verifiedPartitions.at(i);
+    if (actual.typeGuid != PartitionTable::gptTypeGuidFor(expected.kind, expected.isEsp)
+        || actual.uniqueGuid != expected.uniqueGuid
+        || actual.firstLba != expected.firstLba || actual.sectors() != expected.sectors) {
+      return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                              "GPT verification failed: partition %1 does not match")
+                      .arg(i + 1));
+    }
+  }
+  result.verified = true;
+
+  result.ok = true;
+  result.bytesWritten = layout.usedBytes();
+  step(100, WriteStage::Done,
+       QCoreApplication::translate("lufus::WindowsToGoWriter", "Windows To Go is ready: %1")
+           .arg(layout.describe()));
+  return result;
+}
+
+}  // namespace lufus

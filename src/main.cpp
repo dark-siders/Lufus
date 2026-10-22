@@ -9,6 +9,8 @@
 #include "core/SystemDiskFilter.h"
 #include "core/Types.h"
 #include "core/IsoWriter.h"
+#include "core/windows/WindowsImage.h"
+#include "core/windows/WindowsToGoWriter.h"
 #include "lufus/LufusVersion.h"
 #include "ui/MainWindow.h"
 
@@ -505,6 +507,95 @@ int runPrivilegedWorker()
     event.insert(QStringLiteral("total"), double(result.bytesTotal));
     event.insert(QStringLiteral("verified"), false);
     event.insert(QStringLiteral("elapsed"), double(timer.elapsed()));
+    event.insert(QStringLiteral("device"), job.devicePath);
+    if (!result.error.isEmpty()) {
+      event.insert(QStringLiteral("message"), result.error);
+    }
+    output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
+    output.flush();
+    watcherStop.store(true);
+    cancelWatcher.join();
+
+    return result.cancelled || result.error.isEmpty() ? 0 : 4;
+  }
+
+  //--- Режим Windows To Go: GPT (ESP + NTFS), apply WIM на raw-раздел, BCD ---
+  if (job.mode == lufus::WriteMode::WindowsToGo) {
+    //--- imagePath может быть пустым, если GUI подготовил stagedWimPath ---
+    const bool needsImage = job.imagePath.isEmpty() && job.stagedWimPath.isEmpty();
+    if (needsImage) {
+      const QString msg = QCoreApplication::translate("main",
+          "Windows To Go requires an image or a prepared WIM path");
+      lufus::ErrorLog::write(lufus::LogLevel::Error, msg);
+      event.insert(QStringLiteral("event"), QStringLiteral("error"));
+      event.insert(QStringLiteral("message"), msg);
+      event.insert(QStringLiteral("device"), job.devicePath);
+      output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
+      output.flush();
+      watcherStop.store(true);
+      cancelWatcher.join();
+      return 2;
+    }
+
+    //--- Разбор образа: нужен install.wim/esd + boot.wim, число сборки и т.д. ---
+    lufus::WindowsImageInfo imageInfo;
+    if (!job.imagePath.isEmpty()) {
+      QString inspectError;
+      imageInfo = lufus::WindowsImage::inspectIso(job.imagePath, &inspectError);
+      if (!inspectError.isEmpty()) {
+        event.insert(QStringLiteral("event"), QStringLiteral("error"));
+        event.insert(QStringLiteral("message"), inspectError);
+        event.insert(QStringLiteral("device"), job.devicePath);
+        output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
+        output.flush();
+        watcherStop.store(true);
+        cancelWatcher.join();
+        return 2;
+      }
+    }
+
+    //--- Прогресс-эмиттер: используем WriteStage из Progress.h ---
+    const auto wtgProgress = [&output, &job](const lufus::Progress &progress) {
+      QJsonObject event;
+      event.insert(QStringLiteral("event"), QStringLiteral("progress"));
+      event.insert(QStringLiteral("stage"), lufus::writeStageKey(progress.stage));
+      event.insert(QStringLiteral("percent"), progress.percent);
+      event.insert(QStringLiteral("done"), double(progress.bytesDone));
+      event.insert(QStringLiteral("total"), double(progress.bytesTotal));
+      event.insert(QStringLiteral("speed"), double(progress.speedBytesPerSecond));
+      event.insert(QStringLiteral("message"), progress.message);
+      event.insert(QStringLiteral("device"), job.devicePath);
+      output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
+      output.flush();
+    };
+    const auto wtgCancel = [&cancelRequested]() { return cancelRequested.load(); };
+    const auto wtgLog = [&output, &job](const QString &line) {
+      QJsonObject logEvent;
+      logEvent.insert(QStringLiteral("event"), QStringLiteral("log"));
+      logEvent.insert(QStringLiteral("message"), line);
+      logEvent.insert(QStringLiteral("device"), job.devicePath);
+      output << QString::fromUtf8(QJsonDocument(logEvent).toJson(QJsonDocument::Compact)) << Qt::endl;
+      output.flush();
+    };
+
+    const lufus::WindowsToGoWriter::Result result =
+        lufus::WindowsToGoWriter::run(job, imageInfo, wtgProgress, wtgCancel, wtgLog);
+
+    if (!result.error.isEmpty() && !result.cancelled) {
+      lufus::ErrorLog::write(lufus::LogLevel::Error, result.error);
+    }
+
+    //--- Журнал уже транслировался по ходу работы ---
+    if (result.cancelled) {
+      event.insert(QStringLiteral("event"), QStringLiteral("cancelled"));
+    } else {
+      event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
+                                                                  : QStringLiteral("error"));
+    }
+    event.insert(QStringLiteral("written"), double(result.bytesWritten));
+    event.insert(QStringLiteral("total"), double(result.layout.usedBytes()));
+    event.insert(QStringLiteral("verified"), result.verified);
+    event.insert(QStringLiteral("elapsed"), double(0));
     event.insert(QStringLiteral("device"), job.devicePath);
     if (!result.error.isEmpty()) {
       event.insert(QStringLiteral("message"), result.error);

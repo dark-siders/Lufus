@@ -22,6 +22,7 @@ constexpr int kStartTimeoutMs = 10000;
 constexpr int kListTimeoutMs = 120000;
 constexpr int kExtractTimeoutMs = 1800000;
 constexpr int kUpdateTimeoutMs = 3600000;
+constexpr int kApplyTimeoutMs = 7200000;
 
 /// Результат запуска внешней утилиты
 struct RunResult
@@ -37,7 +38,8 @@ struct RunResult
 /// Запуск утилиты со списком аргументов и без shell.
 /// stdin передаётся как data (может быть пустым) — update читает команды оттуда.
 RunResult run(const QStringList &arguments, const QByteArray &stdInData, int timeoutMs,
-              const WimTool::CancelFn &isCancelled)
+              const WimTool::CancelFn &isCancelled,
+              const WimTool::ProgressFn &progress = {})
 {
   RunResult result;
 
@@ -63,6 +65,35 @@ RunResult run(const QStringList &arguments, const QByteArray &stdInData, int tim
   }
   process.closeWriteChannel();
 
+  //--- Прогресс apply: wimlib пишет проценты в stderr, перетирая строку через \r.
+  //    Читаем порциями и запоминаем максимум; хвост stderr оставляем для ошибки ---
+  int lastPercent = -1;
+  const auto drainProgress = [&]() {
+    const QByteArray chunk = process.readAllStandardError();
+    if (chunk.isEmpty()) {
+      return;
+    }
+    result.stdErr.append(chunk);
+    if (result.stdErr.size() > 64 * 1024) {
+      result.stdErr = result.stdErr.right(64 * 1024);
+    }
+    if (!progress) {
+      return;
+    }
+    static const QRegularExpression pattern(QStringLiteral("(\\d{1,3})%"));
+    QRegularExpressionMatchIterator matches =
+        pattern.globalMatch(QString::fromLatin1(chunk));
+    int percent = lastPercent;
+    while (matches.hasNext()) {
+      percent = matches.next().captured(1).toInt();
+    }
+    percent = qBound(0, percent, 100);
+    if (lastPercent < 0 || percent > lastPercent) {
+      lastPercent = percent;
+      progress(percent);
+    }
+  };
+
   //--- Ждём порциями: так работают и отмена, и таймаут ---
   int remaining = timeoutMs;
   while (!process.waitForFinished(kPollIntervalMs)) {
@@ -72,6 +103,9 @@ RunResult run(const QStringList &arguments, const QByteArray &stdInData, int tim
       result.cancelled = true;
       result.error = QCoreApplication::translate("lufus::WimTool", "Cancelled");
       return result;
+    }
+    if (progress) {
+      drainProgress();
     }
     remaining -= kPollIntervalMs;
     if (remaining <= 0) {
@@ -93,7 +127,12 @@ RunResult run(const QStringList &arguments, const QByteArray &stdInData, int tim
   }
 
   result.stdOut = process.readAllStandardOutput();
-  result.stdErr = process.readAllStandardError();
+  if (progress) {
+    //--- Дописываем то, что осталось после последнего опроса ---
+    drainProgress();
+  } else {
+    result.stdErr = process.readAllStandardError();
+  }
   result.exitCode = process.exitCode();
 
   if (process.exitStatus() != QProcess::NormalExit) {
@@ -458,6 +497,58 @@ bool WimTool::buildCommandFile(const QList<WimUpdate> &updates, QString *text, Q
     //--- Команда update читается из stdin, завершается пустой строкой ---
     *text = lines.join(QLatin1Char('\n')) + QLatin1Char('\n');
   }
+  setError(error, QString());
+  return true;
+}
+
+bool WimTool::buildApplyCommand(const QString &wimPath, int image,
+                                const QString &destinationPath, QStringList *arguments,
+                                QString *error)
+{
+  if (wimPath.isEmpty()) {
+    assign(error, QCoreApplication::translate("lufus::WimTool", "WIM file is not set"));
+    return false;
+  }
+  if (image < 1) {
+    assign(error, QCoreApplication::translate("lufus::WimTool", "Invalid image index: %1").arg(image));
+    return false;
+  }
+  if (destinationPath.isEmpty()) {
+    assign(error, QCoreApplication::translate("lufus::WimTool", "The destination is not set"));
+    return false;
+  }
+
+  if (arguments != nullptr) {
+    *arguments = QStringList{QStringLiteral("apply"), wimPath, QString::number(image),
+                             destinationPath};
+  }
+  setError(error, QString());
+  return true;
+}
+
+bool WimTool::apply(const QString &wimPath, int image, const QString &destinationPath,
+                    const ProgressFn &progress, const CancelFn &isCancelled, QString *error)
+{
+  if (!QFileInfo::exists(wimPath)) {
+    assign(error, QCoreApplication::translate("lufus::WimTool", "WIM file not found: %1").arg(wimPath));
+    return false;
+  }
+
+  QStringList arguments;
+  if (!buildApplyCommand(wimPath, image, destinationPath, &arguments, error)) {
+    return false;
+  }
+
+  const RunResult result = run(arguments, QByteArray(), kApplyTimeoutMs, isCancelled, progress);
+  if (!result.ok) {
+    if (result.cancelled) {
+      assign(error, QCoreApplication::translate("lufus::WimTool", "Cancelled"));
+    } else {
+      assign(error, result.error.isEmpty() ? fallbackReason(result) : result.error);
+    }
+    return false;
+  }
+
   setError(error, QString());
   return true;
 }

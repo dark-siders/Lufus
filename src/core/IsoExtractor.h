@@ -79,6 +79,21 @@ public:
                                       const CancelFn &cancelled = {},
                                       const ProgressFn &progress = {});
 
+  /// Извлечь ровно один файл образа (например `sources/install.wim`) в
+  /// destinationDir, сохранив относительный путь: результат окажется по
+  /// адресу `destinationDir/<memberPath>`.
+  ///
+  /// Для UDF-образов libarchive не используется (как и в extract): 7z сначала
+  /// распаковывает файл во временный каталог внутри destinationDir, затем
+  /// переименовывает его на место. Место под промежуточную копию должен
+  /// обеспечить вызывающий: размер файла + запас.
+  static Result extractSingleFile(const QString &imagePath,
+                                  const QString &memberPath,
+                                  const QString &destinationDir,
+                                  const LogFn &log = {},
+                                  const CancelFn &cancelled = {},
+                                  const ProgressFn &progress = {});
+
   /// Сборка libarchive доступна при сборке с LUFUS_HAVE_LIBARCHIVE
   static bool libarchiveAvailable();
 

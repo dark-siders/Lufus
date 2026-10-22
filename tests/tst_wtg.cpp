@@ -1,0 +1,434 @@
+#include <QtTest>
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QProcess>
+#include <QTemporaryDir>
+
+#include "IsoImageBuilder.h"
+#include "core/IsoExtractor.h"
+#include "core/PartitionTable.h"
+#include "core/Types.h"
+#include "core/windows/BcdBuilder.h"
+#include "core/windows/WindowsToGoWriter.h"
+#include "core/windows/WimTool.h"
+
+using namespace lufus;
+
+namespace {
+
+constexpr quint64 kGiB = 1024ull * 1024ull * 1024ull;
+
+QByteArray guid(const QString &text)
+{
+  return PartitionTable::fromString(text);
+}
+
+QVector<GptPartition> gptEntries(const WtgLayout &layout)
+{
+  QVector<GptPartition> parts;
+  for (const WtgPartition &partition : layout.partitions) {
+    GptPartition entry;
+    entry.typeGuid = PartitionTable::gptTypeGuidFor(partition.kind, partition.isEsp);
+    entry.uniqueGuid = partition.uniqueGuid;
+    entry.firstLba = partition.firstLba;
+    entry.lastLba = partition.firstLba + partition.sectors - 1;
+    entry.name = partition.name;
+    parts << entry;
+  }
+  return parts;
+}
+
+}  // namespace
+
+class TstWtg : public QObject
+{
+  Q_OBJECT
+
+private slots:
+  void initTestCase();
+  void deviceElementLayout();
+  void deviceElementRejectsBadGuid();
+  void guidMixedEndian();
+  void hexValueFormats();
+  void displayOrderBytes();
+  void displayOrderRejectsBadGuid();
+  void buildScriptSubstitutes();
+  void buildScriptRejectsNonAscii();
+  void bcdBuildsWithHivex();
+  void planLayoutForLargeDevice();
+  void planLayoutRejectsSmallDevice();
+  void planLayoutRejectsContent();
+  void planGptRoundTrip();
+  void buildApplyCommand();
+  void extractSingleFile();
+  void extractSingleFileRejectsUnsafePath();
+  void extractSingleFileMissingMember();
+
+private:
+  QString makeIso(const QString &name);
+
+  QTemporaryDir m_temp;
+};
+
+void TstWtg::initTestCase()
+{
+  Q_INIT_RESOURCE(lufus);
+  QVERIFY(m_temp.isValid());
+}
+
+void TstWtg::deviceElementLayout()
+{
+  const QString partitionText = QStringLiteral("00112233-4455-6677-8899-aabbccddeeff");
+  const QString diskText = QStringLiteral("ffeeddcc-bbaa-9988-7766-554433221100");
+  const QByteArray partition = guid(partitionText);
+  const QByteArray disk = guid(diskText);
+
+  QString error;
+  const QByteArray element = BcdBuilder::deviceElement(partition, disk, &error);
+  QVERIFY2(!element.isEmpty(), qPrintable(error));
+  QCOMPARE(element.size(), 92);
+  QCOMPARE(element.mid(0, 16), QByteArray(16, '\0'));
+  QCOMPARE(element.mid(16, 2), QByteArray("\x06\x00", 2));
+  QCOMPARE(element.mid(24, 2), QByteArray("\x48\x00", 2));
+  QCOMPARE(element.mid(32, 16), partition);
+  QCOMPARE(element.mid(48, 4), QByteArray(4, '\0'));
+  QCOMPARE(element.at(52), '\0');
+  QCOMPARE(element.mid(53, 3), QByteArray(3, '\0'));
+  QCOMPARE(element.mid(56, 16), disk);
+  QCOMPARE(element.mid(72, 20), QByteArray(20, '\0'));
+}
+
+void TstWtg::deviceElementRejectsBadGuid()
+{
+  QString error;
+  QVERIFY(BcdBuilder::deviceElement(QByteArray(8, '\0'), QByteArray(16, '\0'), &error).isEmpty());
+  QVERIFY(!error.isEmpty());
+
+  error.clear();
+  QVERIFY(BcdBuilder::deviceElement(QByteArray(16, '\0'), QByteArray(), &error).isEmpty());
+  QVERIFY(!error.isEmpty());
+}
+
+void TstWtg::guidMixedEndian()
+{
+  const QByteArray bytes = guid(QStringLiteral("00112233-4455-6677-8899-aabbccddeeff"));
+  QCOMPARE(bytes, QByteArray::fromHex("33221100554477668899aabbccddeeff"));
+
+  QCOMPARE(BcdBuilder::normalizeGuid(
+               QStringLiteral("{00112233-4455-6677-8899-AABBCCDDEEFF}")),
+           QStringLiteral("00112233-4455-6677-8899-aabbccddeeff"));
+  QVERIFY(BcdBuilder::normalizeGuid(QStringLiteral("not-a-guid")).isEmpty());
+}
+
+void TstWtg::hexValueFormats()
+{
+  const QByteArray bytes = QByteArray::fromHex("0102ff");
+  QCOMPARE(BcdBuilder::hexValue(bytes), QStringLiteral("hex:3:01,02,ff"));
+  QCOMPARE(BcdBuilder::hexValue(bytes, 7), QStringLiteral("hex:7:01,02,ff"));
+  QCOMPARE(BcdBuilder::hexValue(QByteArray()), QStringLiteral("hex:3:"));
+}
+
+void TstWtg::displayOrderBytes()
+{
+  const QString loader = QStringLiteral("00112233-4455-6677-8899-aabbccddeeff");
+  QString error;
+  const QByteArray value = BcdBuilder::displayOrder(loader, &error);
+  QVERIFY2(!value.isEmpty(), qPrintable(error));
+  QCOMPARE(value.size(), 80);
+  QCOMPARE(value.right(4), QByteArray(4, '\0'));
+
+  const QString text = QString::fromUtf16(reinterpret_cast<const char16_t *>(value.constData()), 38);
+  QCOMPARE(text, QStringLiteral("{00112233-4455-6677-8899-aabbccddeeff}"));
+}
+
+void TstWtg::displayOrderRejectsBadGuid()
+{
+  QString error;
+  QVERIFY(BcdBuilder::displayOrder(QStringLiteral("broken"), &error).isEmpty());
+  QVERIFY(!error.isEmpty());
+}
+
+void TstWtg::buildScriptSubstitutes()
+{
+  const QString templatePath = m_temp.filePath(QStringLiteral("template.hivex"));
+  QFile file(templatePath);
+  QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+  file.write("%LOADER_GUID%\n%RESUME_GUID%\n%DEVICE_ESP%\n%DEVICE%\n%LOCALE%\n%PRODUCT%\nhex:7:%DISPLAY_ORDER%\n");
+  file.close();
+
+  BcdBuilder::Options options;
+  options.loaderGuid = QStringLiteral("11111111-2222-3333-4444-555555555555");
+  options.resumeGuid = QStringLiteral("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+  options.diskGuid = guid(QStringLiteral("00112233-4455-6677-8899-aabbccddeeff"));
+  options.espPartitionGuid = guid(QStringLiteral("11112222-3333-4444-5555-666677778888"));
+  options.windowsPartitionGuid = guid(QStringLiteral("9999aaaa-bbbb-cccc-dddd-eeeeffff0000"));
+  options.productName = QStringLiteral("Windows 11 Pro");
+  options.locale = QStringLiteral("en-US");
+
+  QString script;
+  QString error;
+  QVERIFY2(BcdBuilder::buildScript(templatePath, options, &script, &error), qPrintable(error));
+
+  QVERIFY(!script.contains(QLatin1Char('%')));
+  QVERIFY(script.contains(options.loaderGuid));
+  QVERIFY(script.contains(options.resumeGuid));
+  QVERIFY(script.contains(QStringLiteral("Windows 11 Pro")));
+  QVERIFY(script.contains(QStringLiteral("en-US")));
+
+  const QByteArray windowsElement = BcdBuilder::deviceElement(
+      options.windowsPartitionGuid, options.diskGuid);
+  const QByteArray espElement = BcdBuilder::deviceElement(
+      options.espPartitionGuid, options.diskGuid);
+  QVERIFY(script.contains(BcdBuilder::hexValue(windowsElement)));
+  QVERIFY(script.contains(BcdBuilder::hexValue(espElement)));
+  QVERIFY(script.contains(
+      BcdBuilder::hexValue(BcdBuilder::displayOrder(options.loaderGuid), 7)));
+}
+
+void TstWtg::buildScriptRejectsNonAscii()
+{
+  const QString templatePath = m_temp.filePath(QStringLiteral("template-nonascii.hivex"));
+  QFile file(templatePath);
+  QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+  file.write("%PRODUCT%\n");
+  file.close();
+
+  BcdBuilder::Options options;
+  options.loaderGuid = QStringLiteral("11111111-2222-3333-4444-555555555555");
+  options.resumeGuid = QStringLiteral("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+  options.diskGuid = guid(QStringLiteral("00112233-4455-6677-8899-aabbccddeeff"));
+  options.espPartitionGuid = guid(QStringLiteral("11112222-3333-4444-5555-666677778888"));
+  options.windowsPartitionGuid = guid(QStringLiteral("9999aaaa-bbbb-cccc-dddd-eeeeffff0000"));
+  options.productName = QStringLiteral("Windows Профессиональная");
+
+  QString script;
+  QString error;
+  QVERIFY(!BcdBuilder::buildScript(templatePath, options, &script, &error));
+  QVERIFY(script.isEmpty());
+  QVERIFY(!error.isEmpty());
+}
+
+void TstWtg::bcdBuildsWithHivex()
+{
+  if (!BcdBuilder::isAvailable()) {
+    QSKIP("hivexsh не установлен: сборка BCD не проверяется");
+  }
+
+  BcdBuilder::Options options;
+  options.loaderGuid = QStringLiteral("11111111-2222-3333-4444-555555555555");
+  options.resumeGuid = QStringLiteral("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+  options.diskGuid = guid(QStringLiteral("00112233-4455-6677-8899-aabbccddeeff"));
+  options.espPartitionGuid = guid(QStringLiteral("11112222-3333-4444-5555-666677778888"));
+  options.windowsPartitionGuid = guid(QStringLiteral("9999aaaa-bbbb-cccc-dddd-eeeeffff0000"));
+  options.productName = QStringLiteral("Windows 11 Pro");
+
+  const QString hivePath = m_temp.filePath(QStringLiteral("BCD"));
+  QFile::remove(hivePath);
+  QString error;
+  QVERIFY2(BcdBuilder::build(QStringLiteral(":/windows/bcd/BCD-NEW"),
+                             QStringLiteral(":/windows/bcd/winload.hivex"), hivePath, options, {},
+                             {}, &error),
+           qPrintable(error));
+
+  QFile hive(hivePath);
+  QVERIFY(hive.open(QIODevice::ReadOnly));
+  const QByteArray contents = hive.readAll();
+  hive.close();
+  QCOMPARE(contents.left(4), QByteArray("regf"));
+  QVERIFY(contents.size() >= 8192);
+
+  //--- hivexml в hivex 1.3.24 сломан, поэтому проверяем через hivexsh ---
+  QProcess list;
+  list.start(BcdBuilder::executablePath(), {hivePath});
+  QVERIFY(list.waitForStarted(5000));
+  list.write("cd \\Description\n"
+             "lsval KeyName\n"
+             "cd \\Objects\\{11111111-2222-3333-4444-555555555555}\\Elements\\12000004\n"
+             "lsval Element\n");
+  list.closeWriteChannel();
+  QVERIFY(list.waitForFinished(10000));
+  QVERIFY2(list.exitStatus() == QProcess::NormalExit && list.exitCode() == 0,
+           list.readAllStandardError().constData());
+  const QByteArray output = list.readAllStandardOutput();
+  QVERIFY2(output.contains("BCD00000000"), output.constData());
+  QVERIFY2(output.contains("Windows 11 Pro"), output.constData());
+}
+
+void TstWtg::planLayoutForLargeDevice()
+{
+  const WtgLayout layout = WindowsToGoWriter::planLayout(64 * kGiB, 10 * kGiB);
+  QVERIFY2(layout.ok(), qPrintable(layout.warnings.join(QStringLiteral("; "))));
+  QCOMPARE(layout.partitions.size(), 2);
+  QVERIFY(layout.diskGuid.size() == 16);
+
+  const WtgPartition *esp = layout.esp();
+  const WtgPartition *windows = layout.windows();
+  QVERIFY(esp != nullptr);
+  QVERIFY(windows != nullptr);
+
+  QCOMPARE(esp->sizeBytes, WindowsToGoWriter::kEspBytes);
+  QCOMPARE(esp->firstLba, quint64(2048));
+  QCOMPARE(esp->label, QStringLiteral("SYSTEM"));
+  QCOMPARE(esp->kind, FileSystemKind::Fat32);
+  QVERIFY(esp->uniqueGuid.size() == 16);
+
+  QCOMPARE(windows->kind, FileSystemKind::Ntfs);
+  QCOMPARE(windows->label, QStringLiteral("Windows"));
+  QVERIFY(windows->uniqueGuid.size() == 16);
+  QVERIFY(windows->firstLba >= esp->firstLba + esp->sectors);
+  QCOMPARE(windows->firstLba % 2048, quint64(0));
+  QCOMPARE(windows->firstLba + windows->sectors - 1,
+           GptLayout::lastUsableLba(layout.diskSectors));
+  QVERIFY(windows->sizeBytes >= 10 * kGiB + WindowsToGoWriter::kWindowsReserveBytes);
+  QVERIFY(layout.describe().contains(QStringLiteral("GPT")));
+
+  //--- Минимальный носитель и ESS: план помещается целиком ---
+  const WtgLayout minimal = WindowsToGoWriter::planLayout(32 * kGiB, 1 * kGiB);
+  QVERIFY2(minimal.ok(), qPrintable(minimal.warnings.join(QStringLiteral("; "))));
+}
+
+void TstWtg::planLayoutRejectsSmallDevice()
+{
+  const WtgLayout layout = WindowsToGoWriter::planLayout(16 * kGiB, 1 * kGiB);
+  QVERIFY(!layout.ok());
+  QVERIFY(!layout.warnings.isEmpty());
+  const QString warning = layout.warnings.join(QStringLiteral(" "));
+  QVERIFY2(warning.contains(QStringLiteral("at least")), qPrintable(warning));
+}
+
+void TstWtg::planLayoutRejectsContent()
+{
+  const WtgLayout tooLarge = WindowsToGoWriter::planLayout(64 * kGiB, 64 * kGiB);
+  QVERIFY(!tooLarge.ok());
+  QVERIFY(!tooLarge.warnings.isEmpty());
+
+  const WtgLayout unknown = WindowsToGoWriter::planLayout(64 * kGiB, 0);
+  QVERIFY(!unknown.ok());
+  QVERIFY(!unknown.warnings.isEmpty());
+}
+
+void TstWtg::planGptRoundTrip()
+{
+  const WtgLayout layout = WindowsToGoWriter::planLayout(64 * kGiB, 10 * kGiB);
+  QVERIFY2(layout.ok(), qPrintable(layout.warnings.join(QStringLiteral("; "))));
+
+  const QVector<GptPartition> entries = gptEntries(layout);
+  const QByteArray primary = PartitionTable::buildGpt(entries, layout.diskSectors,
+                                                      layout.diskGuid);
+  const QByteArray backup = PartitionTable::buildGptBackup(entries, layout.diskSectors,
+                                                           layout.diskGuid);
+  QVERIFY(!primary.isEmpty());
+  QVERIFY(!backup.isEmpty());
+
+  quint64 sectors = 0;
+  QVector<GptPartition> parsed;
+  QString error;
+  QVERIFY2(PartitionTable::parseGpt(primary, &sectors, &parsed, &error), qPrintable(error));
+  QCOMPARE(sectors, layout.diskSectors);
+  QCOMPARE(parsed.size(), 2);
+  QCOMPARE(parsed.at(0).typeGuid, PartitionTable::espGuid());
+  QCOMPARE(parsed.at(1).typeGuid, PartitionTable::basicDataGuid());
+  QCOMPARE(parsed.at(0).uniqueGuid, layout.esp()->uniqueGuid);
+  QCOMPARE(parsed.at(1).uniqueGuid, layout.windows()->uniqueGuid);
+  QCOMPARE(parsed.at(1).firstLba, layout.windows()->firstLba);
+  QCOMPARE(parsed.at(1).sectors(), layout.windows()->sectors);
+
+  QVector<GptPartition> backupParts;
+  QVERIFY2(PartitionTable::parseGptBackup(backup, layout.diskSectors, &backupParts, &error),
+           qPrintable(error));
+  QCOMPARE(backupParts.size(), 2);
+  QCOMPARE(backupParts.at(1).uniqueGuid, layout.windows()->uniqueGuid);
+}
+
+void TstWtg::buildApplyCommand()
+{
+  QStringList arguments;
+  QString error;
+  QVERIFY2(WimTool::buildApplyCommand(QStringLiteral("/tmp/install.wim"), 3,
+                                      QStringLiteral("/dev/sdz2"), &arguments, &error),
+           qPrintable(error));
+  QCOMPARE(arguments,
+           (QStringList{QStringLiteral("apply"), QStringLiteral("/tmp/install.wim"),
+                        QStringLiteral("3"), QStringLiteral("/dev/sdz2")}));
+
+  arguments.clear();
+  error.clear();
+  QVERIFY(!WimTool::buildApplyCommand(QString(), 1, QStringLiteral("/dev/sdz2"), &arguments,
+                                      &error));
+  QVERIFY(!error.isEmpty());
+
+  error.clear();
+  QVERIFY(!WimTool::buildApplyCommand(QStringLiteral("/tmp/install.wim"), 0,
+                                      QStringLiteral("/dev/sdz2"), &arguments, &error));
+  QVERIFY(!error.isEmpty());
+}
+
+QString TstWtg::makeIso(const QString &name)
+{
+  IsoImageBuilder::Options options;
+  options.files = {QStringLiteral("sources/install.wim"),
+                   QStringLiteral("sources/boot.wim")};
+  QByteArray payload(5000, '\0');
+  for (qsizetype i = 0; i < payload.size(); ++i) {
+    payload[i] = char('a' + (i % 26));
+  }
+  options.fileContents.insert(QStringLiteral("sources/install.wim"), payload);
+
+  const QString path = m_temp.filePath(name);
+  if (!IsoImageBuilder::write(path, options)) {
+    return QString();
+  }
+  return path;
+}
+
+void TstWtg::extractSingleFile()
+{
+  const QString iso = makeIso(QStringLiteral("single.iso"));
+  QVERIFY(!iso.isEmpty());
+
+  QByteArray expected(5000, '\0');
+  for (qsizetype i = 0; i < expected.size(); ++i) {
+    expected[i] = char('a' + (i % 26));
+  }
+
+  const QString destination = m_temp.filePath(QStringLiteral("single-out"));
+  const IsoExtractor::Result result =
+      IsoExtractor::extractSingleFile(iso, QStringLiteral("sources/install.wim"), destination);
+  QVERIFY2(result.ok, qPrintable(result.error));
+  QCOMPARE(result.files, 1);
+  QCOMPARE(result.bytes, quint64(expected.size()));
+
+  QFile extracted(destination + QStringLiteral("/sources/install.wim"));
+  QVERIFY(extracted.open(QIODevice::ReadOnly));
+  QCOMPARE(extracted.readAll(), expected);
+}
+
+void TstWtg::extractSingleFileRejectsUnsafePath()
+{
+  const QString iso = makeIso(QStringLiteral("unsafe.iso"));
+  QVERIFY(!iso.isEmpty());
+
+  const QString destination = m_temp.filePath(QStringLiteral("unsafe-out"));
+  const IsoExtractor::Result result =
+      IsoExtractor::extractSingleFile(iso, QStringLiteral("../escape.bin"), destination);
+  QVERIFY(!result.ok);
+  QVERIFY(!result.error.isEmpty());
+  QVERIFY(!QFileInfo::exists(m_temp.filePath(QStringLiteral("escape.bin"))));
+}
+
+void TstWtg::extractSingleFileMissingMember()
+{
+  const QString iso = makeIso(QStringLiteral("missing.iso"));
+  QVERIFY(!iso.isEmpty());
+
+  const QString destination = m_temp.filePath(QStringLiteral("missing-out"));
+  const IsoExtractor::Result result = IsoExtractor::extractSingleFile(
+      iso, QStringLiteral("sources/absent.wim"), destination);
+  QVERIFY(!result.ok);
+  QVERIFY(!result.error.isEmpty());
+}
+
+QTEST_GUILESS_MAIN(TstWtg)
+#include "tst_wtg.moc"

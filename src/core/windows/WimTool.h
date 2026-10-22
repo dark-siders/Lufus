@@ -65,6 +65,9 @@ public:
   /// Возвращает true, если отмена запрошена
   using CancelFn = std::function<bool()>;
 
+  /// Ход применения образа: процент из вывода wimlib-imagex (0–100)
+  using ProgressFn = std::function<void(int percent)>;
+
   /// Утилита не найдена в PATH
   static bool isAvailable();
 
@@ -91,6 +94,19 @@ public:
   /// Порядок операций сохраняется: сначала Delete, затем Add.
   static bool update(const QString &wimPath, int image, const QList<WimUpdate> &updates,
                      const CancelFn &isCancelled = {}, QString *error = nullptr);
+
+  /// Применить образ к разделу или каталогу: `apply <wim> <index> <dest>`.
+  /// Для Windows To Go dest — это /dev/sdX2 (несмонтированный NTFS): wimlib
+  /// пишет прямо в raw-устройство и сохраняет ACL/переходы (применение в
+  /// смонтированный каталог их теряет, и установка уходит в цикл OOBE).
+  static bool apply(const QString &wimPath, int image, const QString &destinationPath,
+                    const ProgressFn &progress = {}, const CancelFn &isCancelled = {},
+                    QString *error = nullptr);
+
+  /// Сборка аргументов `apply` без запуска утилиты — тестируется отдельно
+  static bool buildApplyCommand(const QString &wimPath, int image,
+                                const QString &destinationPath, QStringList *arguments,
+                                QString *error = nullptr);
 
   /// Собирает командный файл для wimlib-imagex update из списка операций.
   /// Формат: первым идёт путь на диске, вторым — путь внутри образа,

@@ -937,6 +937,242 @@ QString IsoExtractor::describe(const Result &result)
       .arg(result.usedProgram);
 }
 
+IsoExtractor::Result IsoExtractor::extractSingleFile(const QString &imagePath,
+                                                     const QString &memberPath,
+                                                     const QString &destinationDir,
+                                                     const LogFn &log,
+                                                     const CancelFn &cancelled,
+                                                     const ProgressFn &progress)
+{
+  Result result;
+
+  const QFileInfo imageInfo(imagePath);
+  if (!imageInfo.exists() || !imageInfo.isFile()) {
+    result.error = QCoreApplication::translate("lufus", "Image not found: %1").arg(imagePath);
+    return result;
+  }
+
+  //--- Путь внутри образа: прямые слэши, без ведущего «/». «..» и абсолютные
+  //    пути отсекаем: файл пишется на диск, а не только читается ---
+  QString member = memberPath;
+  member.replace(QLatin1Char('\\'), QLatin1Char('/'));
+  while (member.startsWith(QLatin1Char('/'))) {
+    member.remove(0, 1);
+  }
+  if (!isSafeEntryPath(member)) {
+    result.error = QCoreApplication::translate("lufus", "Invalid path inside the image: %1")
+                       .arg(memberPath);
+    return result;
+  }
+
+  if (!QDir().mkpath(destinationDir)) {
+    result.error = QCoreApplication::translate("lufus", "Failed to create destination directory: %1")
+                       .arg(destinationDir);
+    return result;
+  }
+
+  const QString targetPath = destinationDir + QLatin1Char('/') + member;
+  const bool udf = imageHasUdf(imagePath);
+
+#if defined(LUFUS_HAVE_LIBARCHIVE)
+  //--- UDF Windows-образы nixpkgs-libarchive не читает: сразу 7z ---
+  if (!udf) {
+    struct archive *source = archive_read_new();
+    if (source != nullptr) {
+      archive_read_support_format_iso9660(source);
+#if defined(ARCHIVE_FORMAT_UDF)
+      archive_read_support_format_udf(source);
+#endif
+      archive_read_support_filter_none(source);
+
+      bool opened =
+          archive_read_open_filename(source, QFile::encodeName(imagePath).constData(), kBlockSize)
+          == ARCHIVE_OK;
+      if (opened) {
+        struct archive_entry *entry = nullptr;
+        bool found = false;
+        while (archive_read_next_header(source, &entry) == ARCHIVE_OK) {
+          if (cancelled && cancelled()) {
+            result = cancelledResult(QStringLiteral("libarchive"));
+            break;
+          }
+          QString name = QString::fromUtf8(archive_entry_pathname_utf8(entry));
+          name.replace(QLatin1Char('\\'), QLatin1Char('/'));
+          while (name.startsWith(QLatin1Char('/'))) {
+            name.remove(0, 1);
+          }
+          if (name.compare(member, Qt::CaseInsensitive) != 0) {
+            archive_read_data_skip(source);
+            continue;
+          }
+          //--- Каталог с тем же именем — не файл: идём дальше ---
+          if (archive_entry_filetype(entry) == AE_IFDIR) {
+            archive_read_data_skip(source);
+            continue;
+          }
+
+          found = true;
+          QDir().mkpath(QFileInfo(targetPath).absolutePath());
+          QFile::remove(targetPath);
+          QFile output(targetPath);
+          if (!output.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            result.error = QCoreApplication::translate("lufus", "Failed to create %1")
+                               .arg(targetPath);
+            break;
+          }
+
+          const la_int64_t declaredSize = archive_entry_size(entry);
+          const quint64 totalBytes = declaredSize > 0 ? quint64(declaredSize) : 0;
+          QByteArray buffer(1024 * 1024, '\0');
+          bool writeFailed = false;
+          for (;;) {
+            if (cancelled && cancelled()) {
+              result.cancelled = true;
+              result.error = QCoreApplication::translate("lufus", "Extraction cancelled");
+              break;
+            }
+            const la_ssize_t got = archive_read_data(source, buffer.data(), size_t(buffer.size()));
+            if (got == 0) {
+              break;
+            }
+            if (got < 0) {
+              result.error = QCoreApplication::translate("lufus", "libarchive: %1")
+                                 .arg(QString::fromLocal8Bit(archive_error_string(source)));
+              writeFailed = true;
+              break;
+            }
+            if (output.write(buffer.constData(), got) != got) {
+              result.error = QCoreApplication::translate("lufus", "Failed to write %1")
+                                 .arg(targetPath);
+              writeFailed = true;
+              break;
+            }
+            result.bytes += quint64(got);
+            if (progress) {
+              progress(result.bytes, totalBytes);
+            }
+          }
+          output.close();
+          if (result.cancelled || writeFailed) {
+            QFile::remove(targetPath);
+            break;
+          }
+          if (progress) {
+            progress(totalBytes > 0 ? totalBytes : result.bytes,
+                     totalBytes > 0 ? totalBytes : result.bytes);
+          }
+          result.ok = true;
+          result.files = 1;
+          result.usedProgram = QStringLiteral("libarchive");
+          break;
+        }
+
+        archive_read_free(source);
+        if (result.cancelled) {
+          QFile::remove(targetPath);
+          return result;
+        }
+        if (result.ok) {
+          return result;
+        }
+        if (!found && result.error.isEmpty()) {
+          if (log) {
+            log(QCoreApplication::translate("lufus", "libarchive did not find %1, trying 7z")
+                    .arg(member));
+          }
+        } else if (!result.error.isEmpty() && log) {
+          log(QCoreApplication::translate("lufus", "libarchive failed (%1), trying 7z")
+                  .arg(result.error));
+        }
+      } else {
+        if (log) {
+          log(QCoreApplication::translate("lufus", "libarchive could not open the image, trying 7z"));
+        }
+        archive_read_free(source);
+      }
+    }
+  }
+#endif
+
+  //--- Запасной путь (и единственный для UDF): 7z извлекает файл во временный
+  //    каталог, затем файл переименовывается на каноническое место. Временный
+  //    каталог создаём внутри destinationDir — переименование остаётся в
+  //    пределах одной ФС ---
+  const QString sevenZip = QStandardPaths::findExecutable(QStringLiteral("7z"));
+  if (sevenZip.isEmpty()) {
+    const QString missing = QCoreApplication::translate("lufus", "7z is not installed");
+    result.error = result.error.isEmpty() ? missing
+                                          : result.error + QStringLiteral("; ") + missing;
+    return result;
+  }
+
+  QTemporaryDir stage(destinationDir + QStringLiteral("/.lufus-single-XXXXXX"));
+  if (!stage.isValid()) {
+    result.error = QCoreApplication::translate("lufus",
+                                               "Failed to create a temporary directory for %1")
+                       .arg(member);
+    return result;
+  }
+
+  QProcess extract;
+  extract.start(sevenZip, {QStringLiteral("x"), QStringLiteral("-y"),
+                           QStringLiteral("-o") + stage.path(), imagePath, member});
+  if (!extract.waitForStarted(10000)) {
+    result.error = QCoreApplication::translate("lufus", "Failed to launch 7z: %1")
+                       .arg(extract.errorString());
+    return result;
+  }
+  switch (waitCancellable(extract, 30 * 60 * 1000, cancelled, progress, stage.path(), 0)) {
+  case WaitOutcome::Cancelled:
+    return cancelledResult(QStringLiteral("7z"));
+  case WaitOutcome::TimedOut:
+    result.error = QCoreApplication::translate("lufus", "7z did not finish within 30 minutes");
+    return result;
+  case WaitOutcome::Finished:
+    break;
+  }
+  if (extract.exitStatus() != QProcess::NormalExit || extract.exitCode() != 0) {
+    const QString reason = QString::fromLocal8Bit(extract.readAllStandardError()).trimmed();
+    result.error = QCoreApplication::translate("lufus", "Failed to extract %1: %2")
+                       .arg(member, reason.isEmpty() ? extract.errorString() : reason);
+    return result;
+  }
+
+  QString stagedFile;
+  QDirIterator it(stage.path(), QDir::Files, QDirIterator::Subdirectories);
+  while (it.hasNext()) {
+    it.next();
+    stagedFile = it.filePath();
+    break;
+  }
+  if (stagedFile.isEmpty()) {
+    result.error = QCoreApplication::translate("lufus", "7z did not extract %1").arg(member);
+    return result;
+  }
+
+  QDir().mkpath(QFileInfo(targetPath).absolutePath());
+  QFile::remove(targetPath);
+  if (!QFile::rename(stagedFile, targetPath)) {
+    if (!QFile::copy(stagedFile, targetPath)) {
+      result.error = QCoreApplication::translate("lufus", "Failed to move %1 to %2")
+                         .arg(stagedFile, targetPath);
+      return result;
+    }
+    QFile::remove(stagedFile);
+  }
+
+  result.ok = true;
+  result.files = 1;
+  result.bytes = quint64(QFileInfo(targetPath).size());
+  result.usedProgram = QStringLiteral("7z");
+  if (log) {
+    log(QCoreApplication::translate("lufus", "Extracted %1 (%2 bytes) with 7z")
+            .arg(member)
+            .arg(result.bytes));
+  }
+  return result;
+}
+
 namespace {
 
 /// Нормализация пути внутри образа: прямые слэши, без ведущего и хвостового «/»

@@ -72,6 +72,9 @@
             wimlib
             chntpw
 
+            # Windows To Go: сборка BCD скриптом hivexsh (hivex)
+            hivex
+
             # BIOS-загрузчик Linux Live (Syslinux/isolinux + GRUB)
             syslinux
             grub2

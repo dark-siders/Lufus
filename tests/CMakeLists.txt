@@ -10,6 +10,7 @@ set(LUFUS_WINDOWS_SOURCES
   ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsCustomizer.cpp
   ${CMAKE_SOURCE_DIR}/src/core/BootConfigPatcher.cpp
   ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsApplier.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/BcdBuilder.cpp
 )
 
 #--- Общая часть: модули ядра, нужные всем наборам тестов ---
@@ -452,3 +453,32 @@ target_link_libraries(tst_updatechecker PRIVATE
 )
 
 add_test(NAME updatechecker COMMAND tst_updatechecker)
+
+#--- tst_wtg: Windows To Go — device-element/BCD, план GPT, apply-команда, извлечение WIM ---
+qt_add_executable(tst_wtg
+  tst_wtg.cpp
+  ${LUFUS_CORE_SOURCES}
+  ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsToGoWriter.cpp
+  ${CMAKE_SOURCE_DIR}/src/IsoImageBuilder.cpp
+  ${CMAKE_SOURCE_DIR}/src/resources/lufus.qrc
+)
+
+target_include_directories(tst_wtg PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+  ${CMAKE_SOURCE_DIR}
+  ${CMAKE_BINARY_DIR}/generated
+)
+
+if(LUFUS_LIBARCHIVE_FOUND)
+  target_compile_definitions(tst_wtg PRIVATE LUFUS_HAVE_LIBARCHIVE=1)
+  target_link_libraries(tst_wtg PRIVATE PkgConfig::LIBARCHIVE)
+endif()
+
+target_link_libraries(tst_wtg PRIVATE
+  Qt6::Test
+  Qt6::Core
+  Qt6::Concurrent
+  Threads::Threads
+)
+
+add_test(NAME wtg COMMAND tst_wtg)

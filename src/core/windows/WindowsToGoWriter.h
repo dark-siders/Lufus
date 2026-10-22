@@ -1,0 +1,88 @@
+//--- Windows To Go: GPT (ESP + NTFS), apply WIM на raw-раздел, собственный BCD ---
+#pragma once
+
+#include "core/Job.h"
+#include "core/Progress.h"
+#include "core/Types.h"
+#include "core/windows/WindowsImage.h"
+
+#include <QByteArray>
+#include <QString>
+#include <QStringList>
+#include <QVector>
+
+#include <functional>
+
+namespace lufus {
+
+/// Раздел плана Windows To Go
+struct WtgPartition {
+  QString name;
+  FileSystemKind kind = FileSystemKind::Fat32;
+  quint64 firstLba = 0;
+  quint64 sectors = 0;
+  quint64 offsetBytes = 0;
+  quint64 sizeBytes = 0;
+  bool isEsp = false;
+  QString label;
+  QByteArray uniqueGuid;   ///< GUID в порядке GPT (mixed-endian, 16 байт)
+};
+
+/// План разметки WTG: ровно два раздела — ESP и NTFS с Windows
+struct WtgLayout {
+  QByteArray diskGuid;     ///< GUID диска в порядке GPT
+  quint64 diskSectors = 0;
+  QVector<WtgPartition> partitions;
+  QStringList notes;
+  QStringList warnings;
+
+  bool ok() const { return partitions.size() == 2; }
+  const WtgPartition *esp() const;
+  const WtgPartition *windows() const;
+  quint64 usedBytes() const;
+  QString describe() const;
+};
+
+/// Запись Windows To Go.
+///
+/// Порядок: проверки и разметка GPT → mkfs.vfat (ESP) и mkfs.ntfs (Windows) →
+/// `wimlib-imagex apply` прямо на несмонтированный NTFS-раздел → монтирование
+/// и копирование загрузчика на ESP → сборка BCD через hivexsh → проверка.
+///
+/// Apply на raw-устройство принципиален: при применении в смонтированный каталог
+/// теряются ACL и junctions, и установка Windows уходит в бесконечный OOBE.
+class WindowsToGoWriter {
+public:
+  struct Result {
+    bool ok = false;
+    bool cancelled = false;
+    QString error;
+    WtgLayout layout;
+    quint64 bytesWritten = 0;
+    bool verified = false;
+    QStringList log;
+    QStringList warnings;
+  };
+
+  using ProgressFn = std::function<void(const Progress &progress)>;
+  using CancelFn = std::function<bool()>;
+  using LogFn = std::function<void(const QString &line)>;
+
+  /// Минимальный носитель для Windows To Go
+  static constexpr quint64 kMinDeviceBytes = 32ull * 1024ull * 1024ull * 1024ull;
+  /// ESP фиксированного размера, как в плане
+  static constexpr quint64 kEspBytes = 300ull * 1024ull * 1024ull;
+  /// Запас под загрузчик, метаданные NTFS и выравнивание
+  static constexpr quint64 kWindowsReserveBytes = 512ull * 1024ull * 1024ull;
+
+  /// План разметки: ни одного раздела, если носитель меньше 32 ГиБ или
+  /// содержимое образа не помещается (warnings объясняют причину).
+  static WtgLayout planLayout(quint64 diskBytes, quint64 contentBytes);
+
+  /// Полный цикл записи. imageInfo — результат WindowsImage::inspectIso.
+  static Result run(const WriteJob &job, const WindowsImageInfo &imageInfo,
+                    const ProgressFn &progress = {}, const CancelFn &cancelled = {},
+                    const LogFn &logLine = {});
+};
+
+}  // namespace lufus
