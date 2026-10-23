@@ -1258,23 +1258,9 @@ void MainWindow::loadSettings()
   m_currentTheme = Theme(m_settings.value("theme", int(Theme::System)).toInt());
   applyTheme(m_currentTheme);
 
-  //--- Последний выбранный образ: восстанавливаем, только если файл на месте ---
-  const QString lastImage = m_settings.value("lastImagePath").toString();
-  if (!lastImage.isEmpty()) {
-    const QFileInfo info(lastImage);
-    if (info.exists() && info.isFile()) {
-      applySelectedImage(info.absoluteFilePath(), /*logIt=*/false);
-    }
-  }
-
-  //--- Режим записи (ISO/DD) ---
-  if (m_bootCombo) {
-    const int savedMode = m_settings.value("writeMode", int(BootMode::Iso)).toInt();
-    const int index = m_bootCombo->findData(savedMode);
-    if (index >= 0) {
-      m_bootCombo->setCurrentIndex(index);
-    }
-  }
+  //--- Сессионное состояние (образ, режим записи) не восстанавливается между запусками,
+  //    как в Rufus. Пользовательские настройки (окно, тема, язык, проверка обновлений)
+  //    сохраняются отдельно. ---
 
   // Восстанавливаем выбор темы в меню
   if (m_settingsButton && m_settingsButton->menu()) {
@@ -1332,10 +1318,6 @@ void MainWindow::saveSettings()
     m_settings.setValue("persistenceBytes", qint64(m_persistence->bytes()));
   }
   m_settings.setValue("theme", int(m_currentTheme));
-  m_settings.setValue("lastImagePath", m_imagePath);
-  if (m_bootCombo) {
-    m_settings.setValue("writeMode", m_bootCombo->currentData().toInt());
-  }
   if (m_translationManager) {
     m_settings.setValue("language", int(m_translationManager->currentLanguage()));
   }

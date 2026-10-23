@@ -119,10 +119,9 @@ bool rereadPartitionTable(const QString &devicePath, QString *error)
   return ok;
 }
 
-/// Подготовленный GUI-процессом WIM принимается только при совпадении размера и
-/// владельца каталога (PKEXEC_UID). Иначе воркер извлекает образ сам — иначе
-/// непривилегированный процесс мог бы подсунуть root-воркеру произвольный файл.
-bool isTrustedStagedWim(const QString &wimPath, quint64 expectedBytes)
+} // namespace
+
+bool WindowsToGoWriter::isTrustedStagedWim(const QString &wimPath, quint64 expectedBytes)
 {
   if (wimPath.isEmpty() || expectedBytes == 0) {
     return false;
@@ -146,6 +145,8 @@ bool isTrustedStagedWim(const QString &wimPath, quint64 expectedBytes)
   }
   return st.st_uid == owner;
 }
+
+namespace {
 
 /// Каталог под временный WIM: достаточно места, ФС не FAT (файл > 4 ГиБ)
 QString stagingParentFor(const QString &imagePath, quint64 requiredBytes, QString *error)
@@ -622,10 +623,16 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
                                             "Edition %1 was not found in the WIM")
                     .arg(job.wimIndex));
   }
-  //--- DISPLAYNAME может быть локализованным: BCD-шаблон принимает только ASCII ---
+  //--- DISPLAYNAME может быть локализованным, а `hivexsh string:` пишет только
+  //    7-bit ASCII. Имя редакции в BCD — лишь подпись пункта меню загрузчика,
+  //    поэтому вместо отказа записи подставляем нейтральное «Windows». ---
   QString productNameError;
   if (!BcdBuilder::isValidProductName(productName, &productNameError)) {
-    return fail(productNameError);
+    emitLog(QCoreApplication::translate(
+        "lufus::WindowsToGoWriter",
+        "The edition name cannot be stored in the BCD (%1); using \"Windows\"")
+                .arg(productNameError));
+    productName = QStringLiteral("Windows");
   }
 
   const WtgPartition *espPartition = layout.esp();

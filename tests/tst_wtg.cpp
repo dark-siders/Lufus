@@ -6,6 +6,8 @@
 #include <QProcess>
 #include <QTemporaryDir>
 
+#include <unistd.h>
+
 #include "IsoImageBuilder.h"
 #include "core/IsoExtractor.h"
 #include "core/PartitionTable.h"
@@ -63,6 +65,7 @@ private slots:
   void planLayoutRejectsContent();
   void planGptRoundTrip();
   void buildApplyCommand();
+  void stagedWimTrust();
   void extractSingleFile();
   void extractSingleFileRejectsUnsafePath();
   void extractSingleFileMissingMember();
@@ -259,6 +262,8 @@ void TstWtg::bcdBuildsWithHivex()
   list.write("cd \\Description\n"
              "lsval KeyName\n"
              "cd \\Objects\\{11111111-2222-3333-4444-555555555555}\\Elements\\12000004\n"
+             "lsval Element\n"
+             "cd \\Objects\\{11111111-2222-3333-4444-555555555555}\\Elements\\12000002\n"
              "lsval Element\n");
   list.closeWriteChannel();
   QVERIFY(list.waitForFinished(10000));
@@ -267,6 +272,7 @@ void TstWtg::bcdBuildsWithHivex()
   const QByteArray output = list.readAllStandardOutput();
   QVERIFY2(output.contains("BCD00000000"), output.constData());
   QVERIFY2(output.contains("Windows 11 Pro"), output.constData());
+  QVERIFY2(output.contains("\\Windows\\system32\\winload.efi"), output.constData());
 }
 
 void TstWtg::planLayoutForLargeDevice()
@@ -394,6 +400,39 @@ QString TstWtg::makeIso(const QString &name)
     return QString();
   }
   return path;
+}
+
+void TstWtg::stagedWimTrust()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString path = dir.filePath(QStringLiteral("install.wim"));
+  QFile file(path);
+  QVERIFY(file.open(QIODevice::WriteOnly));
+  QCOMPARE(file.write(QByteArray(1024, 'x')), qint64(1024));
+  file.close();
+
+  const QByteArray previous = qgetenv("PKEXEC_UID");
+  const QByteArray self = QByteArray::number(static_cast<uint>(::geteuid()));
+  qputenv("PKEXEC_UID", self);
+
+  QVERIFY(WindowsToGoWriter::isTrustedStagedWim(path, 1024));
+  QVERIFY(!WindowsToGoWriter::isTrustedStagedWim(path, 1023));
+  QVERIFY(!WindowsToGoWriter::isTrustedStagedWim(path, 0));
+  QVERIFY(!WindowsToGoWriter::isTrustedStagedWim(QString(), 1024));
+  QVERIFY(!WindowsToGoWriter::isTrustedStagedWim(dir.path(), 1024));
+
+  qputenv("PKEXEC_UID", QByteArray::number(static_cast<uint>(::geteuid()) + 1));
+  QVERIFY(!WindowsToGoWriter::isTrustedStagedWim(path, 1024));
+
+  qunsetenv("PKEXEC_UID");
+  QVERIFY(!WindowsToGoWriter::isTrustedStagedWim(path, 1024));
+
+  if (previous.isEmpty()) {
+    qunsetenv("PKEXEC_UID");
+  } else {
+    qputenv("PKEXEC_UID", previous);
+  }
 }
 
 void TstWtg::extractSingleFile()

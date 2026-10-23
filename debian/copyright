@@ -17,3 +17,18 @@ License: GPL-3+
  .
  On Debian systems, the complete text of the GNU General Public
  License version 3 can be found in "/usr/share/common-licenses/GPL-3".
+
+Files: src/resources/windows/bcd/BCD-NEW
+Copyright: Joseph P. Zeller and BCD-SYS contributors
+License: GPL-3+
+Comment: Binary BCD template from BCD-SYS, file Templates/BCD-NEW, copied unchanged.
+
+Files: src/resources/windows/bcd/winload.hivex
+Copyright: Joseph P. Zeller and BCD-SYS contributors
+License: GPL-3+
+Comment: Port of BCD-SYS Linux/winload.sh and Templates/winload.reg (hivexsh script).
+
+Files: src/resources/uefi/uefi-ntfs.img
+Copyright: Pete Batard and UEFI:NTFS contributors
+License: GPL-3+
+Comment: UEFI:NTFS bootloader image from UEFI:NTFS via Rufus, copied unchanged.

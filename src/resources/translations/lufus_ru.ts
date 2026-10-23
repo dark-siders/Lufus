@@ -1,11 +1,653 @@
 <?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="ru_RU">
 <context>
+    <name>AboutDialog</name>
+    <message>
+        <location filename="../../ui/AboutDialog.cpp" line="15" />
+        <source>About</source>
+        <translation>О программе</translation>
+    </message>
+    <message>
+        <location filename="../../ui/AboutDialog.cpp" line="26" />
+        <source>Native Linux utility: writes ISO and IMG images to USB drives, lets you pick an MBR or GPT partition scheme, a BIOS or UEFI target system, a FAT32, NTFS, ext4 or exFAT filesystem, and can also check a drive for bad blocks.</source>
+        <translation>Нативная утилита для Linux: записывает образы ISO и IMG на USB-накопители, позволяет выбрать схему разделов MBR или GPT, целевую систему BIOS или UEFI, файловую систему FAT32, NTFS, ext4 или exFAT, а также проверять накопитель на битые блоки.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/AboutDialog.cpp" line="30" />
+        <source>Details</source>
+        <translation>Подробности</translation>
+    </message>
+    <message>
+        <location filename="../../ui/AboutDialog.cpp" line="33" />
+        <source>Version: %1</source>
+        <translation>Версия: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/AboutDialog.cpp" line="34" />
+        <source>Build: Qt %1</source>
+        <translation>Сборка: Qt %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/AboutDialog.cpp" line="35" />
+        <source>License: GPL-3.0-or-later</source>
+        <translation>Лицензия: GPL-3.0-or-later</translation>
+    </message>
+    <message>
+        <location filename="../../ui/AboutDialog.cpp" line="39" />
+        <source>UI layout matches Rufus, but project is not affiliated with Rufus, logo and name are original.</source>
+        <translation>Компоновка интерфейса повторяет Rufus, но проект не связан с Rufus, логотип и название собственные.</translation>
+    </message>
+</context>
+<context>
+    <name>BlockCheckDialog</name>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="111" />
+        <source>Check device for bad blocks</source>
+        <translation>Проверить носитель на битые блоки</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="114" />
+        <source>Device: —</source>
+        <translation>Носитель: —</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="117" />
+        <source>Non-destructive mode (read-only)</source>
+        <translation>Неразрушающий режим (только чтение)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="118" />
+        <source>Without this option blocks are overwritten with a test pattern; the check erases all data on the device</source>
+        <translation>Без этой опции блоки перезаписываются тестовым шаблоном; проверка стирает все данные на носителе</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="129" />
+        <source>Ready to check</source>
+        <translation>Готово к проверке</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="134" />
+        <source>Check</source>
+        <translation>Проверить</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="135" />
+        <source>Stop</source>
+        <translation>Остановить</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="187" />
+        <source>Device: %1</source>
+        <translation>Носитель: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="187" />
+        <source>—</source>
+        <translation>—</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="201" />
+        <source>No device selected</source>
+        <translation>Носитель не выбран</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="220" />
+        <source>Destructive check in progress: device will be overwritten</source>
+        <translation>Идёт разрушающая проверка: носитель будет перезаписан</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="221" />
+        <source>Read-only check in progress</source>
+        <translation>Идёт проверка только на чтение</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="250" />
+        <source>Stopping...</source>
+        <translation>Остановка...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="265" />
+        <source>Check failed: %1</source>
+        <translation>Проверка не удалась: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="274" />
+        <source>No bad blocks found: %1 blocks checked</source>
+        <translation>Битых блоков нет: проверено блоков — %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="276" />
+        <source>Check %1: no bad blocks, %2 blocks checked</source>
+        <translation>Проверка %1: битых блоков нет, проверено блоков — %2</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="281" />
+        <source>Bad blocks: %1 of %2, first at offset %3</source>
+        <translation>Битых блоков: %1 из %2, первый по смещению %3</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="285" />
+        <source>Check %1: bad blocks %2, first at offset %3 bytes</source>
+        <translation>Проверка %1: битых блоков %2, первый по смещению %3 байт</translation>
+    </message>
+    <message>
+        <location filename="../../ui/BlockCheckDialog.cpp" line="291" />
+        <source>Read speed: %1</source>
+        <translation>Скорость чтения: %1</translation>
+    </message>
+</context>
+<context>
+    <name>ChecksumDialog</name>
+    <message>
+        <location filename="../../ui/ChecksumDialog.cpp" line="19" />
+        <source>Checksums</source>
+        <translation>Контрольные суммы</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ChecksumDialog.cpp" line="28" />
+        <source>Checksums are calculated locally and can be compared with the value published by the vendor.</source>
+        <translation>Контрольные суммы считаются локально; их можно сверить со значением, опубликованным производителем.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ChecksumDialog.cpp" line="36" />
+        <location filename="../../ui/ChecksumDialog.cpp" line="104" />
+        <source>Calculating...</source>
+        <translation>Подсчёт…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ChecksumDialog.cpp" line="56" />
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ChecksumDialog.cpp" line="64" />
+        <source>Copy MD5 to the clipboard</source>
+        <translation>Скопировать MD5 в буфер обмена</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ChecksumDialog.cpp" line="65" />
+        <source>Copy SHA-1 to clipboard</source>
+        <translation>Скопировать SHA-1 в буфер обмена</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ChecksumDialog.cpp" line="66" />
+        <source>Copy SHA-256 to clipboard</source>
+        <translation>Скопировать SHA-256 в буфер обмена</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ChecksumDialog.cpp" line="70" />
+        <source>Paste a checksum to compare (optional)</source>
+        <translation>Вставьте контрольную сумму для сверки (необязательно)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ChecksumDialog.cpp" line="71" />
+        <source>Expected:</source>
+        <translation>Эталон:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ChecksumDialog.cpp" line="133" />
+        <source>Cancelled</source>
+        <translation>Отменено</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ChecksumDialog.cpp" line="137" />
+        <source>Error: %1</source>
+        <translation>Ошибка: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ChecksumDialog.cpp" line="156" />
+        <source>Checksums calculated</source>
+        <translation>Контрольные суммы посчитаны</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ChecksumDialog.cpp" line="162" />
+        <source>Unknown checksum length: expected 32, 40 or 64 hex characters</source>
+        <translation>Неизвестная длина контрольной суммы: ожидается 32, 40 или 64 шестнадцатеричных символа</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ChecksumDialog.cpp" line="169" />
+        <source>%1 matches</source>
+        <translation>%1 совпадает</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ChecksumDialog.cpp" line="171" />
+        <source>%1 does not match</source>
+        <translation>%1 не совпадает</translation>
+    </message>
+</context>
+<context>
     <name>DeviceSelector</name>
     <message>
         <location filename="../../ui/DeviceSelector.cpp" line="24" />
         <source>confirmation required: %1</source>
         <translation>нужно подтверждение: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DeviceSelector.cpp" line="35" />
+        <location filename="../../ui/DeviceSelector.cpp" line="204" />
+        <source>Device:</source>
+        <translation>Носитель:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DeviceSelector.cpp" line="41" />
+        <location filename="../../ui/DeviceSelector.cpp" line="205" />
+        <source>Device for writing image</source>
+        <translation>Носитель для записи образа</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DeviceSelector.cpp" line="46" />
+        <location filename="../../ui/DeviceSelector.cpp" line="206" />
+        <source>Refresh list</source>
+        <translation>Обновить список</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DeviceSelector.cpp" line="53" />
+        <location filename="../../ui/DeviceSelector.cpp" line="208" />
+        <source>Check device for bad blocks</source>
+        <translation>Проверить носитель на битые блоки</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DeviceSelector.cpp" line="60" />
+        <location filename="../../ui/DeviceSelector.cpp" line="207" />
+        <source>Show internal disks</source>
+        <translation>Показывать внутренние диски</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DeviceSelector.cpp" line="194" />
+        <source>No available devices</source>
+        <translation>Нет доступных носителей</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DeviceSelector.cpp" line="196" />
+        <source>All found devices are forbidden for writing</source>
+        <translation>Все найденные носители запрещены для записи</translation>
+    </message>
+</context>
+<context>
+    <name>DownloadDialog</name>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="27" />
+        <source>Download Windows image</source>
+        <translation>Загрузить образ Windows</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="63" />
+        <source>Default</source>
+        <translation>По умолчанию</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="75" />
+        <location filename="../../ui/DownloadDialog.cpp" line="97" />
+        <source>Download error</source>
+        <translation>Ошибка загрузки</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="82" />
+        <source>Downloading %1 of %2</source>
+        <translation>Загрузка %1 из %2</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="85" />
+        <source>Downloading %1</source>
+        <translation>Загрузка %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="103" />
+        <source>Download cancelled</source>
+        <translation>Загрузка отменена</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="132" />
+        <source>Version:</source>
+        <translation>Версия:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="133" />
+        <source>Release:</source>
+        <translation>Выпуск:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="134" />
+        <source>Edition:</source>
+        <translation>Издание:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="135" />
+        <source>Language:</source>
+        <translation>Язык:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="136" />
+        <source>Architecture:</source>
+        <translation>Архитектура:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="143" />
+        <source>Select a version, release, edition, language and architecture</source>
+        <translation>Выберите версию, выпуск, издание, язык и архитектуру</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="152" />
+        <source>Download</source>
+        <translation>Загрузить</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="153" />
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="268" />
+        <source>Retrieving languages...</source>
+        <translation>Получение списка языков...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="290" />
+        <source>Retrieving download links...</source>
+        <translation>Получение ссылок для загрузки...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="331" />
+        <source>Save image as</source>
+        <translation>Сохранить образ как</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="331" />
+        <source>Disk images (*.iso);;All files (*)</source>
+        <translation>Образы диска (*.iso);;Все файлы (*)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="339" />
+        <source>Starting download...</source>
+        <translation>Начало загрузки...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="350" />
+        <source>Verifying download (SHA-256)...</source>
+        <translation>Проверка загрузки (SHA-256)...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="363" />
+        <source>Verification cancelled, the image was saved as is</source>
+        <translation>Проверка отменена, образ сохранён как есть</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="374" />
+        <source>SHA-256: %1</source>
+        <translation>SHA-256: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="375" />
+        <source>Source: %1</source>
+        <translation>Источник: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="377" />
+        <source>Download complete</source>
+        <translation>Загрузка завершена</translation>
+    </message>
+    <message>
+        <location filename="../../ui/DownloadDialog.cpp" line="378" />
+        <source>The image has been downloaded.
+
+SHA-256:
+%1
+
+Compare it with the value published by Microsoft before writing.
+
+Source:
+%2</source>
+        <translation>Образ загружен.
+
+SHA-256:
+%1
+
+Сверьте его со значением, опубликованным на сайте Microsoft, перед записью.
+
+Источник:
+%2</translation>
+    </message>
+</context>
+<context>
+    <name>FileDownloader</name>
+    <message>
+        <location filename="../../core/download/FileDownloader.cpp" line="56" />
+        <source>Cannot create the destination directory</source>
+        <translation>Не удалось создать каталог назначения</translation>
+    </message>
+    <message>
+        <location filename="../../core/download/FileDownloader.cpp" line="62" />
+        <source>Cannot open %1 for writing</source>
+        <translation>Не удалось открыть %1 для записи</translation>
+    </message>
+    <message>
+        <location filename="../../core/download/FileDownloader.cpp" line="88" />
+        <source>Write error while downloading (disk full?)</source>
+        <translation>Ошибка записи при загрузке (диск переполнен?)</translation>
+    </message>
+    <message>
+        <location filename="../../core/download/FileDownloader.cpp" line="128" />
+        <source>Write error while saving %1 (disk full?)</source>
+        <translation>Ошибка записи при сохранении %1 (диск переполнен?)</translation>
+    </message>
+    <message>
+        <location filename="../../core/download/FileDownloader.cpp" line="140" />
+        <source>Download incomplete: got %1 of %2</source>
+        <translation>Загрузка неполная: получено %1 из %2</translation>
+    </message>
+    <message>
+        <location filename="../../core/download/FileDownloader.cpp" line="151" />
+        <source>Cannot save the downloaded image to %1</source>
+        <translation>Не удалось сохранить загруженный образ в %1</translation>
+    </message>
+</context>
+<context>
+    <name>ImageChecksum</name>
+    <message>
+        <location filename="../../core/ImageChecksum.cpp" line="28" />
+        <source>Cannot open the image: %1</source>
+        <translation>Не удалось открыть образ: %1</translation>
+    </message>
+    <message>
+        <location filename="../../core/ImageChecksum.cpp" line="43" />
+        <source>Checksum calculation cancelled</source>
+        <translation>Подсчёт контрольной суммы отменён</translation>
+    </message>
+    <message>
+        <location filename="../../core/ImageChecksum.cpp" line="60" />
+        <source>Error reading the image: %1</source>
+        <translation>Ошибка чтения образа: %1</translation>
+    </message>
+</context>
+<context>
+    <name>ImageOptionsPanel</name>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="53" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="658" />
+        <source>Image options:</source>
+        <translation>Параметры образа:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="56" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="669" />
+        <source>MBR compatible with BIOS and UEFI, GPT only with UEFI</source>
+        <translation>Схема MBR совместима с BIOS и UEFI, схема GPT — только с UEFI</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="57" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="691" />
+        <source>MBR</source>
+        <translation>MBR</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="58" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="692" />
+        <source>GPT</source>
+        <translation>GPT</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="61" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="670" />
+        <source>Target system for written media</source>
+        <translation>Целевая система для записываемых носителей</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="62" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="693" />
+        <source>BIOS (or UEFI)</source>
+        <translation>BIOS (или UEFI)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="63" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="694" />
+        <source>UEFI (non CSM)</source>
+        <translation>UEFI (без CSM)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="66" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="671" />
+        <source>Filesystem on target device</source>
+        <translation>Файловая система на целевом носителе</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="70" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="672" />
+        <source>Cluster size</source>
+        <translation>Размер кластера</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="76" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="673" />
+        <source>Why these filesystems</source>
+        <translation>Почему эти файловые системы</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="78" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="665" />
+        <source>New volume label:</source>
+        <translation>Новая метка тома:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="84" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="674" />
+        <source>Volume label restrictions</source>
+        <translation>Ограничения метки тома</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="91" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="666" />
+        <source>Create extended label and icon files (autorun.inf)</source>
+        <translation>Создать расширенную метку и файлы иконки (autorun.inf)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="93" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="676" />
+        <source>Adds autorun.inf and a volume icon to the root of the drive so Windows Explorer shows the label and the icon</source>
+        <translation>Добавляет autorun.inf и иконку тома в корень носителя, чтобы Проводник Windows показывал метку и иконку</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="96" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="663" />
+        <source>Windows edition:</source>
+        <translation>Редакция Windows:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="110" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="664" />
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="122" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="667" />
+        <source>Switch to DD mode</source>
+        <translation>Переключить в режим DD</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="143" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="659" />
+        <source>Partition scheme:</source>
+        <translation>Схема разделов:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="144" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="660" />
+        <source>Target system:</source>
+        <translation>Целевая система:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="145" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="661" />
+        <source>File system:</source>
+        <translation>Файловая система:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="147" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="662" />
+        <source>Cluster size:</source>
+        <translation>Размер кластера:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="193" />
+        <source>Reading the Windows editions... %1%</source>
+        <translation>Чтение редакций Windows... %1%</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="217" />
+        <source>For the selected filesystem (%1) the volume label may contain at most %2 characters.</source>
+        <translation>Для выбранной файловой системы (%1) метка тома может содержать не более %2 символов.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="275" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="505" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="720" />
+        <source>Reading the Windows editions...</source>
+        <translation>Чтение редакций Windows...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="472" />
+        <source>Could not read the Windows editions</source>
+        <translation>Не удалось прочитать редакции Windows</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="491" />
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="722" />
+        <source>%n edition(s) found</source>
+        <translation>
+            <numerusform>%n редакция найдена</numerusform>
+            <numerusform>%n редакции найдено</numerusform>
+            <numerusform>%n редакций найдено</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="595" />
+        <source>Windows will not boot from an NTFS partition, neither in BIOS mode nor in UEFI mode.</source>
+        <translation>Windows не загрузится с раздела NTFS ни в режиме BIOS, ни в режиме UEFI.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="598" />
+        <source>ext4 contents are not accessible in Windows; choose FAT32 to install Windows.</source>
+        <translation>Содержимое ext4 недоступно в Windows; выберите FAT32 для установки Windows.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="601" />
+        <source>exFAT has no bootloader: Windows will not boot from such a partition.</source>
+        <translation>exFAT не содержит загрузчика: Windows не загрузится с такого раздела.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="653" />
+        <source>Help</source>
+        <translation>Справка</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="752" />
+        <source>⚠ This image contains a squashfs file larger than 4 GB (%1). FAT32 cannot store files &gt; 4 GB. BIOS boot in ISO mode will fail. Recommended: use DD mode instead.</source>
+        <translation>⚠ Этот образ содержит файл squashfs больше 4 ГБ (%1). FAT32 не может хранить файлы &gt; 4 ГБ. Загрузка в BIOS в ISO-режиме не удастся. Рекомендуется: использовать режим DD.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ImageOptionsPanel.cpp" line="762" />
+        <source>⚠ This image contains a squashfs file larger than 4 GB (%1). FAT32 cannot store files &gt; 4 GB. Consider using NTFS filesystem for UEFI boot.</source>
+        <translation>⚠ Этот образ содержит файл squashfs больше 4 ГБ (%1). FAT32 не может хранить файлы &gt; 4 ГБ. Рассмотрите использование NTFS для загрузки в UEFI.</translation>
     </message>
 </context>
 <context>
@@ -159,11 +801,1035 @@
     </message>
 </context>
 <context>
+    <name>LogDialog</name>
+    <message>
+        <location filename="../../ui/LogDialog.cpp" line="26" />
+        <source>Log - %1</source>
+        <translation>Журнал — %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/LogDialog.cpp" line="36" />
+        <location filename="../../ui/LogDialog.cpp" line="54" />
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <location filename="../../ui/LogDialog.cpp" line="37" />
+        <source>Save...</source>
+        <translation>Сохранить...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/LogDialog.cpp" line="41" />
+        <source>Open folder</source>
+        <translation>Открыть папку</translation>
+    </message>
+    <message>
+        <location filename="../../ui/LogDialog.cpp" line="53" />
+        <source>Copied</source>
+        <translation>Скопировано</translation>
+    </message>
+    <message>
+        <location filename="../../ui/LogDialog.cpp" line="57" />
+        <source>Save log</source>
+        <translation />
+    </message>
+    <message>
+        <location filename="../../ui/LogDialog.cpp" line="58" />
+        <source>Text files (*.txt);;All files (*)</source>
+        <translation>Текстовые файлы (*.txt);;Все файлы (*)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/LogDialog.cpp" line="64" />
+        <source>Save failed</source>
+        <translation>Не удалось сохранить</translation>
+    </message>
+</context>
+<context>
+    <name>LogDock</name>
+    <message>
+        <location filename="../../ui/LogDock.cpp" line="40" />
+        <location filename="../../ui/LogDock.cpp" line="116" />
+        <source>Show log</source>
+        <translation>Показать журнал</translation>
+    </message>
+    <message>
+        <location filename="../../ui/LogDock.cpp" line="116" />
+        <source>Hide log</source>
+        <translation>Скрыть журнал</translation>
+    </message>
+</context>
+<context>
+    <name>MainWindow</name>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="105" />
+        <source>Devices found: %1</source>
+        <translation>Найдено носителей: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="106" />
+        <location filename="../../ui/MainWindow.cpp" line="518" />
+        <location filename="../../ui/MainWindow.cpp" line="991" />
+        <location filename="../../ui/MainWindow.cpp" line="1118" />
+        <location filename="../../ui/MainWindow.cpp" line="1124" />
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="109" />
+        <source>Starting %1 %2</source>
+        <translation>Запуск %1 %2</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="113" />
+        <source>Demo mode: the device list is a demonstration set (--demo-devices)</source>
+        <translation>Демо-режим: список носителей — демонстрационный набор (--demo-devices)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="150" />
+        <location filename="../../ui/MainWindow.cpp" line="1358" />
+        <source>Boot selection:</source>
+        <translation>Выбор загрузки:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="153" />
+        <location filename="../../ui/MainWindow.cpp" line="1365" />
+        <source>ISO Image file</source>
+        <translation>Образ ISO</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="154" />
+        <location filename="../../ui/MainWindow.cpp" line="1366" />
+        <source>Raw disk image (DD)</source>
+        <translation>Образ диска DD (побайтово)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="155" />
+        <location filename="../../ui/MainWindow.cpp" line="1367" />
+        <source>Non bootable</source>
+        <translation>Незагрузочный</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="156" />
+        <location filename="../../ui/MainWindow.cpp" line="868" />
+        <location filename="../../ui/MainWindow.cpp" line="1368" />
+        <source>Secure erase</source>
+        <translation>Безопасное стирание</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="157" />
+        <location filename="../../ui/MainWindow.cpp" line="881" />
+        <location filename="../../ui/MainWindow.cpp" line="1369" />
+        <source>Windows To Go</source>
+        <translation>Windows To Go</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="158" />
+        <location filename="../../ui/MainWindow.cpp" line="1375" />
+        <source>ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte. Non bootable: the device is only partitioned and formatted. Secure erase: the whole device is overwritten with zeros or random data. Windows To Go: a portable Windows installation is applied to an NTFS partition.</source>
+        <translation>ISO: образ распаковывается, на носителе создаются таблица разделов и файловая система. DD: образ копируется побайтово. Non bootable: носитель только размечается и форматируется. Secure erase: весь носитель перезаписывается нулями или случайными данными. Windows To Go: на раздел NTFS применяется переносная установка Windows.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="161" />
+        <location filename="../../ui/MainWindow.cpp" line="1380" />
+        <source>Settings</source>
+        <translation>Настройки</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="165" />
+        <location filename="../../ui/MainWindow.cpp" line="1381" />
+        <source>Theme, language and log settings</source>
+        <translation>Тема, язык и журнал</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="170" />
+        <location filename="../../ui/MainWindow.cpp" line="1396" />
+        <source>Theme</source>
+        <translation>Тема</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="178" />
+        <location filename="../../ui/MainWindow.cpp" line="1399" />
+        <source>System</source>
+        <translation>Системная</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="184" />
+        <location filename="../../ui/MainWindow.cpp" line="1400" />
+        <source>Light</source>
+        <translation>Светлая</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="190" />
+        <location filename="../../ui/MainWindow.cpp" line="1401" />
+        <source>Dark</source>
+        <translation>Тёмная</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="201" />
+        <location filename="../../ui/MainWindow.cpp" line="1397" />
+        <source>Language</source>
+        <translation>Язык</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="207" />
+        <location filename="../../ui/MainWindow.cpp" line="1404" />
+        <source>System language</source>
+        <translation>Системный</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="219" />
+        <source>English</source>
+        <translation>English</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="230" />
+        <location filename="../../ui/MainWindow.cpp" line="1408" />
+        <source>Save log...</source>
+        <translation>Сохранить журнал...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="231" />
+        <location filename="../../ui/MainWindow.cpp" line="1409" />
+        <source>Clear log</source>
+        <translation>Очистить журнал</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="232" />
+        <location filename="../../ui/MainWindow.cpp" line="1410" />
+        <source>Show full log...</source>
+        <translation>Показать журнал целиком...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="235" />
+        <location filename="../../ui/MainWindow.cpp" line="1412" />
+        <source>Check for updates on startup</source>
+        <translation>Проверять обновления при запуске</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="245" />
+        <location filename="../../ui/MainWindow.cpp" line="1416" />
+        <source>SELECT</source>
+        <translation>ОБРАЗ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="250" />
+        <location filename="../../ui/MainWindow.cpp" line="1391" />
+        <source>Download</source>
+        <translation>Загрузить</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="253" />
+        <location filename="../../ui/MainWindow.cpp" line="1392" />
+        <source>Download a Windows or UEFI Shell image</source>
+        <translation>Загрузить образ Windows или UEFI Shell</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="256" />
+        <location filename="../../ui/MainWindow.cpp" line="1393" />
+        <source>Checksum</source>
+        <translation>Контрольная сумма</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="259" />
+        <location filename="../../ui/MainWindow.cpp" line="1394" />
+        <source>Show MD5, SHA-1 and SHA-256 checksums of the image</source>
+        <translation>Показать контрольные суммы MD5, SHA-1 и SHA-256 для образа</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="290" />
+        <location filename="../../ui/MainWindow.cpp" line="1423" />
+        <source>Random data instead of zeros</source>
+        <translation>Случайные данные вместо нулей</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="292" />
+        <location filename="../../ui/MainWindow.cpp" line="1425" />
+        <source>Overwrite with random data from the system entropy source instead of zeros</source>
+        <translation>Перезаписать случайными данными из системного источника энтропии вместо нулей</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="301" />
+        <location filename="../../ui/MainWindow.cpp" line="1428" />
+        <source>Full format (wipe the partition with zeros)</source>
+        <translation>Полное форматирование (затереть раздел нулями)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="303" />
+        <location filename="../../ui/MainWindow.cpp" line="1430" />
+        <source>Overwrite the partition with zeros before creating the filesystem. Slower, but the previous data cannot be recovered</source>
+        <translation>Затереть раздел нулями перед созданием файловой системы. Дольше, но прежние данные не восстановить</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="309" />
+        <location filename="../../ui/MainWindow.cpp" line="1359" />
+        <source>Status:</source>
+        <translation>Состояние:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="335" />
+        <location filename="../../ui/MainWindow.cpp" line="980" />
+        <location filename="../../ui/MainWindow.cpp" line="1104" />
+        <location filename="../../ui/MainWindow.cpp" line="1417" />
+        <source>READY</source>
+        <translation>ГОТОВО</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="339" />
+        <source>Write the image to the device</source>
+        <translation>Записать образ на носитель</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="341" />
+        <source>About</source>
+        <translation>О программе</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="346" />
+        <location filename="../../ui/MainWindow.cpp" line="1382" />
+        <source>Updates</source>
+        <translation>Обновления</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="350" />
+        <location filename="../../ui/MainWindow.cpp" line="1383" />
+        <source>Check whether a newer Lufus version is available</source>
+        <translation>Проверить, доступна ли более новая версия Lufus</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="361" />
+        <location filename="../../ui/MainWindow.cpp" line="1384" />
+        <source>Open release</source>
+        <translation>Открыть релиз</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="362" />
+        <location filename="../../ui/MainWindow.cpp" line="1385" />
+        <source>Dismiss</source>
+        <translation>Скрыть</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="426" />
+        <source>Looking for devices...</source>
+        <translation>Поиск носителей...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="441" />
+        <source>Selected device %1 - %2</source>
+        <translation>Выбран носитель %1 — %2</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="446" />
+        <source>Write forbidden: %1</source>
+        <translation>Запись запрещена: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="448" />
+        <source>Confirmation will be required: %1</source>
+        <translation>Потребуется подтверждение: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="457" />
+        <source>Select image</source>
+        <translation>Выбрать образ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="458" />
+        <source>Disk images (*.iso *.img *.dd *.raw *.ima *.vhd *.vmdk);;All files (*)</source>
+        <translation>Образы диска (*.iso *.img *.dd *.raw *.ima *.vhd *.vmdk);;Все файлы (*)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="470" />
+        <source>Downloaded image: %1</source>
+        <translation>Загруженный образ: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="500" />
+        <source>Selected image: %1 (%2)</source>
+        <translation>Выбран образ: %1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="501" />
+        <source>Mode: %1</source>
+        <translation>Режим: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="511" />
+        <source>Could not inspect image: %1</source>
+        <translation>Не удалось проинспектировать образ: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="533" />
+        <source>Large squashfs detected</source>
+        <translation>Обнаружен большой squashfs</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="534" />
+        <source>This image contains a squashfs file larger than 4 GB (%1). FAT32 cannot store files &gt; 4 GB, so ISO mode in BIOS will fail.
+
+Switch to DD mode instead?</source>
+        <translation>Этот образ содержит файл squashfs больше 4 ГБ (%1). FAT32 не может хранить файлы &gt; 4 ГБ, поэтому ISO-режим в BIOS не сработает.
+
+Переключить в режим DD?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="569" />
+        <source>Whole device</source>
+        <translation>Весь носитель</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="571" />
+        <location filename="../../ui/MainWindow.cpp" line="696" />
+        <source>Format only</source>
+        <translation>Только форматирование</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="603" />
+        <source>DD mode: the image will be copied to the device unchanged; partition and filesystem settings are not applied</source>
+        <translation>Режим DD: образ копируется на носитель без изменений; настройки разделов и файловой системы не применяются</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="606" />
+        <source>Non bootable mode: the device will get a %1 partition table and a %2 filesystem</source>
+        <translation>Режим «Незагрузочный»: носитель получит таблицу разделов %1 и файловую систему %2</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="612" />
+        <source>Secure erase mode: the whole device will be overwritten with %1; the data on it cannot be recovered</source>
+        <translation>Режим стирания: весь носитель будет перезаписан (%1); восстановить данные будет невозможно</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="614" />
+        <location filename="../../ui/MainWindow.cpp" line="871" />
+        <location filename="../../ui/MainWindow.cpp" line="910" />
+        <source>random data</source>
+        <translation>случайные данные</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="614" />
+        <location filename="../../ui/MainWindow.cpp" line="871" />
+        <location filename="../../ui/MainWindow.cpp" line="910" />
+        <source>zeros</source>
+        <translation>нули</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="616" />
+        <source>Windows To Go mode: an EFI system partition and an NTFS partition will be created; the whole device will be erased</source>
+        <translation>Режим Windows To Go: будут созданы раздел EFI и раздел NTFS; всё содержимое носителя будет стёрто</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="619" />
+        <source>ISO mode: the device will get a %1 partition table, a %2 filesystem and the image contents</source>
+        <translation>Режим ISO: носитель получит таблицу разделов %1, файловую систему %2 и содержимое образа</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="638" />
+        <source>Persistence is not available in non-bootable mode</source>
+        <translation>Persistence недоступен в режиме «Незагрузочный»</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="640" />
+        <source>Persistence is not available in DD mode</source>
+        <translation>Постоянное хранилище недоступно в режиме DD</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="642" />
+        <source>Persistence is not available in erase mode</source>
+        <translation>Persistence недоступен в режиме стирания</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="644" />
+        <source>Persistence is not available in Windows To Go mode</source>
+        <translation>Persistence недоступен в режиме Windows To Go</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="645" />
+        <source>Select a bootable image to enable persistence</source>
+        <translation>Выберите загрузочный образ, чтобы включить постоянное хранилище</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="664" />
+        <source>Persistence is available only for Ubuntu, Linux Mint and Debian live images</source>
+        <translation>Persistence доступен только для Live-образов Ubuntu, Linux Mint и Debian</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="691" />
+        <source>Settings: %1, %2, cluster %3 bytes, label «%4»</source>
+        <translation>Настройки: %1, %2, кластер %3 байт, метка «%4»</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="708" />
+        <source>Settings: %1, %2, %3, cluster %4 bytes, label «%5»</source>
+        <translation>Настройки: %1, %2, %3, кластер %4 байт, метка «%5»</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="711" />
+        <source>UEFI</source>
+        <translation>UEFI</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="712" />
+        <source>BIOS (or UEFI)</source>
+        <translation>BIOS (или UEFI)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="733" />
+        <source>Windows options are not available in this mode: the image is not modified</source>
+        <translation>Опции Windows недоступны в этом режиме: образ не модифицируется</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="746" />
+        <source>Could not inspect the image for Windows modifications: %1</source>
+        <translation>Не удалось разобрать образ для модификаций Windows: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="753" />
+        <source>Windows image detected: %1</source>
+        <translation>Обнаружен образ Windows: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="770" />
+        <source>Windows options unavailable</source>
+        <translation>Опции Windows недоступны</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="771" />
+        <source>Windows modifications are disabled:
+%1
+
+The image will be written without changes.</source>
+        <translation>Модификации Windows отключены:
+%1
+
+Образ будет записан без изменений.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="773" />
+        <source>Windows modifications disabled: %1</source>
+        <translation>Модификации Windows отключены: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="782" />
+        <source>Device is too small</source>
+        <translation>Носитель слишком мал</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="783" />
+        <source>The contents of this image may not fit on the selected device (about %1 needed, %2 available).
+
+Windows Setup will not be able to install Windows. Continue anyway?</source>
+        <translation>Содержимое образа может не поместиться на выбранный носитель (нужно около %1, доступно %2).
+
+Установка Windows станет невозможной. Всё равно продолжить?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="794" />
+        <source>Windows customization cancelled</source>
+        <translation>Настройка установки Windows отменена</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="810" />
+        <source>Windows options</source>
+        <translation>Опции Windows</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="811" />
+        <source>Failed to prepare Windows modifications:
+%1</source>
+        <translation>Не удалось подготовить модификации Windows:
+%1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="826" />
+        <source>Windows modifications: %1 action(s), about %2 reserved on the device</source>
+        <translation>Модификации Windows: действий — %1, зарезервировано около %2</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="843" />
+        <source>Job is incomplete: select an image and a device</source>
+        <translation>Задание неполное: выберите образ и носитель</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="844" />
+        <source>Job is incomplete: select a device</source>
+        <translation>Задание неполное: выберите носитель</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="850" />
+        <source>Write forbidden</source>
+        <translation>Запись запрещена</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="851" />
+        <source>Write to this device is forbidden:
+%1</source>
+        <translation>Запись на этот носитель запрещена:
+%1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="856" />
+        <source>Confirm write</source>
+        <translation>Подтверждение записи</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="857" />
+        <source>Writing to this device requires confirmation:
+%1
+
+Continue?</source>
+        <translation>Запись на этот носитель требует подтверждения:
+%1
+
+Продолжить?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="869" />
+        <source>The whole device %1 will be overwritten with %2.
+All data on it will be destroyed permanently.
+
+Continue?</source>
+        <translation>Весь носитель %1 будет перезаписан (%2).
+Все данные на нём будут безвозвратно уничтожены.
+
+Продолжить?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="882" />
+        <source>The whole device %1 will be repartitioned and formatted, and a portable Windows installation will be applied to it.
+All data on it will be destroyed permanently.
+
+Continue?</source>
+        <translation>Носитель %1 будет заново размечен и отформатирован, на него будет применена переносная установка Windows.
+Все данные на нём будут безвозвратно уничтожены.
+
+Продолжить?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="899" />
+        <source>CANCEL</source>
+        <translation>ОТМЕНА</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="904" />
+        <source>Starting write...</source>
+        <translation>Начало записи...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="906" />
+        <source>Starting formatting of %1</source>
+        <translation>Начало форматирования %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="908" />
+        <source>Starting secure erase of %1 (%2)</source>
+        <translation>Начало безопасного стирания %1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="912" />
+        <source>Starting write: %1 → %2</source>
+        <translation>Начало записи: %1 → %2</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="924" />
+        <source>Cancelling...</source>
+        <translation>Отмена...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="926" />
+        <source>Cancelling write...</source>
+        <translation>Отмена записи...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="937" />
+        <source>Write in progress</source>
+        <translation>Идёт запись</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="938" />
+        <source>A write is in progress. Cancel it and exit?
+The device may be left in an unusable state.</source>
+        <translation>Идёт запись. Отменить её и выйти?
+Носитель может остаться в нерабочем состоянии.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="984" />
+        <location filename="../../ui/MainWindow.cpp" line="985" />
+        <source>Write cancelled</source>
+        <translation>Запись отменена</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="987" />
+        <source>Write failed: %1</source>
+        <translation>Запись не удалась: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="990" />
+        <source>Write completed successfully, written %1</source>
+        <translation>Запись успешно завершена, записано %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="1007" />
+        <source>Checking for updates...</source>
+        <translation>Проверка обновлений...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="1018" />
+        <source>A new Lufus version is available: %1 (you have %2). Download: %3</source>
+        <translation>Доступна новая версия Lufus: %1 (у вас %2). Скачать: %3</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="1024" />
+        <source>Lufus is up to date (%1)</source>
+        <translation>Установлена последняя версия Lufus (%1)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="1034" />
+        <source>Could not check for updates: the network is unavailable (or the server is unreachable). Details: %1</source>
+        <translation>Не удалось проверить обновления: сеть недоступна (или сервер не отвечает). Подробности: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="1043" />
+        <location filename="../../ui/MainWindow.cpp" line="1388" />
+        <source>New version %1 is available (you have %2).</source>
+        <translation>Доступна новая версия %1 (у вас %2).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="1066" />
+        <source>Save log</source>
+        <translation />
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="1067" />
+        <source>Text files (*.txt);;All files (*)</source>
+        <translation>Текстовые файлы (*.txt);;Все файлы (*)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="1073" />
+        <source>Save failed</source>
+        <translation>Не удалось сохранить</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="1076" />
+        <source>Log saved: %1</source>
+        <translation>Журнал сохранён: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="1110" />
+        <source>Select a Windows image and an edition</source>
+        <translation>Выберите образ Windows и редакцию</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="1113" />
+        <source>Windows To Go requires a device of at least %1</source>
+        <translation>Для Windows To Go нужен носитель не меньше %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="1116" />
+        <source>Select a device</source>
+        <translation>Выберите носитель</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="1126" />
+        <source>Select an image</source>
+        <translation>Выберите образ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="1416" />
+        <source>OPEN</source>
+        <translation>ОТКРЫТЬ</translation>
+    </message>
+</context>
+<context>
+    <name>PersistencePanel</name>
+    <message>
+        <location filename="../../ui/PersistencePanel.cpp" line="18" />
+        <location filename="../../ui/PersistencePanel.cpp" line="106" />
+        <source>Persistent partition</source>
+        <translation>Раздел постоянного хранилища</translation>
+    </message>
+    <message>
+        <location filename="../../ui/PersistencePanel.cpp" line="21" />
+        <location filename="../../ui/PersistencePanel.cpp" line="107" />
+        <source>Persistent size (MB):</source>
+        <translation>Размер постоянного хранилища (МБ):</translation>
+    </message>
+    <message>
+        <location filename="../../ui/PersistencePanel.cpp" line="60" />
+        <location filename="../../ui/PersistencePanel.cpp" line="109" />
+        <source>Keep changes between sessions (Ubuntu, Linux Mint, Debian)</source>
+        <translation>Сохранять изменения между сеансами (Ubuntu, Linux Mint, Debian)</translation>
+    </message>
+</context>
+<context>
+    <name>ProgressPanel</name>
+    <message>
+        <location filename="../../ui/ProgressPanel.cpp" line="129" />
+        <source>Speed: %1</source>
+        <translation>Скорость: %1</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ProgressPanel.cpp" line="148" />
+        <source>  —  %1 of %2</source>
+        <translation>  —  %1 из %2</translation>
+    </message>
+    <message>
+        <location filename="../../ui/ProgressPanel.cpp" line="177" />
+        <source>ETA: %1</source>
+        <translation>Осталось: %1</translation>
+    </message>
+</context>
+<context>
+    <name>RootAuthority</name>
+    <message>
+        <location filename="../../core/RootAuthority.cpp" line="108" />
+        <location filename="../../core/RootAuthority.cpp" line="238" />
+        <source>Write cancelled</source>
+        <translation>Запись отменена</translation>
+    </message>
+    <message>
+        <location filename="../../core/RootAuthority.cpp" line="112" />
+        <source>Privileged process crashed</source>
+        <translation>Привилегированный процесс аварийно завершился</translation>
+    </message>
+    <message>
+        <location filename="../../core/RootAuthority.cpp" line="115" />
+        <source>Process finished with exit code %1</source>
+        <translation>Процесс завершился с кодом %1</translation>
+    </message>
+    <message>
+        <location filename="../../core/RootAuthority.cpp" line="122" />
+        <location filename="../../core/RootAuthority.cpp" line="155" />
+        <source>Failed to launch pkexec: %1</source>
+        <translation>Не удалось запустить pkexec: %1</translation>
+    </message>
+    <message>
+        <location filename="../../core/RootAuthority.cpp" line="124" />
+        <source>Process error: %1</source>
+        <translation>Ошибка процесса: %1</translation>
+    </message>
+    <message>
+        <location filename="../../core/RootAuthority.cpp" line="162" />
+        <source>Process is not running</source>
+        <translation>Процесс не запущен</translation>
+    </message>
+    <message>
+        <location filename="../../core/RootAuthority.cpp" line="210" />
+        <source>Invalid JSON from worker: %1</source>
+        <translation>Некорректный JSON от воркера: %1</translation>
+    </message>
+    <message>
+        <location filename="../../core/RootAuthority.cpp" line="240" />
+        <source>Unknown event type: %1</source>
+        <translation>Неизвестный тип события: %1</translation>
+    </message>
+</context>
+<context>
     <name>SystemDiskFilter</name>
     <message>
         <location filename="../../core/SystemDiskFilter.cpp" line="57" />
         <source>%1 and %2 more</source>
         <translation>%1 и ещё %2</translation>
+    </message>
+</context>
+<context>
+    <name>TranslationManager</name>
+    <message>
+        <location filename="../../core/TranslationManager.cpp" line="38" />
+        <source>System language</source>
+        <translation>Системный</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateChecker</name>
+    <message>
+        <location filename="../../core/UpdateChecker.cpp" line="35" />
+        <source>Update check is unavailable: no network client</source>
+        <translation>Проверка обновлений недоступна: нет сетевого клиента</translation>
+    </message>
+    <message>
+        <location filename="../../core/UpdateChecker.cpp" line="49" />
+        <source>The update server returned an unexpected response (HTTP %1)</source>
+        <translation>Сервер обновлений вернул неожиданный ответ (HTTP %1)</translation>
+    </message>
+    <message>
+        <location filename="../../core/UpdateChecker.cpp" line="57" />
+        <source>Could not parse the update server response</source>
+        <translation>Не удалось разобрать ответ сервера обновлений</translation>
+    </message>
+    <message>
+        <location filename="../../core/UpdateChecker.cpp" line="91" />
+        <source>The update server returned no releases</source>
+        <translation>Сервер обновлений не вернул ни одного релиза</translation>
+    </message>
+</context>
+<context>
+    <name>WindowsIsoService</name>
+    <message>
+        <location filename="../../core/download/WindowsIsoService.cpp" line="137" />
+        <source>Could not retrieve ov-df data</source>
+        <translation>Не удалось получить данные ov-df</translation>
+    </message>
+    <message>
+        <location filename="../../core/download/WindowsIsoService.cpp" line="161" />
+        <source>Could not parse languages</source>
+        <translation>Не удалось разобрать список языков</translation>
+    </message>
+    <message>
+        <location filename="../../core/download/WindowsIsoService.cpp" line="209" />
+        <source>No SKUs available for the selected language</source>
+        <translation>Для выбранного языка нет доступных SKU</translation>
+    </message>
+    <message>
+        <location filename="../../core/download/WindowsIsoService.cpp" line="241" />
+        <source>Could not retrieve ISO download links</source>
+        <translation>Не удалось получить ссылки для загрузки ISO</translation>
+    </message>
+</context>
+<context>
+    <name>WindowsOptionsPanel</name>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="17" />
+        <source>Customize Windows installation?</source>
+        <translation>Настроить установку Windows?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="36" />
+        <source>Remove requirements</source>
+        <translation>Снять требования</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="40" />
+        <source>Remove TPM / Secure Boot / RAM requirements</source>
+        <translation>Снять требования TPM / Secure Boot / ОЗУ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="44" />
+        <source>Remove TPM 2.0 check</source>
+        <translation>Снять проверку TPM 2.0</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="49" />
+        <source>Remove Secure Boot check</source>
+        <translation>Снять проверку Secure Boot</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="54" />
+        <source>Remove 4GB+ RAM requirement</source>
+        <translation>Снять требование 4 ГБ+ ОЗУ</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="62" />
+        <source>Create local account</source>
+        <translation>Создать локальную учётную запись</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="66" />
+        <source>Skip online account requirement (OOBE)</source>
+        <translation>Пропустить требование учётной записи Microsoft (OOBE)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="71" />
+        <source>Username:</source>
+        <translation>Имя пользователя:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="74" />
+        <source>Username</source>
+        <translation>Имя пользователя</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="83" />
+        <source>Password:</source>
+        <translation>Пароль:</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="86" />
+        <source>Password (optional)</source>
+        <translation>Пароль (необязательно)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="97" />
+        <source>Privacy &amp; Telemetry</source>
+        <translation>Приватность и телеметрия</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="101" />
+        <source>Disable data collection (ProtectYourPC=3)</source>
+        <translation>Отключить сбор данных (ProtectYourPC=3)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="108" />
+        <source>Secure Boot policy</source>
+        <translation>Политика Secure Boot</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="112" />
+        <source>Apply SkuSiPolicy.p7b at first logon (KB5042562)</source>
+        <translation>Применить SkuSiPolicy.p7b при первом входе (KB5042562)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="122" />
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="123" />
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="230" />
+        <source>Username cannot be empty</source>
+        <translation>Имя пользователя не может быть пустым</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="234" />
+        <source>Username may contain only letters, digits, spaces, hyphen and underscore</source>
+        <translation>Имя пользователя может содержать только буквы, цифры, пробел, дефис и подчёркивание</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="245" />
+        <source>Invalid input</source>
+        <translation>Неверный ввод</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="251" />
+        <source>Invalid options</source>
+        <translation>Неверные опции</translation>
+    </message>
+</context>
+<context>
+    <name>WriteVerifier</name>
+    <message>
+        <location filename="../../core/WriteVerifier.cpp" line="55" />
+        <source>Cannot open the device for verification: %1</source>
+        <translation>Не удалось открыть носитель для проверки: %1</translation>
+    </message>
+    <message>
+        <location filename="../../core/WriteVerifier.cpp" line="81" />
+        <location filename="../../core/WriteVerifier.cpp" line="112" />
+        <source>Verification cancelled</source>
+        <translation>Проверка отменена</translation>
+    </message>
+    <message>
+        <location filename="../../core/WriteVerifier.cpp" line="85" />
+        <location filename="../../core/WriteVerifier.cpp" line="116" />
+        <source>Cannot seek to %1 for verification</source>
+        <translation>Не удалось перейти к %1 для проверки</translation>
+    </message>
+    <message>
+        <location filename="../../core/WriteVerifier.cpp" line="91" />
+        <source>Verification failed: short read in %1</source>
+        <translation>Проверка не пройдена: короткое чтение в %1</translation>
+    </message>
+    <message>
+        <location filename="../../core/WriteVerifier.cpp" line="100" />
+        <source>Verification failed: %1 differs at offset %2</source>
+        <translation>Проверка не пройдена: %1 отличается по смещению %2</translation>
+    </message>
+    <message>
+        <location filename="../../core/WriteVerifier.cpp" line="122" />
+        <source>Verification failed: no %1 filesystem found in %2</source>
+        <translation>Проверка не пройдена: ФС %1 не найдена в %2</translation>
     </message>
 </context>
 <context>
@@ -544,8 +2210,8 @@
         <translation>устройство вернуло 0 байт</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="107" />
         <location filename="../../core/windows/WindowsToGoWriter.cpp" line="80" />
+        <location filename="../../core/IsoWriter.cpp" line="107" />
         <source>partition did not appear in the system: %1</source>
         <translation>раздел не появился в системе: %1</translation>
     </message>
@@ -563,12 +2229,12 @@
         <translation>Не удалось открыть носитель для записи: %1</translation>
     </message>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="445" />
         <location filename="../../core/RawWriter.cpp" line="301" />
         <location filename="../../core/RawWriter.cpp" line="347" />
         <location filename="../../core/SecureErase.cpp" line="145" />
         <location filename="../../core/SecureErase.cpp" line="177" />
         <location filename="../../core/WriteVerifier.cpp" line="64" />
+        <location filename="../../core/IsoWriter.cpp" line="445" />
         <source>Device identity mismatch: %1</source>
         <translation>Идентичность устройства не совпадает: %1</translation>
     </message>
@@ -605,9 +2271,9 @@
         <translation>Носитель слишком мал: нужно около %1 МБ, доступно %2 МБ</translation>
     </message>
     <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="460" />
         <location filename="../../core/IsoWriter.cpp" line="680" />
         <location filename="../../core/IsoWriter.cpp" line="1321" />
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="459" />
         <source>Write cancelled</source>
         <translation>Запись отменена</translation>
     </message>
@@ -710,29 +2376,29 @@
         <translation>Загрузочный конфиг исправлен: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="213" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="214" />
         <source>Cancelled</source>
         <translation>Отменено</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="222" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="223" />
         <source>Failed to create directory: %1</source>
         <translation>Не удалось создать каталог: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="230" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="231" />
         <source>Failed to copy %1 to %2</source>
         <translation>Не удалось скопировать %1 в %2</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="509" />
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="911" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="510" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="918" />
         <source>Unmounting the device...</source>
         <translation>Размонтирование носителя...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="563" />
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="583" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="564" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="584" />
         <source>Extracting %1 from the image...</source>
         <translation>Извлечение %1 из образа...</translation>
     </message>
@@ -740,39 +2406,32 @@
 <context>
     <name>lufus::AboutDialog</name>
     <message>
-        <location filename="../../ui/AboutDialog.cpp" line="15" />
         <source>About</source>
-        <translation>О программе</translation>
+        <translation type="vanished">О программе</translation>
     </message>
     <message>
-        <location filename="../../ui/AboutDialog.cpp" line="26" />
         <source>Native Linux utility: writes ISO and IMG images to USB drives, lets you pick an MBR or GPT partition scheme, a BIOS or UEFI target system, a FAT32, NTFS, ext4 or exFAT filesystem, and can also check a drive for bad blocks.</source>
-        <translation>Нативная утилита для Linux: записывает образы ISO и IMG на USB-накопители, позволяет выбрать схему разделов MBR или GPT, целевую систему BIOS или UEFI, файловую систему FAT32, NTFS, ext4 или exFAT, а также проверять накопитель на битые блоки.</translation>
+        <translation type="vanished">Нативная утилита для Linux: записывает образы ISO и IMG на USB-накопители, позволяет выбрать схему разделов MBR или GPT, целевую систему BIOS или UEFI, файловую систему FAT32, NTFS, ext4 или exFAT, а также проверять накопитель на битые блоки.</translation>
     </message>
     <message>
-        <location filename="../../ui/AboutDialog.cpp" line="30" />
         <source>Details</source>
-        <translation>Подробности</translation>
+        <translation type="vanished">Подробности</translation>
     </message>
     <message>
-        <location filename="../../ui/AboutDialog.cpp" line="33" />
         <source>Version: %1</source>
-        <translation>Версия: %1</translation>
+        <translation type="vanished">Версия: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/AboutDialog.cpp" line="34" />
         <source>Build: Qt %1</source>
-        <translation>Сборка: Qt %1</translation>
+        <translation type="vanished">Сборка: Qt %1</translation>
     </message>
     <message>
-        <location filename="../../ui/AboutDialog.cpp" line="35" />
         <source>License: GPL-3.0-or-later</source>
-        <translation>Лицензия: GPL-3.0-or-later</translation>
+        <translation type="vanished">Лицензия: GPL-3.0-or-later</translation>
     </message>
     <message>
-        <location filename="../../ui/AboutDialog.cpp" line="39" />
         <source>UI layout matches Rufus, but project is not affiliated with Rufus, logo and name are original.</source>
-        <translation>Компоновка интерфейса повторяет Rufus, но проект не связан с Rufus, логотип и название собственные.</translation>
+        <translation type="vanished">Компоновка интерфейса повторяет Rufus, но проект не связан с Rufus, логотип и название собственные.</translation>
     </message>
 </context>
 <context>
@@ -906,99 +2565,80 @@
 <context>
     <name>lufus::BlockCheckDialog</name>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="111" />
         <source>Check device for bad blocks</source>
-        <translation>Проверить носитель на битые блоки</translation>
+        <translation type="vanished">Проверить носитель на битые блоки</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="114" />
         <source>Device: —</source>
-        <translation>Носитель: —</translation>
+        <translation type="vanished">Носитель: —</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="117" />
         <source>Non-destructive mode (read-only)</source>
-        <translation>Неразрушающий режим (только чтение)</translation>
+        <translation type="vanished">Неразрушающий режим (только чтение)</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="118" />
         <source>Without this option blocks are overwritten with a test pattern; the check erases all data on the device</source>
-        <translation>Без этой опции блоки перезаписываются тестовым шаблоном; проверка стирает все данные на носителе</translation>
+        <translation type="vanished">Без этой опции блоки перезаписываются тестовым шаблоном; проверка стирает все данные на носителе</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="129" />
         <source>Ready to check</source>
-        <translation>Готово к проверке</translation>
+        <translation type="vanished">Готово к проверке</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="134" />
         <source>Check</source>
-        <translation>Проверить</translation>
+        <translation type="vanished">Проверить</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="135" />
         <source>Stop</source>
-        <translation>Остановить</translation>
+        <translation type="vanished">Остановить</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="187" />
         <source>Device: %1</source>
-        <translation>Носитель: %1</translation>
+        <translation type="vanished">Носитель: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="187" />
         <source>—</source>
-        <translation>—</translation>
+        <translation type="vanished">—</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="201" />
         <source>No device selected</source>
-        <translation>Носитель не выбран</translation>
+        <translation type="vanished">Носитель не выбран</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="220" />
         <source>Destructive check in progress: device will be overwritten</source>
-        <translation>Идёт разрушающая проверка: носитель будет перезаписан</translation>
+        <translation type="vanished">Идёт разрушающая проверка: носитель будет перезаписан</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="221" />
         <source>Read-only check in progress</source>
-        <translation>Идёт проверка только на чтение</translation>
+        <translation type="vanished">Идёт проверка только на чтение</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="250" />
         <source>Stopping...</source>
-        <translation>Остановка...</translation>
+        <translation type="vanished">Остановка...</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="265" />
         <source>Check failed: %1</source>
-        <translation>Проверка не удалась: %1</translation>
+        <translation type="vanished">Проверка не удалась: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="274" />
         <source>No bad blocks found: %1 blocks checked</source>
-        <translation>Битых блоков нет: проверено блоков — %1</translation>
+        <translation type="vanished">Битых блоков нет: проверено блоков — %1</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="276" />
         <source>Check %1: no bad blocks, %2 blocks checked</source>
-        <translation>Проверка %1: битых блоков нет, проверено блоков — %2</translation>
+        <translation type="vanished">Проверка %1: битых блоков нет, проверено блоков — %2</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="281" />
         <source>Bad blocks: %1 of %2, first at offset %3</source>
-        <translation>Битых блоков: %1 из %2, первый по смещению %3</translation>
+        <translation type="vanished">Битых блоков: %1 из %2, первый по смещению %3</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="285" />
         <source>Check %1: bad blocks %2, first at offset %3 bytes</source>
-        <translation>Проверка %1: битых блоков %2, первый по смещению %3 байт</translation>
+        <translation type="vanished">Проверка %1: битых блоков %2, первый по смещению %3 байт</translation>
     </message>
     <message>
-        <location filename="../../ui/BlockCheckDialog.cpp" line="291" />
         <source>Read speed: %1</source>
-        <translation>Скорость чтения: %1</translation>
+        <translation type="vanished">Скорость чтения: %1</translation>
     </message>
 </context>
 <context>
@@ -1091,250 +2731,196 @@
 <context>
     <name>lufus::ChecksumDialog</name>
     <message>
-        <location filename="../../ui/ChecksumDialog.cpp" line="19" />
         <source>Checksums</source>
-        <translation>Контрольные суммы</translation>
+        <translation type="vanished">Контрольные суммы</translation>
     </message>
     <message>
-        <location filename="../../ui/ChecksumDialog.cpp" line="28" />
         <source>Checksums are calculated locally and can be compared with the value published by the vendor.</source>
-        <translation>Контрольные суммы считаются локально; их можно сверить со значением, опубликованным производителем.</translation>
+        <translation type="vanished">Контрольные суммы считаются локально; их можно сверить со значением, опубликованным производителем.</translation>
     </message>
     <message>
-        <location filename="../../ui/ChecksumDialog.cpp" line="36" />
-        <location filename="../../ui/ChecksumDialog.cpp" line="104" />
         <source>Calculating...</source>
-        <translation>Подсчёт…</translation>
+        <translation type="vanished">Подсчёт…</translation>
     </message>
     <message>
-        <location filename="../../ui/ChecksumDialog.cpp" line="56" />
         <source>Copy</source>
-        <translation>Копировать</translation>
+        <translation type="vanished">Копировать</translation>
     </message>
     <message>
-        <location filename="../../ui/ChecksumDialog.cpp" line="64" />
         <source>Copy MD5 to the clipboard</source>
-        <translation>Скопировать MD5 в буфер обмена</translation>
+        <translation type="vanished">Скопировать MD5 в буфер обмена</translation>
     </message>
     <message>
-        <location filename="../../ui/ChecksumDialog.cpp" line="65" />
         <source>Copy SHA-1 to clipboard</source>
-        <translation>Скопировать SHA-1 в буфер обмена</translation>
+        <translation type="vanished">Скопировать SHA-1 в буфер обмена</translation>
     </message>
     <message>
-        <location filename="../../ui/ChecksumDialog.cpp" line="66" />
         <source>Copy SHA-256 to clipboard</source>
-        <translation>Скопировать SHA-256 в буфер обмена</translation>
+        <translation type="vanished">Скопировать SHA-256 в буфер обмена</translation>
     </message>
     <message>
-        <location filename="../../ui/ChecksumDialog.cpp" line="70" />
         <source>Paste a checksum to compare (optional)</source>
-        <translation>Вставьте контрольную сумму для сверки (необязательно)</translation>
+        <translation type="vanished">Вставьте контрольную сумму для сверки (необязательно)</translation>
     </message>
     <message>
-        <location filename="../../ui/ChecksumDialog.cpp" line="71" />
         <source>Expected:</source>
-        <translation>Эталон:</translation>
+        <translation type="vanished">Эталон:</translation>
     </message>
     <message>
-        <location filename="../../ui/ChecksumDialog.cpp" line="133" />
         <source>Cancelled</source>
-        <translation>Отменено</translation>
+        <translation type="vanished">Отменено</translation>
     </message>
     <message>
-        <location filename="../../ui/ChecksumDialog.cpp" line="137" />
         <source>Error: %1</source>
-        <translation>Ошибка: %1</translation>
+        <translation type="vanished">Ошибка: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/ChecksumDialog.cpp" line="156" />
         <source>Checksums calculated</source>
-        <translation>Контрольные суммы посчитаны</translation>
+        <translation type="vanished">Контрольные суммы посчитаны</translation>
     </message>
     <message>
-        <location filename="../../ui/ChecksumDialog.cpp" line="162" />
         <source>Unknown checksum length: expected 32, 40 or 64 hex characters</source>
-        <translation>Неизвестная длина контрольной суммы: ожидается 32, 40 или 64 шестнадцатеричных символа</translation>
+        <translation type="vanished">Неизвестная длина контрольной суммы: ожидается 32, 40 или 64 шестнадцатеричных символа</translation>
     </message>
     <message>
-        <location filename="../../ui/ChecksumDialog.cpp" line="169" />
         <source>%1 matches</source>
-        <translation>%1 совпадает</translation>
+        <translation type="vanished">%1 совпадает</translation>
     </message>
     <message>
-        <location filename="../../ui/ChecksumDialog.cpp" line="171" />
         <source>%1 does not match</source>
-        <translation>%1 не совпадает</translation>
+        <translation type="vanished">%1 не совпадает</translation>
     </message>
 </context>
 <context>
     <name>lufus::DeviceSelector</name>
     <message>
-        <location filename="../../ui/DeviceSelector.cpp" line="35" />
-        <location filename="../../ui/DeviceSelector.cpp" line="204" />
         <source>Device:</source>
-        <translation>Носитель:</translation>
+        <translation type="vanished">Носитель:</translation>
     </message>
     <message>
-        <location filename="../../ui/DeviceSelector.cpp" line="41" />
-        <location filename="../../ui/DeviceSelector.cpp" line="205" />
         <source>Device for writing image</source>
-        <translation>Носитель для записи образа</translation>
+        <translation type="vanished">Носитель для записи образа</translation>
     </message>
     <message>
-        <location filename="../../ui/DeviceSelector.cpp" line="53" />
-        <location filename="../../ui/DeviceSelector.cpp" line="208" />
         <source>Check device for bad blocks</source>
-        <translation>Проверить носитель на битые блоки</translation>
+        <translation type="vanished">Проверить носитель на битые блоки</translation>
     </message>
     <message>
-        <location filename="../../ui/DeviceSelector.cpp" line="60" />
-        <location filename="../../ui/DeviceSelector.cpp" line="207" />
         <source>Show internal disks</source>
-        <translation>Показывать внутренние диски</translation>
+        <translation type="vanished">Показывать внутренние диски</translation>
     </message>
     <message>
-        <location filename="../../ui/DeviceSelector.cpp" line="194" />
         <source>No available devices</source>
-        <translation>Нет доступных носителей</translation>
+        <translation type="vanished">Нет доступных носителей</translation>
     </message>
     <message>
-        <location filename="../../ui/DeviceSelector.cpp" line="196" />
         <source>All found devices are forbidden for writing</source>
-        <translation>Все найденные носители запрещены для записи</translation>
+        <translation type="vanished">Все найденные носители запрещены для записи</translation>
     </message>
     <message>
-        <location filename="../../ui/DeviceSelector.cpp" line="46" />
-        <location filename="../../ui/DeviceSelector.cpp" line="206" />
         <source>Refresh list</source>
-        <translation>Обновить список</translation>
+        <translation type="vanished">Обновить список</translation>
     </message>
 </context>
 <context>
     <name>lufus::DownloadDialog</name>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="27" />
         <source>Download Windows image</source>
-        <translation>Загрузить образ Windows</translation>
+        <translation type="vanished">Загрузить образ Windows</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="63" />
         <source>Default</source>
-        <translation>По умолчанию</translation>
+        <translation type="vanished">По умолчанию</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="75" />
-        <location filename="../../ui/DownloadDialog.cpp" line="97" />
         <source>Download error</source>
-        <translation>Ошибка загрузки</translation>
+        <translation type="vanished">Ошибка загрузки</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="82" />
         <source>Downloading %1 of %2</source>
-        <translation>Загрузка %1 из %2</translation>
+        <translation type="vanished">Загрузка %1 из %2</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="85" />
         <source>Downloading %1</source>
-        <translation>Загрузка %1</translation>
+        <translation type="vanished">Загрузка %1</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="103" />
         <source>Download cancelled</source>
-        <translation>Загрузка отменена</translation>
+        <translation type="vanished">Загрузка отменена</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="132" />
         <source>Version:</source>
-        <translation>Версия:</translation>
+        <translation type="vanished">Версия:</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="133" />
         <source>Release:</source>
-        <translation>Выпуск:</translation>
+        <translation type="vanished">Выпуск:</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="134" />
         <source>Edition:</source>
-        <translation>Издание:</translation>
+        <translation type="vanished">Издание:</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="135" />
         <source>Language:</source>
-        <translation>Язык:</translation>
+        <translation type="vanished">Язык:</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="136" />
         <source>Architecture:</source>
-        <translation>Архитектура:</translation>
+        <translation type="vanished">Архитектура:</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="143" />
         <source>Select a version, release, edition, language and architecture</source>
-        <translation>Выберите версию, выпуск, издание, язык и архитектуру</translation>
+        <translation type="vanished">Выберите версию, выпуск, издание, язык и архитектуру</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="152" />
         <source>Download</source>
-        <translation>Загрузить</translation>
+        <translation type="vanished">Загрузить</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="153" />
         <source>Close</source>
-        <translation>Закрыть</translation>
+        <translation type="vanished">Закрыть</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="268" />
         <source>Retrieving languages...</source>
-        <translation>Получение списка языков...</translation>
+        <translation type="vanished">Получение списка языков...</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="290" />
         <source>Retrieving download links...</source>
-        <translation>Получение ссылок для загрузки...</translation>
+        <translation type="vanished">Получение ссылок для загрузки...</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="331" />
         <source>Save image as</source>
-        <translation>Сохранить образ как</translation>
+        <translation type="vanished">Сохранить образ как</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="331" />
         <source>Disk images (*.iso);;All files (*)</source>
-        <translation>Образы диска (*.iso);;Все файлы (*)</translation>
+        <translation type="vanished">Образы диска (*.iso);;Все файлы (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="339" />
         <source>Starting download...</source>
-        <translation>Начало загрузки...</translation>
+        <translation type="vanished">Начало загрузки...</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="350" />
         <source>Verifying download (SHA-256)...</source>
-        <translation>Проверка загрузки (SHA-256)...</translation>
+        <translation type="vanished">Проверка загрузки (SHA-256)...</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="363" />
         <source>Verification cancelled, the image was saved as is</source>
-        <translation>Проверка отменена, образ сохранён как есть</translation>
+        <translation type="vanished">Проверка отменена, образ сохранён как есть</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="374" />
         <source>SHA-256: %1</source>
-        <translation>SHA-256: %1</translation>
+        <translation type="vanished">SHA-256: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="375" />
         <source>Source: %1</source>
-        <translation>Источник: %1</translation>
+        <translation type="vanished">Источник: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="377" />
         <source>Download complete</source>
-        <translation>Загрузка завершена</translation>
+        <translation type="vanished">Загрузка завершена</translation>
     </message>
     <message>
-        <location filename="../../ui/DownloadDialog.cpp" line="378" />
         <source>The image has been downloaded.
 
 SHA-256:
@@ -1344,7 +2930,7 @@ Compare it with the value published by Microsoft before writing.
 
 Source:
 %2</source>
-        <translation>Образ загружен.
+        <translation type="vanished">Образ загружен.
 
 SHA-256:
 %1
@@ -1371,34 +2957,28 @@ SHA-256:
 <context>
     <name>lufus::FileDownloader</name>
     <message>
-        <location filename="../../core/download/FileDownloader.cpp" line="56" />
         <source>Cannot create the destination directory</source>
-        <translation>Не удалось создать каталог назначения</translation>
+        <translation type="vanished">Не удалось создать каталог назначения</translation>
     </message>
     <message>
-        <location filename="../../core/download/FileDownloader.cpp" line="62" />
         <source>Cannot open %1 for writing</source>
-        <translation>Не удалось открыть %1 для записи</translation>
+        <translation type="vanished">Не удалось открыть %1 для записи</translation>
     </message>
     <message>
-        <location filename="../../core/download/FileDownloader.cpp" line="88" />
         <source>Write error while downloading (disk full?)</source>
-        <translation>Ошибка записи при загрузке (диск переполнен?)</translation>
+        <translation type="vanished">Ошибка записи при загрузке (диск переполнен?)</translation>
     </message>
     <message>
-        <location filename="../../core/download/FileDownloader.cpp" line="128" />
         <source>Write error while saving %1 (disk full?)</source>
-        <translation>Ошибка записи при сохранении %1 (диск переполнен?)</translation>
+        <translation type="vanished">Ошибка записи при сохранении %1 (диск переполнен?)</translation>
     </message>
     <message>
-        <location filename="../../core/download/FileDownloader.cpp" line="140" />
         <source>Download incomplete: got %1 of %2</source>
-        <translation>Загрузка неполная: получено %1 из %2</translation>
+        <translation type="vanished">Загрузка неполная: получено %1 из %2</translation>
     </message>
     <message>
-        <location filename="../../core/download/FileDownloader.cpp" line="151" />
         <source>Cannot save the downloaded image to %1</source>
-        <translation>Не удалось сохранить загруженный образ в %1</translation>
+        <translation type="vanished">Не удалось сохранить загруженный образ в %1</translation>
     </message>
 </context>
 <context>
@@ -1545,165 +3125,115 @@ SHA-256:
 <context>
     <name>lufus::ImageChecksum</name>
     <message>
-        <location filename="../../core/ImageChecksum.cpp" line="28" />
         <source>Cannot open the image: %1</source>
-        <translation>Не удалось открыть образ: %1</translation>
+        <translation type="vanished">Не удалось открыть образ: %1</translation>
     </message>
     <message>
-        <location filename="../../core/ImageChecksum.cpp" line="43" />
         <source>Checksum calculation cancelled</source>
-        <translation>Подсчёт контрольной суммы отменён</translation>
+        <translation type="vanished">Подсчёт контрольной суммы отменён</translation>
     </message>
     <message>
-        <location filename="../../core/ImageChecksum.cpp" line="60" />
         <source>Error reading the image: %1</source>
-        <translation>Ошибка чтения образа: %1</translation>
+        <translation type="vanished">Ошибка чтения образа: %1</translation>
     </message>
 </context>
 <context>
     <name>lufus::ImageOptionsPanel</name>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="53" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="658" />
         <source>Image options:</source>
-        <translation>Параметры образа:</translation>
+        <translation type="vanished">Параметры образа:</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="56" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="669" />
         <source>MBR compatible with BIOS and UEFI, GPT only with UEFI</source>
-        <translation>Схема MBR совместима с BIOS и UEFI, схема GPT — только с UEFI</translation>
+        <translation type="vanished">Схема MBR совместима с BIOS и UEFI, схема GPT — только с UEFI</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="57" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="691" />
         <source>MBR</source>
-        <translation>MBR</translation>
+        <translation type="vanished">MBR</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="58" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="692" />
         <source>GPT</source>
-        <translation>GPT</translation>
+        <translation type="vanished">GPT</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="61" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="670" />
         <source>Target system for written media</source>
-        <translation>Целевая система для записываемых носителей</translation>
+        <translation type="vanished">Целевая система для записываемых носителей</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="62" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="693" />
         <source>BIOS (or UEFI)</source>
-        <translation>BIOS (или UEFI)</translation>
+        <translation type="vanished">BIOS (или UEFI)</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="63" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="694" />
         <source>UEFI (non CSM)</source>
-        <translation>UEFI (без CSM)</translation>
+        <translation type="vanished">UEFI (без CSM)</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="66" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="671" />
         <source>Filesystem on target device</source>
-        <translation>Файловая система на целевом носителе</translation>
+        <translation type="vanished">Файловая система на целевом носителе</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="70" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="672" />
         <source>Cluster size</source>
-        <translation>Размер кластера</translation>
+        <translation type="vanished">Размер кластера</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="76" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="673" />
         <source>Why these filesystems</source>
-        <translation>Почему эти файловые системы</translation>
+        <translation type="vanished">Почему эти файловые системы</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="78" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="665" />
         <source>New volume label:</source>
-        <translation>Новая метка тома:</translation>
+        <translation type="vanished">Новая метка тома:</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="84" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="674" />
         <source>Volume label restrictions</source>
-        <translation>Ограничения метки тома</translation>
+        <translation type="vanished">Ограничения метки тома</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="91" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="666" />
         <source>Create extended label and icon files (autorun.inf)</source>
-        <translation>Создать расширенную метку и файлы иконки (autorun.inf)</translation>
+        <translation type="vanished">Создать расширенную метку и файлы иконки (autorun.inf)</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="93" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="676" />
         <source>Adds autorun.inf and a volume icon to the root of the drive so Windows Explorer shows the label and the icon</source>
-        <translation>Добавляет autorun.inf и иконку тома в корень носителя, чтобы Проводник Windows показывал метку и иконку</translation>
+        <translation type="vanished">Добавляет autorun.inf и иконку тома в корень носителя, чтобы Проводник Windows показывал метку и иконку</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="96" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="663" />
         <source>Windows edition:</source>
-        <translation>Редакция Windows:</translation>
+        <translation type="vanished">Редакция Windows:</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="110" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="664" />
         <source>Cancel</source>
-        <translation>Отмена</translation>
+        <translation type="vanished">Отмена</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="122" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="667" />
         <source>Switch to DD mode</source>
-        <translation>Переключить в режим DD</translation>
+        <translation type="vanished">Переключить в режим DD</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="143" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="659" />
         <source>Partition scheme:</source>
-        <translation>Схема разделов:</translation>
+        <translation type="vanished">Схема разделов:</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="144" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="660" />
         <source>Target system:</source>
-        <translation>Целевая система:</translation>
+        <translation type="vanished">Целевая система:</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="145" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="661" />
         <source>File system:</source>
-        <translation>Файловая система:</translation>
+        <translation type="vanished">Файловая система:</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="147" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="662" />
         <source>Cluster size:</source>
-        <translation>Размер кластера:</translation>
+        <translation type="vanished">Размер кластера:</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="193" />
         <source>Reading the Windows editions... %1%</source>
-        <translation>Чтение редакций Windows... %1%</translation>
+        <translation type="vanished">Чтение редакций Windows... %1%</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="217" />
         <source>For the selected filesystem (%1) the volume label may contain at most %2 characters.</source>
-        <translation>Для выбранной файловой системы (%1) метка тома может содержать не более %2 символов.</translation>
+        <translation type="vanished">Для выбранной файловой системы (%1) метка тома может содержать не более %2 символов.</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="275" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="505" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="720" />
         <source>Reading the Windows editions...</source>
-        <translation>Чтение редакций Windows...</translation>
+        <translation type="vanished">Чтение редакций Windows...</translation>
     </message>
     <message>
         <location filename="../../ui/ImageOptionsPanel.cpp" line="298" />
@@ -1726,49 +3256,40 @@ SHA-256:
         <translation>В образе не найдено редакций Windows</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="472" />
         <source>Could not read the Windows editions</source>
-        <translation>Не удалось прочитать редакции Windows</translation>
+        <translation type="vanished">Не удалось прочитать редакции Windows</translation>
     </message>
     <message numerus="yes">
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="491" />
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="722" />
         <source>%n edition(s) found</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>%n редакция найдена</numerusform>
             <numerusform>%n редакции найдено</numerusform>
             <numerusform>%n редакций найдено</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="595" />
         <source>Windows will not boot from an NTFS partition, neither in BIOS mode nor in UEFI mode.</source>
-        <translation>Windows не загрузится с раздела NTFS ни в режиме BIOS, ни в режиме UEFI.</translation>
+        <translation type="vanished">Windows не загрузится с раздела NTFS ни в режиме BIOS, ни в режиме UEFI.</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="598" />
         <source>ext4 contents are not accessible in Windows; choose FAT32 to install Windows.</source>
-        <translation>Содержимое ext4 недоступно в Windows; выберите FAT32 для установки Windows.</translation>
+        <translation type="vanished">Содержимое ext4 недоступно в Windows; выберите FAT32 для установки Windows.</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="601" />
         <source>exFAT has no bootloader: Windows will not boot from such a partition.</source>
-        <translation>exFAT не содержит загрузчика: Windows не загрузится с такого раздела.</translation>
+        <translation type="vanished">exFAT не содержит загрузчика: Windows не загрузится с такого раздела.</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="653" />
         <source>Help</source>
-        <translation>Справка</translation>
+        <translation type="vanished">Справка</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="752" />
         <source>⚠ This image contains a squashfs file larger than 4 GB (%1). FAT32 cannot store files &gt; 4 GB. BIOS boot in ISO mode will fail. Recommended: use DD mode instead.</source>
-        <translation>⚠ Этот образ содержит файл squashfs больше 4 ГБ (%1). FAT32 не может хранить файлы &gt; 4 ГБ. Загрузка в BIOS в ISO-режиме не удастся. Рекомендуется: использовать режим DD.</translation>
+        <translation type="vanished">⚠ Этот образ содержит файл squashfs больше 4 ГБ (%1). FAT32 не может хранить файлы &gt; 4 ГБ. Загрузка в BIOS в ISO-режиме не удастся. Рекомендуется: использовать режим DD.</translation>
     </message>
     <message>
-        <location filename="../../ui/ImageOptionsPanel.cpp" line="762" />
         <source>⚠ This image contains a squashfs file larger than 4 GB (%1). FAT32 cannot store files &gt; 4 GB. Consider using NTFS filesystem for UEFI boot.</source>
-        <translation>⚠ Этот образ содержит файл squashfs больше 4 ГБ (%1). FAT32 не может хранить файлы &gt; 4 ГБ. Рассмотрите использование NTFS для загрузки в UEFI.</translation>
+        <translation type="vanished">⚠ Этот образ содержит файл squashfs больше 4 ГБ (%1). FAT32 не может хранить файлы &gt; 4 ГБ. Рассмотрите использование NTFS для загрузки в UEFI.</translation>
     </message>
 </context>
 <context>
@@ -2067,10 +3588,10 @@ SHA-256:
 <context>
     <name>lufus::IsoWriter</name>
     <message>
-        <location filename="../../core/IsoWriter.cpp" line="120" />
-        <location filename="../../core/IsoWriter.cpp" line="143" />
         <location filename="../../core/windows/WindowsToGoWriter.cpp" line="92" />
         <location filename="../../core/windows/WindowsToGoWriter.cpp" line="115" />
+        <location filename="../../core/IsoWriter.cpp" line="120" />
+        <location filename="../../core/IsoWriter.cpp" line="143" />
         <source>Failed to reread the partition table of %1: %2</source>
         <translation>Не удалось перечитать таблицу разделов %1: %2</translation>
     </message>
@@ -2336,739 +3857,560 @@ SHA-256:
 <context>
     <name>lufus::LogDialog</name>
     <message>
-        <location filename="../../ui/LogDialog.cpp" line="26" />
         <source>Log - %1</source>
-        <translation>Журнал — %1</translation>
+        <translation type="vanished">Журнал — %1</translation>
     </message>
     <message>
-        <location filename="../../ui/LogDialog.cpp" line="36" />
-        <location filename="../../ui/LogDialog.cpp" line="54" />
         <source>Copy</source>
-        <translation>Копировать</translation>
+        <translation type="vanished">Копировать</translation>
     </message>
     <message>
-        <location filename="../../ui/LogDialog.cpp" line="37" />
         <source>Save...</source>
-        <translation>Сохранить...</translation>
+        <translation type="vanished">Сохранить...</translation>
     </message>
     <message>
-        <location filename="../../ui/LogDialog.cpp" line="41" />
         <source>Open folder</source>
-        <translation>Открыть папку</translation>
+        <translation type="vanished">Открыть папку</translation>
     </message>
     <message>
-        <location filename="../../ui/LogDialog.cpp" line="53" />
         <source>Copied</source>
-        <translation>Скопировано</translation>
+        <translation type="vanished">Скопировано</translation>
     </message>
     <message>
-        <location filename="../../ui/LogDialog.cpp" line="57" />
         <source>Save log</source>
-        <translation>Сохранить журнал</translation>
+        <translation type="vanished">Сохранить журнал</translation>
     </message>
     <message>
-        <location filename="../../ui/LogDialog.cpp" line="58" />
         <source>Text files (*.txt);;All files (*)</source>
-        <translation>Текстовые файлы (*.txt);;Все файлы (*)</translation>
+        <translation type="vanished">Текстовые файлы (*.txt);;Все файлы (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/LogDialog.cpp" line="64" />
         <source>Save failed</source>
-        <translation>Не удалось сохранить</translation>
+        <translation type="vanished">Не удалось сохранить</translation>
     </message>
 </context>
 <context>
     <name>lufus::LogDock</name>
     <message>
-        <location filename="../../ui/LogDock.cpp" line="40" />
-        <location filename="../../ui/LogDock.cpp" line="116" />
         <source>Show log</source>
-        <translation>Показать журнал</translation>
+        <translation type="vanished">Показать журнал</translation>
     </message>
     <message>
-        <location filename="../../ui/LogDock.cpp" line="116" />
         <source>Hide log</source>
-        <translation>Скрыть журнал</translation>
+        <translation type="vanished">Скрыть журнал</translation>
     </message>
 </context>
 <context>
     <name>lufus::MainWindow</name>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="105" />
         <source>Devices found: %1</source>
-        <translation>Найдено носителей: %1</translation>
+        <translation type="vanished">Найдено носителей: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="106" />
-        <location filename="../../ui/MainWindow.cpp" line="518" />
-        <location filename="../../ui/MainWindow.cpp" line="991" />
-        <location filename="../../ui/MainWindow.cpp" line="1118" />
-        <location filename="../../ui/MainWindow.cpp" line="1124" />
         <source>Done</source>
-        <translation>Готово</translation>
+        <translation type="vanished">Готово</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="109" />
         <source>Starting %1 %2</source>
-        <translation>Запуск %1 %2</translation>
+        <translation type="vanished">Запуск %1 %2</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="113" />
         <source>Demo mode: the device list is a demonstration set (--demo-devices)</source>
-        <translation>Демо-режим: список носителей — демонстрационный набор (--demo-devices)</translation>
+        <translation type="vanished">Демо-режим: список носителей — демонстрационный набор (--demo-devices)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="150" />
-        <location filename="../../ui/MainWindow.cpp" line="1376" />
         <source>Boot selection:</source>
-        <translation>Выбор загрузки:</translation>
+        <translation type="vanished">Выбор загрузки:</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="153" />
-        <location filename="../../ui/MainWindow.cpp" line="1383" />
         <source>ISO Image file</source>
-        <translation>Образ ISO</translation>
+        <translation type="vanished">Образ ISO</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="154" />
-        <location filename="../../ui/MainWindow.cpp" line="1384" />
         <source>Raw disk image (DD)</source>
-        <translation>Образ диска DD (побайтово)</translation>
+        <translation type="vanished">Образ диска DD (побайтово)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="170" />
-        <location filename="../../ui/MainWindow.cpp" line="1414" />
         <source>Theme</source>
-        <translation>Тема</translation>
+        <translation type="vanished">Тема</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="155" />
-        <location filename="../../ui/MainWindow.cpp" line="1385" />
         <source>Non bootable</source>
-        <translation>Незагрузочный</translation>
+        <translation type="vanished">Незагрузочный</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="156" />
-        <location filename="../../ui/MainWindow.cpp" line="868" />
-        <location filename="../../ui/MainWindow.cpp" line="1386" />
         <source>Secure erase</source>
-        <translation>Безопасное стирание</translation>
+        <translation type="vanished">Безопасное стирание</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="178" />
-        <location filename="../../ui/MainWindow.cpp" line="1417" />
         <source>System</source>
         <translation>Системная</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="184" />
-        <location filename="../../ui/MainWindow.cpp" line="1418" />
         <source>Light</source>
         <translation>Светлая</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="190" />
-        <location filename="../../ui/MainWindow.cpp" line="1419" />
         <source>Dark</source>
         <translation>Тёмная</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="201" />
-        <location filename="../../ui/MainWindow.cpp" line="1415" />
         <source>Language</source>
-        <translation>Язык</translation>
+        <translation type="vanished">Язык</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="207" />
-        <location filename="../../ui/MainWindow.cpp" line="1422" />
         <source>System language</source>
-        <translation>Системный</translation>
+        <translation>Язык системы</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="219" />
         <source>English</source>
-        <translation>English</translation>
+        <translation type="vanished">English</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="230" />
-        <location filename="../../ui/MainWindow.cpp" line="1426" />
         <source>Save log...</source>
-        <translation>Сохранить журнал...</translation>
+        <translation type="vanished">Сохранить журнал...</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="231" />
-        <location filename="../../ui/MainWindow.cpp" line="1427" />
         <source>Clear log</source>
-        <translation>Очистить журнал</translation>
+        <translation type="vanished">Очистить журнал</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="232" />
-        <location filename="../../ui/MainWindow.cpp" line="1428" />
         <source>Show full log...</source>
-        <translation>Показать журнал целиком...</translation>
+        <translation type="vanished">Показать журнал целиком...</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="235" />
-        <location filename="../../ui/MainWindow.cpp" line="1430" />
         <source>Check for updates on startup</source>
-        <translation>Проверять обновления при запуске</translation>
+        <translation type="vanished">Проверять обновления при запуске</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="245" />
-        <location filename="../../ui/MainWindow.cpp" line="1434" />
         <source>SELECT</source>
-        <translation>ОБРАЗ</translation>
+        <translation type="vanished">ОБРАЗ</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="250" />
-        <location filename="../../ui/MainWindow.cpp" line="1409" />
         <source>Download</source>
-        <translation>Загрузить</translation>
+        <translation type="vanished">Загрузить</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="253" />
-        <location filename="../../ui/MainWindow.cpp" line="1410" />
         <source>Download a Windows or UEFI Shell image</source>
-        <translation>Загрузить образ Windows или UEFI Shell</translation>
+        <translation type="vanished">Загрузить образ Windows или UEFI Shell</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="256" />
-        <location filename="../../ui/MainWindow.cpp" line="1411" />
         <source>Checksum</source>
-        <translation>Контрольная сумма</translation>
+        <translation type="vanished">Контрольная сумма</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="259" />
-        <location filename="../../ui/MainWindow.cpp" line="1412" />
         <source>Show MD5, SHA-1 and SHA-256 checksums of the image</source>
-        <translation>Показать контрольные суммы MD5, SHA-1 и SHA-256 для образа</translation>
+        <translation type="vanished">Показать контрольные суммы MD5, SHA-1 и SHA-256 для образа</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="290" />
-        <location filename="../../ui/MainWindow.cpp" line="1441" />
         <source>Random data instead of zeros</source>
-        <translation>Случайные данные вместо нулей</translation>
+        <translation type="vanished">Случайные данные вместо нулей</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="292" />
-        <location filename="../../ui/MainWindow.cpp" line="1443" />
         <source>Overwrite with random data from the system entropy source instead of zeros</source>
-        <translation>Перезаписать случайными данными из системного источника энтропии вместо нулей</translation>
+        <translation type="vanished">Перезаписать случайными данными из системного источника энтропии вместо нулей</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="301" />
-        <location filename="../../ui/MainWindow.cpp" line="1446" />
         <source>Full format (wipe the partition with zeros)</source>
-        <translation>Полное форматирование (затереть раздел нулями)</translation>
+        <translation type="vanished">Полное форматирование (затереть раздел нулями)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="303" />
-        <location filename="../../ui/MainWindow.cpp" line="1448" />
         <source>Overwrite the partition with zeros before creating the filesystem. Slower, but the previous data cannot be recovered</source>
-        <translation>Затереть раздел нулями перед созданием файловой системы. Дольше, но прежние данные не восстановить</translation>
+        <translation type="vanished">Затереть раздел нулями перед созданием файловой системы. Дольше, но прежние данные не восстановить</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="309" />
-        <location filename="../../ui/MainWindow.cpp" line="1377" />
         <source>Status:</source>
-        <translation>Состояние:</translation>
+        <translation type="vanished">Состояние:</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="335" />
-        <location filename="../../ui/MainWindow.cpp" line="980" />
-        <location filename="../../ui/MainWindow.cpp" line="1104" />
-        <location filename="../../ui/MainWindow.cpp" line="1435" />
         <source>READY</source>
         <translation>ГОТОВО</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="339" />
         <source>Write the image to the device</source>
-        <translation>Записать образ на носитель</translation>
+        <translation type="vanished">Записать образ на носитель</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="341" />
         <source>About</source>
-        <translation>О программе</translation>
+        <translation type="vanished">О программе</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="346" />
-        <location filename="../../ui/MainWindow.cpp" line="1400" />
         <source>Updates</source>
-        <translation>Обновления</translation>
+        <translation type="vanished">Обновления</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="350" />
-        <location filename="../../ui/MainWindow.cpp" line="1401" />
         <source>Check whether a newer Lufus version is available</source>
-        <translation>Проверить, доступна ли более новая версия Lufus</translation>
+        <translation type="vanished">Проверить, доступна ли более новая версия Lufus</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="361" />
-        <location filename="../../ui/MainWindow.cpp" line="1402" />
         <source>Open release</source>
-        <translation>Открыть релиз</translation>
+        <translation type="vanished">Открыть релиз</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="362" />
-        <location filename="../../ui/MainWindow.cpp" line="1403" />
         <source>Dismiss</source>
-        <translation>Скрыть</translation>
+        <translation type="vanished">Скрыть</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="426" />
         <source>Looking for devices...</source>
-        <translation>Поиск носителей...</translation>
+        <translation type="vanished">Поиск носителей...</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="441" />
         <source>Selected device %1 - %2</source>
-        <translation>Выбран носитель %1 — %2</translation>
+        <translation type="vanished">Выбран носитель %1 — %2</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="446" />
         <source>Write forbidden: %1</source>
-        <translation>Запись запрещена: %1</translation>
+        <translation type="vanished">Запись запрещена: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="448" />
         <source>Confirmation will be required: %1</source>
-        <translation>Потребуется подтверждение: %1</translation>
+        <translation type="vanished">Потребуется подтверждение: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="457" />
         <source>Select image</source>
-        <translation>Выбрать образ</translation>
+        <translation type="vanished">Выбрать образ</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="458" />
         <source>Disk images (*.iso *.img *.dd *.raw *.ima *.vhd *.vmdk);;All files (*)</source>
-        <translation>Образы диска (*.iso *.img *.dd *.raw *.ima *.vhd *.vmdk);;Все файлы (*)</translation>
+        <translation type="vanished">Образы диска (*.iso *.img *.dd *.raw *.ima *.vhd *.vmdk);;Все файлы (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="470" />
         <source>Downloaded image: %1</source>
-        <translation>Загруженный образ: %1</translation>
+        <translation type="vanished">Загруженный образ: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="500" />
         <source>Selected image: %1 (%2)</source>
-        <translation>Выбран образ: %1 (%2)</translation>
+        <translation type="vanished">Выбран образ: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="501" />
         <source>Mode: %1</source>
-        <translation>Режим: %1</translation>
+        <translation type="vanished">Режим: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="511" />
         <source>Could not inspect image: %1</source>
-        <translation>Не удалось проинспектировать образ: %1</translation>
+        <translation type="vanished">Не удалось проинспектировать образ: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="533" />
         <source>Large squashfs detected</source>
-        <translation>Обнаружен большой squashfs</translation>
+        <translation type="vanished">Обнаружен большой squashfs</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="534" />
         <source>This image contains a squashfs file larger than 4 GB (%1). FAT32 cannot store files &gt; 4 GB, so ISO mode in BIOS will fail.
 
 Switch to DD mode instead?</source>
-        <translation>Этот образ содержит файл squashfs больше 4 ГБ (%1). FAT32 не может хранить файлы &gt; 4 ГБ, поэтому ISO-режим в BIOS не сработает.
+        <translation type="vanished">Этот образ содержит файл squashfs больше 4 ГБ (%1). FAT32 не может хранить файлы &gt; 4 ГБ, поэтому ISO-режим в BIOS не сработает.
 
 Переключить в режим DD?</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="569" />
         <source>Whole device</source>
-        <translation>Весь носитель</translation>
+        <translation type="vanished">Весь носитель</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="571" />
-        <location filename="../../ui/MainWindow.cpp" line="696" />
         <source>Format only</source>
-        <translation>Только форматирование</translation>
+        <translation type="vanished">Только форматирование</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="603" />
         <source>DD mode: the image will be copied to the device unchanged; partition and filesystem settings are not applied</source>
-        <translation>Режим DD: образ копируется на носитель без изменений; настройки разделов и файловой системы не применяются</translation>
+        <translation type="vanished">Режим DD: образ копируется на носитель без изменений; настройки разделов и файловой системы не применяются</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="606" />
         <source>Non bootable mode: the device will get a %1 partition table and a %2 filesystem</source>
-        <translation>Режим «Незагрузочный»: носитель получит таблицу разделов %1 и файловую систему %2</translation>
+        <translation type="vanished">Режим «Незагрузочный»: носитель получит таблицу разделов %1 и файловую систему %2</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="612" />
         <source>Secure erase mode: the whole device will be overwritten with %1; the data on it cannot be recovered</source>
-        <translation>Режим стирания: весь носитель будет перезаписан (%1); восстановить данные будет невозможно</translation>
+        <translation type="vanished">Режим стирания: весь носитель будет перезаписан (%1); восстановить данные будет невозможно</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="614" />
-        <location filename="../../ui/MainWindow.cpp" line="871" />
-        <location filename="../../ui/MainWindow.cpp" line="910" />
         <source>random data</source>
-        <translation>случайные данные</translation>
+        <translation type="vanished">случайные данные</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="614" />
-        <location filename="../../ui/MainWindow.cpp" line="871" />
-        <location filename="../../ui/MainWindow.cpp" line="910" />
         <source>zeros</source>
-        <translation>нули</translation>
+        <translation type="vanished">нули</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="616" />
         <source>Windows To Go mode: an EFI system partition and an NTFS partition will be created; the whole device will be erased</source>
-        <translation>Режим Windows To Go: будут созданы раздел EFI и раздел NTFS; всё содержимое носителя будет стёрто</translation>
+        <translation type="vanished">Режим Windows To Go: будут созданы раздел EFI и раздел NTFS; всё содержимое носителя будет стёрто</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="619" />
         <source>ISO mode: the device will get a %1 partition table, a %2 filesystem and the image contents</source>
-        <translation>Режим ISO: носитель получит таблицу разделов %1, файловую систему %2 и содержимое образа</translation>
+        <translation type="vanished">Режим ISO: носитель получит таблицу разделов %1, файловую систему %2 и содержимое образа</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="638" />
         <source>Persistence is not available in non-bootable mode</source>
-        <translation>Persistence недоступен в режиме «Незагрузочный»</translation>
+        <translation type="vanished">Persistence недоступен в режиме «Незагрузочный»</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="640" />
         <source>Persistence is not available in DD mode</source>
-        <translation>Постоянное хранилище недоступно в режиме DD</translation>
+        <translation type="vanished">Постоянное хранилище недоступно в режиме DD</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="642" />
         <source>Persistence is not available in erase mode</source>
-        <translation>Persistence недоступен в режиме стирания</translation>
+        <translation type="vanished">Persistence недоступен в режиме стирания</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="644" />
         <source>Persistence is not available in Windows To Go mode</source>
-        <translation>Persistence недоступен в режиме Windows To Go</translation>
+        <translation type="vanished">Persistence недоступен в режиме Windows To Go</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="645" />
         <source>Select a bootable image to enable persistence</source>
-        <translation>Выберите загрузочный образ, чтобы включить постоянное хранилище</translation>
+        <translation type="vanished">Выберите загрузочный образ, чтобы включить постоянное хранилище</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="664" />
         <source>Persistence is available only for Ubuntu, Linux Mint and Debian live images</source>
-        <translation>Persistence доступен только для Live-образов Ubuntu, Linux Mint и Debian</translation>
+        <translation type="vanished">Persistence доступен только для Live-образов Ubuntu, Linux Mint и Debian</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="691" />
         <source>Settings: %1, %2, cluster %3 bytes, label «%4»</source>
-        <translation>Настройки: %1, %2, кластер %3 байт, метка «%4»</translation>
+        <translation type="vanished">Настройки: %1, %2, кластер %3 байт, метка «%4»</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="708" />
         <source>Settings: %1, %2, %3, cluster %4 bytes, label «%5»</source>
-        <translation>Настройки: %1, %2, %3, кластер %4 байт, метка «%5»</translation>
+        <translation type="vanished">Настройки: %1, %2, %3, кластер %4 байт, метка «%5»</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="711" />
         <source>UEFI</source>
-        <translation>UEFI</translation>
+        <translation type="vanished">UEFI</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="712" />
         <source>BIOS (or UEFI)</source>
-        <translation>BIOS (или UEFI)</translation>
+        <translation type="vanished">BIOS (или UEFI)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="746" />
         <source>Could not inspect the image for Windows modifications: %1</source>
-        <translation>Не удалось разобрать образ для модификаций Windows: %1</translation>
+        <translation type="vanished">Не удалось разобрать образ для модификаций Windows: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="753" />
         <source>Windows image detected: %1</source>
-        <translation>Обнаружен образ Windows: %1</translation>
+        <translation type="vanished">Обнаружен образ Windows: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="161" />
-        <location filename="../../ui/MainWindow.cpp" line="1398" />
         <source>Settings</source>
-        <translation>Настройки</translation>
+        <translation type="vanished">Настройки</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="157" />
-        <location filename="../../ui/MainWindow.cpp" line="881" />
-        <location filename="../../ui/MainWindow.cpp" line="1387" />
         <source>Windows To Go</source>
-        <translation>Windows To Go</translation>
+        <translation type="vanished">Windows To Go</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="158" />
-        <location filename="../../ui/MainWindow.cpp" line="1393" />
         <source>ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte. Non bootable: the device is only partitioned and formatted. Secure erase: the whole device is overwritten with zeros or random data. Windows To Go: a portable Windows installation is applied to an NTFS partition.</source>
-        <translation>ISO: образ распаковывается, на носителе создаются таблица разделов и файловая система. DD: образ копируется побайтово. Non bootable: носитель только размечается и форматируется. Secure erase: весь носитель перезаписывается нулями или случайными данными. Windows To Go: на раздел NTFS применяется переносная установка Windows.</translation>
+        <translation type="vanished">ISO: образ распаковывается, на носителе создаются таблица разделов и файловая система. DD: образ копируется побайтово. Non bootable: носитель только размечается и форматируется. Secure erase: весь носитель перезаписывается нулями или случайными данными. Windows To Go: на раздел NTFS применяется переносная установка Windows.</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="165" />
-        <location filename="../../ui/MainWindow.cpp" line="1399" />
         <source>Theme, language and log settings</source>
-        <translation>Тема, язык и журнал</translation>
+        <translation type="vanished">Тема, язык и журнал</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="733" />
         <source>Windows options are not available in this mode: the image is not modified</source>
-        <translation>Опции Windows недоступны в этом режиме: образ не модифицируется</translation>
+        <translation type="vanished">Опции Windows недоступны в этом режиме: образ не модифицируется</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="770" />
         <source>Windows options unavailable</source>
-        <translation>Опции Windows недоступны</translation>
+        <translation type="vanished">Опции Windows недоступны</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="771" />
         <source>Windows modifications are disabled:
 %1
 
 The image will be written without changes.</source>
-        <translation>Модификации Windows отключены:
+        <translation type="vanished">Модификации Windows отключены:
 %1
 
 Образ будет записан без изменений.</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="773" />
         <source>Windows modifications disabled: %1</source>
-        <translation>Модификации Windows отключены: %1</translation>
+        <translation type="vanished">Модификации Windows отключены: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="782" />
         <source>Device is too small</source>
-        <translation>Носитель слишком мал</translation>
+        <translation type="vanished">Носитель слишком мал</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="783" />
         <source>The contents of this image may not fit on the selected device (about %1 needed, %2 available).
 
 Windows Setup will not be able to install Windows. Continue anyway?</source>
-        <translation>Содержимое образа может не поместиться на выбранный носитель (нужно около %1, доступно %2).
+        <translation type="vanished">Содержимое образа может не поместиться на выбранный носитель (нужно около %1, доступно %2).
 
 Установка Windows станет невозможной. Всё равно продолжить?</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="794" />
         <source>Windows customization cancelled</source>
-        <translation>Настройка установки Windows отменена</translation>
+        <translation type="vanished">Настройка установки Windows отменена</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="810" />
         <source>Windows options</source>
-        <translation>Опции Windows</translation>
+        <translation type="vanished">Опции Windows</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="811" />
         <source>Failed to prepare Windows modifications:
 %1</source>
-        <translation>Не удалось подготовить модификации Windows:
+        <translation type="vanished">Не удалось подготовить модификации Windows:
 %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="826" />
         <source>Windows modifications: %1 action(s), about %2 reserved on the device</source>
-        <translation>Модификации Windows: действий — %1, зарезервировано около %2</translation>
+        <translation type="vanished">Модификации Windows: действий — %1, зарезервировано около %2</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="843" />
         <source>Job is incomplete: select an image and a device</source>
-        <translation>Задание неполное: выберите образ и носитель</translation>
+        <translation type="vanished">Задание неполное: выберите образ и носитель</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="844" />
         <source>Job is incomplete: select a device</source>
-        <translation>Задание неполное: выберите носитель</translation>
+        <translation type="vanished">Задание неполное: выберите носитель</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="850" />
         <source>Write forbidden</source>
-        <translation>Запись запрещена</translation>
+        <translation type="vanished">Запись запрещена</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="851" />
         <source>Write to this device is forbidden:
 %1</source>
-        <translation>Запись на этот носитель запрещена:
+        <translation type="vanished">Запись на этот носитель запрещена:
 %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="856" />
         <source>Confirm write</source>
-        <translation>Подтверждение записи</translation>
+        <translation type="vanished">Подтверждение записи</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="857" />
         <source>Writing to this device requires confirmation:
 %1
 
 Continue?</source>
-        <translation>Запись на этот носитель требует подтверждения:
+        <translation type="vanished">Запись на этот носитель требует подтверждения:
 %1
 
 Продолжить?</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="869" />
         <source>The whole device %1 will be overwritten with %2.
 All data on it will be destroyed permanently.
 
 Continue?</source>
-        <translation>Весь носитель %1 будет перезаписан (%2).
+        <translation type="vanished">Весь носитель %1 будет перезаписан (%2).
 Все данные на нём будут безвозвратно уничтожены.
 
 Продолжить?</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="882" />
         <source>The whole device %1 will be repartitioned and formatted, and a portable Windows installation will be applied to it.
 All data on it will be destroyed permanently.
 
 Continue?</source>
-        <translation>Носитель %1 будет заново размечен и отформатирован, на него будет применена переносная установка Windows.
+        <translation type="vanished">Носитель %1 будет заново размечен и отформатирован, на него будет применена переносная установка Windows.
 Все данные на нём будут безвозвратно уничтожены.
 
 Продолжить?</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="899" />
         <source>CANCEL</source>
-        <translation>ОТМЕНА</translation>
+        <translation type="vanished">ОТМЕНА</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="904" />
         <source>Starting write...</source>
-        <translation>Начало записи...</translation>
+        <translation type="vanished">Начало записи...</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="906" />
         <source>Starting formatting of %1</source>
-        <translation>Начало форматирования %1</translation>
+        <translation type="vanished">Начало форматирования %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="908" />
         <source>Starting secure erase of %1 (%2)</source>
-        <translation>Начало безопасного стирания %1 (%2)</translation>
+        <translation type="vanished">Начало безопасного стирания %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="912" />
         <source>Starting write: %1 → %2</source>
-        <translation>Начало записи: %1 → %2</translation>
+        <translation type="vanished">Начало записи: %1 → %2</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="924" />
         <source>Cancelling...</source>
-        <translation>Отмена...</translation>
+        <translation type="vanished">Отмена...</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="926" />
         <source>Cancelling write...</source>
-        <translation>Отмена записи...</translation>
+        <translation type="vanished">Отмена записи...</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="937" />
         <source>Write in progress</source>
-        <translation>Идёт запись</translation>
+        <translation type="vanished">Идёт запись</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="938" />
         <source>A write is in progress. Cancel it and exit?
 The device may be left in an unusable state.</source>
-        <translation>Идёт запись. Отменить её и выйти?
+        <translation type="vanished">Идёт запись. Отменить её и выйти?
 Носитель может остаться в нерабочем состоянии.</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="984" />
-        <location filename="../../ui/MainWindow.cpp" line="985" />
         <source>Write cancelled</source>
-        <translation>Запись отменена</translation>
+        <translation type="vanished">Запись отменена</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="987" />
         <source>Write failed: %1</source>
-        <translation>Запись не удалась: %1</translation>
+        <translation type="vanished">Запись не удалась: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="990" />
         <source>Write completed successfully, written %1</source>
-        <translation>Запись успешно завершена, записано %1</translation>
+        <translation type="vanished">Запись успешно завершена, записано %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1007" />
         <source>Checking for updates...</source>
-        <translation>Проверка обновлений...</translation>
+        <translation type="vanished">Проверка обновлений...</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1018" />
         <source>A new Lufus version is available: %1 (you have %2). Download: %3</source>
-        <translation>Доступна новая версия Lufus: %1 (у вас %2). Скачать: %3</translation>
+        <translation type="vanished">Доступна новая версия Lufus: %1 (у вас %2). Скачать: %3</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1024" />
         <source>Lufus is up to date (%1)</source>
-        <translation>Установлена последняя версия Lufus (%1)</translation>
+        <translation type="vanished">Установлена последняя версия Lufus (%1)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1034" />
         <source>Could not check for updates: the network is unavailable (or the server is unreachable). Details: %1</source>
-        <translation>Не удалось проверить обновления: сеть недоступна (или сервер не отвечает). Подробности: %1</translation>
+        <translation type="vanished">Не удалось проверить обновления: сеть недоступна (или сервер не отвечает). Подробности: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1043" />
-        <location filename="../../ui/MainWindow.cpp" line="1406" />
         <source>New version %1 is available (you have %2).</source>
-        <translation>Доступна новая версия %1 (у вас %2).</translation>
+        <translation type="vanished">Доступна новая версия %1 (у вас %2).</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1066" />
         <source>Save log</source>
-        <translation>Сохранение журнала</translation>
+        <translation type="vanished">Сохранение журнала</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1067" />
         <source>Text files (*.txt);;All files (*)</source>
-        <translation>Текстовые файлы (*.txt);;Все файлы (*)</translation>
+        <translation type="vanished">Текстовые файлы (*.txt);;Все файлы (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1073" />
         <source>Save failed</source>
-        <translation>Не удалось сохранить</translation>
+        <translation type="vanished">Не удалось сохранить</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1076" />
         <source>Log saved: %1</source>
-        <translation>Журнал сохранён: %1</translation>
+        <translation type="vanished">Журнал сохранён: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1110" />
         <source>Select a Windows image and an edition</source>
-        <translation>Выберите образ Windows и редакцию</translation>
+        <translation type="vanished">Выберите образ Windows и редакцию</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1113" />
         <source>Windows To Go requires a device of at least %1</source>
-        <translation>Для Windows To Go нужен носитель не меньше %1</translation>
+        <translation type="vanished">Для Windows To Go нужен носитель не меньше %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1116" />
         <source>Select a device</source>
-        <translation>Выберите носитель</translation>
+        <translation type="vanished">Выберите носитель</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1126" />
         <source>Select an image</source>
-        <translation>Выберите образ</translation>
+        <translation type="vanished">Выберите образ</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1434" />
         <source>OPEN</source>
-        <translation>ОТКРЫТЬ</translation>
+        <translation type="vanished">ОТКРЫТЬ</translation>
     </message>
 </context>
 <context>
@@ -3243,40 +4585,31 @@ The device may be left in an unusable state.</source>
 <context>
     <name>lufus::PersistencePanel</name>
     <message>
-        <location filename="../../ui/PersistencePanel.cpp" line="18" />
-        <location filename="../../ui/PersistencePanel.cpp" line="106" />
         <source>Persistent partition</source>
-        <translation>Раздел постоянного хранилища</translation>
+        <translation type="vanished">Раздел постоянного хранилища</translation>
     </message>
     <message>
-        <location filename="../../ui/PersistencePanel.cpp" line="21" />
-        <location filename="../../ui/PersistencePanel.cpp" line="107" />
         <source>Persistent size (MB):</source>
-        <translation>Размер постоянного хранилища (МБ):</translation>
+        <translation type="vanished">Размер постоянного хранилища (МБ):</translation>
     </message>
     <message>
-        <location filename="../../ui/PersistencePanel.cpp" line="60" />
-        <location filename="../../ui/PersistencePanel.cpp" line="109" />
         <source>Keep changes between sessions (Ubuntu, Linux Mint, Debian)</source>
-        <translation>Сохранять изменения между сеансами (Ubuntu, Linux Mint, Debian)</translation>
+        <translation type="vanished">Сохранять изменения между сеансами (Ubuntu, Linux Mint, Debian)</translation>
     </message>
 </context>
 <context>
     <name>lufus::ProgressPanel</name>
     <message>
-        <location filename="../../ui/ProgressPanel.cpp" line="129" />
         <source>Speed: %1</source>
-        <translation>Скорость: %1</translation>
+        <translation type="vanished">Скорость: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/ProgressPanel.cpp" line="148" />
         <source>  —  %1 of %2</source>
-        <translation>  —  %1 из %2</translation>
+        <translation type="vanished">  —  %1 из %2</translation>
     </message>
     <message>
-        <location filename="../../ui/ProgressPanel.cpp" line="177" />
         <source>ETA: %1</source>
-        <translation>Осталось: %1</translation>
+        <translation type="vanished">Осталось: %1</translation>
     </message>
 </context>
 <context>
@@ -3476,46 +4809,36 @@ The device may be left in an unusable state.</source>
 <context>
     <name>lufus::RootAuthority</name>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="108" />
-        <location filename="../../core/RootAuthority.cpp" line="238" />
         <source>Write cancelled</source>
-        <translation>Запись отменена</translation>
+        <translation type="vanished">Запись отменена</translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="112" />
         <source>Privileged process crashed</source>
-        <translation>Привилегированный процесс аварийно завершился</translation>
+        <translation type="vanished">Привилегированный процесс аварийно завершился</translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="115" />
         <source>Process finished with exit code %1</source>
-        <translation>Процесс завершился с кодом %1</translation>
+        <translation type="vanished">Процесс завершился с кодом %1</translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="122" />
-        <location filename="../../core/RootAuthority.cpp" line="155" />
         <source>Failed to launch pkexec: %1</source>
-        <translation>Не удалось запустить pkexec: %1</translation>
+        <translation type="vanished">Не удалось запустить pkexec: %1</translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="124" />
         <source>Process error: %1</source>
-        <translation>Ошибка процесса: %1</translation>
+        <translation type="vanished">Ошибка процесса: %1</translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="162" />
         <source>Process is not running</source>
-        <translation>Процесс не запущен</translation>
+        <translation type="vanished">Процесс не запущен</translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="210" />
         <source>Invalid JSON from worker: %1</source>
-        <translation>Некорректный JSON от воркера: %1</translation>
+        <translation type="vanished">Некорректный JSON от воркера: %1</translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="240" />
         <source>Unknown event type: %1</source>
-        <translation>Неизвестный тип события: %1</translation>
+        <translation type="vanished">Неизвестный тип события: %1</translation>
     </message>
 </context>
 <context>
@@ -3656,32 +4979,27 @@ The device may be left in an unusable state.</source>
 <context>
     <name>lufus::TranslationManager</name>
     <message>
-        <location filename="../../core/TranslationManager.cpp" line="38" />
         <source>System language</source>
-        <translation>Системный</translation>
+        <translation type="vanished">Системный</translation>
     </message>
 </context>
 <context>
     <name>lufus::UpdateChecker</name>
     <message>
-        <location filename="../../core/UpdateChecker.cpp" line="35" />
         <source>Update check is unavailable: no network client</source>
-        <translation>Проверка обновлений недоступна: нет сетевого клиента</translation>
+        <translation type="vanished">Проверка обновлений недоступна: нет сетевого клиента</translation>
     </message>
     <message>
-        <location filename="../../core/UpdateChecker.cpp" line="49" />
         <source>The update server returned an unexpected response (HTTP %1)</source>
-        <translation>Сервер обновлений вернул неожиданный ответ (HTTP %1)</translation>
+        <translation type="vanished">Сервер обновлений вернул неожиданный ответ (HTTP %1)</translation>
     </message>
     <message>
-        <location filename="../../core/UpdateChecker.cpp" line="57" />
         <source>Could not parse the update server response</source>
-        <translation>Не удалось разобрать ответ сервера обновлений</translation>
+        <translation type="vanished">Не удалось разобрать ответ сервера обновлений</translation>
     </message>
     <message>
-        <location filename="../../core/UpdateChecker.cpp" line="91" />
         <source>The update server returned no releases</source>
-        <translation>Сервер обновлений не вернул ни одного релиза</translation>
+        <translation type="vanished">Сервер обновлений не вернул ни одного релиза</translation>
     </message>
 </context>
 <context>
@@ -3917,7 +5235,7 @@ The device may be left in an unusable state.</source>
     <message>
         <location filename="../../core/windows/WindowsImage.cpp" line="141" />
         <source>sources/boot.wim not found: the hardware requirements bypass will not work</source>
-        <translation>sources/boot.wim не найден: обход требований к оборудованию не сработает</translation>
+        <translation>sources/boot.wim не найден: обход требований к оборудованию не будет работать</translation>
     </message>
     <message>
         <location filename="../../core/windows/WindowsImage.cpp" line="146" />
@@ -3948,415 +5266,394 @@ The device may be left in an unusable state.</source>
 <context>
     <name>lufus::WindowsIsoService</name>
     <message>
-        <location filename="../../core/download/WindowsIsoService.cpp" line="137" />
         <source>Could not retrieve ov-df data</source>
-        <translation>Не удалось получить данные ov-df</translation>
+        <translation type="vanished">Не удалось получить данные ov-df</translation>
     </message>
     <message>
-        <location filename="../../core/download/WindowsIsoService.cpp" line="161" />
         <source>Could not parse languages</source>
-        <translation>Не удалось разобрать список языков</translation>
+        <translation type="vanished">Не удалось разобрать список языков</translation>
     </message>
     <message>
-        <location filename="../../core/download/WindowsIsoService.cpp" line="209" />
         <source>No SKUs available for the selected language</source>
-        <translation>Для выбранного языка нет доступных SKU</translation>
+        <translation type="vanished">Для выбранного языка нет доступных SKU</translation>
     </message>
     <message>
-        <location filename="../../core/download/WindowsIsoService.cpp" line="241" />
         <source>Could not retrieve ISO download links</source>
-        <translation>Не удалось получить ссылки для загрузки ISO</translation>
+        <translation type="vanished">Не удалось получить ссылки для загрузки ISO</translation>
     </message>
 </context>
 <context>
     <name>lufus::WindowsOptionsPanel</name>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="17" />
         <source>Customize Windows installation?</source>
-        <translation>Настроить установку Windows?</translation>
+        <translation type="vanished">Настроить установку Windows?</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="36" />
         <source>Remove requirements</source>
-        <translation>Снять требования</translation>
+        <translation type="vanished">Снять требования</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="40" />
         <source>Remove TPM / Secure Boot / RAM requirements</source>
-        <translation>Снять требования TPM / Secure Boot / ОЗУ</translation>
+        <translation type="vanished">Снять требования TPM / Secure Boot / ОЗУ</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="44" />
         <source>Remove TPM 2.0 check</source>
-        <translation>Снять проверку TPM 2.0</translation>
+        <translation type="vanished">Снять проверку TPM 2.0</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="49" />
         <source>Remove Secure Boot check</source>
-        <translation>Снять проверку Secure Boot</translation>
+        <translation type="vanished">Снять проверку Secure Boot</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="54" />
         <source>Remove 4GB+ RAM requirement</source>
-        <translation>Снять требование 4 ГБ+ ОЗУ</translation>
+        <translation type="vanished">Снять требование 4 ГБ+ ОЗУ</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="62" />
         <source>Create local account</source>
-        <translation>Создать локальную учётную запись</translation>
+        <translation type="vanished">Создать локальную учётную запись</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="66" />
         <source>Skip online account requirement (OOBE)</source>
-        <translation>Пропустить требование учётной записи Microsoft (OOBE)</translation>
+        <translation type="vanished">Пропустить требование учётной записи Microsoft (OOBE)</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="71" />
         <source>Username:</source>
-        <translation>Имя пользователя:</translation>
+        <translation type="vanished">Имя пользователя:</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="74" />
         <source>Username</source>
-        <translation>Имя пользователя</translation>
+        <translation type="vanished">Имя пользователя</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="83" />
         <source>Password:</source>
-        <translation>Пароль:</translation>
+        <translation type="vanished">Пароль:</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="86" />
         <source>Password (optional)</source>
-        <translation>Пароль (необязательно)</translation>
+        <translation type="vanished">Пароль (необязательно)</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="97" />
         <source>Privacy &amp; Telemetry</source>
-        <translation>Приватность и телеметрия</translation>
+        <translation type="vanished">Приватность и телеметрия</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="101" />
         <source>Disable data collection (ProtectYourPC=3)</source>
-        <translation>Отключить сбор данных (ProtectYourPC=3)</translation>
+        <translation type="vanished">Отключить сбор данных (ProtectYourPC=3)</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="108" />
         <source>Secure Boot policy</source>
-        <translation>Политика Secure Boot</translation>
+        <translation type="vanished">Политика Secure Boot</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="112" />
         <source>Apply SkuSiPolicy.p7b at first logon (KB5042562)</source>
-        <translation>Применить SkuSiPolicy.p7b при первом входе (KB5042562)</translation>
+        <translation type="vanished">Применить SkuSiPolicy.p7b при первом входе (KB5042562)</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="122" />
         <source>OK</source>
-        <translation>OK</translation>
+        <translation type="vanished">OK</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="123" />
         <source>Cancel</source>
-        <translation>Отмена</translation>
+        <translation type="vanished">Отмена</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="230" />
         <source>Username cannot be empty</source>
-        <translation>Имя пользователя не может быть пустым</translation>
+        <translation type="vanished">Имя пользователя не может быть пустым</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="234" />
         <source>Username may contain only letters, digits, spaces, hyphen and underscore</source>
-        <translation>Имя пользователя может содержать только буквы, цифры, пробел, дефис и подчёркивание</translation>
+        <translation type="vanished">Имя пользователя может содержать только буквы, цифры, пробел, дефис и подчёркивание</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="245" />
         <source>Invalid input</source>
-        <translation>Неверный ввод</translation>
+        <translation type="vanished">Неверный ввод</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="251" />
         <source>Invalid options</source>
-        <translation>Неверные опции</translation>
+        <translation type="vanished">Неверные опции</translation>
     </message>
 </context>
 <context>
     <name>lufus::WindowsToGoWriter</name>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="188" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="189" />
         <source>No filesystem with enough space for the temporary WIM (about %1 required)</source>
         <translation>Нет файловой системы с достаточным местом для временного WIM (нужно около %1)</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="193" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="194" />
         <source>Not enough free space for the temporary WIM: %1 required, %2 available in %3</source>
         <translation>Недостаточно свободного места для временного WIM: нужно %1, доступно %2 в %3</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="246" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="247" />
         <source>Copied %1 files (%2)</source>
         <translation>Скопировано файлов: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="293" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="294" />
         <source>GPT: %1</source>
         <translation>GPT: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="303" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="304" />
         <source>Windows To Go requires a device of at least %1</source>
         <translation>Для Windows To Go нужен носитель не меньше %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="311" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="312" />
         <source>The image content size is unknown; cannot plan the layout</source>
         <translation>Размер содержимого образа неизвестен; невозможно спланировать разметку</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="319" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="320" />
         <source>The device is too small for the GPT layout</source>
         <translation>Носитель слишком мал для разметки GPT</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="327" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="328" />
         <source>Failed to generate the disk GUID</source>
         <translation>Не удалось сгенерировать GUID диска</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="334" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="335" />
         <source>EFI system partition</source>
         <translation>Раздел EFI</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="344" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="345" />
         <source>Failed to generate the ESP GUID</source>
         <translation>Не удалось сгенерировать GUID раздела ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="350" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="351" />
         <source>Windows</source>
         <translation>Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="356" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="357" />
         <source>The device is too small for the Windows partition</source>
         <translation>Носитель слишком мал для раздела Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="366" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="367" />
         <source>Failed to generate the Windows GUID</source>
         <translation>Не удалось сгенерировать GUID раздела Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="373" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="374" />
         <source>Not enough space: about %1 is required, the Windows partition is %2</source>
         <translation>Недостаточно места: требуется около %1, а раздел Windows — %2</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="381" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="382" />
         <source>Device usage: %1 of %2</source>
         <translation>Занято носителя: %1 из %2</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="447" />
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="462" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="448" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="463" />
         <source>Warning: could not unmount the device: %1</source>
         <translation>Предупреждение: не удалось размонтировать носитель: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="478" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="479" />
         <source>The job is not a Windows To Go job</source>
         <translation>Задание не является заданием Windows To Go</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="482" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="483" />
         <source>Windows To Go requires GPT and UEFI</source>
         <translation>Для Windows To Go нужны GPT и UEFI</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="486" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="487" />
         <source>No Windows edition is selected</source>
         <translation>Редакция Windows не выбрана</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="490" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="491" />
         <source>The image is not a Windows installation image</source>
         <translation>Образ не является установочным образом Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="501" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="502" />
         <source>Preparing Windows To Go: %1</source>
         <translation>Подготовка Windows To Go: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="512" />
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="914" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="513" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="921" />
         <source>Failed to unmount the device: %1</source>
         <translation>Не удалось размонтировать носитель: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="522" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="523" />
         <source>Failed to determine the device size: %1</source>
         <translation>Не удалось определить размер носителя: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="530" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="531" />
         <source>Cannot plan the Windows To Go layout</source>
         <translation>Не удалось спланировать разметку Windows To Go</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="549" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="550" />
         <source>The prepared WIM was rejected; extracting the image again</source>
         <translation>Подготовленный WIM отклонён; образ будет извлечён заново</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="557" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="558" />
         <source>The prepared WIM was not found: %1</source>
         <translation>Подготовленный WIM не найден: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="573" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="574" />
         <source>Failed to create a temporary directory in %1</source>
         <translation>Не удалось создать временный каталог в %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="595" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="596" />
         <source>The extracted WIM was not found: %1</source>
         <translation>Извлечённый WIM не найден: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="603" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="604" />
         <source>Reading the WIM description...</source>
         <translation>Чтение описания WIM...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="621" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="622" />
         <source>Edition %1 was not found in the WIM</source>
         <translation>Редакция %1 не найдена в WIM</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="634" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="631" />
+        <source>The edition name cannot be stored in the BCD (%1); using "Windows"</source>
+        <translation />
+    </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="641" />
         <source>The layout has no ESP or Windows partition</source>
         <translation>В разметке нет раздела ESP или Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="640" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="647" />
         <source>Clearing the beginning of the device...</source>
         <translation>Очистка начала носителя...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="667" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="674" />
         <source>Failed to build the GPT</source>
         <translation>Не удалось построить GPT</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="682" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="689" />
         <source>GPT written: %1</source>
         <translation>GPT записана: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="732" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="739" />
         <source>Formatting the EFI system partition...</source>
         <translation>Форматирование раздела EFI...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="742" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="749" />
         <source>Formatting the Windows partition...</source>
         <translation>Форматирование раздела Windows...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="753" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="760" />
         <source>Applying the Windows image (%1)...</source>
         <translation>Применение образа Windows (%1)...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="761" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="768" />
         <source>Applying the Windows image: %1%</source>
         <translation>Применение образа Windows: %1%</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="775" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="782" />
         <source>Mounting the Windows and EFI partitions...</source>
         <translation>Монтирование разделов Windows и EFI...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="804" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="811" />
         <source>Copying the Windows boot files to the ESP...</source>
         <translation>Копирование загрузочных файлов Windows на ESP...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="808" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="815" />
         <source>Windows\Boot\EFI was not found in the applied image</source>
         <translation>Windows\Boot\EFI не найден в применённом образе</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="832" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="839" />
         <source>Windows\Boot\Fonts was not found; the boot menu will use the default font</source>
         <translation>Windows\Boot\Fonts не найден; меню загрузки будет использовать шрифт по умолчанию</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="841" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="848" />
         <source>bootmgfw.efi was not copied to the ESP</source>
         <translation>bootmgfw.efi не скопирован на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="846" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="853" />
         <source>Failed to create EFI\BOOT on the ESP</source>
         <translation>Не удалось создать EFI\BOOT на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="852" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="859" />
         <source>Failed to copy bootmgfw.efi to EFI\BOOT\bootx64.efi</source>
         <translation>Не удалось скопировать bootmgfw.efi в EFI\BOOT\bootx64.efi</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="858" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="865" />
         <source>Building the boot configuration database...</source>
         <translation>Сборка базы конфигурации загрузки...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="891" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="898" />
         <source>Failed to copy BCD to the ESP</source>
         <translation>Не удалось скопировать BCD на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="898" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="905" />
         <source>Verifying the boot files on the ESP...</source>
         <translation>Проверка загрузочных файлов на ESP...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="903" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="910" />
         <source>Missing or empty file on the ESP: %1</source>
         <translation>Отсутствует или пуст файл на ESP: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="920" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="927" />
         <source>Verifying the partition table...</source>
         <translation>Проверка таблицы разделов...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="924" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="931" />
         <source>Failed to read the device for verification: %1</source>
         <translation>Не удалось прочитать носитель для проверки: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="934" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="941" />
         <source>GPT verification failed: %1</source>
         <translation>Проверка GPT не удалась: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="939" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="946" />
         <source>GPT verification failed: the layout does not match</source>
         <translation>Проверка GPT не удалась: разметка не совпадает</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="948" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="955" />
         <source>GPT verification failed: partition %1 does not match</source>
         <translation>Проверка GPT не удалась: раздел %1 не совпадает</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="958" />
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="965" />
         <source>Windows To Go is ready: %1</source>
         <translation>Windows To Go готов: %1</translation>
     </message>
@@ -4377,36 +5674,28 @@ The device may be left in an unusable state.</source>
 <context>
     <name>lufus::WriteVerifier</name>
     <message>
-        <location filename="../../core/WriteVerifier.cpp" line="55" />
         <source>Cannot open the device for verification: %1</source>
-        <translation>Не удалось открыть носитель для проверки: %1</translation>
+        <translation type="vanished">Не удалось открыть носитель для проверки: %1</translation>
     </message>
     <message>
-        <location filename="../../core/WriteVerifier.cpp" line="81" />
-        <location filename="../../core/WriteVerifier.cpp" line="112" />
         <source>Verification cancelled</source>
-        <translation>Проверка отменена</translation>
+        <translation type="vanished">Проверка отменена</translation>
     </message>
     <message>
-        <location filename="../../core/WriteVerifier.cpp" line="85" />
-        <location filename="../../core/WriteVerifier.cpp" line="116" />
         <source>Cannot seek to %1 for verification</source>
-        <translation>Не удалось перейти к %1 для проверки</translation>
+        <translation type="vanished">Не удалось перейти к %1 для проверки</translation>
     </message>
     <message>
-        <location filename="../../core/WriteVerifier.cpp" line="91" />
         <source>Verification failed: short read in %1</source>
-        <translation>Проверка не пройдена: короткое чтение в %1</translation>
+        <translation type="vanished">Проверка не пройдена: короткое чтение в %1</translation>
     </message>
     <message>
-        <location filename="../../core/WriteVerifier.cpp" line="100" />
         <source>Verification failed: %1 differs at offset %2</source>
-        <translation>Проверка не пройдена: %1 отличается по смещению %2</translation>
+        <translation type="vanished">Проверка не пройдена: %1 отличается по смещению %2</translation>
     </message>
     <message>
-        <location filename="../../core/WriteVerifier.cpp" line="122" />
         <source>Verification failed: no %1 filesystem found in %2</source>
-        <translation>Проверка не пройдена: ФС %1 не найдена в %2</translation>
+        <translation type="vanished">Проверка не пройдена: ФС %1 не найдена в %2</translation>
     </message>
 </context>
 <context>
@@ -4459,8 +5748,12 @@ The device may be left in an unusable state.</source>
     </message>
     <message>
         <location filename="../../main.cpp" line="527" />
+        <source>Windows To Go requires a Windows installation image</source>
+        <translation />
+    </message>
+    <message>
         <source>Windows To Go requires an image or a prepared WIM path</source>
-        <translation>Windows To Go требует образ или путь к подготовленному WIM</translation>
+        <translation type="vanished">Windows To Go требует образ или путь к подготовленному WIM</translation>
     </message>
     <message>
         <location filename="../../main.cpp" line="787" />

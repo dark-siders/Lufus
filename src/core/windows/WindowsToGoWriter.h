@@ -79,6 +79,11 @@ public:
   /// содержимое образа не помещается (warnings объясняют причину).
   static WtgLayout planLayout(quint64 diskBytes, quint64 contentBytes);
 
+  /// Подготовленный GUI-процессом WIM принимается только при совпадении размера
+  /// и владельца каталога (PKEXEC_UID): непривилегированный процесс не должен
+  /// подсунуть root-воркеру произвольный файл. Публичная — для тестов.
+  static bool isTrustedStagedWim(const QString &wimPath, quint64 expectedBytes);
+
   /// Полный цикл записи. imageInfo — результат WindowsImage::inspectIso.
   static Result run(const WriteJob &job, const WindowsImageInfo &imageInfo,
                     const ProgressFn &progress = {}, const CancelFn &cancelled = {},

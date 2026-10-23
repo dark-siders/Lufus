@@ -521,11 +521,11 @@ int runPrivilegedWorker()
 
   //--- Режим Windows To Go: GPT (ESP + NTFS), apply WIM на raw-раздел, BCD ---
   if (job.mode == lufus::WriteMode::WindowsToGo) {
-    //--- imagePath может быть пустым, если GUI подготовил stagedWimPath ---
-    const bool needsImage = job.imagePath.isEmpty() && job.stagedWimPath.isEmpty();
-    if (needsImage) {
+    //--- Образ обязателен: по нему проверяются install.wim, размер содержимого
+    //    и редакции. stagedWimPath — лишь кэш, который воркер перепроверяет. ---
+    if (job.imagePath.isEmpty()) {
       const QString msg = QCoreApplication::translate("main",
-          "Windows To Go requires an image or a prepared WIM path");
+          "Windows To Go requires a Windows installation image");
       lufus::ErrorLog::write(lufus::LogLevel::Error, msg);
       event.insert(QStringLiteral("event"), QStringLiteral("error"));
       event.insert(QStringLiteral("message"), msg);

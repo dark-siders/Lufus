@@ -1,7 +1,6 @@
 # План реализации: Windows To Go
 
-Дата: 2026-10-21. Статус: **решения согласованы; фазы Ф0 (ресурсы BCD) и Ф1
-(модель и контракт) выполнены 2026-10-22, остальная реализация не начата**.
+Дата: 2026-10-21. Статус: **Ф0–Ф6 выполнены (2026-10-22); Ф7 — документация**.
 
 Нативный аналог Rufus для Linux: запись ISO/IMG на USB, схема MBR/GPT, BIOS/UEFI,
 ФС FAT32/NTFS/ext4/exFAT, проверка на битые блоки. Компоновка Rufus 1:1, но
@@ -352,56 +351,69 @@ JSON-ключи режима: канонический `"writeMode": "wtg"`; р�
 - Тесты: `tests/tst_core.cpp` — round-trip, канонический ключ + fallback на
   `"mode"`, отказы (MBR, BIOS, редакция не выбрана, относительный путь, «..»).
 
-### Ф2. Ядро WTG
+### Ф2. Ядро WTG — выполнено 2026-10-22
 
 - Новый `src/core/windows/WindowsToGoWriter.{h,cpp}` — оркестратор по образцу
   `IsoWriter::run`: стадии, `Progress`, `LogFn`, `CancelFn`, отмена с очисткой.
+  Проверка доверия `stagedWimPath` (`PKEXEC_UID` + размер + владелец каталога),
+  подстановка «Windows» при не-ASCII `DISPLAYNAME`.
 - Новый `src/core/windows/BcdBuilder.{h,cpp}` — сборка скрипта, device-element,
-  запуск `hivexsh -w -f`, проверка кода возврата.
+  запуск `hivexsh -w -f`, проверка кода возврата. `isValidProductName()`.
 - `src/core/windows/WimTool.{h,cpp}`: `apply()` и `buildApplyCommand()`
   (команда собирается отдельно — тестируется без утилиты).
 - `src/core/IsoExtractor.{h,cpp}`: `extractSingleFile()` — точечное извлечение
   `sources/install.wim|esd` (libarchive + 7z для UDF).
 
-### Ф3. Worker
+### Ф3. Worker — выполнено 2026-10-22
 
-- `src/main.cpp`: ветка `WriteMode::WindowsToGo` — ревалидация, запуск
-  `WindowsToGoWriter`, отмена, прогресс, журнал, `finished`.
+- `src/main.cpp`: ветка `WriteMode::WindowsToGo` — ревалидация (требуется
+  `imagePath`), запуск `WindowsToGoWriter`, отмена, прогресс, журнал, `finished`.
+  JSON-протокол совпадает с остальными ветками воркера.
 
-### Ф4. UI
+### Ф4. UI — выполнено 2026-10-22
 
 - `src/ui/MainWindow.{h,cpp}`: пункт «Windows To Go» в комбобоксе режимов,
-  перевод в `retranslateUi()`, гейт «нужен установочный носитель Windows»,
-  требование ≥ 32 ГиБ, предупреждение об уничтожении содержимого, отключение
-  ISO-only опций (Windows-модификации, persistence, extended label, выбор ФС,
-  кластера, схемы и цели).
+  перевод в `retranslateUi()`, требование ≥ 32 ГиБ, предупреждение об
+  уничтожении содержимого, отключение ISO-only опций (Windows-модификации,
+  persistence, extended label, выбор ФС, кластера, схемы и цели), блокировка
+  `START` до выбора редакции и проверки размера носителя.
 - `src/ui/ImageOptionsPanel.{h,cpp}`: комбобокс редакций + фоновая задача чтения
-  списка образов (с прогрессом и отменой) + состояние «готово/читаем/ошибка».
+  списка образов (с прогрессом и отменой) + состояние «готово/читаем/ошибка»,
+  `scanWindowsEditions`/`cancelWindowsEditionScan`, извлечение WIM во временный
+  каталог на непоределённой ФС.
 
-### Ф5. Тесты (без железа)
+### Ф5. Тесты (без железа) — выполнено 2026-10-22
 
 `tests/tst_wtg.cpp`:
 
-1. device-element: байт-в-байт против эталонной hex-строки из BCD-SYS (GPT);
-2. порядок байт GUID (mixed-endian) — свой тест на известном GUID;
-3. подстановка плейсхолдеров и ожидаемые строки скрипта (`add`, `setval`,
-   `hex:3:…`, `commit`);
-4. планировщик разметки: размеры ESP/NTFS, type-GUID, отказ при нехватке места;
-5. `WriteJob::toJson/fromJson` для WTG и отказы при неверной схеме/цели/индексе;
-6. `WimTool::buildApplyCommand()` — аргументы `apply <wim> <index> <dest>`;
-7. (опционально, skip без утилиты) интеграционный тест: собрать BCD через
-   `hivexsh` из шаблона и проверить `12000002 = \Windows\system32\winload.efi`.
+1. device-element: макет 92 байта и смещения (GUID смешанного порядка);
+2. порядок байт GUID (mixed-endian), `normalizeGuid`;
+3. `hexValue`, `displayOrder`, подстановка плейсхолдеров и валидация скрипта;
+4. `isValidProductName`, защита от не-ASCII и плейсхолдеров;
+5. планировщик разметки: размеры ESP/NTFS, type-GUID, отказ при нехватке места;
+6. `WriteJob::toJson/fromJson` для WTG и отказы при неверной схеме/цели/индексе
+   (в `tests/tst_core.cpp`);
+7. `WimTool::buildApplyCommand()` — аргументы `apply <wim> <index> <dest>`;
+8. интеграционный тест: собрать BCD через `hivexsh` из шаблона и проверить
+   `KeyName = BCD00000000`, имя редакции и `\Windows\system32\winload.efi`
+   (`hivexsh`, skip если недоступен);
+9. `WindowsToGoWriter::isTrustedStagedWim` — доверие только при совпадении размера,
+   владельца каталога и `PKEXEC_UID`.
 
-### Ф6. Сборка и зависимости
+`tests/tst_core.cpp`: 4 теста контракта WTG.
 
-- `hivex` в `default.nix` (runtime), `flake.nix` (devShell + пакет),
-  `debian/control` (`libhivex-bin`), `packaging/docker/Dockerfile.deb`.
+### Ф6. Сборка и зависимости — выполнено 2026-10-22
+
+- `hivex` в `default.nix` (runtime + `wrapProgram PATH`), `flake.nix` (devShell + пакет),
+  `debian/control` (`libhivex-bin`), `packaging/docker/Dockerfile.deb` (`libhivex-bin`).
 - `CMakeLists.txt`: новые исходники и ресурсы; `tests/CMakeLists.txt`: новый тест.
+- `debian/copyright` — атрибуция вендоренного `BCD-NEW`, `winload.hivex` (BCD-SYS),
+  `uefi-ntfs.img` (UEFI:NTFS).
 
 ### Ф7. Документация
 
 - `README.md` / `README_en.md`: Windows To Go — 🟡, требования, ограничения.
-- `docs/usage.md` / `docs/usage_en.md`: раздел «Windows To Go».
+- `docs/usage.md` / `docs/usage_en.md`: раздел «Windows To Go`.
 - `docs/plans/rufus-parity-backlog.md`: пункт WTG.
 - `docs/testing.md`: запись ручного прогона.
 - `AGENTS.md`: журнал реализации.
