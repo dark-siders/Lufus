@@ -119,6 +119,34 @@ bool rereadPartitionTable(const QString &devicePath, QString *error)
   return ok;
 }
 
+/// Подготовленный GUI-процессом WIM принимается только при совпадении размера и
+/// владельца каталога (PKEXEC_UID). Иначе воркер извлекает образ сам — иначе
+/// непривилегированный процесс мог бы подсунуть root-воркеру произвольный файл.
+bool isTrustedStagedWim(const QString &wimPath, quint64 expectedBytes)
+{
+  if (wimPath.isEmpty() || expectedBytes == 0) {
+    return false;
+  }
+  const QFileInfo info(wimPath);
+  if (!info.isAbsolute() || !info.isFile()) {
+    return false;
+  }
+  if (static_cast<quint64>(info.size()) != expectedBytes) {
+    return false;
+  }
+  bool ok = false;
+  const uint owner = qEnvironmentVariable("PKEXEC_UID").toUInt(&ok);
+  if (!ok) {
+    return false;
+  }
+  struct stat st {};
+  const QByteArray directory = QFile::encodeName(info.absolutePath());
+  if (::stat(directory.constData(), &st) != 0 || !S_ISDIR(st.st_mode)) {
+    return false;
+  }
+  return st.st_uid == owner;
+}
+
 /// Каталог под временный WIM: достаточно места, ФС не FAT (файл > 4 ГиБ)
 QString stagingParentFor(const QString &imagePath, quint64 requiredBytes, QString *error)
 {
@@ -516,6 +544,14 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
   //--- WIM: заранее подготовленный GUI-процессом либо извлечённый воркером ---
   QString wimPath = job.stagedWimPath;
   std::unique_ptr<QTemporaryDir> staging;
+  if (!isTrustedStagedWim(wimPath, imageInfo.installImageSize)) {
+    if (!wimPath.isEmpty()) {
+      emitLog(QCoreApplication::translate(
+          "lufus::WindowsToGoWriter",
+          "The prepared WIM was rejected; extracting the image again"));
+    }
+    wimPath.clear();
+  }
   if (!wimPath.isEmpty()) {
     if (!QFileInfo(wimPath).isFile()) {
       return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
@@ -585,6 +621,11 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
     return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
                                             "Edition %1 was not found in the WIM")
                     .arg(job.wimIndex));
+  }
+  //--- DISPLAYNAME может быть локализованным: BCD-шаблон принимает только ASCII ---
+  QString productNameError;
+  if (!BcdBuilder::isValidProductName(productName, &productNameError)) {
+    return fail(productNameError);
   }
 
   const WtgPartition *espPartition = layout.esp();

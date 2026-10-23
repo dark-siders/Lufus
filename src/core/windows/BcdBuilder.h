@@ -59,6 +59,11 @@ public:
   /// Канонический GUID без скобок в нижнем регистре; пусто — мусор
   static QString normalizeGuid(const QString &guid);
 
+  /// Проверка строки, которая попадёт в `string:` (только 7-битный ASCII,
+  /// без управляющих символов и плейсхолдеров). Нужна до изменения носителя:
+  /// локализованные DISPLAYNAME (например, русские) BCD записать не может.
+  static bool isValidProductName(const QString &name, QString *error = nullptr);
+
   /// Подстановка плейсхолдеров в шаблон скрипта (содержимое читается из файла;
   /// поддерживаются пути в ресурсах `:/…`).
   static bool buildScript(const QString &scriptTemplatePath, const Options &options,

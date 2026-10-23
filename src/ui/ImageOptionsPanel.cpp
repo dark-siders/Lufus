@@ -1,8 +1,14 @@
 #include "ui/ImageOptionsPanel.h"
+#include "core/IsoExtractor.h"
 #include "core/Types.h"
+#include "core/windows/WindowsImage.h"
 
 #include <QComboBox>
 #include <QCheckBox>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+#include <QFutureWatcher>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -10,8 +16,15 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QStandardPaths>
+#include <QStorageInfo>
+#include <QTemporaryDir>
+#include <QThread>
+#include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <QtConcurrent>
+#include <atomic>
 
 namespace lufus {
 
@@ -35,6 +48,7 @@ void fillCombo(QComboBox *combo, const QList<ComboEntry> &entries)
 
 ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
     : QWidget(parent)
+    , m_editionWatcher(new QFutureWatcher<EditionScanResult>(this))
 {
   m_optionsCaption = new QLabel(tr("Image options:"), this);
 
@@ -78,6 +92,25 @@ ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
   m_extendedLabelCheck->setToolTip(
       tr("Adds autorun.inf and a volume icon to the root of the drive so Windows "
          "Explorer shows the label and the icon"));
+
+  m_editionCaption = new QLabel(tr("Windows edition:"), this);
+  m_editionCaption->setVisible(false);
+  m_editionCombo = new QComboBox(this);
+  m_editionCombo->setVisible(false);
+  m_editionCombo->setMinimumWidth(200);
+  connect(m_editionCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+          [this](int index) {
+            if (index >= 0) {
+              Q_EMIT optionsChanged();
+            }
+          });
+  m_editionStatus = new QLabel(this);
+  m_editionStatus->setWordWrap(true);
+  m_editionStatus->setVisible(false);
+  m_editionCancelButton = new QPushButton(tr("Cancel"), this);
+  m_editionCancelButton->setVisible(false);
+  connect(m_editionCancelButton, &QPushButton::clicked, this,
+          &ImageOptionsPanel::cancelWindowsEditionScan);
 
   //--- Предупреждение о squashfs > 4 ГБ и кнопка переключения в DD-режим ---
   m_warningLabel = new QLabel(this);
@@ -125,6 +158,11 @@ ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
   layout->addWidget(m_optionsCaption);
   layout->addLayout(grid);
   layout->addSpacing(4);
+  layout->addWidget(m_editionCaption);
+  layout->addWidget(m_editionCombo);
+  layout->addWidget(m_editionStatus);
+  layout->addWidget(m_editionCancelButton, 0, Qt::AlignLeft);
+  layout->addSpacing(4);
   layout->addWidget(m_warningLabel);       // Предупреждение о squashfs > 4 ГБ
   layout->addWidget(m_switchToDdButton);   // Кнопка переключения в DD
   layout->addSpacing(4);
@@ -139,6 +177,22 @@ ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
   rebuildClusterSizes();
   updateLabelLimit();
   setActive(false);
+
+  connect(m_editionWatcher, &QFutureWatcher<EditionScanResult>::finished, this,
+          &ImageOptionsPanel::onEditionScanFinished);
+  m_editionProgressTimer = new QTimer(this);
+  m_editionProgressTimer->setInterval(250);
+  connect(m_editionProgressTimer, &QTimer::timeout, this, [this]() {
+    if (!m_editionScanning || !m_editionPercent) {
+      return;
+    }
+    const int percent = m_editionPercent->load();
+    if (percent < 0) {
+      return;
+    }
+    m_editionStatusText = tr("Reading the Windows editions... %1%").arg(percent);
+    updateEditionUi();
+  });
 
   connect(m_schemeCombo, &QComboBox::currentIndexChanged, this, &ImageOptionsPanel::optionsChanged);
   connect(m_targetCombo, &QComboBox::currentIndexChanged, this, &ImageOptionsPanel::optionsChanged);
@@ -169,7 +223,9 @@ ImageOptionsPanel::ImageOptionsPanel(QWidget *parent)
 void ImageOptionsPanel::setActive(bool active)
 {
   m_active = active;
-  const bool optionsEnabled = active && !m_ddMode;
+  //--- В DD разметка не применяется; в Windows To Go схема, цель, ФС и метка
+  //    фиксированы внутри писателя, менять их нечего ---
+  const bool optionsEnabled = active && !m_ddMode && !m_wtgMode;
   m_optionsCaption->setEnabled(optionsEnabled);
   m_schemeCombo->setEnabled(optionsEnabled);
   //--- В режиме формата целевая система не нужна: загрузчика нет ---
@@ -181,6 +237,285 @@ void ImageOptionsPanel::setActive(bool active)
   m_labelInfo->setEnabled(optionsEnabled);
   m_labelEdit->setEnabled(optionsEnabled);
   m_extendedLabelCheck->setEnabled(optionsEnabled && m_extendedLabelAvailable);
+  m_editionCaption->setEnabled(active && m_wtgMode);
+  m_editionCombo->setEnabled(active && m_wtgMode && !m_editions.isEmpty());
+}
+
+void ImageOptionsPanel::setWtgMode(bool wtgMode)
+{
+  if (m_wtgMode == wtgMode) {
+    return;
+  }
+  m_wtgMode = wtgMode;
+  m_editionCaption->setVisible(wtgMode);
+  m_editionCombo->setVisible(wtgMode);
+  m_editionStatus->setVisible(wtgMode);
+  setActive(m_active);
+  updateEditionUi();
+}
+
+void ImageOptionsPanel::scanWindowsEditions(const QString &imagePath)
+{
+  if (imagePath.isEmpty()) {
+    return;
+  }
+  if (m_scannedImagePath == imagePath && (m_editionScanning || m_editionOk)) {
+    return;   // Уже читаем или уже прочитали этот образ
+  }
+
+  cancelWindowsEditionScan();
+
+  m_scannedImagePath = imagePath;
+  m_editions.clear();
+  m_stagedWimPath.clear();
+  m_staging.reset();
+  m_editionOk = false;
+  m_editionScanning = true;
+  m_editionPercent = std::make_shared<std::atomic_int>(-1);
+  m_editionStatusText = tr("Reading the Windows editions...");
+  m_editionProgressTimer->start();
+  updateEditionUi();
+
+  auto cancelFlag = std::make_shared<std::atomic_bool>(false);
+  m_editionCancel = cancelFlag;
+  const QString path = imagePath;
+  const bool haveWimTool = WimTool::isAvailable();
+  const auto percentFlag = m_editionPercent;
+
+  m_editionWatcher->setFuture(
+      QtConcurrent::run([path, cancelFlag, haveWimTool, percentFlag]() {
+    EditionScanResult result;
+    result.imagePath = path;
+    const auto cancelled = [cancelFlag]() { return cancelFlag->load(); };
+
+    QString error;
+    const WindowsImageInfo info = WindowsImage::inspectIso(path, &error);
+    if (!error.isEmpty()) {
+      result.error = error;
+      return result;
+    }
+    if (!info.isWindows || info.installImagePath.isEmpty()) {
+      result.error = QCoreApplication::translate(
+          "lufus::ImageOptionsPanel",
+          "The selected image is not a Windows installation image");
+      return result;
+    }
+    if (!haveWimTool) {
+      result.error = WimTool::missingReason();
+      return result;
+    }
+    if (cancelled()) {
+      result.cancelled = true;
+      return result;
+    }
+
+    //--- Каталог для WIM: обычная ФС (файл может быть больше 4 ГиБ) ---
+    QString parent;
+    const QStringList candidates{QFileInfo(path).absolutePath(),
+                                 QStringLiteral("/var/tmp"), QDir::tempPath(),
+                                 QDir::homePath()};
+    const quint64 needed = info.installImageSize + 512ull * 1024ull * 1024ull;
+    quint64 bestFree = 0;
+    for (const QString &candidate : candidates) {
+      if (candidate.isEmpty()) {
+        continue;
+      }
+      const QStorageInfo storage(candidate);
+      if (!storage.isValid() || !storage.isReady() || storage.isReadOnly()) {
+        continue;
+      }
+      const QString fsType = QString::fromLatin1(storage.fileSystemType()).toLower();
+      if (fsType == QLatin1String("vfat") || fsType == QLatin1String("fat")
+          || fsType == QLatin1String("msdos") || fsType == QLatin1String("exfat")) {
+        continue;
+      }
+      const quint64 free = quint64(storage.bytesAvailable());
+      if (free > bestFree) {
+        bestFree = free;
+        parent = candidate;
+      }
+      if (free >= needed) {
+        parent = candidate;
+        break;
+      }
+    }
+    if (parent.isEmpty() || bestFree < needed) {
+      result.error = QCoreApplication::translate(
+          "lufus::ImageOptionsPanel",
+          "No filesystem with enough space for the temporary WIM");
+      return result;
+    }
+
+    auto staging = std::make_shared<QTemporaryDir>(parent + QStringLiteral("/lufus-wtg-XXXXXX"));
+    if (!staging->isValid()) {
+      result.error = QCoreApplication::translate(
+          "lufus::ImageOptionsPanel",
+          "Failed to create a temporary directory in %1").arg(parent);
+      return result;
+    }
+
+    const IsoExtractor::Result extracted = IsoExtractor::extractSingleFile(
+        path, info.installImagePath, staging->path(), {}, cancelled,
+        [percentFlag](quint64 done, quint64 total) {
+          if (total == 0 || !percentFlag) {
+            return;
+          }
+          percentFlag->store(int((done * 100) / total));
+        });
+    if (cancelled()) {
+      result.cancelled = true;
+      return result;
+    }
+    if (!extracted.ok) {
+      result.error = extracted.error;
+      return result;
+    }
+
+    QString member = info.installImagePath;
+    member.replace(QLatin1Char('\\'), QLatin1Char('/'));
+    while (member.startsWith(QLatin1Char('/'))) {
+      member.remove(0, 1);
+    }
+    const QString wimPath = staging->path() + QLatin1Char('/') + member;
+    QString listError;
+    const QList<WimImageInfo> editions = WimTool::listImages(wimPath, &listError);
+    if (!listError.isEmpty()) {
+      result.error = listError;
+      return result;
+    }
+    if (editions.isEmpty()) {
+      result.error = QCoreApplication::translate(
+          "lufus::ImageOptionsPanel",
+          "No Windows editions were found in the image");
+      return result;
+    }
+
+    result.ok = true;
+    result.editions = editions;
+    result.staging = staging;
+    result.stagedWimPath = wimPath;
+    return result;
+  }));
+}
+
+void ImageOptionsPanel::cancelWindowsEditionScan()
+{
+  if (!m_editionScanning) {
+    return;
+  }
+  if (m_editionCancel) {
+    m_editionCancel->store(true);
+  }
+  m_editionScanning = false;
+  if (m_editionProgressTimer) {
+    m_editionProgressTimer->stop();
+  }
+  m_editionStatusText.clear();
+  m_editions.clear();
+  m_stagedWimPath.clear();
+  m_staging.reset();
+  m_editionOk = false;
+  updateEditionUi();
+  Q_EMIT optionsChanged();
+}
+
+bool ImageOptionsPanel::windowsEditionsReady() const
+{
+  return m_editionOk && !m_editions.isEmpty() && windowsEditionIndex() >= 1;
+}
+
+int ImageOptionsPanel::windowsEditionIndex() const
+{
+  if (m_editionCombo->currentIndex() < 0) {
+    return 0;
+  }
+  return m_editionCombo->currentData().toInt();
+}
+
+QString ImageOptionsPanel::windowsEditionsStatus() const
+{
+  return m_editionStatusText;
+}
+
+void ImageOptionsPanel::onEditionScanFinished()
+{
+  const EditionScanResult result = m_editionWatcher->result();
+  m_editionScanning = false;
+  m_editionCancel.reset();
+  m_editionPercent.reset();
+  if (m_editionProgressTimer) {
+    m_editionProgressTimer->stop();
+  }
+
+  //--- Результат устаревшего сканирования (образ уже сменился) отбрасываем ---
+  if (result.imagePath != m_scannedImagePath) {
+    return;
+  }
+
+  if (result.cancelled) {
+    m_editions.clear();
+    m_stagedWimPath.clear();
+    m_staging.reset();
+    m_editionOk = false;
+    m_editionStatusText.clear();
+    updateEditionUi();
+    Q_EMIT optionsChanged();
+    return;
+  }
+
+  if (!result.ok) {
+    m_editions.clear();
+    m_stagedWimPath.clear();
+    m_staging.reset();
+    m_editionOk = false;
+    m_editionStatusText = result.error.isEmpty()
+                              ? tr("Could not read the Windows editions")
+                              : result.error;
+    updateEditionUi();
+    Q_EMIT optionsChanged();
+    return;
+  }
+
+  m_editionOk = true;
+  m_editions = result.editions;
+  m_staging = result.staging;
+  m_stagedWimPath = result.stagedWimPath;
+  m_editionCombo->blockSignals(true);
+  m_editionCombo->clear();
+  for (const WimImageInfo &image : m_editions) {
+    const QString name = image.displayName.isEmpty() ? image.displayDescription : image.displayName;
+    m_editionCombo->addItem(QStringLiteral("%1 (%2)").arg(name).arg(image.index), image.index);
+  }
+  m_editionCombo->setCurrentIndex(0);
+  m_editionCombo->blockSignals(false);
+  m_editionStatusText = tr("%n edition(s) found", "", m_editions.size());
+  updateEditionUi();
+  Q_EMIT optionsChanged();
+}
+
+void ImageOptionsPanel::updateEditionUi()
+{
+  m_editionCancelButton->setVisible(m_wtgMode && m_editionScanning);
+  if (!m_wtgMode) {
+    return;
+  }
+  const bool scanning = m_editionScanning;
+  if (scanning) {
+    m_editionStatus->setText(m_editionStatusText.isEmpty()
+                                 ? tr("Reading the Windows editions...")
+                                 : m_editionStatusText);
+    m_editionStatus->setStyleSheet(QStringLiteral("QLabel { color: #9e9e9e; }"));
+    m_editionStatus->setVisible(true);
+  } else if (!m_editionStatusText.isEmpty()) {
+    m_editionStatus->setText(m_editionStatusText);
+    m_editionStatus->setStyleSheet(m_editionOk
+                                       ? QStringLiteral("QLabel { color: #4caf50; }")
+                                       : QStringLiteral("QLabel { color: #f44336; }"));
+    m_editionStatus->setVisible(true);
+  } else {
+    m_editionStatus->setVisible(false);
+  }
+  setActive(m_active);
 }
 
 void ImageOptionsPanel::setExtendedLabelAvailable(bool available)
@@ -325,6 +660,8 @@ void ImageOptionsPanel::retranslate()
   m_targetCaption->setText(tr("Target system:"));
   m_fileSystemCaption->setText(tr("File system:"));
   m_clusterCaption->setText(tr("Cluster size:"));
+  m_editionCaption->setText(tr("Windows edition:"));
+  m_editionCancelButton->setText(tr("Cancel"));
   m_labelCaption->setText(tr("New volume label:"));
   m_extendedLabelCheck->setText(tr("Create extended label and icon files (autorun.inf)"));
   m_switchToDdButton->setText(tr("Switch to DD mode"));
@@ -378,6 +715,14 @@ void ImageOptionsPanel::retranslate()
     m_clusterCombo->setCurrentIndex(index);
   }
 
+  //--- Строка состояния редакций хранит переведённый текст: обновляем её ---
+  if (m_editionScanning) {
+    m_editionStatusText = tr("Reading the Windows editions...");
+  } else if (m_editionOk) {
+    m_editionStatusText = tr("%n edition(s) found", "", m_editions.size());
+  }
+  updateEditionUi();
+
   updateLargeSquashfsWarning();
 }
 
@@ -393,7 +738,7 @@ void ImageOptionsPanel::updateLargeSquashfsWarning()
   // 1. Образ имеет большой squashfs
   // 2. Не в режиме DD (в DD режиме предупреждение не актуально)
   // 3. Панель активна
-  if (!m_isoInfo.hasLargeSquashfs || m_ddMode || !m_active) {
+  if (!m_isoInfo.hasLargeSquashfs || m_ddMode || m_wtgMode || !m_active) {
     m_warningLabel->setVisible(false);
     m_switchToDdButton->setVisible(false);
     return;

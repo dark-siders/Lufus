@@ -101,6 +101,11 @@ QString BcdBuilder::normalizeGuid(const QString &guid)
   return uuid.toString(QUuid::WithoutBraces).toLower();
 }
 
+bool BcdBuilder::isValidProductName(const QString &name, QString *error)
+{
+  return isPlainAscii(name, error);
+}
+
 QByteArray BcdBuilder::deviceElement(const QByteArray &partitionGuid,
                                      const QByteArray &diskGuid,
                                      QString *error)

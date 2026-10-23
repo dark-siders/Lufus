@@ -56,6 +56,7 @@ private slots:
   void displayOrderRejectsBadGuid();
   void buildScriptSubstitutes();
   void buildScriptRejectsNonAscii();
+  void productNameValidation();
   void bcdBuildsWithHivex();
   void planLayoutForLargeDevice();
   void planLayoutRejectsSmallDevice();
@@ -208,6 +209,18 @@ void TstWtg::buildScriptRejectsNonAscii()
   QVERIFY(!BcdBuilder::buildScript(templatePath, options, &script, &error));
   QVERIFY(script.isEmpty());
   QVERIFY(!error.isEmpty());
+}
+
+void TstWtg::productNameValidation()
+{
+  QString error;
+  QVERIFY2(BcdBuilder::isValidProductName(QStringLiteral("Windows 11 Pro"), &error),
+           qPrintable(error));
+  QVERIFY(error.isEmpty());
+
+  QVERIFY(!BcdBuilder::isValidProductName(QStringLiteral("Windows Профессиональная")));
+  QVERIFY(!BcdBuilder::isValidProductName(QString()));
+  QVERIFY(!BcdBuilder::isValidProductName(QStringLiteral("Windows %PRODUCT%")));
 }
 
 void TstWtg::bcdBuildsWithHivex()

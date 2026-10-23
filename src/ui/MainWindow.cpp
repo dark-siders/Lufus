@@ -11,6 +11,7 @@
 #include "core/windows/WindowsApplier.h"
 #include "core/windows/WindowsCustomizer.h"
 #include "core/windows/WindowsImage.h"
+#include "core/windows/WindowsToGoWriter.h"
 #include "lufus/LufusVersion.h"
 #include "ui/AboutDialog.h"
 #include "ui/BlockCheckDialog.h"
@@ -58,7 +59,8 @@ enum class BootMode {
   Iso,
   DdRaw,
   Format,
-  Erase
+  Erase,
+  WindowsToGo
 };
 
 } // namespace
@@ -152,7 +154,8 @@ void MainWindow::buildUi()
   m_bootCombo->addItem(tr("Raw disk image (DD)"), int(BootMode::DdRaw));
   m_bootCombo->addItem(tr("Non bootable"), int(BootMode::Format));
   m_bootCombo->addItem(tr("Secure erase"), int(BootMode::Erase));
-  m_bootCombo->setToolTip(tr("ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte. Non bootable: the device is only partitioned and formatted. Secure erase: the whole device is overwritten with zeros or random data."));
+  m_bootCombo->addItem(tr("Windows To Go"), int(BootMode::WindowsToGo));
+  m_bootCombo->setToolTip(tr("ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte. Non bootable: the device is only partitioned and formatted. Secure erase: the whole device is overwritten with zeros or random data. Windows To Go: a portable Windows installation is applied to an NTFS partition."));
 
   //--- Кнопка «Настройки»: тема, язык и журнал (в нижней строке окна) ---
   m_settingsButton = new QPushButton(tr("Settings"), central);
@@ -516,6 +519,13 @@ void MainWindow::applySelectedImage(const QString &fileName, bool logIt)
   reportCompatibility();
   applyStartButtonState();
 
+  //--- Windows To Go: список редакций зависит от образа, читаем его заново ---
+  if (currentMode() == WriteMode::WindowsToGo) {
+    m_options->scanWindowsEditions(m_imagePath);
+  } else {
+    m_options->cancelWindowsEditionScan();
+  }
+
   //--- В BIOS режиме с squashfs > 4 ГБ: показываем диалог с предложением DD ---
   if (isoInfo.hasLargeSquashfs && currentMode() == WriteMode::Iso
       && m_options->target() == TargetSystem::Bios) {
@@ -540,8 +550,10 @@ void MainWindow::onBootModeChanged()
   const bool ddMode = mode == WriteMode::DdRaw;
   const bool formatMode = mode == WriteMode::Format;
   const bool eraseMode = mode == WriteMode::Erase;
+  const bool wtgMode = mode == WriteMode::WindowsToGo;
   m_options->setDdMode(ddMode);
   m_options->setFormatMode(formatMode);
+  m_options->setWtgMode(wtgMode);
   //--- autorun.inf дописывается только в ISO/Non bootable (в DD — байты образа) ---
   m_options->setExtendedLabelAvailable(mode == WriteMode::Iso || mode == WriteMode::Format);
   //--- В режиме формата образа нет, но разметка/ФС/метка всё равно нужны;
@@ -564,7 +576,7 @@ void MainWindow::onBootModeChanged()
   }
   //--- Загрузка образов доступна только в ISO-режиме (как в Rufus) ---
   if (m_downloadButton) {
-    m_downloadButton->setEnabled(!ddMode && !formatMode && !eraseMode);
+    m_downloadButton->setEnabled(mode == WriteMode::Iso);
   }
   //--- В формате и стирании образ не выбирается: кнопка SELECT не нужна ---
   if (m_selectButton) {
@@ -576,6 +588,16 @@ void MainWindow::onBootModeChanged()
   }
   updatePersistenceSupport();
   m_modeLabel->setText(writeModeName(mode));
+
+  //--- Windows To Go: список редакций читается фоном из выбранного образа;
+  //    при уходе из режима сканирование отменяется, чтобы не тратить диск ---
+  if (wtgMode) {
+    if (!m_imagePath.isEmpty()) {
+      m_options->scanWindowsEditions(m_imagePath);
+    }
+  } else {
+    m_options->cancelWindowsEditionScan();
+  }
 
   if (ddMode) {
     log(LogLevel::Info, tr("DD mode: the image will be copied to the device unchanged; "
@@ -590,6 +612,9 @@ void MainWindow::onBootModeChanged()
         tr("Secure erase mode: the whole device will be overwritten with %1; "
            "the data on it cannot be recovered")
             .arg(m_eraseRandom->isChecked() ? tr("random data") : tr("zeros")));
+  } else if (wtgMode) {
+    log(LogLevel::Info, tr("Windows To Go mode: an EFI system partition and an NTFS partition "
+                           "will be created; the whole device will be erased"));
   } else {
     log(LogLevel::Info, tr("ISO mode: the device will get a %1 partition table, a %2 filesystem "
                            "and the image contents")
@@ -615,7 +640,9 @@ void MainWindow::updatePersistenceSupport(const IsoImageInfo &isoInfo)
                    ? tr("Persistence is not available in DD mode")
                    : (mode == WriteMode::Erase
                           ? tr("Persistence is not available in erase mode")
-                          : tr("Select a bootable image to enable persistence"))));
+                          : (mode == WriteMode::WindowsToGo
+                                 ? tr("Persistence is not available in Windows To Go mode")
+                                 : tr("Select a bootable image to enable persistence")))));
     return;
   }
 
@@ -671,6 +698,10 @@ void MainWindow::onOptionsChanged()
     return;
   }
   if (m_imagePath.isEmpty()) {
+    return;
+  }
+  if (mode == WriteMode::WindowsToGo) {
+    applyStartButtonState();
     return;
   }
   if (mode == WriteMode::Iso) {
@@ -838,6 +869,20 @@ void MainWindow::onStartClicked()
         tr("The whole device %1 will be overwritten with %2.\n"
            "All data on it will be destroyed permanently.\n\nContinue?")
             .arg(job.devicePath, m_eraseRandom->isChecked() ? tr("random data") : tr("zeros")),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (btn != QMessageBox::Yes) {
+      return;
+    }
+  }
+
+  //--- Windows To Go размечает диск заново: данные будут уничтожены ---
+  if (job.mode == WriteMode::WindowsToGo) {
+    const QMessageBox::StandardButton btn = QMessageBox::warning(
+        this, tr("Windows To Go"),
+        tr("The whole device %1 will be repartitioned and formatted, and a portable "
+           "Windows installation will be applied to it.\n"
+           "All data on it will be destroyed permanently.\n\nContinue?")
+            .arg(job.devicePath),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (btn != QMessageBox::Yes) {
       return;
@@ -1040,13 +1085,40 @@ void MainWindow::showBadBlocks(const DeviceInfo &device)
 
 void MainWindow::applyStartButtonState()
 {
-  const bool formatMode = currentMode() == WriteMode::Format;
-  const bool eraseMode = currentMode() == WriteMode::Erase;
+  const WriteMode mode = currentMode();
+  const bool formatMode = mode == WriteMode::Format;
+  const bool eraseMode = mode == WriteMode::Erase;
+  const bool wtgMode = mode == WriteMode::WindowsToGo;
   const bool deviceReady = m_deviceSelector->isSelectionWritable();
-  //--- В формате и стирании образ не нужен: пишем только носитель ---
-  const bool imageReady = formatMode || eraseMode || !m_imagePath.isEmpty();
-  m_startButton->setEnabled(deviceReady && imageReady);
+  //--- В формате и стирании образ не нужен: пишем только носитель.
+  //    В Windows To Go нужен не только образ, но и выбранная редакция. ---
+  bool imageReady = formatMode || eraseMode || !m_imagePath.isEmpty();
+  bool sizeReady = true;
+  if (wtgMode) {
+    imageReady = !m_imagePath.isEmpty() && m_options->windowsEditionsReady();
+    sizeReady = m_deviceSelector->hasSelection()
+                && m_deviceSelector->selectedDevice().size >= WindowsToGoWriter::kMinDeviceBytes;
+  }
+  const bool ready = deviceReady && imageReady && sizeReady;
+  m_startButton->setEnabled(ready);
   m_startButton->setText(tr("READY"));
+
+  if (wtgMode) {
+    if (!imageReady) {
+      const QString status = m_options->windowsEditionsStatus();
+      m_progress->setIdle(status.isEmpty()
+                              ? tr("Select a Windows image and an edition")
+                              : status);
+    } else if (!sizeReady) {
+      m_progress->setIdle(tr("Windows To Go requires a device of at least %1")
+                              .arg(formatSize(WindowsToGoWriter::kMinDeviceBytes)));
+    } else if (!deviceReady) {
+      m_progress->setIdle(tr("Select a device"));
+    } else {
+      m_progress->setIdle(tr("Done"));
+    }
+    return;
+  }
 
   if (deviceReady && imageReady) {
     m_progress->setIdle(tr("Done"));
@@ -1074,6 +1146,8 @@ WriteMode MainWindow::currentMode() const
     return WriteMode::Format;
   case int(BootMode::Erase):
     return WriteMode::Erase;
+  case int(BootMode::WindowsToGo):
+    return WriteMode::WindowsToGo;
   default:
     return WriteMode::Iso;
   }
@@ -1116,6 +1190,18 @@ WriteJob MainWindow::currentJob() const
                    && (job.mode == WriteMode::Iso || job.mode == WriteMode::Format);
   //--- В режиме формата образа нет: persistence и модификации неприменимы ---
   job.persistenceBytes = job.mode == WriteMode::Iso ? m_persistence->bytes() : 0;
+  if (job.mode == WriteMode::WindowsToGo) {
+    //--- Windows To Go всегда GPT + UEFI, ФС и метку выбирает писатель ---
+    job.scheme = PartitionScheme::Gpt;
+    job.target = TargetSystem::Uefi;
+    job.fileSystem = FileSystemKind::Ntfs;
+    job.clusterSize = 0;
+    job.extendedLabel = false;
+    job.fullFormat = false;
+    job.persistenceBytes = 0;
+    job.wimIndex = m_options->windowsEditionIndex();
+    job.stagedWimPath = m_options->stagedWimPath();
+  }
   if (m_deviceSelector->hasSelection()) {
     const DeviceInfo device = m_deviceSelector->selectedDevice();
     job.devicePath = device.path;
@@ -1298,14 +1384,17 @@ void MainWindow::retranslateUi()
   m_bootCombo->addItem(tr("Raw disk image (DD)"), int(BootMode::DdRaw));
   m_bootCombo->addItem(tr("Non bootable"), int(BootMode::Format));
   m_bootCombo->addItem(tr("Secure erase"), int(BootMode::Erase));
+  m_bootCombo->addItem(tr("Windows To Go"), int(BootMode::WindowsToGo));
   int index = m_bootCombo->findData(boot);
   m_bootCombo->setCurrentIndex(index >= 0 ? index : 0);
   m_bootCombo->blockSignals(false);
 
   m_bootCombo->setToolTip(
       tr("ISO: the image is extracted and the device gets a partition table and a filesystem. "
-         "DD: the image is copied byte for byte. "
-         "Secure erase: the whole device is overwritten with zeros or random data."));
+         "DD: the image is copied byte for byte. Non bootable: the device is only partitioned "
+         "and formatted. Secure erase: the whole device is overwritten with zeros or random "
+         "data. Windows To Go: a portable Windows installation is applied to an NTFS "
+         "partition."));
   m_settingsButton->setText(tr("Settings"));
   m_settingsButton->setToolTip(tr("Theme, language and log settings"));
   m_checkUpdatesButton->setText(tr("Updates"));
