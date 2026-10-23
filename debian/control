@@ -30,6 +30,7 @@ Depends:
  libarchive-tools,
  wimtools,
  chntpw,
+ libhivex-bin,
  dosfstools,
  ntfs-3g,
  exfatprogs,
@@ -47,5 +48,6 @@ Description: native Rufus-like ISO/IMG writer for USB drives
  .
  External helpers used at write time are pulled in automatically:
  wimlib-imagex and 7z for Windows images and UDF extraction, reged for
- offline registry edits, mkfs.vfat/ntfs/ext4/exfat for filesystem creation,
- syslinux and GRUB for legacy BIOS boot of Linux Live images.
+ offline registry edits, hivexsh for the Windows To Go BCD, mkfs.vfat/ntfs/
+ ext4/exfat for filesystem creation, syslinux and GRUB for legacy BIOS boot
+ of Linux Live images.

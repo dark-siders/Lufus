@@ -7,6 +7,7 @@
 , libarchive
 , wimlib
 , chntpw
+, hivex
 , p7zip
 , syslinux
 , grub2
@@ -59,6 +60,8 @@ stdenv.mkDerivation (finalAttrs: {
     #    поэтому в PATH их нужно положить явно, в postFixup ---
     wimlib
     chntpw
+    #--- hivexsh собирает BCD для Windows To Go из шаблона (hivex) ---
+    hivex
     #--- BIOS-загрузчик Linux Live: syslinux для Syslinux/isolinux,
     #    grub2 для GRUB (grub-install, grub-mkimage) ---
     syslinux
@@ -74,13 +77,13 @@ stdenv.mkDerivation (finalAttrs: {
   ];
 
   postFixup = ''
-    #--- wimlib-imagex, reged, bsdtar, 7z, syslinux, grub-install, mkfs.* и
+    #--- wimlib-imagex, reged, hivexsh, bsdtar, 7z, syslinux, grub-install, mkfs.* и
     #    ntfs-3g нужны воркеру в момент записи, а не только на этапе сборки: без
     #    PATH они не находятся, а pkexec чистит окружение. 7z к тому же —
     #    единственная читалка UDF-образов Windows (libarchive в nixpkgs собран
     #    без UDF), ntfs-3g — для NTFS-раздела крупных Windows-образов. ---
     wrapProgram $out/bin/lufus \
-      --prefix PATH : ${lib.makeBinPath [ wimlib chntpw libarchive p7zip syslinux grub2 e2fsprogs dosfstools ntfs3g exfatprogs ]}
+      --prefix PATH : ${lib.makeBinPath [ wimlib chntpw hivex libarchive p7zip syslinux grub2 e2fsprogs dosfstools ntfs3g exfatprogs ]}
   '';
 
   cmakeFlags = [
