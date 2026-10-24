@@ -21,6 +21,9 @@ struct WimImageInfo
   QString displayName;
   QString displayDescription;
 
+  /// EDITIONID из <WINDOWS><EDITIONID> (Professional, Core, Enterprise и др.)
+  QString editionId;
+
   quint64 fileCount = 0;
   quint64 dirCount = 0;
   quint64 totalBytes = 0;
@@ -80,6 +83,9 @@ public:
   /// Метаданные всех образов: `info --xml`.
   /// Разбор XML вынесен в parseImageList и тестируется без утилиты.
   static QList<WimImageInfo> listImages(const QString &wimPath, QString *error = nullptr);
+
+  /// Человекочитаемая подпись редакции для UI/WTG (Home/Pro/и др.)
+  static QString friendlyEditionName(const WimImageInfo &info);
 
   /// Плоский список путей внутри образа: `dir`.
   /// Корневой элемент «/» в результат не попадает.

@@ -483,7 +483,7 @@ void ImageOptionsPanel::onEditionScanFinished()
   m_editionCombo->blockSignals(true);
   m_editionCombo->clear();
   for (const WimImageInfo &image : m_editions) {
-    const QString name = image.displayName.isEmpty() ? image.displayDescription : image.displayName;
+    const QString name = lufus::WimTool::friendlyEditionName(image);
     m_editionCombo->addItem(QStringLiteral("%1 (%2)").arg(name).arg(image.index), image.index);
   }
   m_editionCombo->setCurrentIndex(0);

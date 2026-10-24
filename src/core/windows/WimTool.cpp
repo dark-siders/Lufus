@@ -248,20 +248,32 @@ QList<WimImageInfo> WimTool::parseImageList(const QByteArray &xml, QString *erro
       } else if (field == QLatin1String("FLAGS")) {
         info.boot = reader.readElementText().trimmed().contains(QLatin1String("BOOT"));
       } else if (field == QLatin1String("WINDOWS")) {
-        //--- Номер сборки лежит глубже: WINDOWS/VERSION/BUILD ---
+        //--- Номер сборки лежит глубже: WINDOWS/VERSION/BUILD, EDITIONID на том же уровне ---
         while (reader.readNextStartElement()) {
-          if (reader.name() != QLatin1String("VERSION")) {
-            reader.skipCurrentElement();
-            continue;
-          }
-          while (reader.readNextStartElement()) {
-            if (reader.name() == QLatin1String("BUILD")) {
-              info.build = reader.readElementText().toInt();
-            } else {
-              reader.skipCurrentElement();
+          const QString winField = reader.name().toString();
+          if (winField == QLatin1String("EDITIONID")) {
+            info.editionId = reader.readElementText().trimmed();
+          } else if (winField == QLatin1String("PRODUCTNAME")) {
+            // на случай, если DISPLAYNAME/NAME пустые
+            if (info.displayName.isEmpty()) {
+              const QString pn = reader.readElementText().trimmed();
+              if (!pn.isEmpty()) {
+                info.displayName = pn;
+              }
             }
+            // не выходим, можем встретить VERSION позже
+          } else if (winField == QLatin1String("VERSION")) {
+            while (reader.readNextStartElement()) {
+              if (reader.name() == QLatin1String("BUILD")) {
+                info.build = reader.readElementText().toInt();
+              } else {
+                reader.skipCurrentElement();
+              }
+            }
+            // не break — теоретически редкие случаи, но безопаснее не прерывать
+          } else {
+            reader.skipCurrentElement();
           }
-          break;
         }
       } else {
         reader.skipCurrentElement();
@@ -310,6 +322,100 @@ bool WimTool::parseBootIndex(const QByteArray &headerText, int *index, QString *
   }
   setError(error, QString());
   return true;
+}
+
+namespace {
+
+QString editionIdToFriendly(const QString &editionId, int build)
+{
+  const QString id = editionId.trimmed();
+  if (id.isEmpty()) {
+    return QString();
+  }
+  const QString prefix = build >= 22000 ? QStringLiteral("Windows 11") : QStringLiteral("Windows 10");
+
+  if (id == QLatin1String("Core")) {
+    return prefix + QStringLiteral(" Home");
+  }
+  if (id == QLatin1String("CoreN")) {
+    return prefix + QStringLiteral(" Home N");
+  }
+  if (id == QLatin1String("CoreSingleLanguage")) {
+    return prefix + QStringLiteral(" Home Single Language");
+  }
+  if (id == QLatin1String("CoreCountrySpecific")) {
+    return prefix + QStringLiteral(" Home China");
+  }
+  if (id == QLatin1String("Professional")) {
+    return prefix + QStringLiteral(" Pro");
+  }
+  if (id == QLatin1String("ProfessionalN")) {
+    return prefix + QStringLiteral(" Pro N");
+  }
+  if (id == QLatin1String("ProfessionalEducation")) {
+    return prefix + QStringLiteral(" Pro Education");
+  }
+  if (id == QLatin1String("ProfessionalWorkstation")) {
+    return prefix + QStringLiteral(" Pro for Workstations");
+  }
+  if (id == QLatin1String("ProfessionalWorkstationN")) {
+    return prefix + QStringLiteral(" Pro for Workstations N");
+  }
+  if (id == QLatin1String("Education")) {
+    return prefix + QStringLiteral(" Education");
+  }
+  if (id == QLatin1String("EducationN")) {
+    return prefix + QStringLiteral(" Education N");
+  }
+  if (id == QLatin1String("Enterprise")) {
+    return prefix + QStringLiteral(" Enterprise");
+  }
+  if (id == QLatin1String("EnterpriseN")) {
+    return prefix + QStringLiteral(" Enterprise N");
+  }
+  if (id == QLatin1String("EnterpriseS")) {
+    return prefix + QStringLiteral(" Enterprise LTSC");
+  }
+  if (id == QLatin1String("EnterpriseSN")) {
+    return prefix + QStringLiteral(" Enterprise LTSC N");
+  }
+  if (id == QLatin1String("IoTEnterprise")) {
+    return prefix + QStringLiteral(" IoT Enterprise");
+  }
+  if (id == QLatin1String("IoTEnterpriseS")) {
+    return prefix + QStringLiteral(" IoT Enterprise LTSC");
+  }
+  if (id == QLatin1String("ServerRdsh")) {
+    return prefix + QStringLiteral(" Enterprise for Virtual Desktops");
+  }
+
+  // Fallback — оставим как есть, но постараемся сделать чуть читабельнее
+  return QStringLiteral("Windows %1 %2").arg(build >= 22000 ? QStringLiteral("11") : QStringLiteral("10"), id);
+}
+
+}  // namespace
+
+QString WimTool::friendlyEditionName(const WimImageInfo &info)
+{
+  if (!info.displayName.trimmed().isEmpty()) {
+    return info.displayName.trimmed();
+  }
+  if (!info.name.trimmed().isEmpty()) {
+    return info.name.trimmed();
+  }
+  if (!info.displayDescription.trimmed().isEmpty()) {
+    return info.displayDescription.trimmed();
+  }
+  if (!info.description.trimmed().isEmpty()) {
+    return info.description.trimmed();
+  }
+
+  const QString byId = editionIdToFriendly(info.editionId, info.build);
+  if (!byId.isEmpty()) {
+    return byId;
+  }
+
+  return QCoreApplication::translate("lufus::WimTool", "Edition %1").arg(info.index);
 }
 
 QList<WimImageInfo> WimTool::listImages(const QString &wimPath, QString *error)

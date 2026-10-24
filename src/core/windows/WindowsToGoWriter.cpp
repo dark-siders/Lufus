@@ -610,15 +610,31 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
   if (isCancelled()) {
     return abort();
   }
-  QString productName;
+  WimImageInfo selectedImage;
+  int selectedIndex = -1;
   for (const WimImageInfo &image : images) {
-    if (image.index != job.wimIndex) {
-      continue;
+    if (image.index == job.wimIndex) {
+      selectedImage = image;
+      selectedIndex = image.index;
+      break;
     }
-    productName = image.displayName.isEmpty() ? image.displayDescription : image.displayName;
-    break;
   }
-  if (productName.isEmpty()) {
+
+  emitLog(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                      "Available WIM images in the staged file:"));
+  for (const WimImageInfo &image : images) {
+    emitLog(QStringLiteral("  [%1] %2 (EDITIONID=%3, BUILD=%4)")
+                .arg(image.index)
+                .arg(WimTool::friendlyEditionName(image))
+                .arg(image.editionId.isEmpty() ? QStringLiteral("-") : image.editionId)
+                .arg(image.build));
+  }
+
+  QString productName;
+  if (selectedIndex >= 1) {
+    productName = WimTool::friendlyEditionName(selectedImage);
+  }
+  if (productName.isEmpty() || productName.startsWith(QStringLiteral("Edition "))) {
     return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
                                             "Edition %1 was not found in the WIM")
                     .arg(job.wimIndex));
