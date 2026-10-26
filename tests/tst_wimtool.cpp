@@ -158,6 +158,8 @@ private slots:
   //--- Разбор XML: работает без утилиты ---
   void parsesImageList();
   void parsesRealWorldImageList();
+  void parsesEditionIdWithoutDisplayName();
+  void friendlyEditionNames();
   void rejectsMalformedXml();
   void rejectsForeignXml();
 
@@ -248,6 +250,62 @@ void TestWimTool::parsesRealWorldImageList()
   QCOMPARE(images.at(1).name, QStringLiteral("Windows 11 Pro"));
   QCOMPARE(images.at(1).build, 26100);
   QVERIFY(images.at(1).boot);
+}
+
+void TestWimTool::parsesEditionIdWithoutDisplayName()
+{
+  //--- Реальный install.wim 24H2: NAME/DISPLAYNAME пустые, есть только EDITIONID ---
+  const QString xml = QStringLiteral(
+      "<?xml version=\"1.0\" encoding=\"UTF-16\"?>"
+      "<WIM>"
+      "<IMAGE INDEX=\"4\">"
+      "<NAME></NAME>"
+      "<DESCRIPTION></DESCRIPTION>"
+      "<WINDOWS>"
+      "<EDITIONID>Professional</EDITIONID>"
+      "<VERSION><MAJOR>10</MAJOR><MINOR>0</MINOR><BUILD>26100</BUILD></VERSION>"
+      "</WINDOWS>"
+      "</IMAGE>"
+      "</WIM>");
+  QString error;
+  const QList<WimImageInfo> images = WimTool::parseImageList(toUtf16Bom(xml), &error);
+  QVERIFY2(error.isEmpty(), qPrintable(error));
+  QCOMPARE(images.size(), 1);
+  QCOMPARE(images.first().editionId, QStringLiteral("Professional"));
+  QCOMPARE(images.first().build, 26100);
+
+  const QString friendly = WimTool::friendlyEditionName(images.first());
+  QVERIFY2(friendly.contains(QStringLiteral("Pro")), qPrintable(friendly));
+  QVERIFY2(!friendly.startsWith(QStringLiteral("Edition ")), qPrintable(friendly));
+}
+
+void TestWimTool::friendlyEditionNames()
+{
+  WimImageInfo info;
+  info.index = 1;
+  info.build = 26100;
+
+  info.editionId = QStringLiteral("Core");
+  QVERIFY(WimTool::friendlyEditionName(info).contains(QStringLiteral("Home")));
+  info.editionId = QStringLiteral("CoreSingleLanguage");
+  QVERIFY(WimTool::friendlyEditionName(info).contains(QStringLiteral("Single Language")));
+  info.editionId = QStringLiteral("Professional");
+  QVERIFY(WimTool::friendlyEditionName(info).contains(QStringLiteral("Pro")));
+  info.editionId = QStringLiteral("Education");
+  QVERIFY(WimTool::friendlyEditionName(info).contains(QStringLiteral("Education")));
+  info.editionId = QStringLiteral("Enterprise");
+  QVERIFY(WimTool::friendlyEditionName(info).contains(QStringLiteral("Enterprise")));
+
+  //--- displayName приоритетнее EDITIONID ---
+  info.displayName = QStringLiteral("Windows 11 Pro N");
+  info.editionId = QStringLiteral("Core");
+  QCOMPARE(WimTool::friendlyEditionName(info), QStringLiteral("Windows 11 Pro N"));
+
+  //--- Совсем без метаданных — индекс ---
+  WimImageInfo bare;
+  bare.index = 7;
+  const QString fallback = WimTool::friendlyEditionName(bare);
+  QVERIFY2(fallback.contains(QStringLiteral("7")), qPrintable(fallback));
 }
 
 void TestWimTool::rejectsMalformedXml()

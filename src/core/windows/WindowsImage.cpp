@@ -489,7 +489,11 @@ QString WindowsImage::describe(const WindowsImageInfo &info)
   if (!info.valid || !info.isWindows) {
     return QCoreApplication::translate("lufus::WindowsImage", "not a Windows installation image");
   }
-  QString text = info.isWindows11 ? QStringLiteral("Windows 11") : QStringLiteral("Windows 10");
+  //--- Без номера сборки нельзя отличить 10 от 11: не врём «Windows 10»,
+  //    пишем нейтрально. Для WTG точная редакция известна из WIM позже. ---
+  QString text = info.build > 0 ? (info.isWindows11 ? QStringLiteral("Windows 11")
+                                                    : QStringLiteral("Windows 10"))
+                                : QStringLiteral("Windows");
   if (info.build > 0) {
     text += QStringLiteral(" (build %1)").arg(info.build);
   }

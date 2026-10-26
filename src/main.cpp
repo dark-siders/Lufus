@@ -585,27 +585,35 @@ int runPrivilegedWorker()
       lufus::ErrorLog::write(lufus::LogLevel::Error, result.error);
     }
 
+    //--- ok=false без текста ошибки — это внутренний сбой: молча считать
+    //    запись успешной нельзя (так «проскакивала» ошибка форматирования). ---
+    QString wtgError = result.error;
+    if (!result.ok && !result.cancelled && wtgError.isEmpty()) {
+      wtgError = QCoreApplication::translate("main", "Windows To Go failed for an unknown reason");
+    }
+
     //--- Журнал уже транслировался по ходу работы ---
     if (result.cancelled) {
       event.insert(QStringLiteral("event"), QStringLiteral("cancelled"));
     } else {
-      event.insert(QStringLiteral("event"), result.error.isEmpty() ? QStringLiteral("done")
-                                                                  : QStringLiteral("error"));
+      event.insert(QStringLiteral("event"), (result.ok && wtgError.isEmpty())
+                                                ? QStringLiteral("done")
+                                                : QStringLiteral("error"));
     }
     event.insert(QStringLiteral("written"), double(result.bytesWritten));
     event.insert(QStringLiteral("total"), double(result.layout.usedBytes()));
     event.insert(QStringLiteral("verified"), result.verified);
     event.insert(QStringLiteral("elapsed"), double(0));
     event.insert(QStringLiteral("device"), job.devicePath);
-    if (!result.error.isEmpty()) {
-      event.insert(QStringLiteral("message"), result.error);
+    if (!wtgError.isEmpty()) {
+      event.insert(QStringLiteral("message"), wtgError);
     }
     output << QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)) << Qt::endl;
     output.flush();
     watcherStop.store(true);
     cancelWatcher.join();
 
-    return result.cancelled || result.error.isEmpty() ? 0 : 4;
+    return result.cancelled || (result.ok && wtgError.isEmpty()) ? 0 : 4;
   }
 
   //--- Режимы ISO и форматирование: используем IsoWriter. Прогресс-эмиттер общий:
