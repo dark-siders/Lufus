@@ -4540,6 +4540,11 @@ SHA-256:
         <source>Windows To Go is ready: %1</source>
         <translation>Windows To Go готов: %1</translation>
     </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="986" />
+        <source>The EFI system partition is too small for FAT32 with a %1 KiB cluster (fewer than %2 clusters)</source>
+        <translation>Раздел EFI слишком мал для FAT32 с кластером %1 КиБ (меньше %2 кластеров)</translation>
+    </message>
 </context>
 <context>
     <name>lufus::WindowsUnattend</name>

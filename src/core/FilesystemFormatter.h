@@ -49,6 +49,11 @@ public:
   static Result run(const Request &request, const LogFn &log = {},
                     const CancelFn &cancelled = {});
 
+  /// Минимум кластеров для валидного FAT32 (спецификация Microsoft).
+  /// Меньше — mkfs.vfat формально создаёт ФС, но некоторые прошивки/ОС
+  /// (в частности UEFI при загрузке с ESP) такую ФС не читают.
+  static constexpr quint32 kFat32MinClusters = 65525;
+
   /// Допустимые размеры кластера для ФС
   static quint32 minClusterSize(FileSystemKind kind);
   static quint32 maxClusterSize(FileSystemKind kind);

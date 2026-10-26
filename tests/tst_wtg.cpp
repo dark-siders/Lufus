@@ -60,6 +60,8 @@ private slots:
   void buildScriptRejectsNonAscii();
   void productNameValidation();
   void bcdBuildsWithHivex();
+  void formatClusterForWtg();
+  void fat32EspClusterBudget();
   void planLayoutForLargeDevice();
   void planLayoutRejectsSmallDevice();
   void planLayoutRejectsContent();
@@ -261,9 +263,13 @@ void TstWtg::bcdBuildsWithHivex()
   QVERIFY(list.waitForStarted(5000));
   list.write("cd \\Description\n"
              "lsval KeyName\n"
+             "cd \\Objects\n"
+             "ls\n"
              "cd \\Objects\\{11111111-2222-3333-4444-555555555555}\\Elements\\12000004\n"
              "lsval Element\n"
              "cd \\Objects\\{11111111-2222-3333-4444-555555555555}\\Elements\\12000002\n"
+             "lsval Element\n"
+             "cd \\Objects\\{b2721d73-1db4-4c62-bf78-c548a880142d}\\Elements\\12000004\n"
              "lsval Element\n");
   list.closeWriteChannel();
   QVERIFY(list.waitForFinished(10000));
@@ -273,6 +279,30 @@ void TstWtg::bcdBuildsWithHivex()
   QVERIFY2(output.contains("BCD00000000"), output.constData());
   QVERIFY2(output.contains("Windows 11 Pro"), output.constData());
   QVERIFY2(output.contains("\\Windows\\system32\\winload.efi"), output.constData());
+  QVERIFY2(output.contains("{b2721d73-1db4-4c62-bf78-c548a880142d}"), output.constData());
+  QVERIFY2(output.contains("{7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}"), output.constData());
+  QVERIFY2(output.contains("Windows Memory Diagnostic"), output.constData());
+}
+
+void TstWtg::formatClusterForWtg()
+{
+  //--- Как у Rufus: для сектора <= 1024 берём 1024, иначе 4096/равно сектору.
+  //    Для обычных флешек с 512-байтным сектором лучше 1024, чтобы избежать
+  //    проблем с загрузкой на некоторых прошивках. ---
+  QCOMPARE(WindowsToGoWriter::clusterSizeFor(0), 1024u);
+  QCOMPARE(WindowsToGoWriter::clusterSizeFor(512), 1024u);
+  QCOMPARE(WindowsToGoWriter::clusterSizeFor(1024), 1024u);
+  QCOMPARE(WindowsToGoWriter::clusterSizeFor(2048), 4096u);
+  QCOMPARE(WindowsToGoWriter::clusterSizeFor(4096), 4096u);
+}
+
+void TstWtg::fat32EspClusterBudget()
+{
+  QVERIFY(WindowsToGoWriter::fat32HasEnoughClusters(WindowsToGoWriter::kEspBytes, 4096));
+  QVERIFY(!WindowsToGoWriter::fat32HasEnoughClusters(WindowsToGoWriter::kEspBytes, 8192));
+  QVERIFY(!WindowsToGoWriter::fat32HasEnoughClusters(255ull * 1024 * 1024, 4096));
+  QVERIFY(WindowsToGoWriter::fat32HasEnoughClusters(256ull * 1024 * 1024, 4096));
+  QVERIFY(!WindowsToGoWriter::fat32HasEnoughClusters(1024 * 1024, 0));
 }
 
 void TstWtg::planLayoutForLargeDevice()
@@ -289,7 +319,8 @@ void TstWtg::planLayoutForLargeDevice()
 
   QCOMPARE(esp->sizeBytes, WindowsToGoWriter::kEspBytes);
   QCOMPARE(esp->firstLba, quint64(2048));
-  QCOMPARE(esp->label, QStringLiteral("SYSTEM"));
+  //--- Руководствуясь советом Rufus: ESP без метки ---
+  QCOMPARE(esp->label, QString());
   QCOMPARE(esp->kind, FileSystemKind::Fat32);
   QVERIFY(esp->uniqueGuid.size() == 16);
 

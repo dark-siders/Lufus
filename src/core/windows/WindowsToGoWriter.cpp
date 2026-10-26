@@ -20,6 +20,7 @@
 #include <QStorageInfo>
 #include <QTemporaryDir>
 #include <QThread>
+#include <QtGlobal>
 #include <QUuid>
 
 #include <cerrno>
@@ -40,6 +41,11 @@ constexpr quint64 kSectorSize = GptLayout::kSectorSize;
 constexpr quint64 kAlignmentBytes = 1024ull * 1024ull;
 constexpr quint64 kAlignmentSectors = kAlignmentBytes / kSectorSize;
 constexpr quint64 kStagingMarginBytes = 512ull * 1024ull * 1024ull;
+
+bool copyDirectory(const QString &sourceDir, const QString &targetDir,
+                   const WindowsToGoWriter::CancelFn &cancelled,
+                   const WindowsToGoWriter::LogFn &log, QString *error, int *fileCount,
+                   quint64 *byteCount);
 
 QString memberPath(const QString &path)
 {
@@ -184,6 +190,58 @@ QString extractBootmgfwFromWim(const QString &wimPath, int imageIndex,
   return dstPath;
 }
 
+/// Извлечь полное дерево Windows\\Boot\\EFI из WIM на ESP (фоллбэк).
+/// Нужно не только bootmgfw.efi: bootmgr, memtest, boot.stl, MUI-языки и
+/// Resources лежат там же, и без них bootmgr может не показать меню.
+QString extractBootTreeFromWim(const QString &wimPath, int imageIndex,
+                               const QString &espMount,
+                               const std::function<void(const QString &)> &logLine,
+                               const std::function<bool()> &isCancelled,
+                               QString *error)
+{
+  const QString espBootDir = espMount + QStringLiteral("/EFI/Microsoft/Boot");
+  if (!QDir().mkpath(espBootDir)) {
+    if (error) *error = QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                                    "Failed to create EFI\\Microsoft\\Boot on ESP");
+    return QString();
+  }
+
+  QTemporaryDir temp(QDir::tempPath() + QStringLiteral("/lufus-wtg-boot-XXXXXX"));
+  if (!temp.isValid()) {
+    if (error) *error = QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                                    "Failed to create a temporary directory");
+    return QString();
+  }
+
+  logLine(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                      "Extracting Windows\\Boot\\EFI from WIM image %1...")
+              .arg(imageIndex));
+
+  QString extractError;
+  if (!WimTool::extractPath(wimPath, imageIndex, QStringLiteral("/Windows/Boot/EFI"),
+                            temp.path(), &extractError)) {
+    if (error) *error = extractError;
+    return QString();
+  }
+
+  const QString source = temp.path() + QStringLiteral("/Windows/Boot/EFI");
+  if (!QFileInfo(source).isDir()) {
+    if (error) *error = QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                                    "Windows\\Boot\\EFI was not extracted from WIM");
+    return QString();
+  }
+
+  int files = 0;
+  quint64 bytes = 0;
+  if (!copyDirectory(source, espBootDir, isCancelled, logLine, error, &files, &bytes)) {
+    return QString();
+  }
+
+  logLine(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                      "Successfully extracted the full boot tree to ESP"));
+  return espBootDir + QStringLiteral("/bootmgfw.efi");
+}
+
 /// Извлечь шрифты загрузчика (Windows\\Boot\\Fonts) из WIM на ESP (фоллбэк).
 bool extractFontsFromWim(const QString &wimPath, int imageIndex,
                          const QString &espMount,
@@ -196,55 +254,35 @@ bool extractFontsFromWim(const QString &wimPath, int imageIndex,
     return false;
   }
 
+  QTemporaryDir temp(QDir::tempPath() + QStringLiteral("/lufus-wtg-fonts-XXXXXX"));
+  if (!temp.isValid()) {
+    return false;
+  }
+
   logLine(QCoreApplication::translate("lufus::WindowsToGoWriter",
                                       "Extracting Windows\\Boot\\Fonts from WIM image %1...")
               .arg(imageIndex));
 
-  //--- Используем --dest-dir, файлы извлекутся в espFontsDir/Windows/Boot/Fonts/...
-  //    затем перемещаем содержимое в espFontsDir ---
-  QStringList args = {QStringLiteral("extract"), wimPath, QString::number(imageIndex),
-                      QStringLiteral("/Windows/Boot/Fonts"), QStringLiteral("--dest-dir=") + espFontsDir};
-  const QString wimlib = WimTool::executablePath();
-  if (wimlib.isEmpty()) {
+  QString extractError;
+  if (!WimTool::extractPath(wimPath, imageIndex, QStringLiteral("/Windows/Boot/Fonts"),
+                            temp.path(), &extractError)) {
+    if (error) *error = extractError;
     return false;
   }
 
-  QProcess proc;
-  proc.start(wimlib, args);
-  if (!proc.waitForStarted(5000)) {
-    return false;
-  }
-  while (!proc.waitForFinished(1000)) {
-    if (isCancelled && isCancelled()) {
-      proc.kill();
-      proc.waitForFinished(2000);
-      return false;
-    }
-  }
-  //--- Не считаем ошибку фатальной: шрифты не критичны ---
-  if (proc.exitCode() != 0) {
-    logLine(QCoreApplication::translate("lufus::WindowsToGoWriter",
-                                        "Warning: could not extract fonts from WIM (exit code %1)")
-                .arg(proc.exitCode()));
+  const QString source = temp.path() + QStringLiteral("/Windows/Boot/Fonts");
+  if (!QFileInfo(source).isDir()) {
     return false;
   }
 
-  //--- Перемещаем извлечённые шрифты в целевую директорию ---
-  const QString extractedFontsDir = espFontsDir + QStringLiteral("/Windows/Boot/Fonts");
-  if (QDir(extractedFontsDir).exists()) {
-    QDirIterator it(extractedFontsDir, QDir::Files | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
-    while (it.hasNext()) {
-      it.next();
-      const QString srcFile = it.filePath();
-      const QString dstFile = espFontsDir + QStringLiteral("/") + QFileInfo(srcFile).fileName();
-      QFile::remove(dstFile);
-      if (!QFile::rename(srcFile, dstFile)) {
-        // игнорируем ошибки перемещения отдельных файлов
-      }
-    }
-    // удаляем пустые каталоги
-    QDir(extractedFontsDir).removeRecursively();
+  int files = 0;
+  quint64 bytes = 0;
+  //--- Копируем содержимое Fonts напрямую в EFI/Microsoft/Boot/Fonts:
+  //    вложенного Fonts/Fonts быть не должно ---
+  if (!copyDirectory(source, espFontsDir, isCancelled, logLine, error, &files, &bytes)) {
+    return false;
   }
+
   logLine(QCoreApplication::translate("lufus::WindowsToGoWriter",
                                       "Successfully extracted fonts to ESP"));
   return true;
@@ -462,6 +500,25 @@ QString WtgLayout::describe() const
       .arg(parts.join(QStringLiteral(", ")));
 }
 
+quint32 WindowsToGoWriter::clusterSizeFor(const quint32 sectorSize)
+{
+  const quint32 ss = sectorSize == 0 ? 512u : sectorSize;
+  if (ss <= 1024u) {
+    return 1024u;
+  }
+  if (ss <= 4096u) {
+    return 4096u;
+  }
+  return ss;
+}
+
+bool WindowsToGoWriter::fat32HasEnoughClusters(const quint64 partitionBytes,
+                                                const quint32 clusterSize)
+{
+  return clusterSize != 0
+      && (partitionBytes / clusterSize) >= FilesystemFormatter::kFat32MinClusters;
+}
+
 WtgLayout WindowsToGoWriter::planLayout(const quint64 diskBytes, const quint64 contentBytes)
 {
   WtgLayout layout;
@@ -502,7 +559,8 @@ WtgLayout WindowsToGoWriter::planLayout(const quint64 diskBytes, const quint64 c
   esp.name = QCoreApplication::translate("lufus::WindowsToGoWriter", "EFI system partition");
   esp.kind = FileSystemKind::Fat32;
   esp.isEsp = true;
-  esp.label = QStringLiteral("SYSTEM");
+  //--- Руководствуясь советом Rufus: ESP нельзя давать метку ---
+  esp.label.clear();
   esp.firstLba = kAlignmentSectors;
   esp.sectors = kEspBytes / kSectorSize;
   esp.offsetBytes = esp.firstLba * kSectorSize;
@@ -905,10 +963,22 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
     request.devicePath = path;
     request.kind = partition->kind;
     request.label = partition->label;
-    request.clusterSize =
-        FilesystemFormatter::suggestedClusterSize(partition->kind, partition->sizeBytes);
     request.sectorSize = job.sectorSize == 0 ? 512 : job.sectorSize;
+    //--- WTG всегда 4 КиБ: suggestedClusterSize для 300-МиБ ESP даёт 8 КиБ,
+    //    а это 38360 кластеров — невалидный FAT32, который UEFI не читает.
+    //    NTFS с 4 КиБ заодно перестаёт зависеть от 64-КиБ кластера. ---
+    request.clusterSize = clusterSizeFor(request.sectorSize);
     request.force = true;
+
+    if (partition->kind == FileSystemKind::Fat32
+        && !fat32HasEnoughClusters(partition->sizeBytes, request.clusterSize)) {
+      return fail(QCoreApplication::translate(
+                      "lufus::WindowsToGoWriter",
+                      "The EFI system partition is too small for FAT32 with a %1 KiB cluster "
+                      "(fewer than %2 clusters)")
+                      .arg(request.clusterSize / 1024)
+                      .arg(FilesystemFormatter::kFat32MinClusters));
+    }
 
     const QString invalid = FilesystemFormatter::validate(request);
     if (!invalid.isEmpty()) {
@@ -1045,17 +1115,32 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
     }
   } else {
     //--- Фоллбэк: Windows\\Boot\\EFI не найден на NTFS ---
-    //     Пытаемся достать bootmgfw.efi (и шрифты) прямо из WIM ---
-emitLog(QCoreApplication::translate("lufus::WindowsToGoWriter",
+    //     Сначала достаём всё дерево из WIM (bootmgr, memtest, MUI, Resources),
+    //     и только если не вышло — один bootmgfw.efi и шрифты ---
+    emitLog(QCoreApplication::translate("lufus::WindowsToGoWriter",
                                         "Windows\\Boot\\EFI not found on applied partition; "
-                                        "attempting to extract bootmgfw.efi from WIM directly..."));
-    const QString extractedBoot = extractBootmgfwFromWim(wimPath, job.wimIndex, ntfsMount, espMount,
-                                                     emitLog, isCancelled, &result.error);
-    if (extractedBoot.isEmpty()) {
-      return fail(result.error);
+                                        "extracting the boot tree from WIM directly..."));
+    const QString extractedTree = extractBootTreeFromWim(
+        wimPath, job.wimIndex, espMount, emitLog, isCancelled, &result.error);
+    if (extractedTree.isEmpty()) {
+      if (isCancelled()) {
+        return abort();
+      }
+      emitLog(QCoreApplication::translate(
+          "lufus::WindowsToGoWriter",
+          "Full boot tree extraction failed; trying bootmgfw.efi only..."));
+      const QString extractedBoot = extractBootmgfwFromWim(
+          wimPath, job.wimIndex, ntfsMount, espMount, emitLog, isCancelled, &result.error);
+      if (extractedBoot.isEmpty()) {
+        return fail(result.error);
+      }
     }
     //--- Пытаемся достать шрифты ---
-    if (!extractFontsFromWim(wimPath, job.wimIndex, espMount, emitLog, isCancelled, &result.error)) {
+    if (!extractFontsFromWim(wimPath, job.wimIndex, espMount, emitLog, isCancelled,
+                             &result.error)) {
+      if (isCancelled()) {
+        return abort();
+      }
       const QString warning = QCoreApplication::translate(
           "lufus::WindowsToGoWriter",
           "Windows\\Boot\\Fonts was not found; the boot menu will use the default font");

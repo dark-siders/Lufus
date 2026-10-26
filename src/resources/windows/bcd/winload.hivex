@@ -110,6 +110,56 @@ Element
 hex:3:1e,00,00,00,00,00,00,00
 cd ..
 
+#--- Windows Memory Diagnostic: {b2721d73-1db4-4c62-bf78-c548a880142d} ---
+#    WBM ссылается на него в 24000010; без объекта меню памяти не работает.
+cd \Objects
+add {b2721d73-1db4-4c62-bf78-c548a880142d}
+cd {b2721d73-1db4-4c62-bf78-c548a880142d}
+add Description
+cd Description
+setval 1
+Type
+dword:0x10200005
+cd ..
+add Elements
+cd Elements
+add 11000001
+cd 11000001
+setval 1
+Element
+%DEVICE_ESP%
+cd ..
+add 12000002
+cd 12000002
+setval 1
+Element
+string:\EFI\Microsoft\Boot\memtest.efi
+cd ..
+add 12000004
+cd 12000004
+setval 1
+Element
+string:Windows Memory Diagnostic
+cd ..
+add 12000005
+cd 12000005
+setval 1
+Element
+string:%LOCALE%
+cd ..
+add 14000006
+cd 14000006
+setval 1
+Element
+hex:7:7b,00,37,00,65,00,61,00,32,00,65,00,31,00,61,00,63,00,2d,00,32,00,65,00,36,00,31,00,2d,00,34,00,37,00,32,00,38,00,2d,00,61,00,61,00,61,00,33,00,2d,00,38,00,39,00,36,00,64,00,39,00,64,00,30,00,61,00,39,00,66,00,30,00,65,00,7d,00,00,00,00,00
+cd ..
+add 1600000b
+cd 1600000b
+setval 1
+Element
+hex:3:01
+cd ..
+
 #--- Windows Boot Loader: {%LOADER_GUID%} ---
 cd \Objects
 add {%LOADER_GUID%}
@@ -266,6 +316,145 @@ cd 25000008
 setval 1
 Element
 hex:3:01,00,00,00,00,00,00,00
+cd ..
+
+#--- Global settings: {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e} ---
+cd \Objects
+add {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+cd {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+add Description
+cd Description
+setval 1
+Type
+dword:0x20100000
+cd ..
+add Elements
+cd Elements
+add 14000006
+cd 14000006
+setval 1
+Element
+hex:7:7b,00,34,00,36,00,33,00,36,00,38,00,35,00,36,00,65,00,2d,00,35,00,34,00,30,00,66,00,2d,00,34,00,31,00,37,00,30,00,2d,00,61,00,31,00,33,00,30,00,2d,00,61,00,38,00,34,00,37,00,37,00,36,00,66,00,34,00,63,00,36,00,35,00,34,00,7d,00,00,00,7b,00,30,00,63,00,65,00,34,00,39,00,39,00,31,00,62,00,2d,00,65,00,36,00,62,00,33,00,2d,00,34,00,62,00,31,00,36,00,2d,00,62,00,32,00,33,00,63,00,2d,00,35,00,65,00,30,00,64,00,39,00,32,00,35,00,30,00,65,00,35,00,64,00,39,00,7d,00,00,00,7b,00,35,00,31,00,38,00,39,00,62,00,32,00,35,00,63,00,2d,00,35,00,35,00,35,00,38,00,2d,00,34,00,62,00,66,00,32,00,2d,00,62,00,63,00,61,00,34,00,2d,00,32,00,38,00,39,00,62,00,31,00,31,00,62,00,64,00,32,00,39,00,65,00,32,00,7d,00,00,00,00,00
+cd ..
+
+#--- Boot loader settings: {6efb52bf-1766-41db-a6b3-0ee5eff72bd7} ---
+cd \Objects
+add {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+cd {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+add Description
+cd Description
+setval 1
+Type
+dword:0x20200003
+cd ..
+add Elements
+cd Elements
+add 14000006
+cd 14000006
+setval 1
+Element
+hex:7:7b,00,37,00,65,00,61,00,32,00,65,00,31,00,61,00,63,00,2d,00,32,00,65,00,36,00,31,00,2d,00,34,00,37,00,32,00,38,00,2d,00,61,00,61,00,61,00,33,00,2d,00,38,00,39,00,36,00,64,00,39,00,64,00,30,00,61,00,39,00,66,00,30,00,65,00,7d,00,00,00,7b,00,37,00,66,00,66,00,36,00,30,00,37,00,65,00,30,00,2d,00,34,00,33,00,39,00,35,00,2d,00,31,00,31,00,64,00,62,00,2d,00,62,00,30,00,64,00,65,00,2d,00,30,00,38,00,30,00,30,00,32,00,30,00,30,00,63,00,39,00,61,00,36,00,36,00,7d,00,00,00,00,00
+cd ..
+
+#--- Resume settings: {1afa9c49-16ab-4a5c-901b-212802da9460} ---
+cd \Objects
+add {1afa9c49-16ab-4a5c-901b-212802da9460}
+cd {1afa9c49-16ab-4a5c-901b-212802da9460}
+add Description
+cd Description
+setval 1
+Type
+dword:0x20200004
+cd ..
+add Elements
+cd Elements
+add 14000006
+cd 14000006
+setval 1
+Element
+hex:7:7b,00,37,00,65,00,61,00,32,00,65,00,31,00,61,00,63,00,2d,00,32,00,65,00,36,00,31,00,2d,00,34,00,37,00,32,00,38,00,2d,00,61,00,61,00,61,00,33,00,2d,00,38,00,39,00,36,00,64,00,39,00,64,00,30,00,61,00,39,00,66,00,30,00,65,00,7d,00,00,00,00,00
+cd ..
+
+#--- EMS: {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9} ---
+cd \Objects
+add {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+cd {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+add Description
+cd Description
+setval 1
+Type
+dword:0x20100000
+cd ..
+add Elements
+cd Elements
+add 16000020
+cd 16000020
+setval 1
+Element
+hex:3:00
+cd ..
+
+#--- Debugger: {4636856e-540f-4170-a130-a84776f4c654} ---
+cd \Objects
+add {4636856e-540f-4170-a130-a84776f4c654}
+cd {4636856e-540f-4170-a130-a84776f4c654}
+add Description
+cd Description
+setval 1
+Type
+dword:0x20100000
+cd ..
+add Elements
+cd Elements
+add 15000011
+cd 15000011
+setval 1
+Element
+hex:3:04,00,00,00,00,00,00,00
+cd ..
+
+#--- Boot debugger transport: {5189b25c-5558-4bf2-bca4-289b11bd29e2} ---
+cd \Objects
+add {5189b25c-5558-4bf2-bca4-289b11bd29e2}
+cd {5189b25c-5558-4bf2-bca4-289b11bd29e2}
+add Description
+cd Description
+setval 1
+Type
+dword:0x20100000
+cd ..
+add Elements
+cd ..
+
+#--- Hypervisor: {7ff607e0-4395-11db-b0de-0800200c9a66} ---
+cd \Objects
+add {7ff607e0-4395-11db-b0de-0800200c9a66}
+cd {7ff607e0-4395-11db-b0de-0800200c9a66}
+add Description
+cd Description
+setval 1
+Type
+dword:0x20200003
+cd ..
+add Elements
+cd Elements
+add 250000f3
+cd 250000f3
+setval 1
+Element
+dword:0
+cd ..
+add 250000f4
+cd 250000f4
+setval 1
+Element
+dword:1
+cd ..
+add 250000f5
+cd 250000f5
+setval 1
+Element
+dword:0x1c200
 cd ..
 
 commit

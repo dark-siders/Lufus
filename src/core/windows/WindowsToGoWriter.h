@@ -74,6 +74,15 @@ public:
   static constexpr quint64 kEspBytes = 300ull * 1024ull * 1024ull;
   /// Запас под загрузчик, метаданные NTFS и выравнивание
   static constexpr quint64 kWindowsReserveBytes = 512ull * 1024ull * 1024ull;
+  /// Кластер для ESP и Windows. 4 КиБ — минимум для 4Kn-сектора и одновременно
+  /// даёт 76800 кластеров на 300-МиБ ESP (FAT32 требует не меньше 65525).
+  static constexpr quint32 kFormatClusterBytes = 4096;
+
+  /// Кластер форматирования для WTG: не меньше логического сектора и 4 КиБ.
+  static quint32 clusterSizeFor(quint32 sectorSize);
+
+  /// Хватает ли разделу кластеров для валидного FAT32.
+  static bool fat32HasEnoughClusters(quint64 partitionBytes, quint32 clusterSize);
 
   /// План разметки: ни одного раздела, если носитель меньше 32 ГиБ или
   /// содержимое образа не помещается (warnings объясняют причину).
