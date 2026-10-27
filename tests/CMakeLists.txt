@@ -11,6 +11,7 @@ set(LUFUS_WINDOWS_SOURCES
   ${CMAKE_SOURCE_DIR}/src/core/BootConfigPatcher.cpp
   ${CMAKE_SOURCE_DIR}/src/core/windows/WindowsApplier.cpp
   ${CMAKE_SOURCE_DIR}/src/core/windows/BcdBuilder.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/windows/BcdBcdboot.cpp
 )
 
 #--- Общая часть: модули ядра, нужные всем наборам тестов ---

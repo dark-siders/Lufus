@@ -134,6 +134,7 @@ set(LUFUS_SOURCES
   src/core/windows/WindowsApplier.cpp
   src/core/windows/UnattendOptions.cpp
   src/core/windows/BcdBuilder.cpp
+  src/core/windows/BcdBcdboot.cpp
   src/core/windows/WindowsToGoWriter.cpp
 
   src/core/download/WindowsIsoCatalog.cpp
@@ -196,6 +197,7 @@ set(LUFUS_HEADERS
   src/core/windows/WimTool.h
   src/core/windows/RegistryHive.h
   src/core/windows/BcdBuilder.h
+  src/core/windows/BcdBcdboot.h
   src/core/windows/WindowsToGoWriter.h
 
   src/ui/MainWindow.h

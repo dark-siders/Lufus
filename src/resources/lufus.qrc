@@ -21,6 +21,8 @@
     <file>translations/lufus_ru.qm</file>
     <file>translations/lufus_en.qm</file>
     <file>windows/bcd/BCD-NEW</file>
+    <file>windows/bcd/BCD-BCD</file>
+    <file>windows/bcd/BCD-BCD-FALLBACK</file>
     <file>windows/bcd/winload.hivex</file>
   </qresource>
 </RCC>

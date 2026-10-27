@@ -6,6 +6,7 @@
 #include "core/MountGuard.h"
 #include "core/PartitionTable.h"
 #include "core/RawWriter.h"
+#include "core/windows/BcdBcdboot.h"
 #include "core/windows/BcdBuilder.h"
 #include "core/windows/WimTool.h"
 
@@ -1170,52 +1171,86 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
   step(93, WriteStage::Finalising,
        QCoreApplication::translate("lufus::WindowsToGoWriter",
                                    "Building the boot configuration database..."));
-  const QString bcdTempDir = MountGuard::createTempDir(QStringLiteral("lufus-wtg-bcd"),
-                                                       &mountError);
-  if (bcdTempDir.isEmpty()) {
-    return fail(mountError);
-  }
-  const QString bcdHive = bcdTempDir + QStringLiteral("/BCD");
-  BcdBuilder::Options bcdOptions;
-  bcdOptions.loaderGuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
-  bcdOptions.resumeGuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
-  bcdOptions.diskGuid = layout.diskGuid;
-  bcdOptions.espPartitionGuid = espPartition->uniqueGuid;
-  bcdOptions.windowsPartitionGuid = windowsPartition->uniqueGuid;
-  bcdOptions.productName = productName;
-  bcdOptions.locale = QStringLiteral("en-US");
-
-  const bool bcdBuilt = BcdBuilder::build(
-      QStringLiteral(":/windows/bcd/BCD-NEW"),
-      QStringLiteral(":/windows/bcd/winload.hivex"), bcdHive, bcdOptions, emitLog,
-      isCancelled, &result.error);
-  if (!bcdBuilt) {
-    QDir(bcdTempDir).removeRecursively();
-    if (isCancelled()) {
-      return abort();
+  bool bcdBuilt = false;
+  if (BcdBcdboot::isWineAvailable()) {
+    emitLog(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                        "Using bcdboot.exe (like Rufus) to generate BCD..."));
+    BcdBcdboot::Options bcdbootOptions;
+    bcdbootOptions.wimPath = wimPath;
+    bcdbootOptions.imageIndex = job.wimIndex;
+    bcdbootOptions.windowsMount = ntfsMount;
+    bcdbootOptions.espMount = espMount;
+    bcdbootOptions.locale = QStringLiteral("ru-RU");
+    bcdbootOptions.productName = productName;
+    bcdBuilt = BcdBcdboot::build(bcdbootOptions, emitLog, isCancelled, &result.error);
+    if (!bcdBuilt) {
+      emitLog(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                          "bcdboot failed, falling back to template-based BCD"));
     }
-    return fail(result.error);
+  } else {
+    emitLog(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                        "wine not found, using template-based BCD"));
   }
 
-  const QString bcdTarget = bootEfiTarget + QStringLiteral("/BCD");
-  QFile::remove(bcdTarget);
-  if (!QFile::copy(bcdHive, bcdTarget)) {
+  if (!bcdBuilt) {
+    const QString bcdTempDir = MountGuard::createTempDir(QStringLiteral("lufus-wtg-bcd"),
+                                                         &mountError);
+    if (bcdTempDir.isEmpty()) {
+      return fail(mountError);
+    }
+    const QString bcdHive = bcdTempDir + QStringLiteral("/BCD");
+    BcdBuilder::Options bcdOptions;
+    bcdOptions.loaderGuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    bcdOptions.resumeGuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    bcdOptions.diskGuid = layout.diskGuid;
+    bcdOptions.espPartitionGuid = espPartition->uniqueGuid;
+    bcdOptions.windowsPartitionGuid = windowsPartition->uniqueGuid;
+    bcdOptions.productName = productName;
+    bcdOptions.locale = QStringLiteral("en-US");
+
+    bcdBuilt = BcdBuilder::build(
+        QStringLiteral(":/windows/bcd/BCD-BCD"),
+        QStringLiteral(":/windows/bcd/winload.hivex"), bcdHive, bcdOptions, emitLog,
+        isCancelled, &result.error);
+    if (!bcdBuilt) {
+      QDir(bcdTempDir).removeRecursively();
+      if (isCancelled()) {
+        return abort();
+      }
+      return fail(result.error);
+    }
+
+    const QString bcdTarget = bootEfiTarget + QStringLiteral("/BCD");
+    QFile::remove(bcdTarget);
+    if (!QFile::copy(bcdHive, bcdTarget)) {
+      QDir(bcdTempDir).removeRecursively();
+      return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                              "Failed to copy BCD to the ESP"));
+    }
+    //--- У некоторых прошивок UEFI при загрузке с removable-media BCD ищется рядом
+    //    с fallback-загрузчиком EFI/BOOT/bootx64.efi ---
+    const QString bcdFallback = fallbackDir + QStringLiteral("/BCD");
+    QFile::remove(bcdFallback);
+    QFile::copy(bcdTarget, bcdFallback);
     QDir(bcdTempDir).removeRecursively();
-    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
-                                            "Failed to copy BCD to the ESP"));
+  } else {
+    //--- bcdboot создал BCD на ESP, копируем в fallback ---
+    const QString bcdTarget = bootEfiTarget + QStringLiteral("/BCD");
+    if (!QFileInfo::exists(bcdTarget)) {
+      return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                              "bcdboot did not create BCD on ESP"));
+    }
+    const QString bcdFallback = fallbackDir + QStringLiteral("/BCD");
+    QFile::remove(bcdFallback);
+    QFile::copy(bcdTarget, bcdFallback);
   }
-  //--- У некоторых прошивок UEFI при загрузке с removable-media BCD ищется рядом
-  //    с fallback-загрузчиком EFI/BOOT/bootx64.efi ---
-  const QString bcdFallback = fallbackDir + QStringLiteral("/BCD");
-  QFile::remove(bcdFallback);
-  QFile::copy(bcdTarget, bcdFallback);
-  QDir(bcdTempDir).removeRecursively();
 
   //--- Проверка содержимого ESP, пока разделы смонтированы ---
   step(96, WriteStage::Verifying,
        QCoreApplication::translate("lufus::WindowsToGoWriter",
                                    "Verifying the boot files on the ESP..."));
-  const QStringList requiredFiles{bcdTarget, bootmgfw, fallbackLoader};
+  const QString bcdTargetCheck = bootEfiTarget + QStringLiteral("/BCD");
+  const QStringList requiredFiles{bcdTargetCheck, bootmgfw, fallbackLoader};
   for (const QString &file : requiredFiles) {
     if (!QFileInfo(file).isFile() || QFileInfo(file).size() == 0) {
       return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
