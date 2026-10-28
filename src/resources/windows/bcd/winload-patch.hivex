@@ -1,0 +1,143 @@
+#--- Патч скрипта hivexsh для предзаполненного шаблона BCD-BCD ---
+# Шаблон BCD-BCD уже содержит все объекты Windows Boot Manager/Loader/Resume,
+# поэтому вместо add используем cd и правим элементы.
+
+# Корневой Description
+cd \Description
+setval 2
+KeyName
+string:BCD00000000
+System
+dword:1
+
+# Windows Boot Manager
+cd \Objects\{9dea862c-5cdd-4e70-acc1-f32b344d4795}\Elements
+# 11000001 - device ESP
+cd 11000001
+setval 1
+Element
+%DEVICE_ESP%
+cd ..
+# 12000002 - path
+cd 12000002
+setval 1
+Element
+string:\EFI\Microsoft\Boot\bootmgfw.efi
+cd ..
+# 12000004 - display name
+cd 12000004
+setval 1
+Element
+string:Windows Boot Manager
+cd ..
+# 12000005 - locale
+cd 12000005
+setval 1
+Element
+string:%LOCALE%
+cd ..
+# 23000003 - default
+cd 23000003
+setval 1
+Element
+string:{%LOADER_GUID%}
+cd ..
+# 23000006 - resume
+cd 23000006
+setval 1
+Element
+string:{%RESUME_GUID%}
+cd ..
+# 24000001 - displayorder
+cd 24000001
+setval 1
+Element
+hex:7:%DISPLAY_ORDER%
+
+# Windows Boot Loader
+cd \Objects\{3572f64b-dbf7-4dc5-b6c4-ce23e1281608}\Elements
+# 11000001 - device Windows
+cd 11000001
+setval 1
+Element
+%DEVICE%
+cd ..
+# 12000002 - path
+cd 12000002
+setval 1
+Element
+string:\Windows\system32\winload.efi
+cd ..
+# 12000004 - product name
+cd 12000004
+setval 1
+Element
+string:%PRODUCT%
+cd ..
+# 12000005 - locale
+cd 12000005
+setval 1
+Element
+string:%LOCALE%
+cd ..
+# 21000001 - recoverysequence device
+cd 21000001
+setval 1
+Element
+%DEVICE%
+cd ..
+# 22000002 - osdevice
+cd 22000002
+setval 1
+Element
+string:\Windows
+cd ..
+# 23000003 - resumeobject
+cd 23000003
+setval 1
+Element
+string:{%RESUME_GUID%}
+
+# Windows Resume Application
+cd \Objects\{7ce1162c-d93d-4e3e-9c59-87ce480a371a}\Elements
+# 11000001
+cd 11000001
+setval 1
+Element
+%DEVICE%
+cd ..
+# 12000002
+cd 12000002
+setval 1
+Element
+string:\Windows\system32\winresume.efi
+cd ..
+# 12000004
+cd 12000004
+setval 1
+Element
+string:Windows Resume Application
+cd ..
+# 12000005
+cd 12000005
+setval 1
+Element
+string:%LOCALE%
+cd ..
+# 21000001
+cd 21000001
+setval 1
+Element
+%DEVICE%
+cd ..
+# 22000002
+cd 22000002
+setval 1
+Element
+string:\hiberfil.sys
+cd ..
+# 23000006
+cd 23000006
+setval 1
+Element
+string:{%LOADER_GUID%}
