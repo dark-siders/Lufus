@@ -135,6 +135,10 @@ void finalize(WindowsImageInfo &info)
   info.isWindows11 = info.isWindows && info.build >= 22000;
   info.needsOnlineAccountBypass = WindowsImage::needsOnlineAccountBypass(info.build);
   info.installImageExceeds4GiB = info.installImageSize > k4GiB;
+  if ((info.hasInstallWim || info.hasInstallEsd) && info.installImagePath.isEmpty()) {
+    info.installImagePath = info.hasInstallWim ? QStringLiteral("sources/install.wim")
+                                               : QStringLiteral("sources/install.esd");
+  }
   info.valid = true;
 
   if (info.isWindows && !info.hasBootWim) {
@@ -163,6 +167,11 @@ void noteSources(WindowsImageInfo &info, const QString &path, quint64 size, bool
     info.hasInstallEsd = true;
     //--- WIM предпочтительнее: если встретится позже, он перезапишет путь ---
     if (!info.hasInstallWim) {
+      info.installImageSize = size;
+      if (info.installImagePath.isEmpty()) {
+        info.installImagePath = QStringLiteral("sources/install.esd");
+      }
+    } else if (info.installImagePath.isEmpty()) {
       info.installImageSize = size;
       info.installImagePath = QStringLiteral("sources/install.esd");
     }

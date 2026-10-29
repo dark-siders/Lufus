@@ -125,11 +125,16 @@ bool BcdBcdboot::build(const Options &options, LogFn log, CancelFn cancelled,
     return false;
   }
 
-  //--- Копируем WIM во временную директорию, чтобы избежать проблем с
+  //--- Копируем WIM/ESD во временную директорию, чтобы избежать проблем с
   //    read-only ISO/монтированием и блокировками ---
   QString wimToUse = options.wimPath;
   if (!options.wimPath.isEmpty() && QFileInfo::exists(options.wimPath)) {
-    const QString wimCopy = tempDir.path() + QStringLiteral("/install.wim");
+    QFileInfo wimInfo(options.wimPath);
+    QString ext = wimInfo.suffix().toLower();
+    if (ext.isEmpty()) {
+      ext = QStringLiteral("wim");
+    }
+    const QString wimCopy = tempDir.path() + QStringLiteral("/install.") + ext;
     QFile::remove(wimCopy);
     if (QFile::copy(options.wimPath, wimCopy)) {
       QFile(wimCopy).setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner |

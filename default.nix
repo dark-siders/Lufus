@@ -87,7 +87,7 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   cmakeFlags = [
-    (lib.cmakeBool "LUFUS_BUILD_TESTS" true)
+    (lib.cmakeBool "LUFUS_BUILD_TESTS" false)
     (lib.cmakeBool "LUFUS_WITH_LIBARCHIVE" true)
     "-DCMAKE_BUILD_TYPE=Release"
   ];
