@@ -23,7 +23,9 @@
     <file>windows/bcd/BCD-NEW</file>
     <file>windows/bcd/BCD-BCD</file>
     <file>windows/bcd/BCD-BCD-FALLBACK</file>
+    <file>windows/bcd/BCD-RUFUS</file>
     <file>windows/bcd/winload.hivex</file>
     <file>windows/bcd/winload-patch.hivex</file>
+    <file>windows/bcd/winload-patch-rufus.hivex</file>
   </qresource>
 </RCC>

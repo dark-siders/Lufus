@@ -1,0 +1,106 @@
+#--- Патч для BCD, сгенерированного Rufus/bcdboot (Windows 10) ---
+# Использует GUID'ы из BCD-RUFUS
+
+# Корневой Description
+cd \Description
+setval 2
+KeyName
+string:BCD00000001
+System
+dword:1
+
+# Windows Boot Manager
+cd \Objects\{9dea862c-5cdd-4e70-acc1-f32b344d4795}\Elements
+cd 11000001
+setval 1
+Element
+%DEVICE_ESP%
+cd ..
+cd 12000002
+setval 1
+Element
+string:\EFI\Microsoft\Boot\bootmgfw.efi
+cd ..
+cd 12000004
+setval 1
+Element
+string:Windows Boot Manager
+cd ..
+cd 12000005
+setval 1
+Element
+string:%LOCALE%
+cd ..
+cd 23000003
+setval 1
+Element
+string:{%LOADER_GUID%}
+cd ..
+cd 23000006
+setval 1
+Element
+string:{%RESUME_GUID%}
+cd ..
+cd 24000001
+setval 1
+Element
+hex:7:%DISPLAY_ORDER%
+
+# Windows Boot Loader
+cd \Objects\{f6839bc7-d455-11f1-a52b-e884a56b72d0}\Elements
+cd 11000001
+setval 1
+Element
+%DEVICE%
+cd ..
+cd 12000002
+setval 1
+Element
+string:\Windows\system32\winload.efi
+cd ..
+cd 12000004
+setval 1
+Element
+string:%PRODUCT%
+cd ..
+cd 12000005
+setval 1
+Element
+string:%LOCALE%
+cd ..
+cd 22000002
+setval 1
+Element
+string:\Windows
+cd ..
+cd 23000003
+setval 1
+Element
+string:{%RESUME_GUID%}
+
+# Windows Resume Application
+cd \Objects\{f6839bc6-d455-11f1-a52b-e884a56b72d0}\Elements
+cd 11000001
+setval 1
+Element
+%DEVICE%
+cd ..
+cd 12000002
+setval 1
+Element
+string:\Windows\system32\winresume.efi
+cd ..
+cd 12000004
+setval 1
+Element
+string:Windows Resume Application
+cd ..
+cd 12000005
+setval 1
+Element
+string:%LOCALE%
+cd ..
+cd 22000002
+setval 1
+Element
+string:\hiberfil.sys

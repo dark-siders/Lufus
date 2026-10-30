@@ -1209,8 +1209,8 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
     bcdOptions.locale = QStringLiteral("en-US");
 
     bcdBuilt = BcdBuilder::build(
-        QStringLiteral(":/windows/bcd/BCD-BCD"),
-        QStringLiteral(":/windows/bcd/winload-patch.hivex"), bcdHive, bcdOptions, emitLog,
+        QStringLiteral(":/windows/bcd/BCD-RUFUS"),
+        QStringLiteral(":/windows/bcd/winload-patch-rufus.hivex"), bcdHive, bcdOptions, emitLog,
         isCancelled, &result.error);
     if (!bcdBuilt) {
       QDir(bcdTempDir).removeRecursively();
