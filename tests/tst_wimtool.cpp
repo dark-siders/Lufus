@@ -133,6 +133,11 @@ QByteArray wimXml(const QString &imageName, const QString &description)
   writer.writeTextElement(QStringLiteral("DIRCOUNT"), QStringLiteral("3"));
   writer.writeTextElement(QStringLiteral("FILECOUNT"), QStringLiteral("2"));
   writer.writeTextElement(QStringLiteral("TOTALBYTES"), QStringLiteral("14"));
+  writer.writeStartElement(QStringLiteral("LANGUAGES"));
+  writer.writeTextElement(QStringLiteral("LANGUAGE"), QStringLiteral("en-US"));
+  writer.writeTextElement(QStringLiteral("LANGUAGE"), QStringLiteral("ru-RU"));
+  writer.writeTextElement(QStringLiteral("DEFAULT_LANGUAGE"), QStringLiteral("en-US"));
+  writer.writeEndElement();
   writer.writeStartElement(QStringLiteral("WINDOWS"));
   writer.writeStartElement(QStringLiteral("VERSION"));
   writer.writeTextElement(QStringLiteral("MAJOR"), QStringLiteral("10"));
@@ -159,6 +164,7 @@ private slots:
   void parsesImageList();
   void parsesRealWorldImageList();
   void parsesEditionIdWithoutDisplayName();
+  void parsesLanguagesWithoutDefault();
   void friendlyEditionNames();
   void rejectsMalformedXml();
   void rejectsForeignXml();
@@ -205,7 +211,36 @@ void TestWimTool::parsesImageList()
   QCOMPARE(info.fileCount, 2ull);
   QCOMPARE(info.totalBytes, 14ull);
   QCOMPARE(info.build, 22631);
+  QCOMPARE(info.defaultLanguage, QStringLiteral("en-US"));
+  QCOMPARE(info.languages, QStringList({QStringLiteral("en-US"), QStringLiteral("ru-RU")}));
   QVERIFY(!info.boot);
+}
+
+void TestWimTool::parsesLanguagesWithoutDefault()
+{
+  //--- DEFAULT_LANGUAGE нет: за язык по умолчанию берём первый из списка ---
+  const QString xml = QStringLiteral(
+      "<?xml version=\"1.0\" encoding=\"UTF-16\"?>"
+      "<WIM>"
+      "<IMAGE INDEX=\"1\">"
+      "<NAME>Windows 11 Pro</NAME>"
+      "<LANGUAGES><LANGUAGE>ru-RU</LANGUAGE><LANGUAGE>en-US</LANGUAGE></LANGUAGES>"
+      "<WINDOWS><VERSION><BUILD>26100</BUILD></VERSION></WINDOWS>"
+      "</IMAGE>"
+      "</WIM>");
+  QString error;
+  const QList<WimImageInfo> images = WimTool::parseImageList(toUtf16Bom(xml), &error);
+  QVERIFY2(error.isEmpty(), qPrintable(error));
+  QCOMPARE(images.size(), 1);
+  QCOMPARE(images.first().defaultLanguage, QStringLiteral("ru-RU"));
+  QCOMPARE(images.first().languages.size(), 2);
+
+  //--- Без блока <LANGUAGES> поля пустые, а не мусорные ---
+  const QList<WimImageInfo> plain = WimTool::parseImageList(
+      toUtf16Bom(QStringLiteral("<WIM><IMAGE INDEX=\"1\"><NAME>X</NAME></IMAGE></WIM>")));
+  QCOMPARE(plain.size(), 1);
+  QVERIFY(plain.first().defaultLanguage.isEmpty());
+  QVERIFY(plain.first().languages.isEmpty());
 }
 
 void TestWimTool::parsesRealWorldImageList()

@@ -737,6 +737,77 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   (ошибки проверок), `lrelease` — 705/705 finished. **На железе не
   проверялось** (модельная фаза).
 
+- **9.38 Windows To Go: три причины пустого синего экрана (2026-11-03).** Отчёт
+  владельца после прогона на железе: загрузка WTG обрывается пустым синим
+  экраном без кода и без «:(» — `winload.efi` падает раньше, чем поднимается UI
+  ошибок. Разбор дал три независимые причины плюс отсутствующие ключи реестра.
+  **(1) osdevice в патче BCD.** `winload.efi` ищет `\Windows\System32\config\SYSTEM`
+  по элементу **`21000001` (osdevice)**, а он в `BCD-RUFUS` указывал на раздел
+  чужой машины: патч `winload-patch-rufus.hivex` правил только `11000001`.
+  В отчёте номера были перепутаны: `22000002` — это **systemroot**, обычная
+  строка `\Windows` (у resume — `\hiberfil.sys`), а не device. Теперь
+  `21000001` получает тот же `%DEVICE%`, что и `11000001`; заодно переписаны
+  все остальные device-элементы шаблона (WBM, resume-объект, Windows Memory
+  Diagnostic `{b2721d73…}`) — ни один не ссылается на чужой носитель.
+  **(2) `commit` в скриптах `hivexsh`.** В `winload-patch-rufus.hivex` и
+  `winload-patch.hivex` не было `commit`/`unload`. По man-странице `hivexsh`
+  даже с ключом `-w` на диск ничего не пишется без `commit`, а его отсутствие
+  не считается ошибкой: скрипт завершается с кодом 0, BCD остаётся шаблонным.
+  Именно поэтому пункт (1) не проявлялся как ошибка — правки просто не доезжали
+  до hive. **(3) Локаль загрузчика.** `bcdboot`-путь жёстко ставил `/l ru-RU`,
+  шаблонный — `en-US`. Новый `WindowsToGoWriter::bootLocaleFor` берёт язык из
+  WIM (`WimTool`: поля `defaultLanguage`/`languages`, разбор
+  `<LANGUAGES>`/`<LANGUAGE>`/`<DEFAULT_LANGUAGE>`, первый язык как fallback) и
+  сверяет с каталогами `Windows\Boot\EFI\<locale>` применённого образа;
+  кандидат обязан быть языковым тегом Windows (`^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})+$`)
+  — имя локали glibc (`ru_RU.UTF-8`) отвергается, `hivexsh string:` пишет
+  только 7-bit ASCII; итоговый fallback — `en-US`. Локаль пишется в журнал
+  строкой «Boot loader locale: %1». **(4) Ключи реестра WTG.** После
+  `wimlib-imagex apply` и монтирования NTFS правится
+  `Windows/System32/config/SYSTEM` через `RegistryHive::applyDwords`:
+  `\ControlSet001\Services\partmgr\Parameters\SanPolicy = 4` и
+  `\ControlSet001\Control\PortableOperatingSystem = 1` (по одному значению за
+  вызов). Без них Windows на внешнем носителе падает с
+  `INACCESSIBLE_BOOT_DEVICE` (0x7B) до OOBE. Шаг fail-closed: нет `reged` или
+  нет hive — запись прерывается понятной ошибкой. **Тесты:** `tst_wimtool` —
+  разбор `<LANGUAGES>` и `parsesLanguagesWithoutDefault` (+1); `tst_wtg` —
+  `bcdRufusPatchWritesOsdevice` (сборка BCD из `BCD-RUFUS`, проверка
+  osdevice/systemroot/locale через `hivexsh` и отсутствия чужих GUID в файле —
+  это же ловит регресс «забыли commit») и `bootLocaleSelection` (+2); всего
+  `ctest` 20/20. **Переводы:** `lupdate` из каталога
+  `src/resources/translations` (`lupdate ../../ -ts lufus_ru.ts`) добавил
+  39 незавершённых строк WTG-модулей, все переведены, `lrelease` — без
+  незавершённых. **Документация:** `docs/plans/windows-to-go.md` (решения по
+  локали и `21000001`, раздел «Ф8. Правки по отчёту о пустом синем экране»),
+  `src/resources/windows/bcd/README` (раздел «Рабочий путь: `BCD-RUFUS` +
+  `winload-patch-rufus.hivex`», требование `commit`, правило osdevice).
+  **На железе не проверялось.**
+
+- **9.39 Windows To Go: ложное «нет SYSTEM hive» — автомонтирование и ntfs3
+  (2026-11-03).** Второй прогон на железе (Windows 10, 4.72 ГБ, USB 2.0) прошёл
+  apply, но упал на проверке hive: `The applied image has no SYSTEM hive at
+  .../Windows/System32/config/SYSTEM`. По логу `devmon` примонтировал
+  `/dev/sda2` **через секунду после `mkfs.ntfs`**
+  (`udisksctl mount -b /dev/sda2 -o noexec,nosuid,nodev,noatime`), и том висел
+  смонтированным все 88 минут, пока `wimlib-imagex` писал в этот же раздел
+  сырым способом. Драйвер в ядре только `ntfs3` (`/proc/filesystems`; `ntfs-3g`
+  есть в PATH воркера, но `mount` без `-t` его не берёт): он копил в памяти
+  пустую метадату, пометил том dirty (`ntfs3(sda2): Mark volume as dirty due to
+  NTFS errors`), а наш следующий `mount` переиспользовал тот же суперблок
+  (ядро кэширует sb по устройству) и показал пустой корень. Данные были целы:
+  `ntfsls -f -p /Windows/System32/config /dev/sda2` показывает `SYSTEM`
+  (9.7 МБ) и `SOFTWARE` (71 МБ). **Правки в `WindowsToGoWriter`:** (1) перед
+  `WimTool::apply` и ещё раз перед собственным `mount` — `MountGuard::unmountAll`
+  (чужое монтирование снимается, при неудаче понятная ошибка); (2) если `SYSTEM`
+  всё равно не виден — один повторный unmount+mount (самолечение) и только
+  потом отказ, а в журнал выводится листинг корня применённого раздела;
+  (3) `clusterSizeFor` теперь возвращает минимум 4 КиБ (`kFormatClusterBytes`),
+  больше — только для 4Kn: раньше для сектора ≤ 1024 отдавался 1024 и
+  `mkfs.ntfs -c 1024`, что вдобавок растянуло apply до 88 минут. Тест
+  `tst_wtg::formatClusterForWtg` обновлён. `ctest` 20/20, переводы — +4 строки
+  (872 сообщения, 0 незавершённых), `lrelease` чистый. Документация:
+  `docs/plans/windows-to-go.md` §Ф9. **На железе после правки не проверялось.**
+
 ## 10. Известные риски и ограничения
 
 1. **BIOS в ISO-режиме.** Linux Live Syslinux — цепной MBR + `syslinux.cfg`,

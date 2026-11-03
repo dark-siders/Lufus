@@ -8,6 +8,7 @@
 #include "core/RawWriter.h"
 #include "core/windows/BcdBcdboot.h"
 #include "core/windows/BcdBuilder.h"
+#include "core/windows/RegistryHive.h"
 #include "core/windows/WimTool.h"
 
 #include <QCoreApplication>
@@ -17,6 +18,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QStorageInfo>
 #include <QTemporaryDir>
@@ -503,14 +505,14 @@ QString WtgLayout::describe() const
 
 quint32 WindowsToGoWriter::clusterSizeFor(const quint32 sectorSize)
 {
-  const quint32 ss = sectorSize == 0 ? 512u : sectorSize;
-  if (ss <= 1024u) {
-    return 1024u;
+  //--- Не меньше 4 КиБ и не меньше логического сектора: 4 КиБ — минимум для
+  //    4Kn и одновременно 76800 кластеров на 300-МиБ ESP (FAT32 требует
+  //    не меньше 65525). Для NTFS это ещё и кластер по умолчанию у mkntfs на
+  //    больших томах: с 1 КиБ wimlib применяет образ в разы медленнее. ---
+  if (sectorSize <= kFormatClusterBytes) {
+    return kFormatClusterBytes;
   }
-  if (ss <= 4096u) {
-    return 4096u;
-  }
-  return ss;
+  return sectorSize;
 }
 
 bool WindowsToGoWriter::fat32HasEnoughClusters(const quint64 partitionBytes,
@@ -518,6 +520,60 @@ bool WindowsToGoWriter::fat32HasEnoughClusters(const quint64 partitionBytes,
 {
   return clusterSize != 0
       && (partitionBytes / clusterSize) >= FilesystemFormatter::kFat32MinClusters;
+}
+
+QString WindowsToGoWriter::bootLocaleFor(const QString &windowsRoot, const WimImageInfo &image)
+{
+  //--- Локаль в BCD — языковой тег Windows (xx-YY), а не имя локали glibc:
+  //    «ru_RU.UTF-8» hivexsh запишет, но winload его не поймёт, а 7-bit
+  //    ASCII дополнительно требует сам `hivexsh string:`. ---
+  static const QRegularExpression localePattern(
+      QStringLiteral("^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})+$"));
+  const auto validLocale = [](const QString &locale) {
+    return !locale.isEmpty() && localePattern.match(locale).hasMatch();
+  };
+
+  QStringList candidates;
+  if (!image.defaultLanguage.isEmpty()) {
+    candidates << image.defaultLanguage;
+  }
+  for (const QString &language : image.languages) {
+    if (!candidates.contains(language, Qt::CaseInsensitive)) {
+      candidates << language;
+    }
+  }
+
+  //--- Каталоги MUI применённого образа: Windows/Boot/EFI/<locale>/ ---
+  QStringList bootLocales;
+  if (!windowsRoot.isEmpty()) {
+    const QDir efiDir(windowsRoot + QStringLiteral("/Windows/Boot/EFI"));
+    if (efiDir.exists()) {
+      bootLocales = efiDir.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    }
+  }
+
+  if (!bootLocales.isEmpty()) {
+    for (const QString &candidate : candidates) {
+      if (!validLocale(candidate)) {
+        continue;
+      }
+      for (const QString &dir : bootLocales) {
+        if (dir.compare(candidate, Qt::CaseInsensitive) == 0) {
+          return candidate;
+        }
+      }
+    }
+  }
+
+  //--- Язык WIM не подтверждён каталогами (или каталогов нет): всё равно
+  //    предпочитаем его «чужому» en-US, иначе тексты загрузчика не совпадут
+  //    с языком установленной системы. ---
+  for (const QString &candidate : candidates) {
+    if (validLocale(candidate)) {
+      return candidate;
+    }
+  }
+  return QStringLiteral("en-US");
 }
 
 WtgLayout WindowsToGoWriter::planLayout(const quint64 diskBytes, const quint64 contentBytes)
@@ -1021,6 +1077,29 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
     return abort();
   }
 
+  //--- devmon/udisks монтируют свежесозданную ФС через секунду после mkfs.
+  //    Пока том смонтирован, wimlib пишет мимо драйвера: ntfs3 копит метадату
+  //    в памяти и помечает том dirty, а наш следующий mount переиспользует тот
+  //    же суперблок и показывает пустой корень. Поэтому перед сырой записью
+  //    снимаем все чужие монтирования, а после — ещё раз, перед своим. ---
+  const auto unmountBeforeRawWrite = [&](const QString &reason) -> QString {
+    const MountGuard::Result unmounted = MountGuard::unmountAll(job.devicePath, emitLog, true);
+    if (!unmounted.ok) {
+      return QCoreApplication::translate(
+                 "lufus::WindowsToGoWriter",
+                 "Cannot %1: the partition is mounted by another program (%2)")
+          .arg(reason, unmounted.error);
+    }
+    return QString();
+  };
+
+  QString autoMountError = unmountBeforeRawWrite(
+      QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                  "apply the Windows image"));
+  if (!autoMountError.isEmpty()) {
+    return fail(autoMountError);
+  }
+
   //--- Apply прямо в NTFS-раздел: смонтированный каталог теряет ACL/junctions ---
   step(36, WriteStage::CopyingFiles,
        QCoreApplication::translate("lufus::WindowsToGoWriter",
@@ -1044,6 +1123,12 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
   }
 
   //--- Монтирование: копируем загрузчик Windows на ESP и собираем BCD ---
+  autoMountError = unmountBeforeRawWrite(
+      QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                  "mount the Windows partition"));
+  if (!autoMountError.isEmpty()) {
+    return fail(autoMountError);
+  }
   step(87, WriteStage::Mounting,
        QCoreApplication::translate("lufus::WindowsToGoWriter",
                                    "Mounting the Windows and EFI partitions..."));
@@ -1071,6 +1156,93 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
                                                           FileSystemKind::Fat32, emitLog);
   if (!mountedEsp.ok) {
     return fail(mountedEsp.error);
+  }
+
+  //--- WTG-ключи реестра. Rufus ставит их обязательно: без SanPolicy=4 диск
+  //    считается внешним, и Windows падает с INACCESSIBLE_BOOT_DEVICE (0x7B)
+  //    ещё до OOBE. SYSTEM hive правится офлайн, на примонтированном NTFS. ---
+  step(88, WriteStage::CopyingFiles,
+       QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                   "Patching the offline registry for Windows To Go..."));
+  if (!RegistryHive::isAvailable()) {
+    return fail(QCoreApplication::translate(
+        "lufus::WindowsToGoWriter",
+        "Cannot apply the Windows To Go registry settings: %1")
+                    .arg(RegistryHive::missingReason()));
+  }
+  const QString systemHivePath =
+      ntfsMount + QStringLiteral("/Windows/System32/config/SYSTEM");
+  if (!QFileInfo(systemHivePath).isFile()) {
+    //--- Страховка от устаревшего суперблока: если том успели смонтировать
+    //    между нашим unmount и mount, ядро переиспользует чужой кэш и корень
+    //    выглядит пустым. Перемонтируем один раз, прежде чем ругаться. ---
+    emitLog(QCoreApplication::translate(
+        "lufus::WindowsToGoWriter",
+        "The SYSTEM hive is not visible after mounting; remounting the partitions..."));
+    const MountGuard::Result unmountedAgain =
+        MountGuard::unmountAll(job.devicePath, emitLog, true);
+    if (!unmountedAgain.ok) {
+      return fail(unmountedAgain.error);
+    }
+    partitionsMounted = false;
+    const MountGuard::Result ntfsAgain = MountGuard::mount(windowsPath, ntfsMount,
+                                                           FileSystemKind::Ntfs, emitLog);
+    if (!ntfsAgain.ok) {
+      return fail(ntfsAgain.error);
+    }
+    partitionsMounted = true;
+    const MountGuard::Result espAgain = MountGuard::mount(espPath, espMount,
+                                                          FileSystemKind::Fat32, emitLog);
+    if (!espAgain.ok) {
+      return fail(espAgain.error);
+    }
+  }
+  if (!QFileInfo(systemHivePath).isFile()) {
+    //--- Диагностика: что реально видно в корне применённого раздела ---
+    emitLog(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                        "Contents of the applied NTFS root:"));
+    const QStringList rootEntries =
+        QDir(ntfsMount).entryList(QDir::AllEntries | QDir::NoDotAndDotDot);
+    for (const QString &entry : rootEntries) {
+      emitLog(QStringLiteral("  %1").arg(entry));
+    }
+    return fail(QCoreApplication::translate(
+        "lufus::WindowsToGoWriter",
+        "The applied image has no SYSTEM hive at %1")
+                    .arg(systemHivePath));
+  }
+  {
+    //--- ControlSet001 — текущий набор для свежераспакованного образа
+    //    (Select\\Current = 1), поэтому офлайн-правка идёт прямо в него. ---
+    const QString prefix = RegistryHive::defaultPrefix();
+    const QString partmgrKey = QStringLiteral("\\ControlSet001\\Services\\partmgr\\Parameters");
+    const QString controlKey = QStringLiteral("\\ControlSet001\\Control");
+
+    QString registryError;
+    if (!RegistryHive::applyDwords(
+            systemHivePath, prefix, partmgrKey,
+            {RegistryDword{QStringLiteral("SanPolicy"), 4}}, isCancelled, &registryError)) {
+      if (isCancelled()) {
+        return abort();
+      }
+      return fail(registryError);
+    }
+    emitLog(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                        "SanPolicy=4 written to the offline registry"));
+
+    registryError.clear();
+    if (!RegistryHive::applyDwords(
+            systemHivePath, prefix, controlKey,
+            {RegistryDword{QStringLiteral("PortableOperatingSystem"), 1}}, isCancelled,
+            &registryError)) {
+      if (isCancelled()) {
+        return abort();
+      }
+      return fail(registryError);
+    }
+    emitLog(QCoreApplication::translate(
+        "lufus::WindowsToGoWriter",
+        "PortableOperatingSystem=1 written to the offline registry"));
   }
 
   //--- Диагностика: что реально записался на NTFS-раздел после apply ---
@@ -1171,6 +1343,12 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
   step(93, WriteStage::Finalising,
        QCoreApplication::translate("lufus::WindowsToGoWriter",
                                    "Building the boot configuration database..."));
+  //--- Локаль загрузчика — из WIM, а не жёсткая: иначе winload не найдёт
+  //    *.mui своего языка и экран ошибки останется пустым. ---
+  const QString bootLocale = bootLocaleFor(ntfsMount, selectedImage);
+  emitLog(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                      "Boot loader locale: %1")
+              .arg(bootLocale));
   bool bcdBuilt = false;
   if (BcdBcdboot::isWineAvailable()) {
     emitLog(QCoreApplication::translate("lufus::WindowsToGoWriter",
@@ -1180,7 +1358,7 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
     bcdbootOptions.imageIndex = job.wimIndex;
     bcdbootOptions.windowsMount = ntfsMount;
     bcdbootOptions.espMount = espMount;
-    bcdbootOptions.locale = QStringLiteral("ru-RU");
+    bcdbootOptions.locale = bootLocale;
     bcdbootOptions.productName = productName;
     bcdBuilt = BcdBcdboot::build(bcdbootOptions, emitLog, isCancelled, &result.error);
     if (!bcdBuilt) {
@@ -1206,7 +1384,7 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
     bcdOptions.espPartitionGuid = espPartition->uniqueGuid;
     bcdOptions.windowsPartitionGuid = windowsPartition->uniqueGuid;
     bcdOptions.productName = productName;
-    bcdOptions.locale = QStringLiteral("en-US");
+    bcdOptions.locale = bootLocale;
 
     bcdBuilt = BcdBuilder::build(
         QStringLiteral(":/windows/bcd/BCD-RUFUS"),

@@ -80,13 +80,13 @@ setval 1
 Element
 string:%LOCALE%
 cd ..
-# 21000001 - recoverysequence device
+# 21000001 - osdevice (device-элемент): по нему winload.efi ищет \Windows
 cd 21000001
 setval 1
 Element
 %DEVICE%
 cd ..
-# 22000002 - osdevice
+# 22000002 - systemroot (строка \Windows, а не device)
 cd 22000002
 setval 1
 Element
@@ -124,14 +124,18 @@ setval 1
 Element
 string:%LOCALE%
 cd ..
-# 21000001
+# 21000001 - osdevice (device-элемент)
 cd 21000001
 setval 1
 Element
 %DEVICE%
 cd ..
-# 22000002
+# 22000002 - путь файла гибернации (строка)
 cd 22000002
 setval 1
 Element
 string:\hiberfil.sys
+
+#--- Без commit hivexsh не пишет изменения на диск, даже с ключом -w ---
+commit
+unload

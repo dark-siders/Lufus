@@ -56,7 +56,7 @@
 | Отмена | `CancelFn` + убийство дочерних процессов, как в ISO/DD/Erase |
 | Зависимости | `hivex` (утилита `hivexsh`): nixpkgs `hivex`, Debian `libhivex-bin` |
 | Имя редакции в BCD | `WimImageInfo::displayName` (при пустом — `displayDescription`) |
-| Язык загрузчика в BCD | `en-US` (элемент `12000005`; язык меню — из ресурсов `bootmgfw.efi`) |
+| Язык загрузчика в BCD | из WIM (`<LANGUAGES>`/`<DEFAULT_LANGUAGE>`), проверка по каталогам `Windows\Boot\EFI\<locale>`, fallback `en-US` |
 | Объект resume | создаётся, как в эталоне BCD-SYS (на чистом WTG `hiberfil.sys` нет — запись не используется) |
 | Минимальный носитель | 32 ГиБ |
 | Запас места | `contentSize + 300 МиБ (ESP) + 512 МиБ` |
@@ -90,7 +90,8 @@ hivexsh -w <hive> -f <script>     # запись в hive, -f — выполни�
 
 Ключевые элементы загрузчика Windows: `11000001` (device), `12000002`
 (`\Windows\system32\winload.efi`), `12000004` (имя), `12000005` (язык),
-`14000006` (display order), `21000001` (device path), `22000002` (`\Windows`),
+`14000006` (display order), `21000001` (**osdevice** — device-элемент того же
+формата, что `11000001`), `22000002` (systemroot — строка `\Windows`),
 `23000003` (resume object), `16000060`, `17000077`, `25000020`, `250000c2`.
 
 ### 3.2 Device-element (элементы `11000001` / `21000001`)
@@ -418,6 +419,92 @@ JSON-ключи режима: канонический `"writeMode": "wtg"`; р�
 - `docs/testing.md`: запись ручного прогона.
 - `AGENTS.md`: журнал реализации.
 
+### Ф8. Правки по отчёту о пустом синем экране — 2026-11-03
+
+Отчёт владельца после прогона на железе: загрузка WTG заканчивается пустым
+синим экраном без кода и без «:(», то есть `winload.efi` падает раньше, чем
+поднимается UI ошибок. Разбор дал три независимые причины.
+
+1. **osdevice в патче BCD.** `winload.efi` ищет `\Windows\System32\config\SYSTEM`
+   по элементу `21000001` (**osdevice**), а он в шаблоне `BCD-RUFUS` указывает на
+   раздел чужой машины. Патч `winload-patch-rufus.hivex` правил только
+   `11000001`, а `21000001` оставлял шаблонным (в отчёте номера были перепутаны:
+   `22000002` — это systemroot, строка `\Windows`, а не device). Теперь
+   `21000001` перезаписывается тем же `%DEVICE%`, что и `11000001`.
+   Заодно переписаны все остальные device-элементы шаблона: resume-объект и
+   Windows Memory Diagnostic — ни один не должен ссылаться на чужой носитель.
+2. **`commit` в скриптах `hivexsh`.** В `winload-patch-rufus.hivex` и
+   `winload-patch.hivex` не было `commit`/`unload`. По man-странице `hivexsh`
+   даже с `-w` на диск ничего не пишется без `commit`: скрипт «отрабатывал» с
+   кодом 0, а BCD оставался шаблонным. Именно поэтому пункт 1 не проявлялся
+   как ошибка — правки просто не доезжали до hive.
+3. **Локаль загрузчика.** `bcdboot`-путь жёстко ставил `/l ru-RU`, шаблонный —
+   `en-US`. Язык берётся из WIM (`<LANGUAGES>`/`<DEFAULT_LANGUAGE>`) и
+   проверяется по каталогам `Windows\Boot\EFI\<locale>` применённого образа
+   (`WindowsToGoWriter::bootLocaleFor`), fallback — `en-US`. Формат — языковой
+   тег Windows (`xx-YY`), не имя локали glibc: `hivexsh string:` пишет только
+   7-bit ASCII.
+4. **Правки реестра WTG.** После `wimlib-imagex apply` и монтирования NTFS
+   правится `Windows\System32\config\SYSTEM` (`RegistryHive::applyDwords`):
+   `\ControlSet001\Services\partmgr\Parameters\SanPolicy = 4` и
+   `\ControlSet001\Control\PortableOperatingSystem = 1`. Без них Windows на
+   внешнем носителе падает с `INACCESSIBLE_BOOT_DEVICE` (0x7B) до OOBE.
+   Нет `reged` — запись прерывается понятной ошибкой (fail-closed).
+
+Тесты: `tst_wimtool` — разбор `<LANGUAGES>` (+1 функция); `tst_wtg` — сборка
+BCD из `BCD-RUFUS` с проверкой osdevice/systemroot/locale и отсутствия чужих
+GUID (+1), выбор локали (+1). Переводы: 39 строк WTG-модулей переведены
+(`lufus_ru.ts`, `lrelease` без незавершённых). На железе не проверялось.
+
+### Ф9. «The applied image has no SYSTEM hive»: автомонтирование и ntfs3 — 2026-11-03
+
+Второй прогон на железе (Windows 10, 4.72 ГБ, USB 2.0) дошёл до конца apply и
+упал на проверке hive:
+
+```
+11:53:29  INFO  Creating NTFS: mkfs.ntfs -Q -f -c 1024 -L Windows /dev/sda2
+11:53:29  INFO  Creating NTFS volume structures. mkntfs completed successfully.
+11:53:29  devmon: udisksctl mount -b /dev/sda2 -o noexec,nosuid,nodev,noatime
+11:53:29  kernel: ntfs3(sda2): Mark volume as dirty due to NTFS errors
+11:53:30  devmon: Mounted /dev/sda2 at /run/media/darkside/Windows
+...
+13:22:02  INFO  Mounted: /dev/sda2 -> /tmp/lufus-wtg-ntfs0-247c8283 (ntfs)
+13:22:02  INFO  The applied image has no SYSTEM hive at .../Windows/System32/config/SYSTEM
+```
+
+Причина не в apply и не в BCD: **`devmon` примонтировал свежесозданный раздел
+через секунду после `mkfs.ntfs`**, и он висел все 88 минут, пока
+`wimlib-imagex` писал в этот же раздел сырым способом. Драйвер в ядре на этом
+хосте один — `ntfs3` (`/proc/filesystems`); `ntfs-3g` в PATH воркера есть, но
+`mount` без `-t` его не использует. Пока том смонтирован, `ntfs3` держит в
+памяти свою (пустую) метадату, помечает том dirty из-за «NTFS errors», а наш
+следующий `mount` переиспользует **тот же суперблок** (ядро кэширует sb по
+устройству) и показывает пустой корень.
+
+Данные при этом записались полностью: `ntfsls -f -p /Windows/System32/config`
+показывает `SYSTEM` (9.7 МБ) и `SOFTWARE` (71 МБ). То есть проверка hive дала
+**ложный отказ**, а том остался с dirty-флагом («Volume is scheduled for check»).
+
+Правки:
+
+1. **Unmount перед сырой записью.** После форматирования разделов и перед
+   `wimlib-imagex apply` вызывается `MountGuard::unmountAll(device, log, true)`
+   с понятной ошибкой, если чужое монтирование снять не удалось. Отдельный
+   unmount — ещё раз перед нашим собственным `mount` (окно между apply и
+   монтированием тоже уязвимо).
+2. **Самолечение перемонтированием.** Если `SYSTEM` всё же не виден после
+   `mount`, разделы снимаются и монтируются заново один раз, и только потом
+   проверка повторяется. Дополнительно в журнал выводится содержимое корня
+   применённого NTFS-раздела — чтобы по логу было видно, пустой он или нет.
+3. **Кластер 4 КиБ.** `WindowsToGoWriter::clusterSizeFor` возвращал 1024 для
+   секторов ≤ 1024 — `mkfs.ntfs -c 1024`. Для NTFS это заведомо мелкий кластер
+   (у `mkntfs` по умолчанию 4096 на таких томах) и одна из причин, почему apply
+   шёл 88 минут. Теперь минимум — `kFormatClusterBytes` (4 КиБ), больше — только
+   если логический сектор больше (4Kn).
+
+Тест `tst_wtg::formatClusterForWtg` обновлён под новый минимум. Сборка чистая,
+`ctest` 20/20.
+
 ---
 
 ## 6. Файлы
@@ -555,7 +642,7 @@ src/resources/translations/lufus_ru.ts (+ .qm)
 | Место | Решение | Почему |
 |---|---|---|
 | `%PRODUCT%` — имя редакции (элемент `12000004` загрузчика) | `WimImageInfo::displayName`, при пустом — `displayDescription` | Не требует разбора SOFTWARE-hive; в WIM лежит то же название («Windows 11 Pro»), что показывает Проводник |
-| `%LOCALE%` — язык загрузчика (элемент `12000005`) | `en-US`, как в эталоне BCD-SYS | Элемент информационный: язык меню загрузчика задаётся ресурсами `bootmgfw.efi`, а не BCD |
+| `%LOCALE%` — язык загрузчика (элемент `12000005`) | язык из WIM (`<LANGUAGES>`/`<DEFAULT_LANGUAGE>`), подтверждённый каталогом `Windows\Boot\EFI\<locale>`; fallback `en-US` | winload грузит `*.mui` именно по этой локали: при несовпадении с языком образа экран ошибки остаётся пустым |
 | Объект Windows Resume Application | оставляем, как в эталоне | На «чистом» WTG `hiberfil.sys` нет — запись просто не используется; лишних пунктов в меню не создаёт |
 | Минимальный носитель | 32 ГиБ | Порог владельца для WTG; меньше — нехватка места под Windows |
 | Запас места | `contentSize + 300 МиБ (ESP) + 512 МиБ` | `contentSize` — суммарный объём файлов образа; запас на метаданные NTFS и разметку |

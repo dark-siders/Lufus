@@ -60,6 +60,8 @@ private slots:
   void buildScriptRejectsNonAscii();
   void productNameValidation();
   void bcdBuildsWithHivex();
+  void bcdRufusPatchWritesOsdevice();
+  void bootLocaleSelection();
   void formatClusterForWtg();
   void fat32EspClusterBudget();
   void planLayoutForLargeDevice();
@@ -284,16 +286,151 @@ void TstWtg::bcdBuildsWithHivex()
   QVERIFY2(output.contains("Windows Memory Diagnostic"), output.constData());
 }
 
+/// Выполняет скрипт hivexsh на hive и возвращает stdout.
+/// Локально в тесте: сборка BCD идёт через тот же бинарь, что и в продукте.
+static QByteArray runHivexsh(const QString &hivePath, const QString &script)
+{
+  QProcess process;
+  process.start(BcdBuilder::executablePath(), {hivePath});
+  if (!process.waitForStarted(5000)) {
+    return QByteArray();
+  }
+  process.write(script.toUtf8());
+  process.closeWriteChannel();
+  if (!process.waitForFinished(15000)) {
+    process.kill();
+    return QByteArray();
+  }
+  return process.readAllStandardOutput();
+}
+
+void TstWtg::bcdRufusPatchWritesOsdevice()
+{
+  //--- Шаблон BCD-RUFUS собран bcdboot на чужой машине: все device-элементы
+  //    указывают на её разделы. Патч обязан переписать их на целевые, иначе
+  //    winload.efi ищет \Windows\System32\config\SYSTEM не там и падает с
+  //    пустым синим экраном ещё до инициализации UI ошибок. ---
+  if (!BcdBuilder::isAvailable()) {
+    QSKIP("hivexsh не установлен: патч BCD-RUFUS не проверяется");
+  }
+
+  BcdBuilder::Options options;
+  options.loaderGuid = QStringLiteral("11111111-2222-3333-4444-555555555555");
+  options.resumeGuid = QStringLiteral("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+  options.diskGuid = guid(QStringLiteral("00112233-4455-6677-8899-aabbccddeeff"));
+  options.espPartitionGuid = guid(QStringLiteral("11112222-3333-4444-5555-666677778888"));
+  options.windowsPartitionGuid = guid(QStringLiteral("9999aaaa-bbbb-cccc-dddd-eeeeffff0000"));
+  options.productName = QStringLiteral("Windows 11 Pro");
+  options.locale = QStringLiteral("ru-RU");
+
+  const QString hivePath = m_temp.filePath(QStringLiteral("BCD-rufus"));
+  QFile::remove(hivePath);
+  QString error;
+  QVERIFY2(BcdBuilder::build(QStringLiteral(":/windows/bcd/BCD-RUFUS"),
+                             QStringLiteral(":/windows/bcd/winload-patch-rufus.hivex"), hivePath,
+                             options, {}, {}, &error),
+           qPrintable(error));
+
+  const QByteArray windowsElement =
+      BcdBuilder::deviceElement(options.windowsPartitionGuid, options.diskGuid);
+  const QByteArray espElement =
+      BcdBuilder::deviceElement(options.espPartitionGuid, options.diskGuid);
+  QVERIFY(!windowsElement.isEmpty());
+  QVERIFY(!espElement.isEmpty());
+
+  //--- GUID объектов берётся из шаблона BCD-RUFUS (как и у bcdboot): %LOADER_GUID%
+  //    подставляется только в ссылки, поэтому объект остаётся шаблонным. ---
+  const QString loaderObject = QStringLiteral("{f6839bc7-d455-11f1-a52b-e884a56b72d0}");
+
+  //--- 21000001 — osdevice загрузчика: должен быть device-элементом целевого
+  //    раздела, а не строкой и не разделом из чужого BCD ---
+  const QByteArray osdevice = runHivexsh(
+      hivePath, QStringLiteral("cd \\Objects\\%1\\Elements\\21000001\nlsval Element\n")
+                    .arg(loaderObject));
+  QVERIFY2(osdevice.contains(windowsElement), osdevice.toHex().constData());
+
+  //--- 22000002 — systemroot, именно строка \Windows ---
+  const QByteArray systemroot = runHivexsh(
+      hivePath, QStringLiteral("cd \\Objects\\%1\\Elements\\22000002\nlsval Element\n")
+                    .arg(loaderObject));
+  QVERIFY2(systemroot.contains("\\Windows"), systemroot.constData());
+
+  //--- 11000001 загрузчика и загрузчика WBM: device целевых разделов ---
+  const QByteArray loaderDevice = runHivexsh(
+      hivePath, QStringLiteral("cd \\Objects\\%1\\Elements\\11000001\nlsval Element\n")
+                    .arg(loaderObject));
+  QVERIFY2(loaderDevice.contains(windowsElement), loaderDevice.toHex().constData());
+
+  const QByteArray managerDevice = runHivexsh(
+      hivePath, QStringLiteral("cd \\Objects\\{9dea862c-5cdd-4e70-acc1-f32b344d4795}"
+                               "\\Elements\\11000001\nlsval Element\n"));
+  QVERIFY2(managerDevice.contains(espElement), managerDevice.toHex().constData());
+
+  //--- Ни один device-элемент не должен остаться от чужого носителя.
+  //    Это же ловит регресс «забыли commit»: без него hivexsh молча ничего
+  //    не пишет, и в файле остаются шаблонные GUID'ы. ---
+  QFile hive(hivePath);
+  QVERIFY(hive.open(QIODevice::ReadOnly));
+  const QByteArray contents = hive.readAll();
+  hive.close();
+  QVERIFY(!contents.contains(guid(QStringLiteral("bc3a85ea-ffd9-744e-95f2-f82c21da1cdd"))));
+  QVERIFY(!contents.contains(guid(QStringLiteral("29203a5a-005a-c243-9529-86fc1e9b3778"))));
+  QVERIFY(!contents.contains(guid(QStringLiteral("d8002233-f2ca-df45-b237-31410cbbc55b"))));
+
+  //--- Локаль загрузчика берётся из настроек, а не из шаблона ---
+  const QByteArray locale = runHivexsh(
+      hivePath, QStringLiteral("cd \\Objects\\%1\\Elements\\12000005\nlsval Element\n")
+                    .arg(loaderObject));
+  QVERIFY2(locale.contains("ru-RU"), locale.constData());
+}
+
+void TstWtg::bootLocaleSelection()
+{
+  QTemporaryDir root;
+  QVERIFY(root.isValid());
+  const QString efi = root.filePath(QStringLiteral("Windows/Boot/EFI"));
+  QVERIFY(QDir().mkpath(efi + QStringLiteral("/en-US")));
+
+  WimImageInfo image;
+  image.defaultLanguage = QStringLiteral("ru-RU");
+  image.languages = {QStringLiteral("ru-RU"), QStringLiteral("en-US")};
+
+  //--- Каталог MUI есть только под второй язык образа — берём его:
+  //    winload грузит ресурсы по этой локали ---
+  QCOMPARE(WindowsToGoWriter::bootLocaleFor(root.path(), image), QStringLiteral("en-US"));
+
+  //--- Появился каталог под основной язык — приоритет у него ---
+  QVERIFY(QDir().mkpath(efi + QStringLiteral("/ru-RU")));
+  QCOMPARE(WindowsToGoWriter::bootLocaleFor(root.path(), image), QStringLiteral("ru-RU"));
+
+  //--- Основной язык не подходит, второй — подходит ---
+  WimImageInfo second;
+  second.defaultLanguage = QStringLiteral("de-DE");
+  second.languages = {QStringLiteral("de-DE"), QStringLiteral("en-US")};
+  QCOMPARE(WindowsToGoWriter::bootLocaleFor(root.path(), second), QStringLiteral("en-US"));
+
+  //--- Не-ASCII локаль hivexsh записать не сможет — откат на en-US ---
+  WimImageInfo nonAscii;
+  nonAscii.defaultLanguage = QStringLiteral("ru_RU.UTF-8");
+  nonAscii.languages = {QStringLiteral("ru_RU.UTF-8")};
+  QCOMPARE(WindowsToGoWriter::bootLocaleFor(root.path(), nonAscii), QStringLiteral("en-US"));
+
+  //--- Пустой образ и отсутствующий каталог: безопасный en-US ---
+  QCOMPARE(WindowsToGoWriter::bootLocaleFor(root.path(), WimImageInfo()), QStringLiteral("en-US"));
+  QCOMPARE(WindowsToGoWriter::bootLocaleFor(QString(), image), QStringLiteral("ru-RU"));
+}
+
 void TstWtg::formatClusterForWtg()
 {
-  //--- Как у Rufus: для сектора <= 1024 берём 1024, иначе 4096/равно сектору.
-  //    Для обычных флешек с 512-байтным сектором лучше 1024, чтобы избежать
-  //    проблем с загрузкой на некоторых прошивках. ---
-  QCOMPARE(WindowsToGoWriter::clusterSizeFor(0), 1024u);
-  QCOMPARE(WindowsToGoWriter::clusterSizeFor(512), 1024u);
-  QCOMPARE(WindowsToGoWriter::clusterSizeFor(1024), 1024u);
+  //--- Кластер не меньше 4 КиБ: 4 КиБ — минимум для 4Kn и 76800 кластеров
+  //    на 300-МиБ ESP (FAT32 требует >= 65525). Для NTFS это ещё и кластер
+  //    по умолчанию у mkntfs: с 1 КиБ wimlib пишет образ в разы медленнее. ---
+  QCOMPARE(WindowsToGoWriter::clusterSizeFor(0), 4096u);
+  QCOMPARE(WindowsToGoWriter::clusterSizeFor(512), 4096u);
+  QCOMPARE(WindowsToGoWriter::clusterSizeFor(1024), 4096u);
   QCOMPARE(WindowsToGoWriter::clusterSizeFor(2048), 4096u);
   QCOMPARE(WindowsToGoWriter::clusterSizeFor(4096), 4096u);
+  QCOMPARE(WindowsToGoWriter::clusterSizeFor(8192), 8192u);
 }
 
 void TstWtg::fat32EspClusterBudget()

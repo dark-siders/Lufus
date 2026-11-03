@@ -68,6 +68,16 @@ setval 1
 Element
 string:%LOCALE%
 cd ..
+# 21000001 - osdevice (device-элемент, не строка). В шаблоне BCD-RUFUS ключ
+# уже есть, но указывает на раздел из чужого BCD: winload.efi ищет
+# \Windows\System32\config\SYSTEM именно по нему. Без перезаписи — пустой
+# синий экран ещё до инициализации UI ошибок.
+cd 21000001
+setval 1
+Element
+%DEVICE%
+cd ..
+# 22000002 - systemroot (строка, а не device)
 cd 22000002
 setval 1
 Element
@@ -104,3 +114,16 @@ cd 22000002
 setval 1
 Element
 string:\hiberfil.sys
+
+# Windows Memory Diagnostic (ссылка WBM 24000010) — memtest.efi лежит на ESP,
+# поэтому его device тоже не должен остаться от чужого носителя
+cd \Objects\{b2721d73-1db4-4c62-bf78-c548a880142d}\Elements
+cd 11000001
+setval 1
+Element
+%DEVICE_ESP%
+
+#--- Без commit hivexsh не пишет изменения на диск, даже с ключом -w:
+#    скрипт «отработает» с кодом 0, а BCD останется шаблонным ---
+commit
+unload

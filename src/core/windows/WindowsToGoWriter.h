@@ -5,6 +5,7 @@
 #include "core/Progress.h"
 #include "core/Types.h"
 #include "core/windows/WindowsImage.h"
+#include "core/windows/WimTool.h"
 
 #include <QByteArray>
 #include <QString>
@@ -92,6 +93,17 @@ public:
   /// и владельца каталога (PKEXEC_UID): непривилегированный процесс не должен
   /// подсунуть root-воркеру произвольный файл. Публичная — для тестов.
   static bool isTrustedStagedWim(const QString &wimPath, quint64 expectedBytes);
+
+  /// Язык загрузчика для элемента BCD 12000005 (и `/l` у bcdboot).
+  ///
+  /// Берётся из WIM (`<LANGUAGES>`), а не жёстко: winload грузит *.mui
+  /// по этой локали, и при несовпадении с языком образа экран ошибки
+  /// остаётся пустым (классический «голубой экран без текста»). Кандидат
+  /// принимается, только если он 7-bit ASCII (ограничение `hivexsh string:`)
+  /// и в применённом образе есть `Windows/Boot/EFI/<locale>`.
+  /// windowsRoot — точка монтирования NTFS-раздела; пустая — проверка
+  /// каталогов пропускается. Публичная — для тестов.
+  static QString bootLocaleFor(const QString &windowsRoot, const WimImageInfo &image);
 
   /// Полный цикл записи. imageInfo — результат WindowsImage::inspectIso.
   static Result run(const WriteJob &job, const WindowsImageInfo &imageInfo,

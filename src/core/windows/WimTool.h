@@ -32,6 +32,12 @@ struct WimImageInfo
   /// лежит в самом WIM, а не в обёртке ISO.
   int build = 0;
 
+  /// Языки образа из блока <LANGUAGES>. Нужны для элемента BCD 12000005:
+  /// winload грузит *.mui именно по этой локали, и при несовпадении экран
+  /// ошибки остаётся пустым. defaultLanguage — предпочтительный вариант.
+  QString defaultLanguage;
+  QStringList languages;
+
   /// Признак загрузочного образа (boot.wim)
   bool boot = false;
 };

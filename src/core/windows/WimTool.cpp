@@ -247,6 +247,25 @@ QList<WimImageInfo> WimTool::parseImageList(const QByteArray &xml, QString *erro
         info.totalBytes = reader.readElementText().toULongLong();
       } else if (field == QLatin1String("FLAGS")) {
         info.boot = reader.readElementText().trimmed().contains(QLatin1String("BOOT"));
+      } else if (field == QLatin1String("LANGUAGES")) {
+        //--- <LANGUAGES><LANGUAGE>en-US</LANGUAGE><DEFAULT_LANGUAGE>en-US</DEFAULT_LANGUAGE>
+        //    Порядок элементов в разных сборках разный, поэтому просто читаем оба. ---
+        while (reader.readNextStartElement()) {
+          const QString langField = reader.name().toString();
+          if (langField == QLatin1String("LANGUAGE")) {
+            const QString language = reader.readElementText().trimmed();
+            if (!language.isEmpty()) {
+              info.languages << language;
+            }
+          } else if (langField == QLatin1String("DEFAULT_LANGUAGE")) {
+            info.defaultLanguage = reader.readElementText().trimmed();
+          } else {
+            reader.skipCurrentElement();
+          }
+        }
+        if (info.defaultLanguage.isEmpty() && !info.languages.isEmpty()) {
+          info.defaultLanguage = info.languages.first();
+        }
       } else if (field == QLatin1String("WINDOWS")) {
         //--- Номер сборки лежит глубже: WINDOWS/VERSION/BUILD, EDITIONID на том же уровне ---
         while (reader.readNextStartElement()) {
