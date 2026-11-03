@@ -808,6 +808,62 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   (872 сообщения, 0 незавершённых), `lrelease` чистый. Документация:
   `docs/plans/windows-to-go.md` §Ф9. **На железе после правки не проверялось.**
 
+- **9.40 Windows To Go: пустой синий экран — висячие ссылки на объекты BCD
+  (2026-11-03).** Главная причина незагрузки — **несовпадение GUID ссылок с
+  GUID объектов** в шаблоне. `WindowsToGoWriter::run` в fallback-ветке ставил
+  `bcdOptions.loaderGuid/resumeGuid = QUuid::createUuid()`, а в `BCD-RUFUS`
+  объекты созданы `bcdboot` и имеют фиксированные GUID: WBM
+  `{9dea862c-…}`, загрузчик `{f6839bc7-d455-11f1-a52b-e884a56b72d0}`, resume
+  `{f6839bc6-d455-11f1-a52b-e884a56b72d0}`. `winload-patch-rufus.hivex`
+  подставляет `%LOADER_GUID%`/`%RESUME_GUID%` **только в ссылки** (WBM
+  `23000003`/`23000006`/`24000001`, загрузчик `23000003`), объекты не создаёт.
+  Со случайными GUID WBM ссылался на несуществующий загрузчик, `bootmgr.efi`
+  не находил его и падал **до** `winload.efi` — пустой синий экран без кода и
+  без «:(». **Правки:** (1) `BcdBuilder::kTemplateLoaderGuid` /
+  `kTemplateResumeGuid` (сверены с `BCD-RUFUS`), fallback использует их вместо
+  `QUuid`; (2) fail-closed: после `hivexsh` `BcdBuilder::build` проверяет
+  `hiveContainsObject()` для обоих GUID и при отсутствии объекта удаляет
+  результат с ошибкой «The boot configuration references a missing BCD object»;
+  (3) тесты: `bcdRufusPatchWritesOsdevice` собирает BCD с константами и
+  дополнительно сверяет ссылки WBM/загрузчика и существование объектов, новый
+  `bcdBuildRejectsDanglingGuid` подтверждает отказ при случайных GUID.
+  **Важно:** `wine` не входит в зависимости пакета, поэтому
+  `BcdBcdboot::isWineAvailable()` на обычной установке ложно и основной путь —
+  именно fallback с `BCD-RUFUS`. Переводы: +3 строки в контексте
+  `lufus::BcdBuilder`, `lrelease` — 876/876 без незавершённых. Сборка чистая,
+  `ctest` 20/20 (26 тестов в `tst_wtg`). Документация:
+  `docs/plans/windows-to-go.md` §Ф10, `src/resources/windows/bcd/README`.
+  **Проверено на реальной флешке** (BCD с ESP после прогона 14:54): WBM
+  `23000003` = `{c15ef05d-…}`, `23000006` = `{443c8791-…}` — оба GUID
+  отсутствуют в `\Objects` (объекты `{f6839bc7-…}` и `{f6839bc6-…}` на месте),
+  device-элементы `11000001`/`21000001` и ключи реестра `SanPolicy=4` /
+  `PortableOperatingSystem=1` корректны. BCD на носителе пропатчен вручную
+  (ссылки + `24000001`), бэкап — `EFI/Microsoft/Boot/BCD.bak`; загрузка
+  проверяется владельцем. **На железе (загрузка) ещё не проверялось.**
+
+- **9.41 Windows To Go: devmon/ntfs3 монтирует раздел во время apply — ro-резерв
+  и force (2026-11-03).** Прогон 16:04–17:10 (Windows 10, 4.72 ГБ, USB 2.0,
+  кластер 4 КиБ) прошёл разметку, форматирование (`mkfs.ntfs -Q -f -c 4096`,
+  `mkfs.vfat -F 32 -s 8`) и apply (65 мин), но упал на монтировании:
+  `ntfs3(sda2): volume is dirty and "force" flag is not set!` →
+  `mount: … wrong fs type, bad option, bad superblock on /dev/sda2`. Причина:
+  `devmon` (udisks2) монтирует `/dev/sda2` через секунду после `mkfs.ntfs` и
+  держит том **rw** всё время сырой записи `wimlib-imagex`; ntfs3 копит
+  метадату в памяти и помечает том dirty. Прежний `unmountAll` перед apply
+  оставлял окно в секунды, и devmon успевал смонтировать раздел заново.
+  **Правки:** (1) `MountGuard::Access {ReadWrite, ReadOnly}` + параметр `force`
+  у `MountGuard::mount` (ro → `-o ro`, force добавляется только для NTFS);
+  (2) `WindowsToGoWriter::run` создаёт каталоги монтирования **до** apply и
+  сразу после `unmountAll` бронирует оба раздела **ro** (цикл до 6 попыток:
+  `unmountAll` + 300 мс): udisks не монтирует уже смонтированное устройство, а
+  ro ничего не пишет — том остаётся чистым; после apply резерв снимается и
+  разделы монтируются rw; (3) rw-монтирование NTFS идёт с `force` (и в
+  самолечении «SYSTEM hive is not visible»), чтобы dirty-том всё же открылся.
+  Новые строки перевода («Reserving the Windows and EFI partitions...»,
+  «Cannot reserve the partitions…») — `lrelease` 878/878 без незавершённых.
+  Сборка чистая, `ctest` 20/20. Документация:
+  `docs/plans/windows-to-go.md` §Ф11. **На железе не проверялось.**
+
 ## 10. Известные риски и ограничения
 
 1. **BIOS в ISO-режиме.** Linux Live Syslinux — цепной MBR + `syslinux.cfg`,

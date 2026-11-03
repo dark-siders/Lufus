@@ -61,6 +61,7 @@ private slots:
   void productNameValidation();
   void bcdBuildsWithHivex();
   void bcdRufusPatchWritesOsdevice();
+  void bcdBuildRejectsDanglingGuid();
   void bootLocaleSelection();
   void formatClusterForWtg();
   void fat32EspClusterBudget();
@@ -315,8 +316,10 @@ void TstWtg::bcdRufusPatchWritesOsdevice()
   }
 
   BcdBuilder::Options options;
-  options.loaderGuid = QStringLiteral("11111111-2222-3333-4444-555555555555");
-  options.resumeGuid = QStringLiteral("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+  //--- GUID объектов — из шаблона BCD-RUFUS: скрипт патча переписывает только
+  //    ссылки, поэтому случайные GUID оставили бы WBM без загрузчика. ---
+  options.loaderGuid = QString::fromLatin1(BcdBuilder::kTemplateLoaderGuid);
+  options.resumeGuid = QString::fromLatin1(BcdBuilder::kTemplateResumeGuid);
   options.diskGuid = guid(QStringLiteral("00112233-4455-6677-8899-aabbccddeeff"));
   options.espPartitionGuid = guid(QStringLiteral("11112222-3333-4444-5555-666677778888"));
   options.windowsPartitionGuid = guid(QStringLiteral("9999aaaa-bbbb-cccc-dddd-eeeeffff0000"));
@@ -366,6 +369,33 @@ void TstWtg::bcdRufusPatchWritesOsdevice()
                                "\\Elements\\11000001\nlsval Element\n"));
   QVERIFY2(managerDevice.contains(espElement), managerDevice.toHex().constData());
 
+  //--- Ссылки WBM и загрузчика обязаны указывать на существующие объекты:
+  //    висячая ссылка = bootmgr не находит загрузчик и падает до winload
+  //    (пустой синий экран без кода). Случайные GUID это ломали. ---
+  const QString templateLoader =
+      QStringLiteral("{f6839bc7-d455-11f1-a52b-e884a56b72d0}");
+  const QString templateResume =
+      QStringLiteral("{f6839bc6-d455-11f1-a52b-e884a56b72d0}");
+  const QByteArray managerDefault = runHivexsh(
+      hivePath, QStringLiteral("cd \\Objects\\{9dea862c-5cdd-4e70-acc1-f32b344d4795}"
+                               "\\Elements\\23000003\nlsval Element\n"));
+  QVERIFY2(managerDefault.contains(templateLoader.toUtf8()), managerDefault.constData());
+  const QByteArray managerResume = runHivexsh(
+      hivePath, QStringLiteral("cd \\Objects\\{9dea862c-5cdd-4e70-acc1-f32b344d4795}"
+                               "\\Elements\\23000006\nlsval Element\n"));
+  QVERIFY2(managerResume.contains(templateResume.toUtf8()), managerResume.constData());
+  const QByteArray loaderResume = runHivexsh(
+      hivePath, QStringLiteral("cd \\Objects\\%1\\Elements\\23000003\nlsval Element\n")
+                    .arg(loaderObject));
+  QVERIFY2(loaderResume.contains(templateResume.toUtf8()), loaderResume.constData());
+  QString objectError;
+  QVERIFY2(BcdBuilder::hiveContainsObject(
+               hivePath, QString::fromLatin1(BcdBuilder::kTemplateLoaderGuid), &objectError),
+           qPrintable(objectError));
+  QVERIFY2(BcdBuilder::hiveContainsObject(
+               hivePath, QString::fromLatin1(BcdBuilder::kTemplateResumeGuid), &objectError),
+           qPrintable(objectError));
+
   //--- Ни один device-элемент не должен остаться от чужого носителя.
   //    Это же ловит регресс «забыли commit»: без него hivexsh молча ничего
   //    не пишет, и в файле остаются шаблонные GUID'ы. ---
@@ -382,6 +412,35 @@ void TstWtg::bcdRufusPatchWritesOsdevice()
       hivePath, QStringLiteral("cd \\Objects\\%1\\Elements\\12000005\nlsval Element\n")
                     .arg(loaderObject));
   QVERIFY2(locale.contains("ru-RU"), locale.constData());
+}
+
+void TstWtg::bcdBuildRejectsDanglingGuid()
+{
+  //--- Регресс: в шаблоне BCD-RUFUS объекты загрузчика и resume имеют
+  //    фиксированные GUID, а скрипт патча переписывает только ссылки. Если
+  //    подставить случайные GUID, WBM сошлётся на несуществующие объекты и
+  //    bootmgr.efi упадёт до winload.efi. Сборка обязана это отклонить, а не
+  //    отдать заведомо незагружаемый BCD. ---
+  if (!BcdBuilder::isAvailable()) {
+    QSKIP("hivexsh не установлен: проверка висячих ссылок не выполняется");
+  }
+
+  BcdBuilder::Options options;
+  options.loaderGuid = QStringLiteral("11111111-2222-3333-4444-555555555555");
+  options.resumeGuid = QStringLiteral("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+  options.diskGuid = guid(QStringLiteral("00112233-4455-6677-8899-aabbccddeeff"));
+  options.espPartitionGuid = guid(QStringLiteral("11112222-3333-4444-5555-666677778888"));
+  options.windowsPartitionGuid = guid(QStringLiteral("9999aaaa-bbbb-cccc-dddd-eeeeffff0000"));
+  options.productName = QStringLiteral("Windows 11 Pro");
+
+  const QString hivePath = m_temp.filePath(QStringLiteral("BCD-dangling"));
+  QFile::remove(hivePath);
+  QString error;
+  QVERIFY(!BcdBuilder::build(QStringLiteral(":/windows/bcd/BCD-RUFUS"),
+                             QStringLiteral(":/windows/bcd/winload-patch-rufus.hivex"), hivePath,
+                             options, {}, {}, &error));
+  QVERIFY2(error.contains(QStringLiteral("missing")), qPrintable(error));
+  QVERIFY(!QFileInfo::exists(hivePath));
 }
 
 void TstWtg::bootLocaleSelection()

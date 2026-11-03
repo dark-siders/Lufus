@@ -24,7 +24,6 @@
 #include <QTemporaryDir>
 #include <QThread>
 #include <QtGlobal>
-#include <QUuid>
 
 #include <cerrno>
 #include <cstring>
@@ -1081,7 +1080,9 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
   //    Пока том смонтирован, wimlib пишет мимо драйвера: ntfs3 копит метадату
   //    в памяти и помечает том dirty, а наш следующий mount переиспользует тот
   //    же суперблок и показывает пустой корень. Поэтому перед сырой записью
-  //    снимаем все чужие монтирования, а после — ещё раз, перед своим. ---
+  //    снимаем все чужие монтирования и сразу бронируем разделы под себя
+  //    read-only: уже смонтированное устройство udisks не трогает, а ro-режим
+  //    ничего не пишет — том остаётся чистым. ---
   const auto unmountBeforeRawWrite = [&](const QString &reason) -> QString {
     const MountGuard::Result unmounted = MountGuard::unmountAll(job.devicePath, emitLog, true);
     if (!unmounted.ok) {
@@ -1096,6 +1097,55 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
   QString autoMountError = unmountBeforeRawWrite(
       QCoreApplication::translate("lufus::WindowsToGoWriter",
                                   "apply the Windows image"));
+  if (!autoMountError.isEmpty()) {
+    return fail(autoMountError);
+  }
+
+  QString mountError;
+  const QString ntfsMount = MountGuard::createTempDir(QStringLiteral("lufus-wtg-ntfs"),
+                                                      &mountError);
+  if (ntfsMount.isEmpty()) {
+    return fail(mountError);
+  }
+  mountPoints << ntfsMount;
+  const QString espMount = MountGuard::createTempDir(QStringLiteral("lufus-wtg-esp"),
+                                                     &mountError);
+  if (espMount.isEmpty()) {
+    return fail(mountError);
+  }
+  mountPoints << espMount;
+
+  step(33, WriteStage::Mounting,
+       QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                   "Reserving the Windows and EFI partitions..."));
+  const auto reservePartitions = [&]() -> QString {
+    //--- Повторяем, потому что между unmount и mount чужой демон успевает
+    //    смонтировать раздел заново: mount тогда падает, и цикл снимает
+    //    чужое монтирование ещё раз. ---
+    for (int attempt = 0; attempt < 6; ++attempt) {
+      const MountGuard::Result ntfs = MountGuard::mount(
+          windowsPath, ntfsMount, FileSystemKind::Ntfs, emitLog,
+          MountGuard::Access::ReadOnly);
+      if (ntfs.ok) {
+        partitionsMounted = true;
+        const MountGuard::Result esp = MountGuard::mount(
+            espPath, espMount, FileSystemKind::Fat32, emitLog,
+            MountGuard::Access::ReadOnly);
+        if (esp.ok) {
+          return QString();
+        }
+      }
+      const MountGuard::Result unmounted = MountGuard::unmountAll(job.devicePath, emitLog, true);
+      if (!unmounted.ok) {
+        return unmounted.error;
+      }
+      QThread::msleep(300);
+    }
+    return QCoreApplication::translate(
+        "lufus::WindowsToGoWriter",
+        "Cannot reserve the partitions: the device is mounted by another program");
+  };
+  autoMountError = reservePartitions();
   if (!autoMountError.isEmpty()) {
     return fail(autoMountError);
   }
@@ -1132,22 +1182,11 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
   step(87, WriteStage::Mounting,
        QCoreApplication::translate("lufus::WindowsToGoWriter",
                                    "Mounting the Windows and EFI partitions..."));
-  QString mountError;
-  const QString ntfsMount = MountGuard::createTempDir(QStringLiteral("lufus-wtg-ntfs"),
-                                                      &mountError);
-  if (ntfsMount.isEmpty()) {
-    return fail(mountError);
-  }
-  mountPoints << ntfsMount;
-  const QString espMount = MountGuard::createTempDir(QStringLiteral("lufus-wtg-esp"),
-                                                     &mountError);
-  if (espMount.isEmpty()) {
-    return fail(mountError);
-  }
-  mountPoints << espMount;
-
-  const MountGuard::Result mountedNtfs = MountGuard::mount(windowsPath, ntfsMount,
-                                                           FileSystemKind::Ntfs, emitLog);
+  //--- NTFS монтируем с force: если том всё же успел получить флаг dirty
+  //    (сырая запись мимо драйвера), ntfs3 без него отказывается монтировать. ---
+  const MountGuard::Result mountedNtfs = MountGuard::mount(
+      windowsPath, ntfsMount, FileSystemKind::Ntfs, emitLog,
+      MountGuard::Access::ReadWrite, true);
   if (!mountedNtfs.ok) {
     return fail(mountedNtfs.error);
   }
@@ -1185,8 +1224,9 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
       return fail(unmountedAgain.error);
     }
     partitionsMounted = false;
-    const MountGuard::Result ntfsAgain = MountGuard::mount(windowsPath, ntfsMount,
-                                                           FileSystemKind::Ntfs, emitLog);
+    const MountGuard::Result ntfsAgain = MountGuard::mount(
+        windowsPath, ntfsMount, FileSystemKind::Ntfs, emitLog,
+        MountGuard::Access::ReadWrite, true);
     if (!ntfsAgain.ok) {
       return fail(ntfsAgain.error);
     }
@@ -1378,8 +1418,12 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
     }
     const QString bcdHive = bcdTempDir + QStringLiteral("/BCD");
     BcdBuilder::Options bcdOptions;
-    bcdOptions.loaderGuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    bcdOptions.resumeGuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    //--- GUID объектов загрузчика и resume фиксированы в шаблоне BCD-RUFUS, а
+    //    скрипт патча перезаписывает только ссылки на них. Случайный GUID даёт
+    //    висячие ссылки: bootmgr.efi не находит загрузчик и падает до
+    //    winload.efi — пустой синий экран без кода и без «:(». ---
+    bcdOptions.loaderGuid = QString::fromLatin1(BcdBuilder::kTemplateLoaderGuid);
+    bcdOptions.resumeGuid = QString::fromLatin1(BcdBuilder::kTemplateResumeGuid);
     bcdOptions.diskGuid = layout.diskGuid;
     bcdOptions.espPartitionGuid = espPartition->uniqueGuid;
     bcdOptions.windowsPartitionGuid = windowsPartition->uniqueGuid;

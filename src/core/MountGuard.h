@@ -17,6 +17,14 @@ public:
 
   using LogFn = std::function<void(const QString &line)>;
 
+  /// Режим доступа к монтируемой ФС. ReadOnly нужен, чтобы «забронировать»
+  /// раздел под себя: udisks/devmon не монтируют уже смонтированное устройство,
+  /// а ro-монтирование ничего не пишет в ФС.
+  enum class Access {
+    ReadWrite,
+    ReadOnly,
+  };
+
   /// Точки монтирования, занятые разделом носителя или самим носителем
   static QStringList busyMountPoints(const QString &devicePath,
                                      const QString &procMountInfoPath = QString());
@@ -27,11 +35,16 @@ public:
   /// Размонтировать одну точку монтирования
   static Result unmount(const QString &mountPoint, bool lazy = false, const LogFn &log = {});
 
-  /// Монтирование раздела в каталог с правами пользователя
+  /// Монтирование раздела в каталог с правами пользователя.
+  /// force — только для NTFS: ntfs3 отказывается монтировать том с флагом
+  /// dirty (например, после сырой записи в раздел), и без `force` mount падает
+  /// с «volume is dirty and "force" flag is not set».
   static Result mount(const QString &devicePath,
                       const QString &mountPoint,
                       FileSystemKind kind,
-                      const LogFn &log = {});
+                      const LogFn &log = {},
+                      Access access = Access::ReadWrite,
+                      bool force = false);
 
   /// Проверка, что носитель свободен: ничего не смонтировано
   static Result verifyUnmounted(const QString &devicePath);

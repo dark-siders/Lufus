@@ -92,6 +92,43 @@ QString BcdBuilder::missingReason()
       "hivexsh not found: Windows To Go boot configuration is unavailable");
 }
 
+bool BcdBuilder::hiveContainsObject(const QString &hivePath, const QString &guid, QString *error)
+{
+  const QString program = executablePath();
+  if (program.isEmpty()) {
+    return assign(error, missingReason());
+  }
+  const QString objectGuid = normalizeGuid(guid);
+  if (objectGuid.isEmpty()) {
+    return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
+                                                     "Invalid BCD object GUID: %1")
+                            .arg(guid));
+  }
+
+  QProcess process;
+  process.start(program, {hivePath});
+  if (!process.waitForStarted(kStartTimeoutMs)) {
+    return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
+                                                     "Failed to launch hivexsh: %1")
+                            .arg(process.errorString()));
+  }
+  process.write(QStringLiteral("cd \\Objects\\{%1}\n").arg(objectGuid).toUtf8());
+  process.closeWriteChannel();
+  if (!process.waitForFinished(kRunTimeoutMs)) {
+    process.kill();
+    process.waitForFinished(2000);
+    return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
+                                                     "hivexsh did not finish in time"));
+  }
+  if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+    return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
+                                                     "BCD object {%1} is missing")
+                            .arg(objectGuid));
+  }
+  setError(error, QString());
+  return true;
+}
+
 QString BcdBuilder::normalizeGuid(const QString &guid)
 {
   const QUuid uuid(guid);
@@ -348,6 +385,22 @@ bool BcdBuilder::build(const QString &templateHivePath, const QString &scriptTem
     return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
                                                      "hivexsh did not produce a BCD hive: %1")
                             .arg(outputHivePath));
+  }
+
+  //--- Ссылки в BCD — это GUID объектов: WBM ищет загрузчик и resume именно
+  //    по ним. Скрипт подставляет %LOADER_GUID%/%RESUME_GUID% только в ссылки,
+  //    а объекты лежат в шаблоне, поэтому случайный GUID даёт висячую ссылку:
+  //    bootmgr.efi не находит объект и падает до winload.efi — пустой синий
+  //    экран без кода. Проверяем, что оба объекта реально есть в hive. ---
+  for (const QString &guid : {options.loaderGuid, options.resumeGuid}) {
+    QString objectError;
+    if (!hiveContainsObject(outputHivePath, guid, &objectError)) {
+      QFile::remove(outputHivePath);
+      return assign(error, QCoreApplication::translate(
+                               "lufus::BcdBuilder",
+                               "The boot configuration references a missing BCD object: %1")
+                              .arg(objectError));
+    }
   }
 
   if (log) {

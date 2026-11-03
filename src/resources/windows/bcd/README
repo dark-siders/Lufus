@@ -72,6 +72,14 @@ GUID объектов в этом шаблоне фиксированы (`{9dea8
 Memory Diagnostic), поэтому `%LOADER_GUID%`/`%RESUME_GUID%` подставляются
 только в ссылки между объектами.
 
+**Следствие:** `BcdBuilder::Options::loaderGuid` и `resumeGuid` для этого
+шаблона обязаны быть равны `BcdBuilder::kTemplateLoaderGuid` и
+`kTemplateResumeGuid` (`f6839bc7-…` / `f6839bc6-…`). Случайный `QUuid` даёт
+висячие ссылки: `bootmgr.efi` не находит объект и падает **до** `winload.efi`
+— пустой синий экран без кода и без «:(». После сборки `BcdBuilder` проверяет,
+что оба объекта реально есть в hive, и иначе удаляет результат с ошибкой
+«references a missing BCD object» (fail-closed).
+
 Патч обязан переписать **все** device-элементы: `11000001` и `21000001`
 (osdevice) загрузчика, `11000001` WBM и Memory Diagnostic (ESP), `11000001`
 resume-объекта. Иначе `winload.efi` ищет `\Windows\System32\config\SYSTEM`

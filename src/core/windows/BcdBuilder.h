@@ -20,8 +20,11 @@ namespace lufus {
 class BcdBuilder {
 public:
   struct Options {
-    QString loaderGuid;              ///< GUID загрузчика Windows (без скобок)
-    QString resumeGuid;              ///< GUID объекта resume (без скобок)
+    /// GUID загрузчика Windows (без скобок). Для `BCD-RUFUS` обязан совпадать
+    /// с `kTemplateLoaderGuid`: скрипт подставляет его только в ссылки.
+    QString loaderGuid;
+    /// GUID объекта resume (без скобок). Для `BCD-RUFUS` — `kTemplateResumeGuid`.
+    QString resumeGuid;
     QByteArray diskGuid;             ///< GUID диска в порядке GPT (mixed-endian, 16 байт)
     QByteArray espPartitionGuid;     ///< GUID раздела ESP в порядке GPT
     QByteArray windowsPartitionGuid; ///< GUID раздела Windows в порядке GPT
@@ -31,6 +34,22 @@ public:
 
   using LogFn = std::function<void(const QString &line)>;
   using CancelFn = std::function<bool()>;
+
+  /// GUID объектов загрузчика Windows и resume в шаблоне `BCD-RUFUS`.
+  ///
+  /// Скрипт `winload-patch-rufus.hivex` подставляет `%LOADER_GUID%` и
+  /// `%RESUME_GUID%` **только в ссылки** (WBM `23000003`/`23000006`/`24000001`
+  /// и загрузчик `23000003`), а сами объекты берутся из шаблона. Любое другое
+  /// значение даёт висячие ссылки: `bootmgr.efi` не находит объект и падает до
+  /// `winload.efi` — пустой синий экран без кода и без «:(». Значения сверены
+  /// с `src/resources/windows/bcd/BCD-RUFUS`.
+  static constexpr const char *kTemplateLoaderGuid = "f6839bc7-d455-11f1-a52b-e884a56b72d0";
+  static constexpr const char *kTemplateResumeGuid = "f6839bc6-d455-11f1-a52b-e884a56b72d0";
+
+  /// Есть ли объект `\Objects\{guid}` в готовом hive. Нужна для проверки
+  /// висячих ссылок: ссылка на несуществующий объект валит загрузку.
+  static bool hiveContainsObject(const QString &hivePath, const QString &guid,
+                                 QString *error = nullptr);
 
   /// Утилита hivexsh найдена в PATH
   static bool isAvailable();

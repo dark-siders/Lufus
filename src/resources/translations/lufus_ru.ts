@@ -1000,6 +1000,18 @@
         <source>BCD built (%1 bytes)</source>
         <translation>BCD собран (%1 байт)</translation>
     </message>
+    <message>
+        <source>Invalid BCD object GUID: %1</source>
+        <translation>Некорректный GUID объекта BCD: %1</translation>
+    </message>
+    <message>
+        <source>BCD object {%1} is missing</source>
+        <translation>Объект BCD {%1} отсутствует</translation>
+    </message>
+    <message>
+        <source>The boot configuration references a missing BCD object: %1</source>
+        <translation>Конфигурация загрузки ссылается на отсутствующий объект BCD: %1</translation>
+    </message>
 </context>
 <context>
     <name>lufus::BlockCheckDialog</name>
@@ -4482,6 +4494,14 @@ The device may be left in an unusable state.</source>
         <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1104"/>
         <source>Mounting the Windows and EFI partitions...</source>
         <translation>Монтирование разделов Windows и EFI...</translation>
+    </message>
+    <message>
+        <source>Reserving the Windows and EFI partitions...</source>
+        <translation>Резервирование разделов Windows и EFI...</translation>
+    </message>
+    <message>
+        <source>Cannot reserve the partitions: the device is mounted by another program</source>
+        <translation>Не удалось зарезервировать разделы: носитель смонтирован другой программой</translation>
     </message>
     <message>
         <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1136"/>

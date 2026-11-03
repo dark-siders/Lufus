@@ -150,7 +150,9 @@ MountGuard::Result MountGuard::unmountAll(const QString &devicePath, const LogFn
 MountGuard::Result MountGuard::mount(const QString &devicePath,
                                     const QString &mountPoint,
                                     FileSystemKind kind,
-                                    const LogFn &log)
+                                    const LogFn &log,
+                                    Access access,
+                                    bool force)
 {
   Result result;
 
@@ -163,7 +165,7 @@ MountGuard::Result MountGuard::mount(const QString &devicePath,
   }
 
   QStringList arguments{QStringLiteral("-o")};
-  QStringList options{QStringLiteral("rw")};
+  QStringList options{access == Access::ReadOnly ? QStringLiteral("ro") : QStringLiteral("rw")};
   if (kind == FileSystemKind::Ntfs || kind == FileSystemKind::Exfat) {
     options << QStringLiteral("uid=0") << QStringLiteral("gid=0");
   }
@@ -171,6 +173,11 @@ MountGuard::Result MountGuard::mount(const QString &devicePath,
   //    Для ext4 оставляем только rw (доступ всё равно root-only на время записи). ---
   if (kind != FileSystemKind::Ext4) {
     options << QStringLiteral("umask=0077");   // ФС должна остаться доступна только root
+  }
+  //--- ntfs3 помечает том dirty после сырой записи мимо драйвера и потом
+  //    отказывается монтировать его без force. ---
+  if (kind == FileSystemKind::Ntfs && force) {
+    options << QStringLiteral("force");
   }
   arguments << options.join(QLatin1Char(',')) << devicePath << mountPoint;
 

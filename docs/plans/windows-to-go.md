@@ -505,6 +505,96 @@ GUID (+1), выбор локали (+1). Переводы: 39 строк WTG-м�
 Тест `tst_wtg::formatClusterForWtg` обновлён под новый минимум. Сборка чистая,
 `ctest` 20/20.
 
+### Ф10. Пустой синий экран: висячие ссылки на объекты BCD — 2026-11-03
+
+Главная причина незагрузки WTG — не device-элементы, а **несовпадение GUID
+ссылок с GUID объектов** в шаблоне.
+
+`WindowsToGoWriter::run` в fallback-ветке генерировал случайные GUID:
+
+```cpp
+bcdOptions.loaderGuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
+bcdOptions.resumeGuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
+```
+
+Но в `BCD-RUFUS` объекты уже созданы `bcdboot`, и у них фиксированные GUID:
+
+| Объект | GUID в шаблоне |
+|---|---|
+| Windows Boot Manager | `{9dea862c-5cdd-4e70-acc1-f32b344d4795}` |
+| Windows Boot Loader | `{f6839bc7-d455-11f1-a52b-e884a56b72d0}` |
+| Windows Resume Application | `{f6839bc6-d455-11f1-a52b-e884a56b72d0}` |
+
+`winload-patch-rufus.hivex` подставляет `%LOADER_GUID%`/`%RESUME_GUID%`
+**только в ссылки**: WBM `23000003` (default), `23000006` (resume),
+`24000001` (displayorder) и загрузчик `23000003` (resumeobject). Сами объекты
+скрипт не создаёт и не переименовывает. Со случайными GUID WBM ссылался на
+несуществующий загрузчик, `bootmgr.efi` не находил его и падал **до**
+`winload.efi` — отсюда пустой синий экран без кода и без «:(».
+
+Правки:
+
+1. **Константы шаблона.** `BcdBuilder::kTemplateLoaderGuid` /
+   `kTemplateResumeGuid` (`f6839bc7-…` / `f6839bc6-…`), fallback-ветка
+   использует их вместо `QUuid::createUuid()`. Значения сверены с
+   `src/resources/windows/bcd/BCD-RUFUS`.
+2. **Fail-closed проверка.** После `hivexsh` `BcdBuilder::build` проверяет
+   `hiveContainsObject()` для обоих GUID и при отсутствии объекта удаляет
+   результат с ошибкой «The boot configuration references a missing BCD object».
+   Это ловит и будущее расхождение констант с шаблоном.
+3. **Тесты.** `tst_wtg::bcdRufusPatchWritesOsdevice` теперь собирает BCD с
+   константами шаблона и дополнительно проверяет ссылки WBM/загрузчика и
+   существование объектов; новый `bcdBuildRejectsDanglingGuid` подтверждает,
+   что сборка со случайными GUID отклоняется.
+
+Замечание по пути `bcdboot`: `wine` не входит в зависимости пакета
+(`default.nix`/`flake.nix`), поэтому `BcdBcdboot::isWineAvailable()` на обычной
+установке ложно, и **основной путь записи — именно fallback** с
+`BCD-RUFUS`. Ошибки в нём видны только на железе, поэтому проверка ссылок
+обязательна.
+
+Сборка чистая, `ctest` 20/20, `lrelease` — 876/876 без незавершённых.
+
+### Ф11. devmon/ntfs3 монтирует раздел во время apply — ro-резерв и force — 2026-11-03
+
+Прогон 16:04–17:10 (Windows 10, 4.72 ГБ, USB 2.0, кластер 4 КиБ) прошёл
+разметку, форматирование (`mkfs.ntfs -Q -f -c 4096`, `mkfs.vfat -F 32 -s 8`) и
+apply (65 мин), но упал на монтировании:
+
+```
+ntfs3(sda2): volume is dirty and "force" flag is not set!
+mount: /tmp/lufus-wtg-ntfs0-…: wrong fs type, bad option, bad superblock on /dev/sda2
+```
+
+Причина — та же, что в Ф9, но теперь видно её целиком: `devmon` (udisks2)
+монтирует `/dev/sda2` через секунду после `mkfs.ntfs` и держит том **rw** всё
+время сырой записи `wimlib-imagex`. ntfs3 копит метадату в памяти, помечает
+том dirty, и следующий `mount` отказывается его открывать.
+
+Прежняя правка (Ф9) снимала чужие монтирования **до** apply, но между
+`unmountAll` и стартом apply оставалось окно в секунды, и devmon успевал
+смонтировать раздел заново.
+
+Правки:
+
+1. **`MountGuard::Access {ReadWrite, ReadOnly}`** и параметр `force` у
+   `MountGuard::mount`. ReadOnly даёт `-o ro`, force добавляет `force` (только
+   для NTFS: ntfs3 понимает эту опцию, vfat/ext4 — нет).
+2. **Резерв разделов read-only.** `WindowsToGoWriter::run` создаёт каталоги
+   монтирования до apply и сразу после `unmountAll` монтирует оба раздела
+   **ro** (цикл до 6 попыток: `unmountAll` + 300 мс пауза). udisks не монтирует
+   уже смонтированное устройство (`AlreadyMounted`), а ro-режим ничего не
+   пишет в ФС — том остаётся чистым. После apply резерв снимается и разделы
+   монтируются rw для копирования загрузчика, BCD и правки реестра.
+3. **`force` для NTFS.** Если том всё же получил dirty (например, после
+   прерванного прогона), rw-монтирование идёт с `force` — и в основном пути, и
+   в самолечении «SYSTEM hive is not visible».
+
+Новые строки перевода: «Reserving the Windows and EFI partitions...»,
+«Cannot reserve the partitions: the device is mounted by another program»;
+`lrelease` — 878/878 без незавершённых. Сборка чистая, `ctest` 20/20.
+**На железе не проверялось.**
+
 ---
 
 ## 6. Файлы
