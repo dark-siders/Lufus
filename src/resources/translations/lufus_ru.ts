@@ -546,7 +546,7 @@
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="107"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="88"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="184"/>
         <source>partition did not appear in the system: %1</source>
         <translation>раздел не появился в системе: %1</translation>
     </message>
@@ -609,8 +609,8 @@
         <location filename="../../core/IsoWriter.cpp" line="680"/>
         <location filename="../../core/IsoWriter.cpp" line="1321"/>
         <location filename="../../core/windows/BcdBcdboot.cpp" line="204"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="139"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="741"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="235"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="866"/>
         <source>Write cancelled</source>
         <translation>Запись отменена</translation>
     </message>
@@ -713,29 +713,29 @@
         <translation>Загрузочный конфиг исправлен: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="421"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="517"/>
         <source>Cancelled</source>
         <translation>Отменено</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="430"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="526"/>
         <source>Failed to create directory: %1</source>
         <translation>Не удалось создать каталог: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="438"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="534"/>
         <source>Failed to copy %1 to %2</source>
         <translation>Не удалось скопировать %1 в %2</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="791"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1492"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="916"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1699"/>
         <source>Unmounting the device...</source>
         <translation>Размонтирование носителя...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="845"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="865"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="970"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="990"/>
         <source>Extracting %1 from the image...</source>
         <translation>Извлечение %1 из образа...</translation>
     </message>
@@ -2248,8 +2248,8 @@ SHA-256:
     <message>
         <location filename="../../core/IsoWriter.cpp" line="120"/>
         <location filename="../../core/IsoWriter.cpp" line="143"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="299"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="322"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="395"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="418"/>
         <source>Failed to reread the partition table of %1: %2</source>
         <translation>Не удалось перечитать таблицу разделов %1: %2</translation>
     </message>
@@ -4272,467 +4272,527 @@ The device may be left in an unusable state.</source>
 <context>
     <name>lufus::WindowsToGoWriter</name>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="104"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="206"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="200"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="302"/>
         <source>Failed to create EFI\Microsoft\Boot on ESP</source>
         <translation>Не удалось создать EFI\Microsoft\Boot на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="114"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="210"/>
         <source>Extracting %1 from WIM image %2...</source>
         <translation>Извлечение %1 из образа WIM %2...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="131"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="227"/>
         <source>Failed to start wimlib-imagex</source>
         <translation>Не удалось запустить wimlib-imagex</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="145"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="241"/>
         <source>Failed to extract bootmgfw.efi from WIM: %1</source>
         <translation>Не удалось извлечь bootmgfw.efi из WIM: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="164"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="183"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="260"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="279"/>
         <source>Failed to move bootmgfw.efi to ESP</source>
         <translation>Не удалось переместить bootmgfw.efi на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="174"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="270"/>
         <source>bootmgfw.efi was not extracted to ESP</source>
         <translation>bootmgfw.efi не был извлечён на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="190"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="286"/>
         <source>Successfully extracted bootmgfw.efi to ESP</source>
         <translation>Успешно извлечён bootmgfw.efi на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="213"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="309"/>
         <source>Failed to create a temporary directory</source>
         <translation>Не удалось создать временный каталог</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="218"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="314"/>
         <source>Extracting Windows\Boot\EFI from WIM image %1...</source>
         <translation>Извлечение Windows\Boot\EFI из образа WIM %1...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="231"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="327"/>
         <source>Windows\Boot\EFI was not extracted from WIM</source>
         <translation>Windows\Boot\EFI не извлечён из WIM</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="242"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="338"/>
         <source>Successfully extracted the full boot tree to ESP</source>
         <translation>Дерево загрузчика полностью извлечено на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="264"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="360"/>
         <source>Extracting Windows\Boot\Fonts from WIM image %1...</source>
         <translation>Извлечение Windows\Boot\Fonts из образа WIM %1...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="288"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="384"/>
         <source>Successfully extracted fonts to ESP</source>
         <translation>Успешно извлечены шрифты на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="396"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="492"/>
         <source>No filesystem with enough space for the temporary WIM (about %1 required)</source>
         <translation>Нет файловой системы с достаточным местом для временного WIM (нужно около %1)</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="401"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="497"/>
         <source>Not enough free space for the temporary WIM: %1 required, %2 available in %3</source>
         <translation>Недостаточно свободного места для временного WIM: нужно %1, доступно %2 в %3</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="454"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="550"/>
         <source>Copied %1 files (%2)</source>
         <translation>Скопировано файлов: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="501"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="597"/>
         <source>GPT: %1</source>
         <translation>GPT: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="584"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="709"/>
         <source>Windows To Go requires a device of at least %1</source>
         <translation>Для Windows To Go нужен носитель не меньше %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="592"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="717"/>
         <source>The image content size is unknown; cannot plan the layout</source>
         <translation>Размер содержимого образа неизвестен; невозможно спланировать разметку</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="600"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="725"/>
         <source>The device is too small for the GPT layout</source>
         <translation>Носитель слишком мал для разметки GPT</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="608"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="733"/>
         <source>Failed to generate the disk GUID</source>
         <translation>Не удалось сгенерировать GUID диска</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="615"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="740"/>
         <source>EFI system partition</source>
         <translation>Раздел EFI</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="626"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="751"/>
         <source>Failed to generate the ESP GUID</source>
         <translation>Не удалось сгенерировать GUID раздела ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="632"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="757"/>
         <source>Windows</source>
         <translation>Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="638"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="763"/>
         <source>The device is too small for the Windows partition</source>
         <translation>Носитель слишком мал для раздела Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="648"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="773"/>
         <source>Failed to generate the Windows GUID</source>
         <translation>Не удалось сгенерировать GUID раздела Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="655"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="780"/>
         <source>Not enough space: about %1 is required, the Windows partition is %2</source>
         <translation>Недостаточно места: требуется около %1, а раздел Windows — %2</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="663"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="788"/>
         <source>Device usage: %1 of %2</source>
         <translation>Занято носителя: %1 из %2</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="729"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="744"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="854"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="869"/>
         <source>Warning: could not unmount the device: %1</source>
         <translation>Предупреждение: не удалось размонтировать носитель: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="760"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="885"/>
         <source>The job is not a Windows To Go job</source>
         <translation>Задание не является заданием Windows To Go</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="764"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="889"/>
         <source>Windows To Go requires GPT and UEFI</source>
         <translation>Для Windows To Go нужны GPT и UEFI</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="768"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="893"/>
         <source>No Windows edition is selected</source>
         <translation>Редакция Windows не выбрана</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="772"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="897"/>
         <source>The image is not a Windows installation image</source>
         <translation>Образ не является установочным образом Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="783"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="908"/>
         <source>Preparing Windows To Go: %1</source>
         <translation>Подготовка Windows To Go: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="794"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1495"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="919"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1702"/>
         <source>Failed to unmount the device: %1</source>
         <translation>Не удалось размонтировать носитель: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="804"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="929"/>
         <source>Failed to determine the device size: %1</source>
         <translation>Не удалось определить размер носителя: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="812"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="937"/>
         <source>Cannot plan the Windows To Go layout</source>
         <translation>Не удалось спланировать разметку Windows To Go</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="831"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="956"/>
         <source>The prepared WIM was rejected; extracting the image again</source>
         <translation>Подготовленный WIM отклонён; образ будет извлечён заново</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="839"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="964"/>
         <source>The prepared WIM was not found: %1</source>
         <translation>Подготовленный WIM не найден: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="855"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="980"/>
         <source>Failed to create a temporary directory in %1</source>
         <translation>Не удалось создать временный каталог в %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="877"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1002"/>
         <source>The extracted WIM was not found: %1</source>
         <translation>Извлечённый WIM не найден: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="885"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1010"/>
         <source>Reading the WIM description...</source>
         <translation>Чтение описания WIM...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="904"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1029"/>
         <source>Available WIM images in the staged file:</source>
         <translation>Доступные образы в подготовленном WIM:</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="919"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1044"/>
         <source>Edition %1 was not found in the WIM</source>
         <translation>Редакция %1 не найдена в WIM</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="926"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1051"/>
         <source>Selected edition: %1 (build %2)</source>
         <translation>Выбранная редакция: %1 (сборка %2)</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="936"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1061"/>
         <source>The edition name cannot be stored in the BCD (%1); using &quot;Windows&quot;</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="946"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1071"/>
         <source>The layout has no ESP or Windows partition</source>
         <translation>В разметке нет раздела ESP или Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="952"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1077"/>
         <source>Clearing the beginning of the device...</source>
         <translation>Очистка начала носителя...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="979"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1104"/>
         <source>Failed to build the GPT</source>
         <translation>Не удалось построить GPT</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="994"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1119"/>
         <source>GPT written: %1</source>
         <translation>GPT записана: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1060"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1185"/>
         <source>Formatting the EFI system partition...</source>
         <translation>Форматирование раздела EFI...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1070"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1195"/>
         <source>Formatting the Windows partition...</source>
         <translation>Форматирование раздела Windows...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1155"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1280"/>
         <source>Applying the Windows image (%1)...</source>
         <translation>Применение образа Windows (%1)...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1163"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1288"/>
         <source>Applying the Windows image: %1%</source>
         <translation>Применение образа Windows: %1%</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1183"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1320"/>
         <source>Mounting the Windows and EFI partitions...</source>
         <translation>Монтирование разделов Windows и EFI...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1119"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1244"/>
         <source>Reserving the Windows and EFI partitions...</source>
         <translation>Резервирование разделов Windows и EFI...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1144"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1269"/>
         <source>Cannot reserve the partitions: the device is mounted by another program</source>
         <translation>Не удалось зарезервировать разделы: носитель смонтирован другой программой</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1204"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1364"/>
         <source>Patching the offline registry for Windows To Go...</source>
         <translation>Правка офлайн-реестра для Windows To Go...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1207"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1367"/>
         <source>Cannot apply the Windows To Go registry settings: %1</source>
         <translation>Не удалось применить настройки реестра Windows To Go: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1249"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1409"/>
         <source>The applied image has no SYSTEM hive at %1</source>
         <translation>В применённом образе нет hive SYSTEM по пути %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1270"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1430"/>
         <source>SanPolicy=4 written to the offline registry</source>
         <translation>SanPolicy=4 записан в офлайн-реестр</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1283"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1443"/>
         <source>PortableOperatingSystem=1 written to the offline registry</source>
         <translation>PortableOperatingSystem=1 записан в офлайн-реестр</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1289"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1496"/>
         <source>Contents of applied NTFS root:</source>
         <translation>Содержимое корня применённого NTFS:</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1298"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1505"/>
         <source>Copying the Windows boot files to the ESP...</source>
         <translation>Копирование загрузочных файлов Windows на ESP...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1333"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1540"/>
         <source>Windows\Boot\EFI not found on applied partition; extracting the boot tree from WIM directly...</source>
         <translation>Windows\Boot\EFI не найден на применённом разделе; извлекаем дерево загрузчика прямо из WIM...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1342"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1549"/>
         <source>Full boot tree extraction failed; trying bootmgfw.efi only...</source>
         <translation>Извлечь дерево загрузчика целиком не удалось; пробуем только bootmgfw.efi...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1323"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1357"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1530"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1564"/>
         <source>Windows\Boot\Fonts was not found; the boot menu will use the default font</source>
         <translation>Windows\Boot\Fonts не найден; меню загрузки будет использовать шрифт по умолчанию</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1242"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="111"/>
+        <source>ntfsfix was not found; the volume dirty flag was not reset</source>
+        <translation>ntfsfix не найден; флаг dirty тома не сброшен</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="117"/>
+        <source>Clearing the NTFS dirty flag...</source>
+        <translation>Сбрасываем флаг dirty NTFS...</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="124"/>
+        <source>Failed to start ntfsfix: %1</source>
+        <translation>Не удалось запустить ntfsfix: %1</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="147"/>
+        <source>The NTFS partition is not usable after applying the image (ntfsfix exit code %1)</source>
+        <translation>Раздел NTFS непригоден после применения образа (код выхода ntfsfix %1)</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1349"/>
+        <source>The applied image is incomplete: %1 is missing or empty</source>
+        <translation>Применённый образ неполон: %1 отсутствует или пуст</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1355"/>
+        <source>Applied image check passed (%1 critical files present)</source>
+        <translation>Проверка применённого образа пройдена (ключевых файлов на месте: %1)</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1402"/>
         <source>Contents of the applied NTFS root:</source>
         <translation>Содержимое корня применённого раздела NTFS:</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1367"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1455"/>
+        <source>Disabling the Windows Recovery Environment...</source>
+        <translation>Отключаем среду восстановления Windows...</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1462"/>
+        <source>Failed to create Windows\System32\Sysprep on the Windows partition</source>
+        <translation>Не удалось создать Windows\System32\Sysprep на разделе Windows</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1472"/>
+        <source>Removed a stale Windows\Panther\unattend.xml</source>
+        <translation>Удалён устаревший Windows\Panther\unattend.xml</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1479"/>
+        <source>Failed to create %1: %2</source>
+        <translation>Не удалось создать %1: %2</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1487"/>
+        <source>Failed to write %1</source>
+        <translation>Не удалось записать %1</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1491"/>
+        <source>Windows RE disabled for Windows To Go (Sysprep\unattend.xml)</source>
+        <translation>Среда восстановления Windows отключена для Windows To Go (Sysprep\unattend.xml)</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1574"/>
         <source>bootmgfw.efi was not copied to the ESP</source>
         <translation>bootmgfw.efi не скопирован на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1372"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1579"/>
         <source>Failed to create EFI\BOOT on the ESP</source>
         <translation>Не удалось создать EFI\BOOT на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1378"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1585"/>
         <source>Failed to copy bootmgfw.efi to EFI\BOOT\bootx64.efi</source>
         <translation>Не удалось скопировать bootmgfw.efi в EFI\BOOT\bootx64.efi</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1384"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1591"/>
         <source>Building the boot configuration database...</source>
         <translation>Сборка базы конфигурации загрузки...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1389"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1596"/>
         <source>Boot loader locale: %1</source>
         <translation>Локаль загрузчика: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1394"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1601"/>
         <source>Using bcdboot.exe (like Rufus) to generate BCD...</source>
         <translation>Сборка BCD через bcdboot.exe (как у Rufus)...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1405"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1612"/>
         <source>bcdboot failed, falling back to template-based BCD</source>
         <translation>bcdboot не сработал, откат на BCD из шаблона</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1409"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1616"/>
         <source>wine not found, using template-based BCD</source>
         <translation>wine не найден, используем BCD из шаблона</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1434"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1641"/>
         <source>Boot configuration references: loader %1, resume %2</source>
         <translation>Ссылки конфигурации загрузки: загрузчик %1, resume %2</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1455"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1662"/>
         <source>Failed to copy BCD to the ESP</source>
         <translation>Не удалось скопировать BCD на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1468"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1675"/>
         <source>bcdboot did not create BCD on ESP</source>
         <translation>bcdboot не создал BCD на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1478"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1685"/>
         <source>Verifying the boot files on the ESP...</source>
         <translation>Проверка загрузочных файлов на ESP...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1484"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1691"/>
         <source>Missing or empty file on the ESP: %1</source>
         <translation>Отсутствует или пуст файл на ESP: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1501"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1708"/>
         <source>Verifying the partition table...</source>
         <translation>Проверка таблицы разделов...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1505"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1712"/>
         <source>Failed to read the device for verification: %1</source>
         <translation>Не удалось прочитать носитель для проверки: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1515"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1722"/>
         <source>GPT verification failed: %1</source>
         <translation>Проверка GPT не удалась: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1520"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1727"/>
         <source>GPT verification failed: the layout does not match</source>
         <translation>Проверка GPT не удалась: разметка не совпадает</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1529"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1736"/>
         <source>GPT verification failed: partition %1 does not match</source>
         <translation>Проверка GPT не удалась: раздел %1 не совпадает</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1539"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1746"/>
         <source>Windows To Go is ready: %1</source>
         <translation>Windows To Go готов: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1031"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1156"/>
         <source>The EFI system partition is too small for FAT32 with a %1 KiB cluster (fewer than %2 clusters)</source>
         <translation>Раздел EFI слишком мал для FAT32 с кластером %1 КиБ (меньше %2 кластеров)</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1089"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1214"/>
         <source>Cannot %1: the partition is mounted by another program (%2)</source>
         <translation>Не удалось %1: раздел смонтирован другой программой (%2)</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1098"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1223"/>
         <source>apply the Windows image</source>
         <translation>применить образ Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1177"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1302"/>
         <source>mount the Windows partition</source>
         <translation>смонтировать раздел Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1218"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1378"/>
         <source>The SYSTEM hive is not visible after mounting; remounting the partitions...</source>
         <translation>Hive SYSTEM не виден после монтирования; перемонтируем разделы...</translation>
     </message>

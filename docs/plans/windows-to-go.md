@@ -697,6 +697,80 @@ device-элементов после патча.
 
 ---
 
+### Ф14. Падение OOBE 0x8007001F: Windows RE и dirty-флаг — 2026-11-05
+
+После §9.43 носитель грузится (`bootmgr.efi`/`winload.efi` отрабатывают),
+specиализация проходит, но в проходе **oobeSystem** `setup.exe` падает за
+4–7 секунд с `exit 0x1f` → `0x8007001F`. Windows показывает диалог «Компьютер
+неожиданно перезагрузился или возникла непредвиденная ошибка. Невозможно
+продолжить установку Windows».
+
+**Что проверено на носителе.** Все hive'ы читаются `hivexsh`; `Winre.wim`
+(478 МБ) на месте, `ReAgent.xml` — `InstallState=0`, `ScheduledOperation=4`;
+`WER/ReportArchive|ReportQueue|Temp` пусты; `oobe/Setup.exe` (294 256 Б),
+`Sysprep/sysprep.exe` (1 376 768 Б), `ntoskrnl.exe` присутствуют. В
+`UnattendGC/setupact.log` от `Setup.exe` нет ни строки — падение происходит
+раньше, чем он начинает писать. Живой `SYSTEM`: `SanPolicy=4` на месте,
+`PortableOperatingSystem=0` (код пишет 1 — Windows перезаписал),
+`SysprepStatus` — только `GeneralizationState=4`.
+
+**Причина.** `WinRE-RecoveryAgent` в проходе oobeSystem пытается развернуть
+`Winre.wim` на съёмный носитель без раздела восстановления. Гайд Microsoft
+«Deploy Windows To Go» закрывает это двумя способами: `bcdedit /set {default}
+recoveryenabled no` (так делает Rufus) и ответный файл
+`Windows\System32\Sysprep\unattend.xml` с
+`Microsoft-Windows-WinRE-RecoveryAgent/UninstallWindowsRE=true`. Первый у нас
+уже был в шаблоне `BCD-RUFUS` (у загрузчика `16000009 = hex(3):00`), второго
+не было — компонент читает именно `unattend.xml`.
+
+**Правки (`WindowsToGoWriter`):**
+
+1. `sysprepUnattendXml()` — `pass="oobeSystem"`, компонент
+   `Microsoft-Windows-WinRE-RecoveryAgent` для `x86` и `amd64`,
+   `UninstallWindowsRE=true`. Пишется в `Windows\System32\Sysprep\unattend.xml`
+   (шаг 89, «Disabling the Windows Recovery Environment...»). Устаревший
+   `Windows\Panther\unattend.xml` удаляется: setup читает
+   `%SystemRoot%\Panther` первым, и старый файл перебил бы наш.
+2. `clearDirtyFlag()` — `ntfsfix -d` между apply и монтированием. devmon/
+   udisks может смонтировать раздел во время сырой записи, ntfs3 помечает том
+   dirty, и Windows запускает autochk — лишний шанс упасть до OOBE. Ошибка
+   фатальна; отмена проверяется между срезами ожидания; `ntfsfix` входит в
+   `ntfs3g` (есть в PATH воркера).
+3. После монтирования проверяются 4 критичных файла (`ntoskrnl.exe`,
+   `oobe/Setup.exe`, `Sysprep/sysprep.exe`, `config/SYSTEM`) — fail-closed,
+   чтобы неполная распаковка не доезжала до владельца.
+4. `resolvePathInsensitive()` — `QDir::mkpath` на NTFS создаёт второй каталог
+   при несовпадении регистра (`sysprep` vs `Sysprep`), поэтому все обращения
+   к каталогам образа идут по реальному регистру.
+
+**Тесты.** `tst_wtg::sysprepUnattendDisablesWinRe` разбирает XML
+`QXmlStreamReader`: `pass="oobeSystem"`, ровно два компонента (`x86`, `amd64`),
+`UninstallWindowsRE=true`, байты только 7-bit ASCII (иначе `setup.exe` и
+`hivexsh` не прочитают). Сборка чистая, `ctest` 20/20, `lufus_ru.ts` 903/903.
+
+**Методика прошлого прогона была загрязнена.** OOBE шёл в QEMU (`boot.py`
+подключает физический `/dev/sda`), `devmon` держал разделы смонтированными rw,
+том dirty `0x0201`, `ntfsresize --info` падал на MFT-записи 106462 (нулевая).
+Владелец при этом видел тот же экран на реальном ноутбуке — значит, артефакт
+методики не единственная причина.
+
+**Открытый вопрос.** Кто сбрасывает `PortableOperatingSystem` в 0 (Rufus это
+значение не пишет вовсе). На поведение загрузки не влияет, но при следующем
+прогоне стоит сверить.
+
+**Чек-лист проверки на железе (после перезаписи флешки):**
+
+- [ ] перед прогоном убедиться, что `devmon` не смонтировал `sda1`/`sda2`
+      (`grep sda /proc/mounts`);
+- [ ] записать WTG и убедиться, что в журнале есть «Clearing the NTFS dirty
+      flag...», «Applied image check passed (4 critical files present)» и
+      «Windows RE disabled for Windows To Go»;
+- [ ] на носителе проверить `Windows\System32\Sysprep\unattend.xml` и
+      отсутствие `Windows\Panther\unattend.xml`;
+- [ ] загрузиться на ноутбуке и пройти OOBE до рабочего стола.
+
+---
+
 ## 6. Файлы
 
 ### Новые

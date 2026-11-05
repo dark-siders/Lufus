@@ -105,6 +105,17 @@ public:
   /// каталогов пропускается. Публичная — для тестов.
   static QString bootLocaleFor(const QString &windowsRoot, const WimImageInfo &image);
 
+  /// Содержимое `Windows\System32\Sysprep\unattend.xml`, который отключает
+  /// Windows RE на Windows To Go.
+  ///
+  /// Без него `WinRE-RecoveryAgent` в проходе oobeSystem пытается развернуть
+  /// `Winre.wim` на съёмный носитель без раздела восстановления, и setup.exe
+  /// падает с 0x8007001F ещё до OOBE («Компьютер неожиданно перезагрузился или
+  /// возникла непредвиденная ошибка»). Rufus решает то же через
+  /// `bcdedit /set {default} recoveryenabled no`, Microsoft в гайде «Deploy
+  /// Windows To Go» — этим файлом. Публичная — для тестов.
+  static QString sysprepUnattendXml();
+
   /// Полный цикл записи. imageInfo — результат WindowsImage::inspectIso.
   static Result run(const WriteJob &job, const WindowsImageInfo &imageInfo,
                     const ProgressFn &progress = {}, const CancelFn &cancelled = {},

@@ -59,6 +59,102 @@ QString memberPath(const QString &path)
   return member;
 }
 
+/// Путь с тем регистром, который записан на NTFS.
+///
+/// Индекс NTFS регистронезависим, а монтирование в Linux — нет: `sysprep` и
+/// `Sysprep` дадут два разных пути, и `QDir::mkpath` создаст второй каталог
+/// рядом с настоящим. Поэтому перед созданием/чтением каталогов и файлов
+/// применённого образа идём по компонентам и ищем совпадение без учёта регистра.
+QString resolvePathInsensitive(const QString &root, const QString &relative)
+{
+  QString current = root;
+  const QStringList parts = relative.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+  for (const QString &part : parts) {
+    const QDir dir(current);
+    if (!dir.exists()) {
+      return QString();
+    }
+    QString match;
+    const QStringList entries = dir.entryList(QDir::AllEntries | QDir::NoDotAndDotDot);
+    for (const QString &entry : entries) {
+      if (entry.compare(part, Qt::CaseInsensitive) == 0) {
+        match = entry;
+        break;
+      }
+    }
+    if (match.isEmpty()) {
+      return QString();
+    }
+    current += QLatin1Char('/') + match;
+  }
+  return current;
+}
+
+/// Снять флаг dirty сразу после сырой записи образа (`ntfsfix -d`).
+///
+/// Если том успели смонтировать в обход нас (devmon/udisks), ntfs3 копит
+/// метаданные в памяти и помечает том грязным. Windows на «грязном» томе
+/// запускает autochk, а на съёмном носителе это лишний повод упасть до OOBE.
+/// Утилита короткая и безопасная на свежераспакованном томе; ошибка фатальна:
+/// лучше остановиться, чем отдать заведомо нездоровый носитель.
+bool clearDirtyFlag(const QString &partitionPath,
+                    const WindowsToGoWriter::LogFn &log,
+                    const WindowsToGoWriter::CancelFn &cancelled, QString *error)
+{
+  const auto logLine = [&](const QString &line) {
+    if (log) {
+      log(line);
+    }
+  };
+  const QString tool = QStandardPaths::findExecutable(QStringLiteral("ntfsfix"));
+  if (tool.isEmpty()) {
+    logLine(QCoreApplication::translate(
+        "lufus::WindowsToGoWriter",
+        "ntfsfix was not found; the volume dirty flag was not reset"));
+    return true;
+  }
+
+  logLine(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                      "Clearing the NTFS dirty flag..."));
+  QProcess process;
+  process.setProcessChannelMode(QProcess::MergedChannels);
+  process.start(tool, {QStringLiteral("-d"), partitionPath});
+  if (!process.waitForStarted(10000)) {
+    if (error != nullptr) {
+      *error = QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                           "Failed to start ntfsfix: %1")
+                   .arg(process.errorString());
+    }
+    return false;
+  }
+  //--- Утилиту не убиваем: прерывание посреди записи метаданных оставит том
+  //    в худшем состоянии, чем был. Отмену проверяем между срезами ожидания. ---
+  while (!process.waitForFinished(200)) {
+    if (cancelled && cancelled()) {
+      if (!process.waitForFinished(30000)) {
+        process.kill();
+        process.waitForFinished(5000);
+      }
+      break;
+    }
+  }
+  const QString output = QString::fromLocal8Bit(process.readAll()).trimmed();
+  for (const QString &line : output.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+    logLine(QStringLiteral("  %1").arg(line.trimmed()));
+  }
+  if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+    if (error != nullptr) {
+      *error = QCoreApplication::translate(
+          "lufus::WindowsToGoWriter",
+          "The NTFS partition is not usable after applying the image "
+          "(ntfsfix exit code %1)")
+                   .arg(process.exitCode());
+    }
+    return false;
+  }
+  return true;
+}
+
 /// Ждём, пока ядро и udev создадут узел раздела (как в IsoWriter)
 bool waitForPartitionNode(const QString &partitionPath, QString *error)
 {
@@ -573,6 +669,35 @@ QString WindowsToGoWriter::bootLocaleFor(const QString &windowsRoot, const WimIm
     }
   }
   return QStringLiteral("en-US");
+}
+
+QString WindowsToGoWriter::sysprepUnattendXml()
+{
+  //--- Проверено по гайду Microsoft «Deploy Windows To Go»: файл кладётся в
+  //    Windows\System32\Sysprep\ и обрабатывается в проходе oobeSystem.
+  //    Компонент указан для обеих архитектур, как в эталонном примере. ---
+  return QStringLiteral(
+      "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+      "<unattend xmlns=\"urn:schemas-microsoft-com:unattend\">\n"
+      "    <settings pass=\"oobeSystem\">\n"
+      "        <component name=\"Microsoft-Windows-WinRE-RecoveryAgent\"\n"
+      "                   processorArchitecture=\"x86\"\n"
+      "                   publicKeyToken=\"31bf3856ad364e35\" language=\"neutral\"\n"
+      "                   versionScope=\"nonSxS\"\n"
+      "                   xmlns:wcm=\"http://schemas.microsoft.com/WMIConfig/2002/State\"\n"
+      "                   xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n"
+      "            <UninstallWindowsRE>true</UninstallWindowsRE>\n"
+      "        </component>\n"
+      "        <component name=\"Microsoft-Windows-WinRE-RecoveryAgent\"\n"
+      "                   processorArchitecture=\"amd64\"\n"
+      "                   publicKeyToken=\"31bf3856ad364e35\" language=\"neutral\"\n"
+      "                   versionScope=\"nonSxS\"\n"
+      "                   xmlns:wcm=\"http://schemas.microsoft.com/WMIConfig/2002/State\"\n"
+      "                   xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n"
+      "            <UninstallWindowsRE>true</UninstallWindowsRE>\n"
+      "        </component>\n"
+      "    </settings>\n"
+      "</unattend>\n");
 }
 
 WtgLayout WindowsToGoWriter::planLayout(const quint64 diskBytes, const quint64 contentBytes)
@@ -1179,6 +1304,18 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
   if (!autoMountError.isEmpty()) {
     return fail(autoMountError);
   }
+  //--- Сырая запись закончена, раздел не смонтирован: самое время снять флаг
+  //    dirty. Windows на «грязном» томе запускает autochk, а на съёмном
+  //    носителе это лишний шанс упасть до OOBE (0x8007001F). ---
+  if (!clearDirtyFlag(windowsPath, emitLog, isCancelled, &result.error)) {
+    if (isCancelled()) {
+      return abort();
+    }
+    return fail(result.error);
+  }
+  if (isCancelled()) {
+    return abort();
+  }
   step(87, WriteStage::Mounting,
        QCoreApplication::translate("lufus::WindowsToGoWriter",
                                    "Mounting the Windows and EFI partitions..."));
@@ -1196,6 +1333,29 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
   if (!mountedEsp.ok) {
     return fail(mountedEsp.error);
   }
+
+  //--- Проверка применённого образа до правки реестра. Неполная или побитая
+  //    распаковка (например, если том смонтировали во время apply) грузится,
+  //    но падает уже в OOBE без внятных логов — лучше сказать сразу и не
+  //    отдавать владельцу носитель, который «почти работает». ---
+  const QStringList criticalFiles{
+      QStringLiteral("Windows/System32/ntoskrnl.exe"),
+      QStringLiteral("Windows/System32/oobe/Setup.exe"),
+      QStringLiteral("Windows/System32/Sysprep/sysprep.exe"),
+      QStringLiteral("Windows/System32/config/SYSTEM")};
+  for (const QString &relative : criticalFiles) {
+    const QString resolved = resolvePathInsensitive(ntfsMount, relative);
+    if (resolved.isEmpty() || QFileInfo(resolved).size() == 0) {
+      return fail(QCoreApplication::translate(
+                      "lufus::WindowsToGoWriter",
+                      "The applied image is incomplete: %1 is missing or empty")
+                      .arg(relative));
+    }
+  }
+  emitLog(QCoreApplication::translate(
+      "lufus::WindowsToGoWriter",
+      "Applied image check passed (%1 critical files present)")
+              .arg(criticalFiles.size()));
 
   //--- WTG-ключи реестра. Rufus ставит их обязательно: без SanPolicy=4 диск
   //    считается внешним, и Windows падает с INACCESSIBLE_BOOT_DEVICE (0x7B)
@@ -1284,6 +1444,53 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
         "lufus::WindowsToGoWriter",
         "PortableOperatingSystem=1 written to the offline registry"));
   }
+
+  //--- Windows RE на Windows To Go отключается только ответным файлом.
+  //    `recoveryenabled no` в BCD (так делает Rufus) в шаблоне BCD-RUFUS уже
+  //    стоит, но WinRE-RecoveryAgent в проходе oobeSystem читает именно
+  //    unattend.xml: без него он пытается развернуть Winre.wim на съёмный
+  //    носитель без раздела восстановления, и setup.exe падает с 0x8007001F
+  //    ещё до OOBE («Компьютер неожиданно перезагрузился...»). ---
+  step(89, WriteStage::CopyingFiles,
+       QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                   "Disabling the Windows Recovery Environment..."));
+  QString sysprepDir = resolvePathInsensitive(
+      ntfsMount, QStringLiteral("Windows/System32/Sysprep"));
+  if (sysprepDir.isEmpty()) {
+    sysprepDir = ntfsMount + QStringLiteral("/Windows/System32/Sysprep");
+    if (!QDir().mkpath(sysprepDir)) {
+      return fail(QCoreApplication::translate(
+          "lufus::WindowsToGoWriter",
+          "Failed to create Windows\\System32\\Sysprep on the Windows partition"));
+    }
+  }
+  //--- Старый unattend.xml в Panther перебивает наш файл: setup проверяет
+  //    %SystemRoot%\Panther первым (об этом прямо предупреждает Microsoft). ---
+  const QString staleUnattend = resolvePathInsensitive(
+      ntfsMount, QStringLiteral("Windows/Panther/unattend.xml"));
+  if (!staleUnattend.isEmpty() && QFile::remove(staleUnattend)) {
+    emitLog(QCoreApplication::translate(
+        "lufus::WindowsToGoWriter",
+        "Removed a stale Windows\\Panther\\unattend.xml"));
+  }
+  const QString unattendPath = sysprepDir + QStringLiteral("/unattend.xml");
+  QFile unattendFile(unattendPath);
+  if (!unattendFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    return fail(QCoreApplication::translate("lufus::WindowsToGoWriter",
+                                            "Failed to create %1: %2")
+                    .arg(unattendPath, unattendFile.errorString()));
+  }
+  const QByteArray unattendXml = sysprepUnattendXml().toUtf8();
+  const bool written = unattendFile.write(unattendXml) == unattendXml.size();
+  unattendFile.close();
+  if (!written || QFileInfo(unattendPath).size() == 0) {
+    return fail(QCoreApplication::translate(
+        "lufus::WindowsToGoWriter",
+        "Failed to write %1").arg(unattendPath));
+  }
+  emitLog(QCoreApplication::translate(
+      "lufus::WindowsToGoWriter",
+      "Windows RE disabled for Windows To Go (Sysprep\\unattend.xml)"));
 
   //--- Диагностика: что реально записался на NTFS-раздел после apply ---
   emitLog(QCoreApplication::translate("lufus::WindowsToGoWriter",

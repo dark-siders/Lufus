@@ -941,6 +941,58 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   Флешка владельца оставлена с рабочим 88-байтовым BCD для проверки на
   реальном железе.
 
+- **9.44 Windows To Go: падение OOBE 0x8007001F — Windows RE и dirty-флаг
+  (2026-11-05).** После §9.43 носитель грузится: `bootmgr.efi`/`winload.efi`
+  отрабатывают, specialize проходит (в `setupapi.dev.log` все Device Install —
+  `[Exit status: SUCCESS]`), но в проходе **oobeSystem** `setup.exe` умирает за
+  4–7 с с `exit 0x1f` → `0x8007001F`, и Windows показывает «Компьютер неожиданно
+  перезагрузился или возникла непредвиденная ошибка. Невозможно продолжить
+  установку Windows». В `UnattendGC/setupact.log` от `Setup.exe` нет ни строки —
+  падение раньше, чем он что-либо пишет.
+  **Проверка образа:** все hive'ы (`SYSTEM/SOFTWARE/COMPONENTS/DRIVERS/DEFAULT/
+  SAM/SECURITY`) читаются `hivexsh`; `Winre.wim` (478 МБ) на месте,
+  `ReAgent.xml` — `InstallState=0`, `ScheduledOperation=4`; каталоги
+  `WER/ReportArchive|ReportQueue|Temp` пусты; `oobe/Setup.exe` (294 256 Б),
+  `Sysprep/sysprep.exe` (1 376 768 Б), `ntoskrnl.exe` присутствуют. Живой
+  `SYSTEM`: `SanPolicy=4` ✅, `PortableOperatingSystem=0` (код пишет 1 —
+  Windows перезаписал), `SysprepStatus` — только `GeneralizationState=4`.
+  **Причина (по гайду Microsoft «Deploy Windows To Go»):**
+  `WinRE-RecoveryAgent` в проходе oobeSystem пытается развернуть `Winre.wim`
+  на съёмный носитель без раздела восстановления и роняет setup до OOBE.
+  `bcdedit /set {default} recoveryenabled no` (так делает Rufus) у нас уже
+  закрыт шаблоном `BCD-RUFUS` (у загрузчика `16000009 = hex(3):00`), но
+  компонент читает именно `unattend.xml`, а его не было.
+  **Правки в `WindowsToGoWriter`:**
+  (1) `sysprepUnattendXml()` — `pass="oobeSystem"`, компонент
+  `Microsoft-Windows-WinRE-RecoveryAgent` для x86 и amd64,
+  `UninstallWindowsRE=true`; файл пишется в
+  `Windows\System32\Sysprep\unattend.xml` (шаг 89, «Disabling the Windows
+  Recovery Environment...»); устаревший `Windows\Panther\unattend.xml`
+  удаляется — setup читает `%SystemRoot%\Panther` первым и старый файл
+  перебил бы наш;
+  (2) `clearDirtyFlag()` — `ntfsfix -d` между apply и монтированием (до
+  `step(87)`): devmon/udisks может смонтировать раздел во время сырой записи,
+  ntfs3 помечает том dirty, и Windows запускает autochk — лишний шанс упасть
+  до OOBE; ошибка фатальна, отмена проверяется между срезами ожидания,
+  `ntfsfix` входит в `ntfs3g` (есть в PATH воркера);
+  (3) после монтирования проверяются 4 критичных файла (`ntoskrnl.exe`,
+  `oobe/Setup.exe`, `Sysprep/sysprep.exe`, `config/SYSTEM`) — fail-closed,
+  чтобы неполная распаковка не доезжала до владельца;
+  (4) `resolvePathInsensitive()` — `QDir::mkpath` на NTFS создаёт второй
+  каталог при несовпадении регистра (`sysprep` vs `Sysprep`), поэтому все
+  обращения к каталогам образа идут по реальному регистру.
+  **Тесты:** `tst_wtg::sysprepUnattendDisablesWinRe` — XML разбирается
+  `QXmlStreamReader` (pass, обе архитектуры, `UninstallWindowsRE=true`,
+  ASCII-only); `ctest` 20/20. **Переводы:** +12 строк, `lufus_ru.ts` 903/903.
+  **Методика прошлого прогона была загрязнена:** OOBE шёл в QEMU (`boot.py`
+  подключает физический `/dev/sda`), `devmon` держал разделы смонтированными
+  rw (`FAT-fs: Volume was not properly unmounted`, `ntfs3: Mark volume as
+  dirty`), том dirty `0x0201`, `ntfsresize --info` падал на MFT-записи 106462;
+  но владелец видел тот же экран и на реальном ноутбуке — артефакт методики
+  не объясняет падение целиком.
+  **Открытый вопрос:** кто сбрасывает `PortableOperatingSystem` в 0 (Rufus это
+  значение не пишет вовсе). **На железе после правки не проверялось.**
+
 ## 10. Известные риски и ограничения
 
 1. **BIOS в ISO-режиме.** Linux Live Syslinux — цепной MBR + `syslinux.cfg`,

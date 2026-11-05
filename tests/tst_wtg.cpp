@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QProcess>
 #include <QTemporaryDir>
+#include <QXmlStreamReader>
 
 #include <unistd.h>
 
@@ -67,6 +68,7 @@ private slots:
   void bcdBuildRejectsMissingCommit();
   void bcdBuildRejectsDanglingGuid();
   void bootLocaleSelection();
+  void sysprepUnattendDisablesWinRe();
   void formatClusterForWtg();
   void fat32EspClusterBudget();
   void planLayoutForLargeDevice();
@@ -783,6 +785,52 @@ void TstWtg::bootLocaleSelection()
   //--- Пустой образ и отсутствующий каталог: безопасный en-US ---
   QCOMPARE(WindowsToGoWriter::bootLocaleFor(root.path(), WimImageInfo()), QStringLiteral("en-US"));
   QCOMPARE(WindowsToGoWriter::bootLocaleFor(QString(), image), QStringLiteral("ru-RU"));
+}
+
+void TstWtg::sysprepUnattendDisablesWinRe()
+{
+  const QString xml = WindowsToGoWriter::sysprepUnattendXml();
+  QVERIFY(!xml.isEmpty());
+
+  //--- Разбираем как XML: setup.exe не примет синтаксически битый ответный файл ---
+  QXmlStreamReader reader(xml);
+  QString pass;
+  QStringList architectures;
+  int uninstallCount = 0;
+  bool insideRecoveryAgent = false;
+  while (!reader.atEnd()) {
+    reader.readNext();
+    if (!reader.isStartElement()) {
+      continue;
+    }
+    const QString element = reader.name().toString();
+    if (element == QLatin1String("settings")) {
+      pass = reader.attributes().value(QStringLiteral("pass")).toString();
+    } else if (element == QLatin1String("component")) {
+      insideRecoveryAgent =
+          reader.attributes().value(QStringLiteral("name"))
+          == QLatin1String("Microsoft-Windows-WinRE-RecoveryAgent");
+      if (insideRecoveryAgent) {
+        architectures << reader.attributes()
+                             .value(QStringLiteral("processorArchitecture"))
+                             .toString();
+      }
+    } else if (element == QLatin1String("UninstallWindowsRE") && insideRecoveryAgent) {
+      ++uninstallCount;
+      //--- Именно true: false оставил бы попытку развернуть WinRE на съёмный
+      //    носитель без раздела восстановления (падение setup.exe в oobeSystem) ---
+      QCOMPARE(reader.readElementText(), QStringLiteral("true"));
+    }
+  }
+  QVERIFY2(!reader.hasError(), qPrintable(reader.errorString()));
+
+  QCOMPARE(pass, QStringLiteral("oobeSystem"));
+  QCOMPARE(uninstallCount, 2);
+  QVERIFY(architectures.contains(QStringLiteral("x86")));
+  QVERIFY(architectures.contains(QStringLiteral("amd64")));
+
+  //--- hivexsh и setup.exe читают файл как 7-bit ASCII; ничего лишнего не пишем ---
+  QCOMPARE(xml.toLatin1().size(), xml.size());
 }
 
 void TstWtg::formatClusterForWtg()

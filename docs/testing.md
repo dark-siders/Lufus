@@ -167,6 +167,49 @@
 
 ---
 
+## 2026-11-05 — Windows To Go: первый успешный boot, падение OOBE
+
+**Цель:** проверить WTG после правок BCD (§9.40–§9.43) и понять, почему
+OOBE падает с «Компьютер неожиданно перезагрузился или возникла непредвиденная
+ошибка. Невозможно продолжить установку Windows».
+
+**Носитель:** SanDisk Ultra Fit, `/dev/sda`: ESP 300 МиБ FAT32 (`LUF`) +
+NTFS 57 ГиБ (`Windows`, кластер 4096). Образ — Windows 10, 4,72 ГБ. Режим WTG,
+GPT + UEFI.
+
+**Результат:** 🟡. Загрузка и specialize проходят, oobeSystem падает.
+
+- `bootmgr.efi`/`winload.efi` отрабатывают, в `setupapi.dev.log` все Device
+  Install — `[Exit status: SUCCESS]`.
+- `setup.exe` в проходе oobeSystem умирает за 4–7 с с `exit 0x1f` →
+  `0x8007001F`; в `UnattendGC/setupact.log` от `Setup.exe` нет ни строки.
+- Образ цел: все hive'ы читаются, `Winre.wim` (478 МБ) и `ReAgent.xml`
+  (`InstallState=0`, `ScheduledOperation=4`) на месте, `WER` пуст,
+  `oobe/Setup.exe` (294 256 Б), `sysprep.exe` (1 376 768 Б), `ntoskrnl.exe`
+  присутствуют.
+- Живой `SYSTEM`: `SanPolicy=4` ✅, `PortableOperatingSystem=0` (код пишет 1 —
+  Windows перезаписал), `SysprepStatus` — только `GeneralizationState=4`.
+
+**Причина (по гайду Microsoft «Deploy Windows To Go»):**
+`WinRE-RecoveryAgent` пытается развернуть `Winre.wim` на съёмный носитель без
+раздела восстановления и роняет setup до OOBE. Нужен ответный файл
+`Windows\System32\Sysprep\unattend.xml` с `UninstallWindowsRE=true`
+(реализовано, §9.44).
+
+**Замечание по методике.** OOBE гонялся в QEMU (`boot.py` подключает физический
+`/dev/sda`), при этом `devmon` держал разделы смонтированными rw — в журнале
+ядра `FAT-fs (sda1): Volume was not properly unmounted`, `ntfs3(sda2): Mark
+volume as dirty due to NTFS errors`; том получил dirty `0x0201`, `ntfsresize
+--info` падал на MFT-записи 106462 (нулевая). Для чистой проверки перед
+прогоном нужно убедиться, что разделы не смонтированы
+(`grep sda /proc/mounts`) и `devmon` не вмешивается. Владелец при этом видел
+тот же экран на реальном ноутбуке — артефакт методики не единственная причина.
+
+**Следующий шаг:** перезаписать флешку текущей сборкой (с `ntfsfix -d`
+и `Sysprep\unattend.xml`) и пройти OOBE на железе.
+
+---
+
 ## План проверок (осталось)
 
 Приоритет 1 — свежие правки (§9.27–§9.28), без которых недоделаны шестая волна
