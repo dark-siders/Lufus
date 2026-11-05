@@ -45,11 +45,35 @@ public:
   /// с `src/resources/windows/bcd/BCD-RUFUS`.
   static constexpr const char *kTemplateLoaderGuid = "f6839bc7-d455-11f1-a52b-e884a56b72d0";
   static constexpr const char *kTemplateResumeGuid = "f6839bc6-d455-11f1-a52b-e884a56b72d0";
+  /// GUID Windows Boot Manager: его элементы 23000003/23000006 ссылаются на
+  /// загрузчик и resume, а 24000001 задаёт порядок загрузки.
+  static constexpr const char *kTemplateBootManagerGuid = "9dea862c-5cdd-4e70-acc1-f32b344d4795";
 
   /// Есть ли объект `\Objects\{guid}` в готовом hive. Нужна для проверки
   /// висячих ссылок: ссылка на несуществующий объект валит загрузку.
   static bool hiveContainsObject(const QString &hivePath, const QString &guid,
                                  QString *error = nullptr);
+
+  /// Прочитать значение `Element` из `\Objects\{objectGuid}\Elements\<element>`.
+  ///
+  /// `data` — содержимое: для REG_SZ (type = 1) строка в UTF-8, для остальных
+  /// типов сырые байты; `type` — тип реестра. Возвращает false, если ключа или
+  /// значения нет. Нужна для проверки содержимого ссылок, а не только факта
+  /// существования объектов: `hiveContainsObject` пропускает BCD, где
+  /// 23000003/23000006 указывают на чужие GUID.
+  static bool hiveElementValue(const QString &hivePath, const QString &objectGuid,
+                               const QString &element, QByteArray *data,
+                               int *type = nullptr, QString *error = nullptr);
+
+  /// Проверить ссылки готового BCD после патча:
+  ///   * WBM 23000003 → объект загрузчика;
+  ///   * WBM 23000006 → объект resume;
+  ///   * загрузчик 23000003 → объект resume;
+  ///   * WBM 24000001 (REG_MULTI_SZ) → порядок загрузки с GUID загрузчика.
+  /// Проверяются именно значения элементов: BCD с корректными объектами, но
+  /// висячими ссылками загрузиться не может (bootmgr падает до winload).
+  static bool verifyBootReferences(const QString &hivePath, const Options &options,
+                                   QString *error = nullptr);
 
   /// Утилита hivexsh найдена в PATH
   static bool isAvailable();

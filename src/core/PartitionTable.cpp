@@ -58,21 +58,27 @@ QByteArray toUtf16Le(const QString &text)
   return result;
 }
 
-/// CHS для LBA: если LBA не помещается в 1023 цилиндра, пишем «максимум»
+/// CHS для LBA в классической геометрии 63 сектора / 255 головок (как sgdisk и Windows).
+/// Если LBA не помещается в 1023 цилиндра — пишем «максимум» (FE FF FF).
 void writeChs(QByteArray &data, int offset, quint64 lba)
 {
-  if (lba < 1024) {
-    const quint8 head = quint8((lba / 63) / 16);
-    const quint8 sector = quint8((lba / 63) % 63 + 1);
-    const quint8 cylinder = quint8(lba / (63 * 16));
-    data[offset] = char(head);
-    data[offset + 1] = char(((cylinder >> 2) & 0xC0) | (sector & 0x3F));
-    data[offset + 2] = char(cylinder & 0xFF);
-  } else {
+  constexpr quint64 kSectorsPerTrack = 63;
+  constexpr quint64 kHeads = 255;
+  constexpr quint64 kMaxCylinder = 1023;
+
+  const quint64 cylinder = lba / (kSectorsPerTrack * kHeads);
+  if (cylinder > kMaxCylinder) {
     data[offset] = char(0xFE);
     data[offset + 1] = char(0xFF);
     data[offset + 2] = char(0xFF);
+    return;
   }
+
+  const quint64 head = (lba / kSectorsPerTrack) % kHeads;
+  const quint64 sector = (lba % kSectorsPerTrack) + 1;
+  data[offset] = char(quint8(head));
+  data[offset + 1] = char(quint8(((cylinder >> 2) & 0xC0) | (sector & 0x3F)));
+  data[offset + 2] = char(quint8(cylinder & 0xFF));
 }
 
 /// Массив записей GPT: 128 записей по 128 байт, неиспользуемые обнулены

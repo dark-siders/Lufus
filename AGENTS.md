@@ -864,6 +864,41 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   Сборка чистая, `ctest` 20/20. Документация:
   `docs/plans/windows-to-go.md` §Ф11. **На железе не проверялось.**
 
+- **9.42 Windows To Go: проверка не только объектов, но и значений ссылок BCD
+  (2026-11-05).** Ревизия §9.40 показала дыру в верификации: пост-проверка
+  `BcdBuilder::build` убеждалась только в **наличии** объектов загрузчика и
+  resume. Шаблон `BCD-RUFUS` эти объекты уже содержит, поэтому патч, который
+  забыл переписать ссылки (или не выполнил `commit`), проходил проверку молча —
+  `winload.efi` затем ссылался на чужой/несуществующий объект и давал пустой
+  синий экран. Напомним: сами «плохие» GUID `{c15ef05d…}`/`{443c8791…}` из
+  отчёта — следствие **до-§9.40** кода, который передавал случайные `QUuid`;
+  подстановка и `commit` в `hivexsh` работали корректно (проверено вручную).
+  **Правки в `BcdBuilder`:**
+  (1) константа `kTemplateBootManagerGuid` (WBM `{9dea862c-…}`) рядом с
+  `kTemplateLoaderGuid`/`kTemplateResumeGuid`;
+  (2) `hiveElementValue()` — чтение значения элемента
+  `\Objects\{guid}\Elements\<id>` через `hivexsh lsval`, разбор `REG_SZ` и
+  `hex(N)` с приведением байтов к GUID/строке;
+  (3) `verifyBootReferences()` — сверяет, что WBM `23000003`/`23000006`
+  указывают на шаблонные загрузчик/resume, загрузчик `23000003` — на resume, а
+  `24000001` (boot order, `REG_MULTI_SZ`) **побайтно** равен ожидаемым 80 байтам
+  («{guid}» UTF-16LE + `00` + `00 00`); вызов в `build()` после проверки
+  существования объектов, fail-closed с удалением результата; успех пишется
+  строкой «BCD references verified (loader, resume, boot order)».
+  `WindowsToGoWriter` дополнительно журналирует «Boot configuration references:
+  loader %1, resume %2».
+  **Тесты (`tests/tst_wtg.cpp`):** `bcdBuildFixesCorruptedReferences` (порча
+  ссылок в шаблоне → сборка чинит и проверка проходит),
+  `bcdBuildRejectsStaleReferences` (несовпадение `24000001` → отказ),
+  `bcdBuildRejectsMissingCommit` (скрипт без `commit` → отказ); `tst_wtg`
+  29/29. Тесты копируют ресурс с `QFile::setPermissions(…, WriteOwner)`, иначе
+  `hivexsh -w` не может писать в read-only файл из qrc.
+  **Переводы:** `lupdate` добавил 12 строк (`lufus::BcdBuilder`,
+  `lufus::WindowsToGoWriter`), все переведены, `lrelease` — 889/889 без
+  незавершённых. **Документация:** `docs/plans/windows-to-go.md` §Ф12,
+  `src/resources/windows/bcd/README` (таблица readback-проверок).
+  **На железе не проверялось.**
+
 ## 10. Известные риски и ограничения
 
 1. **BIOS в ISO-режиме.** Linux Live Syslinux — цепной MBR + `syslinux.cfg`,

@@ -215,8 +215,15 @@ void TestIsoMode::gptHasProtectiveMbrAndValidCrc()
   QCOMPARE(image.size(), int(34 * 512));
   QCOMPARE(quint8(image[450]), 0xEE);                       // тип защитной записи
   QCOMPARE(quint8(image[454]), 1);                         // начало с LBA 1
+  //--- CHS защитной записи как у sgdisk/Windows: начало = LBA 1 (00 02 00) ---
+  QCOMPARE(image.mid(447, 3), QByteArray::fromHex("000200"));
   QCOMPARE(quint8(image[510]), 0x55);
   QCOMPARE(quint8(image[511]), 0xAA);
+
+  //--- На большом носителе конец защитной записи не влезает в CHS → «максимум» ---
+  const QByteArray bigImage = PartitionTable::buildGpt({}, 120176640ull,
+                                                       QByteArray::fromHex("00112233445566778899aabbccddeeff"));
+  QCOMPARE(bigImage.mid(451, 3), QByteArray::fromHex("feffff"));
   QCOMPARE(image.mid(512, 8), QByteArrayLiteral("EFI PART"));
 
   quint64 parsedSectors = 0;
@@ -370,6 +377,8 @@ void TestIsoMode::mbrActivePartitionAndTypes()
   const QByteArray mbr = PartitionTable::buildMbr({esp, main}, false);
   QCOMPARE(mbr.size(), 512);
   QCOMPARE(quint8(mbr[446]), 0x80);                    // активный
+  //--- CHS первого раздела: LBA 2048 = цилиндр 0, головка 32, сектор 33 ---
+  QCOMPARE(mbr.mid(447, 3), QByteArray::fromHex("202100"));
   QCOMPARE(quint8(mbr[450]), 0x0B);                    // FAT32 LBA
   QCOMPARE(quint8(mbr[466]), 0x07);                    // тип второго раздела
   QCOMPARE(quint8(mbr[510]), 0x55);

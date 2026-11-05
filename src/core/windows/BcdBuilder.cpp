@@ -5,6 +5,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QList>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QStringList>
@@ -47,6 +48,117 @@ void setError(QString *error, const QString &message)
   if (error != nullptr) {
     *error = message;
   }
+}
+
+/// Запустить hivexsh с набором команд. Возвращает код выхода процесса;
+/// false — только если процесс не удалось запустить/дождаться.
+bool runHivexshScript(const QString &hivePath, const QString &script, int *exitCode,
+                      QByteArray *output, QString *error)
+{
+  const QString program = BcdBuilder::executablePath();
+  if (program.isEmpty()) {
+    return assign(error, BcdBuilder::missingReason());
+  }
+
+  QProcess process;
+  process.start(program, {hivePath});
+  if (!process.waitForStarted(kStartTimeoutMs)) {
+    return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
+                                                     "Failed to launch hivexsh: %1")
+                            .arg(process.errorString()));
+  }
+  process.write(script.toUtf8());
+  process.closeWriteChannel();
+  if (!process.waitForFinished(kRunTimeoutMs)) {
+    process.kill();
+    process.waitForFinished(2000);
+    return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
+                                                     "hivexsh did not finish in time"));
+  }
+  if (process.exitStatus() != QProcess::NormalExit) {
+    return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
+                                                     "hivexsh terminated abnormally"));
+  }
+
+  if (exitCode != nullptr) {
+    *exitCode = process.exitCode();
+  }
+  if (output != nullptr) {
+    *output = process.readAllStandardOutput();
+  }
+  setError(error, QString());
+  return true;
+}
+
+/// Развернуть строку из вывода `lsval`: hivexsh экранирует `\\`, `"` и
+/// непечатаемые символы (`\n`, `\r`, `\t`, `\xNN`).
+QByteArray unescapeHivexString(const QString &text)
+{
+  QByteArray result;
+  result.reserve(text.size());
+  for (int i = 0; i < text.size(); ++i) {
+    const QChar symbol = text.at(i);
+    if (symbol != QLatin1Char('\\')) {
+      result.append(char(symbol.unicode()));
+      continue;
+    }
+    if (++i >= text.size()) {
+      result.append('\\');
+      break;
+    }
+    const QChar escaped = text.at(i);
+    switch (escaped.unicode()) {
+    case '\\':
+      result.append('\\');
+      break;
+    case '"':
+      result.append('"');
+      break;
+    case 'n':
+      result.append('\n');
+      break;
+    case 'r':
+      result.append('\r');
+      break;
+    case 't':
+      result.append('\t');
+      break;
+    case 'x': {
+      if (i + 2 >= text.size()) {
+        return QByteArray();
+      }
+      bool ok = false;
+      const int value = text.mid(i + 1, 2).toInt(&ok, 16);
+      if (!ok) {
+        return QByteArray();
+      }
+      result.append(char(value));
+      i += 2;
+      break;
+    }
+    default:
+      result.append(char(escaped.unicode()));
+      break;
+    }
+  }
+  return result;
+}
+
+/// Разобрать `hex(7):7b,00,...` в байты. Пустой список — пустое значение.
+QByteArray parseHivexHex(const QString &text)
+{
+  QByteArray result;
+  const QStringList parts = text.split(QLatin1Char(','), Qt::SkipEmptyParts);
+  result.reserve(parts.size());
+  for (const QString &part : parts) {
+    bool ok = false;
+    const int value = part.trimmed().toInt(&ok, 16);
+    if (!ok || value < 0 || value > 0xFF) {
+      return QByteArray();
+    }
+    result.append(char(value));
+  }
+  return result;
 }
 
 /// Строка, которую можно положить в `string:` без экранирования:
@@ -94,10 +206,6 @@ QString BcdBuilder::missingReason()
 
 bool BcdBuilder::hiveContainsObject(const QString &hivePath, const QString &guid, QString *error)
 {
-  const QString program = executablePath();
-  if (program.isEmpty()) {
-    return assign(error, missingReason());
-  }
   const QString objectGuid = normalizeGuid(guid);
   if (objectGuid.isEmpty()) {
     return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
@@ -105,26 +213,180 @@ bool BcdBuilder::hiveContainsObject(const QString &hivePath, const QString &guid
                             .arg(guid));
   }
 
-  QProcess process;
-  process.start(program, {hivePath});
-  if (!process.waitForStarted(kStartTimeoutMs)) {
-    return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
-                                                     "Failed to launch hivexsh: %1")
-                            .arg(process.errorString()));
+  int exitCode = 0;
+  QString processError;
+  if (!runHivexshScript(hivePath,
+                        QStringLiteral("cd \\Objects\\{%1}\n").arg(objectGuid), &exitCode,
+                        nullptr, &processError)) {
+    return assign(error, processError);
   }
-  process.write(QStringLiteral("cd \\Objects\\{%1}\n").arg(objectGuid).toUtf8());
-  process.closeWriteChannel();
-  if (!process.waitForFinished(kRunTimeoutMs)) {
-    process.kill();
-    process.waitForFinished(2000);
-    return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
-                                                     "hivexsh did not finish in time"));
-  }
-  if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+  if (exitCode != 0) {
     return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
                                                      "BCD object {%1} is missing")
                             .arg(objectGuid));
   }
+  setError(error, QString());
+  return true;
+}
+
+bool BcdBuilder::hiveElementValue(const QString &hivePath, const QString &objectGuid,
+                                  const QString &element, QByteArray *data, int *type,
+                                  QString *error)
+{
+  const QString object = normalizeGuid(objectGuid);
+  if (object.isEmpty()) {
+    return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
+                                                     "Invalid BCD object GUID: %1")
+                            .arg(objectGuid));
+  }
+  if (element.isEmpty()) {
+    return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
+                                                     "The BCD element name is empty"));
+  }
+
+  int exitCode = 0;
+  QByteArray output;
+  QString processError;
+  const QString script = QStringLiteral("cd \\Objects\\{%1}\\Elements\\%2\nlsval\n")
+                             .arg(object, element);
+  if (!runHivexshScript(hivePath, script, &exitCode, &output, &processError)) {
+    return assign(error, processError);
+  }
+  if (exitCode != 0) {
+    return assign(error, QCoreApplication::translate(
+                             "lufus::BcdBuilder",
+                             "BCD element %1\\%2 is missing").arg(object, element));
+  }
+
+  //--- Полный lsval печатает тип и значение: `"Element"="текст"` для REG_SZ
+  //    или `"Element"=hex(7):01,02` для двоичных. Разбор по префиксу, чтобы
+  //    не спутать отсутствующее значение с пустым. ---
+  const QString prefix = QStringLiteral("\"Element\"=");
+  const QStringList lines = QString::fromLocal8Bit(output).split(QLatin1Char('\n'));
+  for (const QString &rawLine : lines) {
+    const QString line = rawLine.trimmed();
+    if (!line.startsWith(prefix)) {
+      continue;
+    }
+    const QString value = line.mid(prefix.size());
+    if (value.startsWith(QLatin1Char('"')) && value.endsWith(QLatin1Char('"'))) {
+      if (data != nullptr) {
+        *data = unescapeHivexString(value.mid(1, value.size() - 2));
+      }
+      if (type != nullptr) {
+        *type = 1;  // REG_SZ
+      }
+      setError(error, QString());
+      return true;
+    }
+    if (value.startsWith(QStringLiteral("hex("))) {
+      const int close = value.indexOf(QLatin1Char(')'));
+      if (close < 0 || close + 1 >= value.size() || value.at(close + 1) != QLatin1Char(':')) {
+        break;
+      }
+      bool ok = false;
+      const int regType = value.mid(4, close - 4).toInt(&ok, 16);
+      if (!ok) {
+        break;
+      }
+      if (data != nullptr) {
+        *data = parseHivexHex(value.mid(close + 2));
+      }
+      if (type != nullptr) {
+        *type = regType;
+      }
+      setError(error, QString());
+      return true;
+    }
+    break;
+  }
+
+  return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
+                                                   "BCD element %1\\%2 has no value")
+                          .arg(object, element));
+}
+
+bool BcdBuilder::verifyBootReferences(const QString &hivePath, const Options &options,
+                                      QString *error)
+{
+  const QString loaderGuid = normalizeGuid(options.loaderGuid);
+  const QString resumeGuid = normalizeGuid(options.resumeGuid);
+  if (loaderGuid.isEmpty()) {
+    return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
+                                                     "Invalid loader GUID: %1")
+                            .arg(options.loaderGuid));
+  }
+  if (resumeGuid.isEmpty()) {
+    return assign(error, QCoreApplication::translate("lufus::BcdBuilder",
+                                                     "Invalid resume GUID: %1")
+                            .arg(options.resumeGuid));
+  }
+
+  const QString bootManager = QString::fromLatin1(kTemplateBootManagerGuid);
+  const QString loaderReference = QStringLiteral("{%1}").arg(loaderGuid);
+  const QString resumeReference = QStringLiteral("{%1}").arg(resumeGuid);
+
+  struct Reference {
+    QString object;
+    QString element;
+    QString label;
+    QString expected;
+  };
+  const QList<Reference> references{
+      {bootManager, QStringLiteral("23000003"), QStringLiteral("Windows Boot Manager/23000003"),
+       loaderReference},
+      {bootManager, QStringLiteral("23000006"), QStringLiteral("Windows Boot Manager/23000006"),
+       resumeReference},
+      {loaderGuid, QStringLiteral("23000003"), QStringLiteral("Windows Boot Loader/23000003"),
+       resumeReference}};
+
+  for (const Reference &reference : references) {
+    QByteArray data;
+    int type = 0;
+    QString readError;
+    if (!hiveElementValue(hivePath, reference.object, reference.element, &data, &type,
+                          &readError)) {
+      return assign(error, QCoreApplication::translate(
+                               "lufus::BcdBuilder",
+                               "The BCD element %1 is missing: %2")
+                              .arg(reference.label, readError));
+    }
+    const QString actual = type == 1 ? QString::fromLatin1(data)
+                                     : hexValue(data, type);
+    if (type != 1 || actual.compare(reference.expected, Qt::CaseInsensitive) != 0) {
+      return assign(error, QCoreApplication::translate(
+                               "lufus::BcdBuilder",
+                               "The BCD element %1 points to %2 instead of %3")
+                              .arg(reference.label, actual.isEmpty() ? QStringLiteral("-") : actual,
+                                   reference.expected));
+    }
+  }
+
+  //--- 24000001 — REG_MULTI_SZ с порядком загрузки. Именно её читает bootmgr,
+  //    чтобы найти объект загрузчика; текстовая ссылка 23000003 без этой
+  //    записи тоже даёт пустой синий экран. ---
+  QByteArray order;
+  int orderType = 0;
+  QString orderError;
+  if (!hiveElementValue(hivePath, bootManager, QStringLiteral("24000001"), &order, &orderType,
+                        &orderError)) {
+    return assign(error, QCoreApplication::translate(
+                             "lufus::BcdBuilder",
+                             "The BCD element Windows Boot Manager/24000001 is missing: %1")
+                            .arg(orderError));
+  }
+  QString displayOrderError;
+  const QByteArray expectedOrder = displayOrder(loaderGuid, &displayOrderError);
+  if (expectedOrder.isEmpty()) {
+    return assign(error, displayOrderError);
+  }
+  if (orderType != 7 || order != expectedOrder) {
+    return assign(error, QCoreApplication::translate(
+                             "lufus::BcdBuilder",
+                             "The BCD element Windows Boot Manager/24000001 does not list "
+                             "the boot loader object"));
+  }
+
   setError(error, QString());
   return true;
 }
@@ -401,6 +663,24 @@ bool BcdBuilder::build(const QString &templateHivePath, const QString &scriptTem
                                "The boot configuration references a missing BCD object: %1")
                               .arg(objectError));
     }
+  }
+
+  //--- Проверки существования объектов мало: BCD-RUFUS уже содержит нужные
+  //    объекты, поэтому патч, который «забыл» переписать 23000003/23000006
+  //    или не выполнил commit, пройдёт её молча. Читаем сами элементы и
+  //    сверяем ссылки с ожидаемыми GUID. ---
+  QString referenceError;
+  if (!verifyBootReferences(outputHivePath, options, &referenceError)) {
+    QFile::remove(outputHivePath);
+    return assign(error, QCoreApplication::translate(
+                             "lufus::BcdBuilder",
+                             "The boot configuration has inconsistent references: %1")
+                            .arg(referenceError));
+  }
+
+  if (log) {
+    log(QCoreApplication::translate("lufus::BcdBuilder",
+                                    "BCD references verified (loader, resume, boot order)"));
   }
 
   if (log) {

@@ -1429,6 +1429,12 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
     bcdOptions.windowsPartitionGuid = windowsPartition->uniqueGuid;
     bcdOptions.productName = productName;
     bcdOptions.locale = bootLocale;
+    //--- Явно пишем GUID в журнал: при разборе «пустого синего экрана» первым
+    //    делом сверяют 23000003/23000006 на носителе с этими строками. ---
+    emitLog(QCoreApplication::translate(
+                "lufus::WindowsToGoWriter",
+                "Boot configuration references: loader %1, resume %2")
+                .arg(bcdOptions.loaderGuid, bcdOptions.resumeGuid));
 
     bcdBuilt = BcdBuilder::build(
         QStringLiteral(":/windows/bcd/BCD-RUFUS"),

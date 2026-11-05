@@ -61,6 +61,9 @@ private slots:
   void productNameValidation();
   void bcdBuildsWithHivex();
   void bcdRufusPatchWritesOsdevice();
+  void bcdBuildFixesCorruptedReferences();
+  void bcdBuildRejectsStaleReferences();
+  void bcdBuildRejectsMissingCommit();
   void bcdBuildRejectsDanglingGuid();
   void bootLocaleSelection();
   void formatClusterForWtg();
@@ -305,6 +308,83 @@ static QByteArray runHivexsh(const QString &hivePath, const QString &script)
   return process.readAllStandardOutput();
 }
 
+/// Выполняет записывающий скрипт hivexsh на hive. Нужен, чтобы имитировать
+/// «испорченный» шаблон BCD (ссылки на чужие GUID) и патч без commit.
+static bool runHivexshWrite(const QString &hivePath, const QString &script)
+{
+  const QString scriptPath = hivePath + QStringLiteral(".write.hivex");
+  QFile scriptFile(scriptPath);
+  if (!scriptFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    qWarning() << "runHivexshWrite: cannot write" << scriptPath;
+    return false;
+  }
+  scriptFile.write(script.toUtf8());
+  scriptFile.close();
+
+  QProcess process;
+  process.start(BcdBuilder::executablePath(), {QStringLiteral("-w"), hivePath, QStringLiteral("-f"),
+                                               scriptPath});
+  bool ok = process.waitForStarted(5000) && process.waitForFinished(15000)
+      && process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
+  if (!ok) {
+    qWarning() << "runHivexshWrite failed:" << process.errorString()
+               << process.readAllStandardError() << process.readAllStandardOutput();
+  }
+  QFile::remove(scriptPath);
+  return ok;
+}
+
+static QString bootManagerReference()
+{
+  return QString::fromLatin1(BcdBuilder::kTemplateBootManagerGuid);
+}
+
+static QString loaderReference()
+{
+  return QString::fromLatin1(BcdBuilder::kTemplateLoaderGuid);
+}
+
+static QString resumeReference()
+{
+  return QString::fromLatin1(BcdBuilder::kTemplateResumeGuid);
+}
+
+/// Копия BCD-RUFUS, в которой ссылки WBM/загрузчика указывают на чужие GUID.
+/// Так выглядел BCD после бага: объекты шаблона на месте, а ссылки — от
+/// случайного QUuid (или от чужой машины), то есть заведомо висячие.
+static bool makeStaleReferenceTemplate(const QString &targetPath)
+{
+  QFile::remove(targetPath);
+  if (!QFile::copy(QStringLiteral(":/windows/bcd/BCD-RUFUS"), targetPath)) {
+    return false;
+  }
+  //--- QFile::copy переносит права ресурса (read-only): hivexsh -w не сможет
+  //    его открыть ---
+  if (!QFile::setPermissions(targetPath, QFileDevice::ReadOwner | QFileDevice::WriteOwner
+                                             | QFileDevice::ReadGroup | QFileDevice::ReadOther)) {
+    return false;
+  }
+  const QString staleLoader = QStringLiteral("{11111111-2222-3333-4444-555555555555}");
+  const QString staleResume = QStringLiteral("{aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}");
+  const QString script =
+      QStringLiteral("cd \\Objects\\{%1}\\Elements\\23000003\n"
+                     "setval 1\n"
+                     "Element\n"
+                     "string:%3\n"
+                     "cd \\Objects\\{%1}\\Elements\\23000006\n"
+                     "setval 1\n"
+                     "Element\n"
+                     "string:%4\n"
+                     "cd \\Objects\\{%2}\\Elements\\23000003\n"
+                     "setval 1\n"
+                     "Element\n"
+                     "string:%4\n"
+                     "commit\n"
+                     "unload\n")
+          .arg(bootManagerReference(), loaderReference(), staleLoader, staleResume);
+  return runHivexshWrite(targetPath, script);
+}
+
 void TstWtg::bcdRufusPatchWritesOsdevice()
 {
   //--- Шаблон BCD-RUFUS собран bcdboot на чужой машине: все device-элементы
@@ -412,6 +492,172 @@ void TstWtg::bcdRufusPatchWritesOsdevice()
       hivePath, QStringLiteral("cd \\Objects\\%1\\Elements\\12000005\nlsval Element\n")
                     .arg(loaderObject));
   QVERIFY2(locale.contains("ru-RU"), locale.constData());
+}
+
+void TstWtg::bcdBuildFixesCorruptedReferences()
+{
+  //--- Регресс §9.40: ссылки WBM/загрузчика остались от случайного QUuid,
+  //    хотя объекты шаблона на месте. Патч с константами обязан переписать
+  //    их, а commit — довести изменения до диска. ---
+  if (!BcdBuilder::isAvailable()) {
+    QSKIP("hivexsh не установлен: патч BCD-RUFUS не проверяется");
+  }
+
+  const QString templatePath = m_temp.filePath(QStringLiteral("BCD-stale"));
+  QVERIFY2(makeStaleReferenceTemplate(templatePath), "не удалось подготовить испорченный шаблон");
+
+  //--- До сборки ссылки действительно чужие (иначе тест ничего не проверяет) ---
+  QByteArray before;
+  int beforeType = 0;
+  QString readError;
+  QVERIFY2(BcdBuilder::hiveElementValue(templatePath, bootManagerReference(),
+                                        QStringLiteral("23000003"), &before, &beforeType,
+                                        &readError),
+           qPrintable(readError));
+  QCOMPARE(beforeType, 1);
+  QCOMPARE(QString::fromLatin1(before),
+           QStringLiteral("{11111111-2222-3333-4444-555555555555}"));
+
+  BcdBuilder::Options options;
+  options.loaderGuid = loaderReference();
+  options.resumeGuid = resumeReference();
+  options.diskGuid = guid(QStringLiteral("00112233-4455-6677-8899-aabbccddeeff"));
+  options.espPartitionGuid = guid(QStringLiteral("11112222-3333-4444-5555-666677778888"));
+  options.windowsPartitionGuid = guid(QStringLiteral("9999aaaa-bbbb-cccc-dddd-eeeeffff0000"));
+  options.productName = QStringLiteral("Windows 11 Pro");
+  options.locale = QStringLiteral("en-US");
+
+  const QString hivePath = m_temp.filePath(QStringLiteral("BCD-stale-fixed"));
+  QFile::remove(hivePath);
+  QString error;
+  QVERIFY2(BcdBuilder::build(templatePath,
+                             QStringLiteral(":/windows/bcd/winload-patch-rufus.hivex"),
+                             hivePath, options, {}, {}, &error),
+           qPrintable(error));
+
+  //--- Ссылки WBM и загрузчика точно совпадают с объектами ---
+  const QList<QPair<QString, QString>> references{
+      {bootManagerReference(), QStringLiteral("23000003")},
+      {bootManagerReference(), QStringLiteral("23000006")},
+      {loaderReference(), QStringLiteral("23000003")}};
+  const QStringList expected{QStringLiteral("{%1}").arg(loaderReference()),
+                             QStringLiteral("{%1}").arg(resumeReference()),
+                             QStringLiteral("{%1}").arg(resumeReference())};
+  for (int i = 0; i < references.size(); ++i) {
+    QByteArray value;
+    int type = 0;
+    QVERIFY2(BcdBuilder::hiveElementValue(hivePath, references.at(i).first,
+                                          references.at(i).second, &value, &type, &error),
+             qPrintable(error));
+    QCOMPARE(type, 1);
+    QCOMPARE(QString::fromLatin1(value), expected.at(i));
+  }
+
+  //--- 24000001 — REG_MULTI_SZ, а не строка: bootmgr читает порядок загрузки
+  //    именно оттуда. Сверяем байты, а не «похожесть». ---
+  QByteArray order;
+  int orderType = 0;
+  QVERIFY2(BcdBuilder::hiveElementValue(hivePath, bootManagerReference(),
+                                        QStringLiteral("24000001"), &order, &orderType, &error),
+           qPrintable(error));
+  QCOMPARE(orderType, 7);
+  const QByteArray expectedOrder = BcdBuilder::displayOrder(options.loaderGuid);
+  QVERIFY(!expectedOrder.isEmpty());
+  QCOMPARE(order, expectedOrder);
+
+  QVERIFY2(BcdBuilder::verifyBootReferences(hivePath, options, &error), qPrintable(error));
+}
+
+void TstWtg::bcdBuildRejectsStaleReferences()
+{
+  //--- Самый опасный класс ошибки: объекты есть (проверка hiveContainsObject
+  //    проходит), а ссылки 23000003/23000006 ведут в никуда. Такой BCD
+  //    грузится до bootmgr и даёт пустой синий экран без кода. Сборка обязана
+  //    отклонить его, а не записать на носитель. ---
+  if (!BcdBuilder::isAvailable()) {
+    QSKIP("hivexsh не установлен: проверка ссылок не выполняется");
+  }
+
+  const QString templatePath = m_temp.filePath(QStringLiteral("BCD-stale-reject"));
+  QVERIFY2(makeStaleReferenceTemplate(templatePath), "не удалось подготовить испорченный шаблон");
+
+  //--- Патч, который «забыл» про ссылки: объекты шаблона остаются, но
+  //    значения 23000003/23000006 не перезаписываются ---
+  const QString scriptPath = m_temp.filePath(QStringLiteral("patch-no-references.hivex"));
+  QFile script(scriptPath);
+  QVERIFY(script.open(QIODevice::WriteOnly | QIODevice::Truncate));
+  script.write("#--- патч без переписывания ссылок ---\n"
+               "cd \\Description\n"
+               "setval 1\n"
+               "KeyName\n"
+               "string:BCD00000001\n"
+               "commit\n"
+               "unload\n");
+  script.close();
+
+  BcdBuilder::Options options;
+  options.loaderGuid = loaderReference();
+  options.resumeGuid = resumeReference();
+  options.diskGuid = guid(QStringLiteral("00112233-4455-6677-8899-aabbccddeeff"));
+  options.espPartitionGuid = guid(QStringLiteral("11112222-3333-4444-5555-666677778888"));
+  options.windowsPartitionGuid = guid(QStringLiteral("9999aaaa-bbbb-cccc-dddd-eeeeffff0000"));
+  options.productName = QStringLiteral("Windows 11 Pro");
+
+  const QString hivePath = m_temp.filePath(QStringLiteral("BCD-stale-rejected"));
+  QFile::remove(hivePath);
+  QString error;
+  QVERIFY(!BcdBuilder::build(templatePath, scriptPath, hivePath, options, {}, {}, &error));
+  QVERIFY2(error.contains(QStringLiteral("inconsistent")), qPrintable(error));
+  QVERIFY(!QFileInfo::exists(hivePath));
+}
+
+void TstWtg::bcdBuildRejectsMissingCommit()
+{
+  //--- Без commit hivexsh с ключом -w молча ничего не пишет и возвращает 0.
+  //    Проверка содержимого элементов обязана это поймать; раньше сборка
+  //    «успешно» отдавала шаблонный BCD. ---
+  if (!BcdBuilder::isAvailable()) {
+    QSKIP("hivexsh не установлен: проверка commit не выполняется");
+  }
+
+  const QString templatePath = m_temp.filePath(QStringLiteral("BCD-no-commit"));
+  QVERIFY2(makeStaleReferenceTemplate(templatePath), "не удалось подготовить испорченный шаблон");
+
+  const QString scriptPath = m_temp.filePath(QStringLiteral("patch-no-commit.hivex"));
+  QFile script(scriptPath);
+  QVERIFY(script.open(QIODevice::WriteOnly | QIODevice::Truncate));
+  script.write("cd \\Objects\\{9dea862c-5cdd-4e70-acc1-f32b344d4795}\\Elements\\23000003\n"
+               "setval 1\n"
+               "Element\n"
+               "string:{%LOADER_GUID%}\n"
+               "cd \\Objects\\{9dea862c-5cdd-4e70-acc1-f32b344d4795}\\Elements\\23000006\n"
+               "setval 1\n"
+               "Element\n"
+               "string:{%RESUME_GUID%}\n"
+               "cd \\Objects\\{f6839bc7-d455-11f1-a52b-e884a56b72d0}\\Elements\\23000003\n"
+               "setval 1\n"
+               "Element\n"
+               "string:{%RESUME_GUID%}\n"
+               "cd \\Objects\\{9dea862c-5cdd-4e70-acc1-f32b344d4795}\\Elements\\24000001\n"
+               "setval 1\n"
+               "Element\n"
+               "hex:7:%DISPLAY_ORDER%\n");
+  script.close();
+
+  BcdBuilder::Options options;
+  options.loaderGuid = loaderReference();
+  options.resumeGuid = resumeReference();
+  options.diskGuid = guid(QStringLiteral("00112233-4455-6677-8899-aabbccddeeff"));
+  options.espPartitionGuid = guid(QStringLiteral("11112222-3333-4444-5555-666677778888"));
+  options.windowsPartitionGuid = guid(QStringLiteral("9999aaaa-bbbb-cccc-dddd-eeeeffff0000"));
+  options.productName = QStringLiteral("Windows 11 Pro");
+
+  const QString hivePath = m_temp.filePath(QStringLiteral("BCD-no-commit-rejected"));
+  QFile::remove(hivePath);
+  QString error;
+  QVERIFY(!BcdBuilder::build(templatePath, scriptPath, hivePath, options, {}, {}, &error));
+  QVERIFY2(error.contains(QStringLiteral("inconsistent")), qPrintable(error));
+  QVERIFY(!QFileInfo::exists(hivePath));
 }
 
 void TstWtg::bcdBuildRejectsDanglingGuid()
