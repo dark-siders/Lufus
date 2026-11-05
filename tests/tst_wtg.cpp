@@ -51,6 +51,7 @@ class TstWtg : public QObject
 private slots:
   void initTestCase();
   void deviceElementLayout();
+  void deviceElementMatchesRufusReference();
   void deviceElementRejectsBadGuid();
   void guidMixedEndian();
   void hexValueFormats();
@@ -100,7 +101,10 @@ void TstWtg::deviceElementLayout()
   QString error;
   const QByteArray element = BcdBuilder::deviceElement(partition, disk, &error);
   QVERIFY2(!element.isEmpty(), qPrintable(error));
-  QCOMPARE(element.size(), 92);
+  //--- 88 байт — длина эталона bcdboot (BCD-RUFUS). 92-байтовый элемент из
+  //    BCD-SYS Windows отвергает: пустой синий экран до загрузки winload. ---
+  QCOMPARE(element.size(), BcdBuilder::kDeviceElementSize);
+  QCOMPARE(element.size(), 88);
   QCOMPARE(element.mid(0, 16), QByteArray(16, '\0'));
   QCOMPARE(element.mid(16, 2), QByteArray("\x06\x00", 2));
   QCOMPARE(element.mid(24, 2), QByteArray("\x48\x00", 2));
@@ -109,7 +113,42 @@ void TstWtg::deviceElementLayout()
   QCOMPARE(element.at(52), '\0');
   QCOMPARE(element.mid(53, 3), QByteArray(3, '\0'));
   QCOMPARE(element.mid(56, 16), disk);
-  QCOMPARE(element.mid(72, 20), QByteArray(20, '\0'));
+  QCOMPARE(element.mid(72, 16), QByteArray(16, '\0'));
+}
+
+void TstWtg::deviceElementMatchesRufusReference()
+{
+  //--- Golden-тест: раскладка device-элемента должна побайтно совпадать с
+  //    эталоном bcdboot (BCD-RUFUS). Именно расхождение в 4 нулевых байта
+  //    (92 вместо 88) давало пустой синий экран на реальной флешке. ---
+  if (!BcdBuilder::isAvailable()) {
+    QSKIP("hivexsh не установлен: эталон BCD-RUFUS не читается");
+  }
+
+  const QString referencePath = m_temp.filePath(QStringLiteral("BCD-rufus-layout"));
+  QFile::remove(referencePath);
+  QVERIFY(QFile::copy(QStringLiteral(":/windows/bcd/BCD-RUFUS"), referencePath));
+
+  const QString loaderObject = QStringLiteral("{f6839bc7-d455-11f1-a52b-e884a56b72d0}");
+  QByteArray reference;
+  int type = 0;
+  QString error;
+  QVERIFY2(BcdBuilder::hiveElementValue(referencePath, loaderObject,
+                                        QStringLiteral("11000001"), &reference, &type, &error),
+           qPrintable(error));
+  QCOMPARE(type, 3);
+  QCOMPARE(reference.size(), BcdBuilder::kDeviceElementSize);
+
+  const QByteArray partition = guid(QStringLiteral("00112233-4455-6677-8899-aabbccddeeff"));
+  const QByteArray disk = guid(QStringLiteral("ffeeddcc-bbaa-9988-7766-554433221100"));
+  QByteArray expected = reference;
+  expected.replace(32, 16, partition);
+  expected.replace(56, 16, disk);
+
+  error.clear();
+  const QByteArray element = BcdBuilder::deviceElement(partition, disk, &error);
+  QVERIFY2(!element.isEmpty(), qPrintable(error));
+  QCOMPARE(element, expected);
 }
 
 void TstWtg::deviceElementRejectsBadGuid()
@@ -448,6 +487,27 @@ void TstWtg::bcdRufusPatchWritesOsdevice()
       hivePath, QStringLiteral("cd \\Objects\\{9dea862c-5cdd-4e70-acc1-f32b344d4795}"
                                "\\Elements\\11000001\nlsval Element\n"));
   QVERIFY2(managerDevice.contains(espElement), managerDevice.toHex().constData());
+
+  //--- Длина device-элементов: Windows принимает только эталонные 88 байт.
+  //    92-байтовый элемент (раскладка BCD-SYS) давал пустой синий экран. ---
+  struct LengthCheck {
+    QString object;
+    QString element;
+  };
+  for (const LengthCheck &check :
+       {LengthCheck{loaderObject, QStringLiteral("11000001")},
+        LengthCheck{loaderObject, QStringLiteral("21000001")},
+        LengthCheck{QStringLiteral("{9dea862c-5cdd-4e70-acc1-f32b344d4795}"),
+                    QStringLiteral("11000001")}}) {
+    QByteArray data;
+    int type = 0;
+    QString readError;
+    QVERIFY2(BcdBuilder::hiveElementValue(hivePath, check.object, check.element, &data, &type,
+                                          &readError),
+             qPrintable(readError));
+    QCOMPARE(type, 3);
+    QCOMPARE(data.size(), BcdBuilder::kDeviceElementSize);
+  }
 
   //--- Ссылки WBM и загрузчика обязаны указывать на существующие объекты:
   //    висячая ссылка = bootmgr не находит загрузчик и падает до winload

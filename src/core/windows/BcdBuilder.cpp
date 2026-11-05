@@ -387,6 +387,60 @@ bool BcdBuilder::verifyBootReferences(const QString &hivePath, const Options &op
                              "the boot loader object"));
   }
 
+  //--- device-элементы 11000001/21000001. Длина критична: Windows принимает
+  //    только эталонные 88 байт, а 92-байтовый элемент (раскладка BCD-SYS)
+  //    даёт пустой синий экран — bootmgr падает раньше, чем отрисует текст
+  //    ошибки. Проверяем и длину (жёстко), и содержимое: одно лишь равенство
+  //    с deviceElement() регресс не ловит, обе стороны могут вырасти вместе. ---
+  struct DeviceReference {
+    QString object;
+    QString element;
+    QString label;
+    QByteArray expected;
+  };
+  const QList<DeviceReference> devices{
+      {bootManager, QStringLiteral("11000001"),
+       QStringLiteral("Windows Boot Manager/11000001"),
+       deviceElement(options.espPartitionGuid, options.diskGuid)},
+      {loaderGuid, QStringLiteral("11000001"),
+       QStringLiteral("Windows Boot Loader/11000001"),
+       deviceElement(options.windowsPartitionGuid, options.diskGuid)},
+      {loaderGuid, QStringLiteral("21000001"),
+       QStringLiteral("Windows Boot Loader/21000001"),
+       deviceElement(options.windowsPartitionGuid, options.diskGuid)}};
+
+  for (const DeviceReference &device : devices) {
+    if (device.expected.size() != kDeviceElementSize) {
+      return assign(error, QCoreApplication::translate(
+                               "lufus::BcdBuilder",
+                               "The device element requires 16-byte partition and disk GUIDs"));
+    }
+    QByteArray data;
+    int type = 0;
+    QString readError;
+    if (!hiveElementValue(hivePath, device.object, device.element, &data, &type,
+                          &readError)) {
+      return assign(error, QCoreApplication::translate(
+                               "lufus::BcdBuilder",
+                               "The BCD element %1 is missing: %2")
+                              .arg(device.label, readError));
+    }
+    if (data.size() != kDeviceElementSize) {
+      return assign(error, QCoreApplication::translate(
+                               "lufus::BcdBuilder",
+                               "The BCD element %1 has %2 bytes instead of %3")
+                              .arg(device.label)
+                              .arg(data.size())
+                              .arg(kDeviceElementSize));
+    }
+    if (data != device.expected) {
+      return assign(error, QCoreApplication::translate(
+                               "lufus::BcdBuilder",
+                               "The BCD element %1 points to another device")
+                              .arg(device.label));
+    }
+  }
+
   setError(error, QString());
   return true;
 }
@@ -415,8 +469,11 @@ QByteArray BcdBuilder::deviceElement(const QByteArray &partitionGuid,
     return QByteArray();
   }
 
-  //--- Раскладка BCD-SYS (Linux/update_device.sh): GPT-устройство, 92 байта ---
-  QByteArray element(92, '\0');
+  //--- Раскладка эталона bcdboot (`BCD-RUFUS`): GPT-устройство, 88 байт.
+  //    Длина критична: 92-байтовый элемент из BCD-SYS (Linux/update_device.sh)
+  //    Windows отвергает — bootmgr.efi падает до winload.efi с пустым синим
+  //    экраном (проверено на железе и в QEMU). ---
+  QByteArray element(kDeviceElementSize, '\0');
   element[16] = char(0x06);
   element[24] = char(0x48);
   element.replace(32, 16, partitionGuid);

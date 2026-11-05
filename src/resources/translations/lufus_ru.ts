@@ -903,25 +903,26 @@
         <translation>hivexsh не найден: настройка загрузки Windows To Go недоступна</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="413"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="414"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="467"/>
         <source>The device element requires 16-byte partition and disk GUIDs</source>
         <translation>Для device-element нужны 16-байтовые GUID раздела и диска</translation>
     </message>
     <message>
         <location filename="../../core/windows/BcdBuilder.cpp" line="315"/>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="439"/>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="469"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="496"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="526"/>
         <source>Invalid loader GUID: %1</source>
         <translation>Некорректный GUID загрузчика: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="459"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="516"/>
         <source>Failed to read the BCD script template: %1</source>
         <translation>Не удалось прочитать шаблон скрипта BCD: %1</translation>
     </message>
     <message>
         <location filename="../../core/windows/BcdBuilder.cpp" line="320"/>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="473"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="530"/>
         <source>Invalid resume GUID: %1</source>
         <translation>Некорректный GUID resume: %1</translation>
     </message>
@@ -947,6 +948,7 @@
     </message>
     <message>
         <location filename="../../core/windows/BcdBuilder.cpp" line="349"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="423"/>
         <source>The BCD element %1 is missing: %2</source>
         <translation>Элемент BCD %1 отсутствует: %2</translation>
     </message>
@@ -966,90 +968,100 @@
         <translation>Элемент BCD Windows Boot Manager/24000001 не содержит объект загрузчика</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="520"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="429"/>
+        <source>The BCD element %1 has %2 bytes instead of %3</source>
+        <translation>Элемент BCD %1 занимает %2 байт вместо %3</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="437"/>
+        <source>The BCD element %1 points to another device</source>
+        <translation>Элемент BCD %1 указывает на другое устройство</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="577"/>
         <source>Unresolved placeholder in the BCD script: %1</source>
         <translation>Неподставленный плейсхолдер в скрипте BCD: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="538"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="595"/>
         <source>The output hive path is empty</source>
         <translation>Пустой путь к выходному hive</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="550"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="607"/>
         <source>Failed to read the BCD template: %1</source>
         <translation>Не удалось прочитать шаблон BCD: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="557"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="614"/>
         <source>The BCD template is not a registry hive: %1</source>
         <translation>Шаблон BCD не является registry hive: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="563"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="620"/>
         <source>Failed to create the directory for %1</source>
         <translation>Не удалось создать каталог для %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="570"/>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="577"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="627"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="634"/>
         <source>Failed to write the BCD hive: %1</source>
         <translation>Не удалось записать BCD hive: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="593"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="650"/>
         <source>Failed to write the BCD script: %1</source>
         <translation>Не удалось записать скрипт BCD: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="601"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="658"/>
         <source>Building the BCD with hivexsh...</source>
         <translation>Сборка BCD с помощью hivexsh...</translation>
     </message>
     <message>
         <location filename="../../core/windows/BcdBuilder.cpp" line="66"/>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="609"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="666"/>
         <source>Failed to launch hivexsh: %1</source>
         <translation>Не удалось запустить hivexsh: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="621"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="678"/>
         <source>Cancelled</source>
         <translation>Отменено</translation>
     </message>
     <message>
         <location filename="../../core/windows/BcdBuilder.cpp" line="75"/>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="628"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="685"/>
         <source>hivexsh did not finish in time</source>
         <translation>hivexsh не завершился вовремя</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="639"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="696"/>
         <source>hivexsh exited with code %1</source>
         <translation>hivexsh завершился с кодом %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="643"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="700"/>
         <source>BCD build failed: %1</source>
         <translation>Сборка BCD не удалась: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="647"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="704"/>
         <source>hivexsh did not produce a BCD hive: %1</source>
         <translation>hivexsh не создал BCD hive: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="675"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="732"/>
         <source>The boot configuration has inconsistent references: %1</source>
         <translation>Конфигурация загрузки содержит несогласованные ссылки: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="682"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="739"/>
         <source>BCD references verified (loader, resume, boot order)</source>
         <translation>Ссылки BCD проверены (загрузчик, resume, порядок загрузки)</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="687"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="744"/>
         <source>BCD built (%1 bytes)</source>
         <translation>BCD собран (%1 байт)</translation>
     </message>
@@ -1065,7 +1077,7 @@
         <translation>Объект BCD {%1} отсутствует</translation>
     </message>
     <message>
-        <location filename="../../core/windows/BcdBuilder.cpp" line="661"/>
+        <location filename="../../core/windows/BcdBuilder.cpp" line="718"/>
         <source>The boot configuration references a missing BCD object: %1</source>
         <translation>Конфигурация загрузки ссылается на отсутствующий объект BCD: %1</translation>
     </message>

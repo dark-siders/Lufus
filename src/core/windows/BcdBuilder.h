@@ -84,10 +84,20 @@ public:
   /// Внятное объяснение вместо ошибки, если утилиты нет
   static QString missingReason();
 
-  /// 92-байтовый device-element BCD для GPT-раздела.
+  /// Длина эталонного device-элемента BCD (bcdboot/Rufus) в байтах.
   ///
-  /// Раскладка: 16 нулей; 06 00…; 48 00…; GUID раздела (mixed-endian);
-  /// 4 нуля; 00 (GPT) + 3 нуля; GUID диска (mixed-endian); 20 нулей.
+  /// Windows принимает только 88 байт. Элемент другой длины `bootmgr.efi`
+  /// отвергает и падает **до** загрузки `winload.efi`: пустой синий экран без
+  /// кода и без «:(». В BCD-SYS (`Linux/update_device.sh`) тот же элемент на 4
+  /// нулевых байта длиннее, поэтому длину проверяем явно, а не по равенству с
+  /// `deviceElement()`.
+  static constexpr int kDeviceElementSize = 88;
+
+  /// 88-байтовый device-element BCD для GPT-раздела.
+  ///
+  /// Раскладка эталона `BCD-RUFUS` (bcdboot): 16 нулей; 06 00 00 00;
+  /// 00 00 00 00; 48 00 …; GUID раздела (mixed-endian); 8 нулей;
+  /// GUID диска (mixed-endian); 16 нулей.
   static QByteArray deviceElement(const QByteArray &partitionGuid,
                                   const QByteArray &diskGuid,
                                   QString *error = nullptr);
