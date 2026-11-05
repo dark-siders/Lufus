@@ -1,6 +1,7 @@
 #include "core/Job.h"
 
 #include "core/IsoExtractor.h"
+#include "core/windows/WindowsUnattend.h"
 
 #include <QCoreApplication>
 
@@ -343,6 +344,17 @@ QString WriteJob::toJson() const
   if (!stagedWimPath.isEmpty()) {
     object.insert(QStringLiteral("stagedWimPath"), stagedWimPath);
   }
+  //--- Опции первого запуска: только WTG. Пароль едет по stdin вместе с
+  //    заданием (как содержимое autounattend.xml в ISO), в журнал задание
+  //    целиком не попадает. ---
+  if (mode == WriteMode::WindowsToGo) {
+    QJsonObject unattend;
+    unattend.insert(QStringLiteral("bypassOnlineAccount"), unattendOptions.bypassOnlineAccount);
+    unattend.insert(QStringLiteral("localUsername"), unattendOptions.localUsername);
+    unattend.insert(QStringLiteral("localPassword"), unattendOptions.localPassword);
+    unattend.insert(QStringLiteral("disableTelemetry"), unattendOptions.disableTelemetry);
+    object.insert(QStringLiteral("unattend"), unattend);
+  }
 
   return QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact));
 }
@@ -408,6 +420,29 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
   job.wimIndex = object.value(QStringLiteral("wimIndex")).toInt(0);
   job.stagedWimPath = object.value(QStringLiteral("stagedWimPath")).toString();
 
+  //--- Windows To Go: опции первого запуска. В других режимах это был бы
+  //    тихий no-op, поэтому задание отвергается. ---
+  const QJsonValue unattendValue = object.value(QStringLiteral("unattend"));
+  if (!unattendValue.isUndefined()) {
+    if (job.mode != WriteMode::WindowsToGo) {
+      return fail(QCoreApplication::translate("Job",
+                     "Windows unattend options are only supported in Windows To Go mode"));
+    }
+    if (!unattendValue.isObject()) {
+      return fail(QCoreApplication::translate(
+          "Job", "Job contains malformed Windows unattend options"));
+    }
+    const QJsonObject unattend = unattendValue.toObject();
+    job.unattendOptions.bypassOnlineAccount =
+        unattend.value(QStringLiteral("bypassOnlineAccount")).toBool(false);
+    job.unattendOptions.localUsername =
+        unattend.value(QStringLiteral("localUsername")).toString();
+    job.unattendOptions.localPassword =
+        unattend.value(QStringLiteral("localPassword")).toString();
+    job.unattendOptions.disableTelemetry =
+        unattend.value(QStringLiteral("disableTelemetry")).toBool(false);
+  }
+
   if (!ok) {
     return fail(QCoreApplication::translate("Job", "Job contains an unknown value"));
   }
@@ -458,6 +493,15 @@ WriteJob WriteJob::fromJson(const QString &json, QString *error)
     if (job.wimIndex < 1) {
       return fail(QCoreApplication::translate("Job",
                      "Windows To Go requires a selected Windows edition"));
+    }
+    //--- Ответный файл пишется в образ и читается Windows: имя учётной записи
+    //    проверяем теми же правилами, что и для ISO-режима (запрещённые
+    //    символы Windows), иначе root-воркер запишет нерабочий ответный файл ---
+    if (job.unattendOptions.bypassOnlineAccount) {
+      QString unattendError;
+      if (!WindowsUnattend::validate(job.unattendOptions, &unattendError)) {
+        return fail(unattendError);
+      }
     }
     if (!job.stagedWimPath.isEmpty()) {
       if (!QDir::isAbsolutePath(job.stagedWimPath)) {

@@ -993,6 +993,62 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   **Открытый вопрос:** кто сбрасывает `PortableOperatingSystem` в 0 (Rufus это
   значение не пишет вовсе). **На железе после правки не проверялось.**
 
+- **9.45 Windows To Go: OOBESETTINGS после создания пользователя — обход OOBE
+  в ответном файле (2026-11-05).** После §9.44 носитель грузится, драйверы и
+  OOBE проходят, пользователь создаётся, но первый вход падает с
+  `OOBESETTINGS`: в ISO-режиме этот шаг закрывает `autounattend.xml`
+  (`Microsoft-Windows-Shell-Setup` / `LocalAccounts` / `OOBE`), а WTG-ответный
+  файл содержал только `WinRE-RecoveryAgent`, и учётная запись создавалась
+  вручную через OOBE — на съёмном носителе Windows 10 не доводит этот проход
+  до конца.
+  **Решение владельца:** не хардкодить имя учётки, а показывать в WTG тот же
+  диалог, что и в ISO, с обходом создания учётной записи, **включённым по
+  умолчанию**; WinRE-фикс (`UninstallWindowsRE=true`) сохраняется.
+  **Состав ответного файла** (`WindowsToGoWriter::sysprepUnattendXml(const
+  UnattendOptions&)`, путь прежний —
+  `Windows\System32\Sysprep\unattend.xml`; устаревший
+  `Windows\Panther\unattend.xml` по-прежнему удаляется): WinRE-компонент для
+  `x86` и `amd64`; при `bypassOnlineAccount` — `Microsoft-Windows-Shell-Setup`
+  (`amd64`) с `UserAccounts/LocalAccounts/LocalAccount`
+  (`wcm:action="add"`, `Group=Administrators`, пароль в открытом виде
+  `Password/Value` + `PlainText=true`) и `OOBE`
+  (`HideOnlineAccountScreens`, `HideWirelessSetupInOOBE`, при
+  `disableTelemetry` — `ProtectYourPC=3`). XML собирается
+  `QXmlStreamWriter` (имя и пароль экранируются), декларация — вручную.
+  `WindowsUnattend::generate()` намеренно не переиспользуется: он добавляет
+  проходы `windowsPE` и `specialize` с `RunSynchronousCommand`; `windowsPE` в
+  применённом образе не выполняется, а `specialize` с командами ронял
+  установку на 24H2 (§9.5).
+  **Контракт задания:** новое поле `WriteJob::unattendOptions`
+  (`UnattendOptions`) сериализуется только в `WriteMode::WindowsToGo`
+  (ключ `"unattend"`: `bypassOnlineAccount`, `localUsername`, `localPassword`,
+  `disableTelemetry`). В других режимах ключ — ошибка `fromJson`; при
+  включённом обходе root-воркер дополнительно вызывает
+  `WindowsUnattend::validate()` (fail-closed). Пароль в QSettings не пишется,
+  но едет в JSON задания по stdin.
+  **UI:** `WindowsOptionsPanel(options, parent, /*windowsToGo=*/true)` —
+  заголовок «Windows To Go: first start», скрыты группы «Remove requirements»
+  (LabConfig) и «SkuSiPolicy» (относятся к Windows Setup, а не к применённому
+  образу). `MainWindow::prepareWindowsCustomization()` ставит
+  `bypassOnlineAccount = true`, принудительно выключает
+  `bypassHardwareChecks`/`applySkuSiPolicy`, не переносит пароль из ISO-диалога
+  и запоминает только имя пользователя; флаги ISO-режима не меняются. Логи:
+  «Windows To Go: the local account «%1» will be created at first start» /
+  «Windows To Go: OOBE account creation is not bypassed»; шаг 89 переименован
+  в «Preparing the Windows first-run answer file...», после записи —
+  «OOBE account creation bypassed: …».
+  **Тесты:** `tst_core` — `wtgUnattendRoundTrip`,
+  `wtgUnattendOnlyInWindowsToGo`, `wtgUnattendRejectsBadUsername`;
+  `tst_wtg::sysprepUnattendBypassesOobeAccount` — полный разбор XML
+  (`QXmlStreamReader`), экранирование пароля `p&ss<1`, отсутствие
+  `LocalAccounts` при выключенном обходе, 7-bit ASCII. Сборка чистая,
+  `ctest` 20/20 (единственное падение `deviceselector` — среда: на этом ПК
+  `/dev/sdb` и `/dev/sdc` — реальные внутренние SATA-диски, демо-флешки
+  получают `Caution`; к правке отношения не имеет).
+  **Переводы:** `lupdate` +8 строк, `lufus_ru.ts` 910/910, `lrelease` без
+  незавершённых. Документация: `docs/plans/windows-to-go.md` §Ф15.
+  **На железе не проверялось.**
+
 ## 10. Известные риски и ограничения
 
 1. **BIOS в ISO-режиме.** Linux Live Syslinux — цепной MBR + `syslinux.cfg`,

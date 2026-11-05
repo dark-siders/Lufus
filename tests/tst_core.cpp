@@ -425,6 +425,97 @@ private Q_SLOTS:
     QVERIFY(error.contains(QStringLiteral("..")));
   }
 
+  void wtgUnattendRoundTrip()
+  {
+    //--- Опции первого запуска: едут в задании, чтобы root-воркер записал
+    //    ответный файл с той же учётной записью, что выбрана в диалоге ---
+    WriteJob job;
+    job.mode = WriteMode::WindowsToGo;
+    job.devicePath = QStringLiteral("/dev/sdb");
+    job.imagePath = QStringLiteral("/tmp/windows.iso");
+    job.scheme = PartitionScheme::Gpt;
+    job.target = TargetSystem::Uefi;
+    job.wimIndex = 1;
+    job.unattendOptions.bypassOnlineAccount = true;
+    job.unattendOptions.localUsername = QStringLiteral("User");
+    job.unattendOptions.localPassword = QStringLiteral("p&ss<1");
+    job.unattendOptions.disableTelemetry = true;
+
+    QVERIFY(job.toJson().contains(QStringLiteral("\"unattend\"")));
+
+    QString error;
+    const WriteJob parsed = WriteJob::fromJson(job.toJson(), &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QVERIFY(parsed.unattendOptions.bypassOnlineAccount);
+    QCOMPARE(parsed.unattendOptions.localUsername, QStringLiteral("User"));
+    QCOMPARE(parsed.unattendOptions.localPassword, QStringLiteral("p&ss<1"));
+    QVERIFY(parsed.unattendOptions.disableTelemetry);
+
+    //--- Без обхода учётка не нужна: задание принимается как есть ---
+    job.unattendOptions.bypassOnlineAccount = false;
+    job.unattendOptions.localUsername.clear();
+    error.clear();
+    const WriteJob relaxed = WriteJob::fromJson(job.toJson(), &error);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QVERIFY(!relaxed.unattendOptions.bypassOnlineAccount);
+  }
+
+  void wtgUnattendOnlyInWindowsToGo()
+  {
+    //--- В ISO опции первого запуска не используются (там autounattend.xml),
+    //    поэтому непустые опции в другом режиме — ошибка отправителя ---
+    WriteJob job;
+    job.mode = WriteMode::Iso;
+    job.devicePath = QStringLiteral("/dev/sdb");
+    job.imagePath = QStringLiteral("/tmp/linux.iso");
+
+    //--- В JSON ISO-режима ключа нет вовсе ---
+    QVERIFY(!job.toJson().contains(QStringLiteral("\"unattend\"")));
+
+    //--- А если отправитель подсунет его руками — задание отклоняется ---
+    QJsonObject object = QJsonDocument::fromJson(job.toJson().toUtf8()).object();
+    QJsonObject unattend;
+    unattend.insert(QStringLiteral("bypassOnlineAccount"), true);
+    unattend.insert(QStringLiteral("localUsername"), QStringLiteral("User"));
+    object.insert(QStringLiteral("unattend"), unattend);
+
+    QString error;
+    const WriteJob rejected = WriteJob::fromJson(
+        QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact)), &error);
+    Q_UNUSED(rejected);
+    QVERIFY(!error.isEmpty());
+    QVERIFY(error.contains(QStringLiteral("Windows To Go")));
+  }
+
+  void wtgUnattendRejectsBadUsername()
+  {
+    //--- Имя учётной записи попадает в ответный файл Windows: запрещённые
+    //    символы отсекаются ещё в root-воркере ---
+    WriteJob job;
+    job.mode = WriteMode::WindowsToGo;
+    job.devicePath = QStringLiteral("/dev/sdb");
+    job.imagePath = QStringLiteral("/tmp/windows.iso");
+    job.scheme = PartitionScheme::Gpt;
+    job.target = TargetSystem::Uefi;
+    job.wimIndex = 1;
+    job.unattendOptions.bypassOnlineAccount = true;
+    job.unattendOptions.localUsername = QStringLiteral("bad/name");
+
+    QString error;
+    const WriteJob rejected = WriteJob::fromJson(job.toJson(), &error);
+    Q_UNUSED(rejected);
+    QVERIFY(!error.isEmpty());
+    QVERIFY(error.contains(QStringLiteral("forbidden character")));
+
+    //--- Пустое имя тоже не годится: Windows не создаст учётную запись ---
+    job.unattendOptions.localUsername.clear();
+    error.clear();
+    const WriteJob emptyRejected = WriteJob::fromJson(job.toJson(), &error);
+    Q_UNUSED(emptyRejected);
+    QVERIFY(!error.isEmpty());
+    QVERIFY(error.contains(QStringLiteral("cannot be empty")));
+  }
+
   void jobRoundTrip()
   {
     WriteJob job;

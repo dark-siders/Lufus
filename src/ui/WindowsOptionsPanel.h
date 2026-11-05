@@ -22,8 +22,12 @@ class WindowsOptionsPanel : public QDialog
     Q_OBJECT
 
 public:
+    /// windowsToGo — режим Windows To Go: панель показывает только то, что
+    /// применимо к уже применённому образу (учётная запись и телеметрия).
+    /// Обход проверок TPM/Secure Boot/RAM и SkuSiPolicy относятся к Windows
+    /// Setup и в WTG не имеют смысла, поэтому их группы скрыты.
     explicit WindowsOptionsPanel(const UnattendOptions& options = UnattendOptions(),
-                                 QWidget* parent = nullptr);
+                                 QWidget* parent = nullptr, bool windowsToGo = false);
     ~WindowsOptionsPanel() override = default;
 
     /// Текущие опции, снятые с элементов формы

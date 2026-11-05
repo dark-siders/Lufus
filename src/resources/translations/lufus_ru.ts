@@ -12,149 +12,159 @@
 <context>
     <name>Job</name>
     <message>
-        <location filename="../../core/Job.cpp" line="207"/>
+        <location filename="../../core/Job.cpp" line="208"/>
         <source>Job contains an unknown transformation type</source>
         <translation>Задание содержит неизвестный тип преобразования</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="225"/>
+        <location filename="../../core/Job.cpp" line="226"/>
         <source>Job contains malformed transformation content</source>
         <translation>Задание содержит испорченное содержимое преобразования</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="237"/>
+        <location filename="../../core/Job.cpp" line="238"/>
         <source>Job contains a registry value without a name</source>
         <translation>Задание содержит значение реестра без имени</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="250"/>
+        <location filename="../../core/Job.cpp" line="251"/>
         <source>Job contains an unsafe transformation path</source>
         <translation>Задание содержит небезопасный путь преобразования</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="362"/>
+        <location filename="../../core/Job.cpp" line="374"/>
         <source>Malformed job JSON: %1</source>
         <translation>Некорректный JSON задания: %1</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="396"/>
+        <location filename="../../core/Job.cpp" line="408"/>
         <source>Job contains a malformed transformation</source>
         <translation>Задание содержит испорченное преобразование</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="412"/>
+        <location filename="../../core/Job.cpp" line="428"/>
+        <source>Windows unattend options are only supported in Windows To Go mode</source>
+        <translation>Ответный файл Windows поддерживается только в режиме Windows To Go</translation>
+    </message>
+    <message>
+        <location filename="../../core/Job.cpp" line="432"/>
+        <source>Job contains malformed Windows unattend options</source>
+        <translation>Задание содержит испорченные параметры ответного файла Windows</translation>
+    </message>
+    <message>
+        <location filename="../../core/Job.cpp" line="447"/>
         <source>Job contains an unknown value</source>
         <translation>Задание содержит неизвестное значение</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="415"/>
+        <location filename="../../core/Job.cpp" line="450"/>
         <source>Job contains an invalid device path</source>
         <translation>Задание содержит некорректный путь носителя</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="418"/>
+        <location filename="../../core/Job.cpp" line="453"/>
         <source>Job does not specify an image path</source>
         <translation>Задание не задаёт путь образа</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="423"/>
+        <location filename="../../core/Job.cpp" line="458"/>
         <source>Image transformations are only supported in ISO mode</source>
         <translation>Модификации образа поддерживаются только в режиме ISO</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="428"/>
+        <location filename="../../core/Job.cpp" line="463"/>
         <source>Persistence is only supported in ISO mode</source>
         <translation>Persistence поддерживается только в режиме ISO</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="433"/>
+        <location filename="../../core/Job.cpp" line="468"/>
         <source>Extended label is only supported in ISO and Non bootable modes</source>
         <translation>Расширенная метка поддерживается только в режимах ISO и Non bootable</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="438"/>
+        <location filename="../../core/Job.cpp" line="473"/>
         <source>Random data option is only supported in erase mode</source>
         <translation>Случайные данные доступны только в режиме стирания</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="443"/>
+        <location filename="../../core/Job.cpp" line="478"/>
         <source>Full format is only supported in ISO and Non bootable modes</source>
         <translation>Полное форматирование доступно только в режимах ISO и «Незагрузочный»</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="451"/>
+        <location filename="../../core/Job.cpp" line="486"/>
         <source>Windows To Go requires GPT partitioning</source>
         <translation>Windows To Go требует разметки GPT</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="455"/>
+        <location filename="../../core/Job.cpp" line="490"/>
         <source>Windows To Go requires UEFI target</source>
         <translation>Windows To Go требует цели UEFI</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="459"/>
+        <location filename="../../core/Job.cpp" line="494"/>
         <source>Windows To Go requires a selected Windows edition</source>
         <translation>Windows To Go требует выбранной редакции Windows</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="464"/>
+        <location filename="../../core/Job.cpp" line="508"/>
         <source>Windows To Go requires an absolute path to the staged Windows image</source>
         <translation>Windows To Go требует абсолютного пути к извлечённому образу Windows</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="468"/>
+        <location filename="../../core/Job.cpp" line="512"/>
         <source>Windows To Go staged image path must not contain &apos;..&apos;</source>
         <translation>Путь к извлечённому образу Windows To Go не должен содержать «..»</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="476"/>
+        <location filename="../../core/Job.cpp" line="520"/>
         <source>Unsupported logical sector size: %1</source>
         <translation>Неподдерживаемый размер логического сектора: %1</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="480"/>
+        <location filename="../../core/Job.cpp" line="524"/>
         <source>Job reserves space for transformations but has none</source>
         <translation>Задание резервирует место под преобразования, но их не содержит</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="510"/>
+        <location filename="../../core/Job.cpp" line="554"/>
         <source>Transformations are only supported for Windows images</source>
         <translation>Модификации поддерживаются только для образов Windows</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="521"/>
-        <location filename="../../core/Job.cpp" line="526"/>
+        <location filename="../../core/Job.cpp" line="565"/>
+        <location filename="../../core/Job.cpp" line="570"/>
         <source>Transformation path is outside the allowed locations: %1</source>
         <translation>Путь модификации вне разрешённых расположений: %1</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="535"/>
+        <location filename="../../core/Job.cpp" line="579"/>
         <source>Registry transformation must target sources/boot.wim: %1</source>
         <translation>Правка реестра возможна только в sources/boot.wim: %1</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="539"/>
+        <location filename="../../core/Job.cpp" line="583"/>
         <source>Unsupported registry hive path: %1</source>
         <translation>Неподдерживаемый путь к файлу реестра: %1</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="542"/>
+        <location filename="../../core/Job.cpp" line="586"/>
         <source>Unsupported registry key prefix: %1</source>
         <translation>Неподдерживаемый префикс ключа реестра: %1</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="545"/>
+        <location filename="../../core/Job.cpp" line="589"/>
         <source>Unsupported registry key: %1</source>
         <translation>Неподдерживаемый ключ реестра: %1</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="548"/>
-        <location filename="../../core/Job.cpp" line="567"/>
+        <location filename="../../core/Job.cpp" line="592"/>
+        <location filename="../../core/Job.cpp" line="611"/>
         <source>Transformation has fields that do not match its type: %1</source>
         <translation>У модификации есть поля, не соответствующие её типу: %1</translation>
     </message>
     <message>
-        <location filename="../../core/Job.cpp" line="553"/>
+        <location filename="../../core/Job.cpp" line="597"/>
         <source>Transformation has an invalid registry value name</source>
         <translation>У модификации недопустимое имя значения реестра</translation>
     </message>
@@ -546,7 +556,7 @@
     </message>
     <message>
         <location filename="../../core/IsoWriter.cpp" line="107"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="184"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="185"/>
         <source>partition did not appear in the system: %1</source>
         <translation>раздел не появился в системе: %1</translation>
     </message>
@@ -609,8 +619,8 @@
         <location filename="../../core/IsoWriter.cpp" line="680"/>
         <location filename="../../core/IsoWriter.cpp" line="1321"/>
         <location filename="../../core/windows/BcdBcdboot.cpp" line="204"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="235"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="866"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="236"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="942"/>
         <source>Write cancelled</source>
         <translation>Запись отменена</translation>
     </message>
@@ -713,29 +723,29 @@
         <translation>Загрузочный конфиг исправлен: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="517"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="518"/>
         <source>Cancelled</source>
         <translation>Отменено</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="526"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="527"/>
         <source>Failed to create directory: %1</source>
         <translation>Не удалось создать каталог: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="534"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="535"/>
         <source>Failed to copy %1 to %2</source>
         <translation>Не удалось скопировать %1 в %2</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="916"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1699"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="992"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1785"/>
         <source>Unmounting the device...</source>
         <translation>Размонтирование носителя...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="970"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="990"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1046"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1066"/>
         <source>Extracting %1 from the image...</source>
         <translation>Извлечение %1 из образа...</translation>
     </message>
@@ -2248,8 +2258,8 @@ SHA-256:
     <message>
         <location filename="../../core/IsoWriter.cpp" line="120"/>
         <location filename="../../core/IsoWriter.cpp" line="143"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="395"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="418"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="396"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="419"/>
         <source>Failed to reread the partition table of %1: %2</source>
         <translation>Не удалось перечитать таблицу разделов %1: %2</translation>
     </message>
@@ -2580,9 +2590,9 @@ SHA-256:
     <message>
         <location filename="../../ui/MainWindow.cpp" line="106"/>
         <location filename="../../ui/MainWindow.cpp" line="518"/>
-        <location filename="../../ui/MainWindow.cpp" line="991"/>
-        <location filename="../../ui/MainWindow.cpp" line="1118"/>
-        <location filename="../../ui/MainWindow.cpp" line="1124"/>
+        <location filename="../../ui/MainWindow.cpp" line="1026"/>
+        <location filename="../../ui/MainWindow.cpp" line="1153"/>
+        <location filename="../../ui/MainWindow.cpp" line="1159"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
@@ -2598,68 +2608,68 @@ SHA-256:
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="150"/>
-        <location filename="../../ui/MainWindow.cpp" line="1358"/>
+        <location filename="../../ui/MainWindow.cpp" line="1393"/>
         <source>Boot selection:</source>
         <translation>Выбор загрузки:</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="153"/>
-        <location filename="../../ui/MainWindow.cpp" line="1365"/>
+        <location filename="../../ui/MainWindow.cpp" line="1400"/>
         <source>ISO Image file</source>
         <translation>Образ ISO</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="154"/>
-        <location filename="../../ui/MainWindow.cpp" line="1366"/>
+        <location filename="../../ui/MainWindow.cpp" line="1401"/>
         <source>Raw disk image (DD)</source>
         <translation>Образ диска DD (побайтово)</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="170"/>
-        <location filename="../../ui/MainWindow.cpp" line="1396"/>
+        <location filename="../../ui/MainWindow.cpp" line="1431"/>
         <source>Theme</source>
         <translation>Тема</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="155"/>
-        <location filename="../../ui/MainWindow.cpp" line="1367"/>
+        <location filename="../../ui/MainWindow.cpp" line="1402"/>
         <source>Non bootable</source>
         <translation>Незагрузочный</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="156"/>
-        <location filename="../../ui/MainWindow.cpp" line="868"/>
-        <location filename="../../ui/MainWindow.cpp" line="1368"/>
+        <location filename="../../ui/MainWindow.cpp" line="903"/>
+        <location filename="../../ui/MainWindow.cpp" line="1403"/>
         <source>Secure erase</source>
         <translation>Безопасное стирание</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="178"/>
-        <location filename="../../ui/MainWindow.cpp" line="1399"/>
+        <location filename="../../ui/MainWindow.cpp" line="1434"/>
         <source>System</source>
         <translation>Системная</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="184"/>
-        <location filename="../../ui/MainWindow.cpp" line="1400"/>
+        <location filename="../../ui/MainWindow.cpp" line="1435"/>
         <source>Light</source>
         <translation>Светлая</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="190"/>
-        <location filename="../../ui/MainWindow.cpp" line="1401"/>
+        <location filename="../../ui/MainWindow.cpp" line="1436"/>
         <source>Dark</source>
         <translation>Тёмная</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="201"/>
-        <location filename="../../ui/MainWindow.cpp" line="1397"/>
+        <location filename="../../ui/MainWindow.cpp" line="1432"/>
         <source>Language</source>
         <translation>Язык</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="207"/>
-        <location filename="../../ui/MainWindow.cpp" line="1404"/>
+        <location filename="../../ui/MainWindow.cpp" line="1439"/>
         <source>System language</source>
         <translation>Язык системы</translation>
     </message>
@@ -2670,93 +2680,93 @@ SHA-256:
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="230"/>
-        <location filename="../../ui/MainWindow.cpp" line="1408"/>
+        <location filename="../../ui/MainWindow.cpp" line="1443"/>
         <source>Save log...</source>
         <translation>Сохранить журнал...</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="231"/>
-        <location filename="../../ui/MainWindow.cpp" line="1409"/>
+        <location filename="../../ui/MainWindow.cpp" line="1444"/>
         <source>Clear log</source>
         <translation>Очистить журнал</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="232"/>
-        <location filename="../../ui/MainWindow.cpp" line="1410"/>
+        <location filename="../../ui/MainWindow.cpp" line="1445"/>
         <source>Show full log...</source>
         <translation>Показать журнал целиком...</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="235"/>
-        <location filename="../../ui/MainWindow.cpp" line="1412"/>
+        <location filename="../../ui/MainWindow.cpp" line="1447"/>
         <source>Check for updates on startup</source>
         <translation>Проверять обновления при запуске</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="245"/>
-        <location filename="../../ui/MainWindow.cpp" line="1416"/>
+        <location filename="../../ui/MainWindow.cpp" line="1451"/>
         <source>SELECT</source>
         <translation>ОБРАЗ</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="250"/>
-        <location filename="../../ui/MainWindow.cpp" line="1391"/>
+        <location filename="../../ui/MainWindow.cpp" line="1426"/>
         <source>Download</source>
         <translation>Загрузить</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="253"/>
-        <location filename="../../ui/MainWindow.cpp" line="1392"/>
+        <location filename="../../ui/MainWindow.cpp" line="1427"/>
         <source>Download a Windows or UEFI Shell image</source>
         <translation>Загрузить образ Windows или UEFI Shell</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="256"/>
-        <location filename="../../ui/MainWindow.cpp" line="1393"/>
+        <location filename="../../ui/MainWindow.cpp" line="1428"/>
         <source>Checksum</source>
         <translation>Контрольная сумма</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="259"/>
-        <location filename="../../ui/MainWindow.cpp" line="1394"/>
+        <location filename="../../ui/MainWindow.cpp" line="1429"/>
         <source>Show MD5, SHA-1 and SHA-256 checksums of the image</source>
         <translation>Показать контрольные суммы MD5, SHA-1 и SHA-256 для образа</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="290"/>
-        <location filename="../../ui/MainWindow.cpp" line="1423"/>
+        <location filename="../../ui/MainWindow.cpp" line="1458"/>
         <source>Random data instead of zeros</source>
         <translation>Случайные данные вместо нулей</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="292"/>
-        <location filename="../../ui/MainWindow.cpp" line="1425"/>
+        <location filename="../../ui/MainWindow.cpp" line="1460"/>
         <source>Overwrite with random data from the system entropy source instead of zeros</source>
         <translation>Перезаписать случайными данными из системного источника энтропии вместо нулей</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="301"/>
-        <location filename="../../ui/MainWindow.cpp" line="1428"/>
+        <location filename="../../ui/MainWindow.cpp" line="1463"/>
         <source>Full format (wipe the partition with zeros)</source>
         <translation>Полное форматирование (затереть раздел нулями)</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="303"/>
-        <location filename="../../ui/MainWindow.cpp" line="1430"/>
+        <location filename="../../ui/MainWindow.cpp" line="1465"/>
         <source>Overwrite the partition with zeros before creating the filesystem. Slower, but the previous data cannot be recovered</source>
         <translation>Затереть раздел нулями перед созданием файловой системы. Дольше, но прежние данные не восстановить</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="309"/>
-        <location filename="../../ui/MainWindow.cpp" line="1359"/>
+        <location filename="../../ui/MainWindow.cpp" line="1394"/>
         <source>Status:</source>
         <translation>Состояние:</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="335"/>
-        <location filename="../../ui/MainWindow.cpp" line="980"/>
-        <location filename="../../ui/MainWindow.cpp" line="1104"/>
-        <location filename="../../ui/MainWindow.cpp" line="1417"/>
+        <location filename="../../ui/MainWindow.cpp" line="1015"/>
+        <location filename="../../ui/MainWindow.cpp" line="1139"/>
+        <location filename="../../ui/MainWindow.cpp" line="1452"/>
         <source>READY</source>
         <translation>ГОТОВО</translation>
     </message>
@@ -2772,25 +2782,25 @@ SHA-256:
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="346"/>
-        <location filename="../../ui/MainWindow.cpp" line="1382"/>
+        <location filename="../../ui/MainWindow.cpp" line="1417"/>
         <source>Updates</source>
         <translation>Обновления</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="350"/>
-        <location filename="../../ui/MainWindow.cpp" line="1383"/>
+        <location filename="../../ui/MainWindow.cpp" line="1418"/>
         <source>Check whether a newer Lufus version is available</source>
         <translation>Проверить, доступна ли более новая версия Lufus</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="361"/>
-        <location filename="../../ui/MainWindow.cpp" line="1384"/>
+        <location filename="../../ui/MainWindow.cpp" line="1419"/>
         <source>Open release</source>
         <translation>Открыть релиз</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="362"/>
-        <location filename="../../ui/MainWindow.cpp" line="1385"/>
+        <location filename="../../ui/MainWindow.cpp" line="1420"/>
         <source>Dismiss</source>
         <translation>Скрыть</translation>
     </message>
@@ -2886,15 +2896,15 @@ Switch to DD mode instead?</source>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="614"/>
-        <location filename="../../ui/MainWindow.cpp" line="871"/>
-        <location filename="../../ui/MainWindow.cpp" line="910"/>
+        <location filename="../../ui/MainWindow.cpp" line="906"/>
+        <location filename="../../ui/MainWindow.cpp" line="945"/>
         <source>random data</source>
         <translation>случайные данные</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="614"/>
-        <location filename="../../ui/MainWindow.cpp" line="871"/>
-        <location filename="../../ui/MainWindow.cpp" line="910"/>
+        <location filename="../../ui/MainWindow.cpp" line="906"/>
+        <location filename="../../ui/MainWindow.cpp" line="945"/>
         <source>zeros</source>
         <translation>нули</translation>
     </message>
@@ -2959,52 +2969,67 @@ Switch to DD mode instead?</source>
         <translation>BIOS (или UEFI)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="746"/>
+        <location filename="../../ui/MainWindow.cpp" line="742"/>
+        <source>Windows To Go options cancelled</source>
+        <translation>Настройка Windows To Go отменена</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="754"/>
+        <source>Windows To Go: the local account «%1» will be created at first start</source>
+        <translation>Windows To Go: локальная учётная запись «%1» будет создана при первом запуске</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="757"/>
+        <source>Windows To Go: OOBE account creation is not bypassed</source>
+        <translation>Windows To Go: обход создания учётной записи в OOBE отключён</translation>
+    </message>
+    <message>
+        <location filename="../../ui/MainWindow.cpp" line="781"/>
         <source>Could not inspect the image for Windows modifications: %1</source>
         <translation>Не удалось разобрать образ для модификаций Windows: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="753"/>
+        <location filename="../../ui/MainWindow.cpp" line="788"/>
         <source>Windows image detected: %1</source>
         <translation>Обнаружен образ Windows: %1</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="161"/>
-        <location filename="../../ui/MainWindow.cpp" line="1380"/>
+        <location filename="../../ui/MainWindow.cpp" line="1415"/>
         <source>Settings</source>
         <translation>Настройки</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="157"/>
-        <location filename="../../ui/MainWindow.cpp" line="881"/>
-        <location filename="../../ui/MainWindow.cpp" line="1369"/>
+        <location filename="../../ui/MainWindow.cpp" line="916"/>
+        <location filename="../../ui/MainWindow.cpp" line="1404"/>
         <source>Windows To Go</source>
         <translation>Windows To Go</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="158"/>
-        <location filename="../../ui/MainWindow.cpp" line="1375"/>
+        <location filename="../../ui/MainWindow.cpp" line="1410"/>
         <source>ISO: the image is extracted and the device gets a partition table and a filesystem. DD: the image is copied byte for byte. Non bootable: the device is only partitioned and formatted. Secure erase: the whole device is overwritten with zeros or random data. Windows To Go: a portable Windows installation is applied to an NTFS partition.</source>
         <translation>ISO: образ распаковывается, на носителе создаются таблица разделов и файловая система. DD: образ копируется побайтово. Non bootable: носитель только размечается и форматируется. Secure erase: весь носитель перезаписывается нулями или случайными данными. Windows To Go: на раздел NTFS применяется переносная установка Windows.</translation>
     </message>
     <message>
         <location filename="../../ui/MainWindow.cpp" line="165"/>
-        <location filename="../../ui/MainWindow.cpp" line="1381"/>
+        <location filename="../../ui/MainWindow.cpp" line="1416"/>
         <source>Theme, language and log settings</source>
         <translation>Тема, язык и журнал</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="733"/>
+        <location filename="../../ui/MainWindow.cpp" line="768"/>
         <source>Windows options are not available in this mode: the image is not modified</source>
         <translation>Опции Windows недоступны в этом режиме: образ не модифицируется</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="770"/>
+        <location filename="../../ui/MainWindow.cpp" line="805"/>
         <source>Windows options unavailable</source>
         <translation>Опции Windows недоступны</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="771"/>
+        <location filename="../../ui/MainWindow.cpp" line="806"/>
         <source>Windows modifications are disabled:
 %1
 
@@ -3015,17 +3040,17 @@ The image will be written without changes.</source>
 Образ будет записан без изменений.</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="773"/>
+        <location filename="../../ui/MainWindow.cpp" line="808"/>
         <source>Windows modifications disabled: %1</source>
         <translation>Модификации Windows отключены: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="782"/>
+        <location filename="../../ui/MainWindow.cpp" line="817"/>
         <source>Device is too small</source>
         <translation>Носитель слишком мал</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="783"/>
+        <location filename="../../ui/MainWindow.cpp" line="818"/>
         <source>The contents of this image may not fit on the selected device (about %1 needed, %2 available).
 
 Windows Setup will not be able to install Windows. Continue anyway?</source>
@@ -3034,56 +3059,56 @@ Windows Setup will not be able to install Windows. Continue anyway?</source>
 Установка Windows станет невозможной. Всё равно продолжить?</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="794"/>
+        <location filename="../../ui/MainWindow.cpp" line="829"/>
         <source>Windows customization cancelled</source>
         <translation>Настройка установки Windows отменена</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="810"/>
+        <location filename="../../ui/MainWindow.cpp" line="845"/>
         <source>Windows options</source>
         <translation>Опции Windows</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="811"/>
+        <location filename="../../ui/MainWindow.cpp" line="846"/>
         <source>Failed to prepare Windows modifications:
 %1</source>
         <translation>Не удалось подготовить модификации Windows:
 %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="826"/>
+        <location filename="../../ui/MainWindow.cpp" line="861"/>
         <source>Windows modifications: %1 action(s), about %2 reserved on the device</source>
         <translation>Модификации Windows: действий — %1, зарезервировано около %2</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="843"/>
+        <location filename="../../ui/MainWindow.cpp" line="878"/>
         <source>Job is incomplete: select an image and a device</source>
         <translation>Задание неполное: выберите образ и носитель</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="844"/>
+        <location filename="../../ui/MainWindow.cpp" line="879"/>
         <source>Job is incomplete: select a device</source>
         <translation>Задание неполное: выберите носитель</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="850"/>
+        <location filename="../../ui/MainWindow.cpp" line="885"/>
         <source>Write forbidden</source>
         <translation>Запись запрещена</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="851"/>
+        <location filename="../../ui/MainWindow.cpp" line="886"/>
         <source>Write to this device is forbidden:
 %1</source>
         <translation>Запись на этот носитель запрещена:
 %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="856"/>
+        <location filename="../../ui/MainWindow.cpp" line="891"/>
         <source>Confirm write</source>
         <translation>Подтверждение записи</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="857"/>
+        <location filename="../../ui/MainWindow.cpp" line="892"/>
         <source>Writing to this device requires confirmation:
 %1
 
@@ -3094,7 +3119,7 @@ Continue?</source>
 Продолжить?</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="869"/>
+        <location filename="../../ui/MainWindow.cpp" line="904"/>
         <source>The whole device %1 will be overwritten with %2.
 All data on it will be destroyed permanently.
 
@@ -3105,7 +3130,7 @@ Continue?</source>
 Продолжить?</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="882"/>
+        <location filename="../../ui/MainWindow.cpp" line="917"/>
         <source>The whole device %1 will be repartitioned and formatted, and a portable Windows installation will be applied to it.
 All data on it will be destroyed permanently.
 
@@ -3116,136 +3141,136 @@ Continue?</source>
 Продолжить?</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="899"/>
+        <location filename="../../ui/MainWindow.cpp" line="934"/>
         <source>CANCEL</source>
         <translation>ОТМЕНА</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="904"/>
+        <location filename="../../ui/MainWindow.cpp" line="939"/>
         <source>Starting write...</source>
         <translation>Начало записи...</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="906"/>
+        <location filename="../../ui/MainWindow.cpp" line="941"/>
         <source>Starting formatting of %1</source>
         <translation>Начало форматирования %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="908"/>
+        <location filename="../../ui/MainWindow.cpp" line="943"/>
         <source>Starting secure erase of %1 (%2)</source>
         <translation>Начало безопасного стирания %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="912"/>
+        <location filename="../../ui/MainWindow.cpp" line="947"/>
         <source>Starting write: %1 → %2</source>
         <translation>Начало записи: %1 → %2</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="924"/>
+        <location filename="../../ui/MainWindow.cpp" line="959"/>
         <source>Cancelling...</source>
         <translation>Отмена...</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="926"/>
+        <location filename="../../ui/MainWindow.cpp" line="961"/>
         <source>Cancelling write...</source>
         <translation>Отмена записи...</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="937"/>
+        <location filename="../../ui/MainWindow.cpp" line="972"/>
         <source>Write in progress</source>
         <translation>Идёт запись</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="938"/>
+        <location filename="../../ui/MainWindow.cpp" line="973"/>
         <source>A write is in progress. Cancel it and exit?
 The device may be left in an unusable state.</source>
         <translation>Идёт запись. Отменить её и выйти?
 Носитель может остаться в нерабочем состоянии.</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="984"/>
-        <location filename="../../ui/MainWindow.cpp" line="985"/>
+        <location filename="../../ui/MainWindow.cpp" line="1019"/>
+        <location filename="../../ui/MainWindow.cpp" line="1020"/>
         <source>Write cancelled</source>
         <translation>Запись отменена</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="987"/>
+        <location filename="../../ui/MainWindow.cpp" line="1022"/>
         <source>Write failed: %1</source>
         <translation>Запись не удалась: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="990"/>
+        <location filename="../../ui/MainWindow.cpp" line="1025"/>
         <source>Write completed successfully, written %1</source>
         <translation>Запись успешно завершена, записано %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1007"/>
+        <location filename="../../ui/MainWindow.cpp" line="1042"/>
         <source>Checking for updates...</source>
         <translation>Проверка обновлений...</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1018"/>
+        <location filename="../../ui/MainWindow.cpp" line="1053"/>
         <source>A new Lufus version is available: %1 (you have %2). Download: %3</source>
         <translation>Доступна новая версия Lufus: %1 (у вас %2). Скачать: %3</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1024"/>
+        <location filename="../../ui/MainWindow.cpp" line="1059"/>
         <source>Lufus is up to date (%1)</source>
         <translation>Установлена последняя версия Lufus (%1)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1034"/>
+        <location filename="../../ui/MainWindow.cpp" line="1069"/>
         <source>Could not check for updates: the network is unavailable (or the server is unreachable). Details: %1</source>
         <translation>Не удалось проверить обновления: сеть недоступна (или сервер не отвечает). Подробности: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1043"/>
-        <location filename="../../ui/MainWindow.cpp" line="1388"/>
+        <location filename="../../ui/MainWindow.cpp" line="1078"/>
+        <location filename="../../ui/MainWindow.cpp" line="1423"/>
         <source>New version %1 is available (you have %2).</source>
         <translation>Доступна новая версия %1 (у вас %2).</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1066"/>
+        <location filename="../../ui/MainWindow.cpp" line="1101"/>
         <source>Save log</source>
         <translation>Сохранение журнала</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1067"/>
+        <location filename="../../ui/MainWindow.cpp" line="1102"/>
         <source>Text files (*.txt);;All files (*)</source>
         <translation>Текстовые файлы (*.txt);;Все файлы (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1073"/>
+        <location filename="../../ui/MainWindow.cpp" line="1108"/>
         <source>Save failed</source>
         <translation>Не удалось сохранить</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1076"/>
+        <location filename="../../ui/MainWindow.cpp" line="1111"/>
         <source>Log saved: %1</source>
         <translation>Журнал сохранён: %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1110"/>
+        <location filename="../../ui/MainWindow.cpp" line="1145"/>
         <source>Select a Windows image and an edition</source>
         <translation>Выберите образ Windows и редакцию</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1113"/>
+        <location filename="../../ui/MainWindow.cpp" line="1148"/>
         <source>Windows To Go requires a device of at least %1</source>
         <translation>Для Windows To Go нужен носитель не меньше %1</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1116"/>
+        <location filename="../../ui/MainWindow.cpp" line="1151"/>
         <source>Select a device</source>
         <translation>Выберите носитель</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1126"/>
+        <location filename="../../ui/MainWindow.cpp" line="1161"/>
         <source>Select an image</source>
         <translation>Выберите образ</translation>
     </message>
     <message>
-        <location filename="../../ui/MainWindow.cpp" line="1416"/>
+        <location filename="../../ui/MainWindow.cpp" line="1451"/>
         <source>OPEN</source>
         <translation>ОТКРЫТЬ</translation>
     </message>
@@ -4159,112 +4184,117 @@ The device may be left in an unusable state.</source>
 <context>
     <name>lufus::WindowsOptionsPanel</name>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="17"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="18"/>
         <source>Customize Windows installation?</source>
         <translation>Настроить установку Windows?</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="36"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="30"/>
+        <source>Windows To Go: first start</source>
+        <translation>Windows To Go: первый запуск</translation>
+    </message>
+    <message>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="46"/>
         <source>Remove requirements</source>
         <translation>Снять требования</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="40"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="50"/>
         <source>Remove TPM / Secure Boot / RAM requirements</source>
         <translation>Снять требования TPM / Secure Boot / ОЗУ</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="44"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="54"/>
         <source>Remove TPM 2.0 check</source>
         <translation>Снять проверку TPM 2.0</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="49"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="59"/>
         <source>Remove Secure Boot check</source>
         <translation>Снять проверку Secure Boot</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="54"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="64"/>
         <source>Remove 4GB+ RAM requirement</source>
         <translation>Снять требование 4 ГБ+ ОЗУ</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="62"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="72"/>
         <source>Create local account</source>
         <translation>Создать локальную учётную запись</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="66"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="76"/>
         <source>Skip online account requirement (OOBE)</source>
         <translation>Пропустить требование учётной записи Microsoft (OOBE)</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="71"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="81"/>
         <source>Username:</source>
         <translation>Имя пользователя:</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="74"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="84"/>
         <source>Username</source>
         <translation>Имя пользователя</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="83"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="93"/>
         <source>Password:</source>
         <translation>Пароль:</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="86"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="96"/>
         <source>Password (optional)</source>
         <translation>Пароль (необязательно)</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="97"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="107"/>
         <source>Privacy &amp; Telemetry</source>
         <translation>Приватность и телеметрия</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="101"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="111"/>
         <source>Disable data collection (ProtectYourPC=3)</source>
         <translation>Отключить сбор данных (ProtectYourPC=3)</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="108"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="118"/>
         <source>Secure Boot policy</source>
         <translation>Политика Secure Boot</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="112"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="122"/>
         <source>Apply SkuSiPolicy.p7b at first logon (KB5042562)</source>
         <translation>Применить SkuSiPolicy.p7b при первом входе (KB5042562)</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="122"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="132"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="123"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="133"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="230"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="240"/>
         <source>Username cannot be empty</source>
         <translation>Имя пользователя не может быть пустым</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="234"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="244"/>
         <source>Username may contain only letters, digits, spaces, hyphen and underscore</source>
         <translation>Имя пользователя может содержать только буквы, цифры, пробел, дефис и подчёркивание</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="245"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="255"/>
         <source>Invalid input</source>
         <translation>Неверный ввод</translation>
     </message>
     <message>
-        <location filename="../../ui/WindowsOptionsPanel.cpp" line="251"/>
+        <location filename="../../ui/WindowsOptionsPanel.cpp" line="261"/>
         <source>Invalid options</source>
         <translation>Неверные опции</translation>
     </message>
@@ -4272,527 +4302,536 @@ The device may be left in an unusable state.</source>
 <context>
     <name>lufus::WindowsToGoWriter</name>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="200"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="302"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="201"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="303"/>
         <source>Failed to create EFI\Microsoft\Boot on ESP</source>
         <translation>Не удалось создать EFI\Microsoft\Boot на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="210"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="211"/>
         <source>Extracting %1 from WIM image %2...</source>
         <translation>Извлечение %1 из образа WIM %2...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="227"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="228"/>
         <source>Failed to start wimlib-imagex</source>
         <translation>Не удалось запустить wimlib-imagex</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="241"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="242"/>
         <source>Failed to extract bootmgfw.efi from WIM: %1</source>
         <translation>Не удалось извлечь bootmgfw.efi из WIM: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="260"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="279"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="261"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="280"/>
         <source>Failed to move bootmgfw.efi to ESP</source>
         <translation>Не удалось переместить bootmgfw.efi на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="270"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="271"/>
         <source>bootmgfw.efi was not extracted to ESP</source>
         <translation>bootmgfw.efi не был извлечён на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="286"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="287"/>
         <source>Successfully extracted bootmgfw.efi to ESP</source>
         <translation>Успешно извлечён bootmgfw.efi на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="309"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="310"/>
         <source>Failed to create a temporary directory</source>
         <translation>Не удалось создать временный каталог</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="314"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="315"/>
         <source>Extracting Windows\Boot\EFI from WIM image %1...</source>
         <translation>Извлечение Windows\Boot\EFI из образа WIM %1...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="327"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="328"/>
         <source>Windows\Boot\EFI was not extracted from WIM</source>
         <translation>Windows\Boot\EFI не извлечён из WIM</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="338"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="339"/>
         <source>Successfully extracted the full boot tree to ESP</source>
         <translation>Дерево загрузчика полностью извлечено на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="360"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="361"/>
         <source>Extracting Windows\Boot\Fonts from WIM image %1...</source>
         <translation>Извлечение Windows\Boot\Fonts из образа WIM %1...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="384"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="385"/>
         <source>Successfully extracted fonts to ESP</source>
         <translation>Успешно извлечены шрифты на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="492"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="493"/>
         <source>No filesystem with enough space for the temporary WIM (about %1 required)</source>
         <translation>Нет файловой системы с достаточным местом для временного WIM (нужно около %1)</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="497"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="498"/>
         <source>Not enough free space for the temporary WIM: %1 required, %2 available in %3</source>
         <translation>Недостаточно свободного места для временного WIM: нужно %1, доступно %2 в %3</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="550"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="551"/>
         <source>Copied %1 files (%2)</source>
         <translation>Скопировано файлов: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="597"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="598"/>
         <source>GPT: %1</source>
         <translation>GPT: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="709"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="785"/>
         <source>Windows To Go requires a device of at least %1</source>
         <translation>Для Windows To Go нужен носитель не меньше %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="717"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="793"/>
         <source>The image content size is unknown; cannot plan the layout</source>
         <translation>Размер содержимого образа неизвестен; невозможно спланировать разметку</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="725"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="801"/>
         <source>The device is too small for the GPT layout</source>
         <translation>Носитель слишком мал для разметки GPT</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="733"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="809"/>
         <source>Failed to generate the disk GUID</source>
         <translation>Не удалось сгенерировать GUID диска</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="740"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="816"/>
         <source>EFI system partition</source>
         <translation>Раздел EFI</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="751"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="827"/>
         <source>Failed to generate the ESP GUID</source>
         <translation>Не удалось сгенерировать GUID раздела ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="757"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="833"/>
         <source>Windows</source>
         <translation>Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="763"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="839"/>
         <source>The device is too small for the Windows partition</source>
         <translation>Носитель слишком мал для раздела Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="773"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="849"/>
         <source>Failed to generate the Windows GUID</source>
         <translation>Не удалось сгенерировать GUID раздела Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="780"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="856"/>
         <source>Not enough space: about %1 is required, the Windows partition is %2</source>
         <translation>Недостаточно места: требуется около %1, а раздел Windows — %2</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="788"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="864"/>
         <source>Device usage: %1 of %2</source>
         <translation>Занято носителя: %1 из %2</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="854"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="869"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="930"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="945"/>
         <source>Warning: could not unmount the device: %1</source>
         <translation>Предупреждение: не удалось размонтировать носитель: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="885"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="961"/>
         <source>The job is not a Windows To Go job</source>
         <translation>Задание не является заданием Windows To Go</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="889"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="965"/>
         <source>Windows To Go requires GPT and UEFI</source>
         <translation>Для Windows To Go нужны GPT и UEFI</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="893"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="969"/>
         <source>No Windows edition is selected</source>
         <translation>Редакция Windows не выбрана</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="897"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="973"/>
         <source>The image is not a Windows installation image</source>
         <translation>Образ не является установочным образом Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="908"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="984"/>
         <source>Preparing Windows To Go: %1</source>
         <translation>Подготовка Windows To Go: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="919"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1702"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="995"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1788"/>
         <source>Failed to unmount the device: %1</source>
         <translation>Не удалось размонтировать носитель: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="929"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1005"/>
         <source>Failed to determine the device size: %1</source>
         <translation>Не удалось определить размер носителя: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="937"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1013"/>
         <source>Cannot plan the Windows To Go layout</source>
         <translation>Не удалось спланировать разметку Windows To Go</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="956"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1032"/>
         <source>The prepared WIM was rejected; extracting the image again</source>
         <translation>Подготовленный WIM отклонён; образ будет извлечён заново</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="964"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1040"/>
         <source>The prepared WIM was not found: %1</source>
         <translation>Подготовленный WIM не найден: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="980"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1056"/>
         <source>Failed to create a temporary directory in %1</source>
         <translation>Не удалось создать временный каталог в %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1002"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1078"/>
         <source>The extracted WIM was not found: %1</source>
         <translation>Извлечённый WIM не найден: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1010"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1086"/>
         <source>Reading the WIM description...</source>
         <translation>Чтение описания WIM...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1029"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1105"/>
         <source>Available WIM images in the staged file:</source>
         <translation>Доступные образы в подготовленном WIM:</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1044"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1120"/>
         <source>Edition %1 was not found in the WIM</source>
         <translation>Редакция %1 не найдена в WIM</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1051"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1127"/>
         <source>Selected edition: %1 (build %2)</source>
         <translation>Выбранная редакция: %1 (сборка %2)</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1061"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1137"/>
         <source>The edition name cannot be stored in the BCD (%1); using &quot;Windows&quot;</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1071"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1147"/>
         <source>The layout has no ESP or Windows partition</source>
         <translation>В разметке нет раздела ESP или Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1077"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1153"/>
         <source>Clearing the beginning of the device...</source>
         <translation>Очистка начала носителя...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1104"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1180"/>
         <source>Failed to build the GPT</source>
         <translation>Не удалось построить GPT</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1119"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1195"/>
         <source>GPT written: %1</source>
         <translation>GPT записана: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1185"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1261"/>
         <source>Formatting the EFI system partition...</source>
         <translation>Форматирование раздела EFI...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1195"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1271"/>
         <source>Formatting the Windows partition...</source>
         <translation>Форматирование раздела Windows...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1280"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1356"/>
         <source>Applying the Windows image (%1)...</source>
         <translation>Применение образа Windows (%1)...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1288"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1364"/>
         <source>Applying the Windows image: %1%</source>
         <translation>Применение образа Windows: %1%</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1320"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1396"/>
         <source>Mounting the Windows and EFI partitions...</source>
         <translation>Монтирование разделов Windows и EFI...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1244"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1320"/>
         <source>Reserving the Windows and EFI partitions...</source>
         <translation>Резервирование разделов Windows и EFI...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1269"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1345"/>
         <source>Cannot reserve the partitions: the device is mounted by another program</source>
         <translation>Не удалось зарезервировать разделы: носитель смонтирован другой программой</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1364"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1440"/>
         <source>Patching the offline registry for Windows To Go...</source>
         <translation>Правка офлайн-реестра для Windows To Go...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1367"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1443"/>
         <source>Cannot apply the Windows To Go registry settings: %1</source>
         <translation>Не удалось применить настройки реестра Windows To Go: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1409"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1485"/>
         <source>The applied image has no SYSTEM hive at %1</source>
         <translation>В применённом образе нет hive SYSTEM по пути %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1430"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1506"/>
         <source>SanPolicy=4 written to the offline registry</source>
         <translation>SanPolicy=4 записан в офлайн-реестр</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1443"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1519"/>
         <source>PortableOperatingSystem=1 written to the offline registry</source>
         <translation>PortableOperatingSystem=1 записан в офлайн-реестр</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1496"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1534"/>
+        <source>Preparing the Windows first-run answer file...</source>
+        <translation>Подготовка ответного файла первого запуска Windows...</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1582"/>
         <source>Contents of applied NTFS root:</source>
         <translation>Содержимое корня применённого NTFS:</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1505"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1591"/>
         <source>Copying the Windows boot files to the ESP...</source>
         <translation>Копирование загрузочных файлов Windows на ESP...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1540"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1626"/>
         <source>Windows\Boot\EFI not found on applied partition; extracting the boot tree from WIM directly...</source>
         <translation>Windows\Boot\EFI не найден на применённом разделе; извлекаем дерево загрузчика прямо из WIM...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1549"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1635"/>
         <source>Full boot tree extraction failed; trying bootmgfw.efi only...</source>
         <translation>Извлечь дерево загрузчика целиком не удалось; пробуем только bootmgfw.efi...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1530"/>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1564"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1616"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1650"/>
         <source>Windows\Boot\Fonts was not found; the boot menu will use the default font</source>
         <translation>Windows\Boot\Fonts не найден; меню загрузки будет использовать шрифт по умолчанию</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="111"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="112"/>
         <source>ntfsfix was not found; the volume dirty flag was not reset</source>
         <translation>ntfsfix не найден; флаг dirty тома не сброшен</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="117"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="118"/>
         <source>Clearing the NTFS dirty flag...</source>
         <translation>Сбрасываем флаг dirty NTFS...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="124"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="125"/>
         <source>Failed to start ntfsfix: %1</source>
         <translation>Не удалось запустить ntfsfix: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="147"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="148"/>
         <source>The NTFS partition is not usable after applying the image (ntfsfix exit code %1)</source>
         <translation>Раздел NTFS непригоден после применения образа (код выхода ntfsfix %1)</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1349"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1425"/>
         <source>The applied image is incomplete: %1 is missing or empty</source>
         <translation>Применённый образ неполон: %1 отсутствует или пуст</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1355"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1431"/>
         <source>Applied image check passed (%1 critical files present)</source>
         <translation>Проверка применённого образа пройдена (ключевых файлов на месте: %1)</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1402"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1478"/>
         <source>Contents of the applied NTFS root:</source>
         <translation>Содержимое корня применённого раздела NTFS:</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1455"/>
         <source>Disabling the Windows Recovery Environment...</source>
-        <translation>Отключаем среду восстановления Windows...</translation>
+        <translation type="vanished">Отключаем среду восстановления Windows...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1462"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1541"/>
         <source>Failed to create Windows\System32\Sysprep on the Windows partition</source>
         <translation>Не удалось создать Windows\System32\Sysprep на разделе Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1472"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1551"/>
         <source>Removed a stale Windows\Panther\unattend.xml</source>
         <translation>Удалён устаревший Windows\Panther\unattend.xml</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1479"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1558"/>
         <source>Failed to create %1: %2</source>
         <translation>Не удалось создать %1: %2</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1487"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1566"/>
         <source>Failed to write %1</source>
         <translation>Не удалось записать %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1491"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1570"/>
         <source>Windows RE disabled for Windows To Go (Sysprep\unattend.xml)</source>
         <translation>Среда восстановления Windows отключена для Windows To Go (Sysprep\unattend.xml)</translation>
     </message>
     <message>
         <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1574"/>
+        <source>OOBE account creation bypassed: the local account «%1» will be created at first start</source>
+        <translation>Создание учётной записи в OOBE обойдено: локальная учётная запись «%1» будет создана при первом запуске</translation>
+    </message>
+    <message>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1660"/>
         <source>bootmgfw.efi was not copied to the ESP</source>
         <translation>bootmgfw.efi не скопирован на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1579"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1665"/>
         <source>Failed to create EFI\BOOT on the ESP</source>
         <translation>Не удалось создать EFI\BOOT на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1585"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1671"/>
         <source>Failed to copy bootmgfw.efi to EFI\BOOT\bootx64.efi</source>
         <translation>Не удалось скопировать bootmgfw.efi в EFI\BOOT\bootx64.efi</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1591"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1677"/>
         <source>Building the boot configuration database...</source>
         <translation>Сборка базы конфигурации загрузки...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1596"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1682"/>
         <source>Boot loader locale: %1</source>
         <translation>Локаль загрузчика: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1601"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1687"/>
         <source>Using bcdboot.exe (like Rufus) to generate BCD...</source>
         <translation>Сборка BCD через bcdboot.exe (как у Rufus)...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1612"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1698"/>
         <source>bcdboot failed, falling back to template-based BCD</source>
         <translation>bcdboot не сработал, откат на BCD из шаблона</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1616"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1702"/>
         <source>wine not found, using template-based BCD</source>
         <translation>wine не найден, используем BCD из шаблона</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1641"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1727"/>
         <source>Boot configuration references: loader %1, resume %2</source>
         <translation>Ссылки конфигурации загрузки: загрузчик %1, resume %2</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1662"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1748"/>
         <source>Failed to copy BCD to the ESP</source>
         <translation>Не удалось скопировать BCD на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1675"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1761"/>
         <source>bcdboot did not create BCD on ESP</source>
         <translation>bcdboot не создал BCD на ESP</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1685"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1771"/>
         <source>Verifying the boot files on the ESP...</source>
         <translation>Проверка загрузочных файлов на ESP...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1691"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1777"/>
         <source>Missing or empty file on the ESP: %1</source>
         <translation>Отсутствует или пуст файл на ESP: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1708"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1794"/>
         <source>Verifying the partition table...</source>
         <translation>Проверка таблицы разделов...</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1712"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1798"/>
         <source>Failed to read the device for verification: %1</source>
         <translation>Не удалось прочитать носитель для проверки: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1722"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1808"/>
         <source>GPT verification failed: %1</source>
         <translation>Проверка GPT не удалась: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1727"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1813"/>
         <source>GPT verification failed: the layout does not match</source>
         <translation>Проверка GPT не удалась: разметка не совпадает</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1736"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1822"/>
         <source>GPT verification failed: partition %1 does not match</source>
         <translation>Проверка GPT не удалась: раздел %1 не совпадает</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1746"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1832"/>
         <source>Windows To Go is ready: %1</source>
         <translation>Windows To Go готов: %1</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1156"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1232"/>
         <source>The EFI system partition is too small for FAT32 with a %1 KiB cluster (fewer than %2 clusters)</source>
         <translation>Раздел EFI слишком мал для FAT32 с кластером %1 КиБ (меньше %2 кластеров)</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1214"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1290"/>
         <source>Cannot %1: the partition is mounted by another program (%2)</source>
         <translation>Не удалось %1: раздел смонтирован другой программой (%2)</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1223"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1299"/>
         <source>apply the Windows image</source>
         <translation>применить образ Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1302"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1378"/>
         <source>mount the Windows partition</source>
         <translation>смонтировать раздел Windows</translation>
     </message>
     <message>
-        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1378"/>
+        <location filename="../../core/windows/WindowsToGoWriter.cpp" line="1454"/>
         <source>The SYSTEM hive is not visible after mounting; remounting the partitions...</source>
         <translation>Hive SYSTEM не виден после монтирования; перемонтируем разделы...</translation>
     </message>

@@ -4,6 +4,7 @@
 #include "core/Job.h"
 #include "core/Progress.h"
 #include "core/Types.h"
+#include "core/windows/UnattendOptions.h"
 #include "core/windows/WindowsImage.h"
 #include "core/windows/WimTool.h"
 
@@ -105,16 +106,24 @@ public:
   /// каталогов пропускается. Публичная — для тестов.
   static QString bootLocaleFor(const QString &windowsRoot, const WimImageInfo &image);
 
-  /// Содержимое `Windows\System32\Sysprep\unattend.xml`, который отключает
-  /// Windows RE на Windows To Go.
+  /// Содержимое `Windows\System32\Sysprep\unattend.xml` — ответный файл первого
+  /// запуска для Windows To Go.
   ///
-  /// Без него `WinRE-RecoveryAgent` в проходе oobeSystem пытается развернуть
-  /// `Winre.wim` на съёмный носитель без раздела восстановления, и setup.exe
-  /// падает с 0x8007001F ещё до OOBE («Компьютер неожиданно перезагрузился или
-  /// возникла непредвиденная ошибка»). Rufus решает то же через
-  /// `bcdedit /set {default} recoveryenabled no`, Microsoft в гайде «Deploy
-  /// Windows To Go» — этим файлом. Публичная — для тестов.
-  static QString sysprepUnattendXml();
+  /// Делает две вещи:
+  /// 1. Отключает Windows RE. Без этого `WinRE-RecoveryAgent` в проходе
+  ///    oobeSystem пытается развернуть `Winre.wim` на съёмный носитель без
+  ///    раздела восстановления, и setup.exe падает с 0x8007001F ещё до OOBE
+  ///    («Компьютер неожиданно перезагрузился или возникла непредвиденная
+  ///    ошибка»). Rufus решает то же через `bcdedit /set {default}
+  ///    recoveryenabled no`, Microsoft в гайде «Deploy Windows To Go» — этим
+  ///    файлом.
+  /// 2. При `bypassOnlineAccount` создаёт локальную учётную запись и скрывает
+  ///    экраны онлайн-учётки в OOBE — как `autounattend.xml` в ISO-режиме
+  ///    (см. WindowsUnattend). Без этого Windows 10 на съёмном носителе падает
+  ///    с ошибкой OOBESETTINGS сразу после создания пользователя.
+  ///
+  /// Публичная — для тестов.
+  static QString sysprepUnattendXml(const UnattendOptions &options = UnattendOptions{});
 
   /// Полный цикл записи. imageInfo — результат WindowsImage::inspectIso.
   static Result run(const WriteJob &job, const WindowsImageInfo &imageInfo,

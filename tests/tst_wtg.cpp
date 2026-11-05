@@ -69,6 +69,7 @@ private slots:
   void bcdBuildRejectsDanglingGuid();
   void bootLocaleSelection();
   void sysprepUnattendDisablesWinRe();
+  void sysprepUnattendBypassesOobeAccount();
   void formatClusterForWtg();
   void fat32EspClusterBudget();
   void planLayoutForLargeDevice();
@@ -830,6 +831,135 @@ void TstWtg::sysprepUnattendDisablesWinRe()
   QVERIFY(architectures.contains(QStringLiteral("amd64")));
 
   //--- hivexsh и setup.exe читают файл как 7-bit ASCII; ничего лишнего не пишем ---
+  QCOMPARE(xml.toLatin1().size(), xml.size());
+}
+
+void TstWtg::sysprepUnattendBypassesOobeAccount()
+{
+  //--- Обход создания учётной записи, как в ISO-режиме: без него Windows 10
+  //    на съёмном носителе падает с OOBESETTINGS после создания пользователя ---
+  UnattendOptions options;
+  options.bypassOnlineAccount = true;
+  options.localUsername = QStringLiteral("User");
+  options.localPassword = QStringLiteral("p&ss<1");
+  options.disableTelemetry = true;
+
+  const QString xml = WindowsToGoWriter::sysprepUnattendXml(options);
+  QVERIFY(!xml.isEmpty());
+
+  QXmlStreamReader reader(xml);
+  QStringList path;
+  QString pass;
+  QString shellSetupArchitecture;
+  QString accountName;
+  QString accountDisplayName;
+  QString accountGroup;
+  QString passwordValue;
+  QString plainText;
+  QString localAccountAction;
+  int shellSetupCount = 0;
+  int localAccountCount = 0;
+  int uninstallCount = 0;
+  bool hideOnline = false;
+  bool hideWireless = false;
+  bool protectYourPc = false;
+
+  while (!reader.atEnd()) {
+    const QXmlStreamReader::TokenType token = reader.readNext();
+    if (token == QXmlStreamReader::EndElement) {
+      path.removeLast();
+      continue;
+    }
+    if (token != QXmlStreamReader::StartElement) {
+      continue;
+    }
+
+    path << reader.name().toString();
+    const QString current = path.join(QLatin1Char('/'));
+
+    if (current == QLatin1String("unattend")) {
+      //--- Пространство wcm нужно для wcm:action у LocalAccount ---
+      QVERIFY(xml.contains(QStringLiteral("xmlns:wcm=\"http://schemas.microsoft.com/WMIConfig/2002/State\"")));
+    } else if (current == QLatin1String("unattend/settings")) {
+      pass = reader.attributes().value(QStringLiteral("pass")).toString();
+    } else if (current == QLatin1String("unattend/settings/component")) {
+      const QString name =
+          reader.attributes().value(QStringLiteral("name")).toString();
+      if (name == QLatin1String("Microsoft-Windows-Shell-Setup")) {
+        ++shellSetupCount;
+        shellSetupArchitecture =
+            reader.attributes().value(QStringLiteral("processorArchitecture")).toString();
+      }
+    } else if (current == QLatin1String(
+                   "unattend/settings/component/UninstallWindowsRE")) {
+      ++uninstallCount;
+      QCOMPARE(reader.readElementText(), QStringLiteral("true"));
+      path.removeLast();
+    } else if (current == QLatin1String(
+                   "unattend/settings/component/UserAccounts/LocalAccounts/LocalAccount")) {
+      ++localAccountCount;
+      localAccountAction =
+          reader.attributes().value(QStringLiteral("wcm:action")).toString();
+    } else if (current == QLatin1String(
+                   "unattend/settings/component/UserAccounts/LocalAccounts/LocalAccount/Name")) {
+      accountName = reader.readElementText();
+      path.removeLast();
+    } else if (current == QLatin1String(
+                   "unattend/settings/component/UserAccounts/LocalAccounts/LocalAccount/DisplayName")) {
+      accountDisplayName = reader.readElementText();
+      path.removeLast();
+    } else if (current == QLatin1String(
+                   "unattend/settings/component/UserAccounts/LocalAccounts/LocalAccount/Group")) {
+      accountGroup = reader.readElementText();
+      path.removeLast();
+    } else if (current == QLatin1String(
+                   "unattend/settings/component/UserAccounts/LocalAccounts/LocalAccount/Password/Value")) {
+      //--- Значение из диалога должно пережить XML-экранирование без потерь ---
+      passwordValue = reader.readElementText();
+      path.removeLast();
+    } else if (current == QLatin1String(
+                   "unattend/settings/component/UserAccounts/LocalAccounts/LocalAccount/Password/PlainText")) {
+      plainText = reader.readElementText();
+      path.removeLast();
+    } else if (current == QLatin1String(
+                   "unattend/settings/component/OOBE/HideOnlineAccountScreens")) {
+      hideOnline = reader.readElementText() == QLatin1String("true");
+      path.removeLast();
+    } else if (current == QLatin1String(
+                   "unattend/settings/component/OOBE/HideWirelessSetupInOOBE")) {
+      hideWireless = reader.readElementText() == QLatin1String("true");
+      path.removeLast();
+    } else if (current == QLatin1String(
+                   "unattend/settings/component/OOBE/ProtectYourPC")) {
+      protectYourPc = reader.readElementText() == QLatin1String("3");
+      path.removeLast();
+    }
+  }
+  QVERIFY2(!reader.hasError(), qPrintable(reader.errorString()));
+
+  QCOMPARE(pass, QStringLiteral("oobeSystem"));
+  QCOMPARE(shellSetupCount, 1);
+  QCOMPARE(shellSetupArchitecture, QStringLiteral("amd64"));
+  QCOMPARE(localAccountCount, 1);
+  QCOMPARE(localAccountAction, QStringLiteral("add"));
+  QCOMPARE(accountName, options.localUsername);
+  QCOMPARE(accountDisplayName, options.localUsername);
+  QCOMPARE(accountGroup, QStringLiteral("Administrators"));
+  QCOMPARE(passwordValue, options.localPassword);
+  QCOMPARE(plainText, QStringLiteral("true"));
+  QVERIFY(hideOnline);
+  QVERIFY(hideWireless);
+  QVERIFY(protectYourPc);
+  //--- WinRE-компонент никуда не делся: он лечит падение 0x8007001F ---
+  QCOMPARE(uninstallCount, 2);
+
+  //--- Без обхода учётной записи ответный файл остаётся прежним (только WinRE) ---
+  const QString plainXml = WindowsToGoWriter::sysprepUnattendXml();
+  QVERIFY(!plainXml.contains(QStringLiteral("LocalAccounts")));
+  QVERIFY(!plainXml.contains(QStringLiteral("Shell-Setup")));
+  QVERIFY(plainXml.contains(QStringLiteral("UninstallWindowsRE")));
+
+  //--- setup.exe читает файл как 7-bit ASCII ---
   QCOMPARE(xml.toLatin1().size(), xml.size());
 }
 

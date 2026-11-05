@@ -23,6 +23,7 @@
 #include <QStorageInfo>
 #include <QTemporaryDir>
 #include <QThread>
+#include <QXmlStreamWriter>
 #include <QtGlobal>
 
 #include <cerrno>
@@ -671,33 +672,108 @@ QString WindowsToGoWriter::bootLocaleFor(const QString &windowsRoot, const WimIm
   return QStringLiteral("en-US");
 }
 
-QString WindowsToGoWriter::sysprepUnattendXml()
+QString WindowsToGoWriter::sysprepUnattendXml(const UnattendOptions &options)
 {
   //--- Проверено по гайду Microsoft «Deploy Windows To Go»: файл кладётся в
   //    Windows\System32\Sysprep\ и обрабатывается в проходе oobeSystem.
-  //    Компонент указан для обеих архитектур, как в эталонном примере. ---
-  return QStringLiteral(
-      "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
-      "<unattend xmlns=\"urn:schemas-microsoft-com:unattend\">\n"
-      "    <settings pass=\"oobeSystem\">\n"
-      "        <component name=\"Microsoft-Windows-WinRE-RecoveryAgent\"\n"
-      "                   processorArchitecture=\"x86\"\n"
-      "                   publicKeyToken=\"31bf3856ad364e35\" language=\"neutral\"\n"
-      "                   versionScope=\"nonSxS\"\n"
-      "                   xmlns:wcm=\"http://schemas.microsoft.com/WMIConfig/2002/State\"\n"
-      "                   xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n"
-      "            <UninstallWindowsRE>true</UninstallWindowsRE>\n"
-      "        </component>\n"
-      "        <component name=\"Microsoft-Windows-WinRE-RecoveryAgent\"\n"
-      "                   processorArchitecture=\"amd64\"\n"
-      "                   publicKeyToken=\"31bf3856ad364e35\" language=\"neutral\"\n"
-      "                   versionScope=\"nonSxS\"\n"
-      "                   xmlns:wcm=\"http://schemas.microsoft.com/WMIConfig/2002/State\"\n"
-      "                   xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n"
-      "            <UninstallWindowsRE>true</UninstallWindowsRE>\n"
-      "        </component>\n"
-      "    </settings>\n"
-      "</unattend>\n");
+  //    WinRE-компонент указан для обеих архитектур, как в эталонном примере.
+  //
+  //    Собираем QXmlStreamWriter, а не строкой: имя учётной записи приходит
+  //    из диалога и должно быть экранировано. WindowsUnattend::generate() тут
+  //    не переиспользуется: он добавляет проходы windowsPE и specialize с
+  //    RunSynchronousCommand, а в применённом образе windowsPE не выполняется
+  //    вовсе, specialize же с командами ронял установку на 24H2 (§9.5). ---
+  QString xml;
+  QXmlStreamWriter writer(&xml);
+  writer.setAutoFormatting(true);
+  writer.setAutoFormattingIndent(4);
+
+  //--- Декларацию пишем сами — как WindowsUnattend: Qt ставит «UTF-8», а файл
+  //    должен быть в нижнем регистре, как у Rufus. ---
+  writer.writeStartElement("unattend");
+  writer.writeDefaultNamespace("urn:schemas-microsoft-com:unattend");
+  //--- wcm нужен для атрибута wcm:action у LocalAccount ---
+  writer.writeAttribute(QStringLiteral("xmlns:wcm"),
+                        QStringLiteral("http://schemas.microsoft.com/WMIConfig/2002/State"));
+
+  writer.writeStartElement("settings");
+  writer.writeAttribute("pass", "oobeSystem");
+
+  //--- Windows RE: компонент для каждой архитектуры, как в эталонном примере ---
+  for (const char *architecture : {"x86", "amd64"}) {
+    writer.writeStartElement("component");
+    writer.writeAttribute("name", "Microsoft-Windows-WinRE-RecoveryAgent");
+    writer.writeAttribute("processorArchitecture", QLatin1String(architecture));
+    writer.writeAttribute("publicKeyToken", "31bf3856ad364e35");
+    writer.writeAttribute("language", "neutral");
+    writer.writeAttribute("versionScope", "nonSxS");
+    writer.writeStartElement("UninstallWindowsRE");
+    writer.writeCharacters("true");
+    writer.writeEndElement(); // UninstallWindowsRE
+    writer.writeEndElement(); // component (WinRE-RecoveryAgent)
+  }
+
+  //--- Обход OOBE: предсозданная локальная учётная запись плюс скрытые экраны
+  //    онлайн-учётки. Windows 10 на съёмном носителе без этого падает с
+  //    OOBESETTINGS сразу после создания пользователя. ---
+  if (options.bypassOnlineAccount) {
+    writer.writeStartElement("component");
+    writer.writeAttribute("name", "Microsoft-Windows-Shell-Setup");
+    writer.writeAttribute("processorArchitecture", "amd64");
+    writer.writeAttribute("publicKeyToken", "31bf3856ad364e35");
+    writer.writeAttribute("language", "neutral");
+    writer.writeAttribute("versionScope", "nonSxS");
+
+    writer.writeStartElement("UserAccounts");
+    writer.writeStartElement("LocalAccounts");
+    writer.writeStartElement("LocalAccount");
+    writer.writeAttribute(QStringLiteral("wcm:action"), QStringLiteral("add"));
+    writer.writeStartElement("Name");
+    writer.writeCharacters(options.localUsername.trimmed());
+    writer.writeEndElement(); // Name
+    writer.writeStartElement("DisplayName");
+    writer.writeCharacters(options.localUsername.trimmed());
+    writer.writeEndElement(); // DisplayName
+    writer.writeStartElement("Description");
+    writer.writeCharacters("Local account created by Lufus");
+    writer.writeEndElement(); // Description
+    writer.writeStartElement("Group");
+    writer.writeCharacters("Administrators");
+    writer.writeEndElement(); // Group
+    writer.writeStartElement("Password");
+    writer.writeStartElement("Value");
+    writer.writeCharacters(options.localPassword);
+    writer.writeEndElement(); // Value
+    writer.writeStartElement("PlainText");
+    writer.writeCharacters("true");
+    writer.writeEndElement(); // PlainText
+    writer.writeEndElement(); // Password
+    writer.writeEndElement(); // LocalAccount
+    writer.writeEndElement(); // LocalAccounts
+    writer.writeEndElement(); // UserAccounts
+
+    writer.writeStartElement("OOBE");
+    writer.writeStartElement("HideOnlineAccountScreens");
+    writer.writeCharacters("true");
+    writer.writeEndElement(); // HideOnlineAccountScreens
+    writer.writeStartElement("HideWirelessSetupInOOBE");
+    writer.writeCharacters("true");
+    writer.writeEndElement(); // HideWirelessSetupInOOBE
+    if (options.disableTelemetry) {
+      writer.writeStartElement("ProtectYourPC");
+      writer.writeCharacters("3"); // 3 = Disable telemetry
+      writer.writeEndElement(); // ProtectYourPC
+    }
+    writer.writeEndElement(); // OOBE
+
+    writer.writeEndElement(); // component (Shell-Setup)
+  }
+
+  writer.writeEndElement(); // settings
+  writer.writeEndElement(); // unattend
+  writer.writeEndDocument();
+
+  return QStringLiteral("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n") + xml;
 }
 
 WtgLayout WindowsToGoWriter::planLayout(const quint64 diskBytes, const quint64 contentBytes)
@@ -1445,15 +1521,18 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
         "PortableOperatingSystem=1 written to the offline registry"));
   }
 
-  //--- Windows RE на Windows To Go отключается только ответным файлом.
-  //    `recoveryenabled no` в BCD (так делает Rufus) в шаблоне BCD-RUFUS уже
-  //    стоит, но WinRE-RecoveryAgent в проходе oobeSystem читает именно
-  //    unattend.xml: без него он пытается развернуть Winre.wim на съёмный
-  //    носитель без раздела восстановления, и setup.exe падает с 0x8007001F
-  //    ещё до OOBE («Компьютер неожиданно перезагрузился...»). ---
+  //--- Ответный файл первого запуска. Windows RE на Windows To Go отключается
+  //    только им: `recoveryenabled no` в BCD (так делает Rufus) в шаблоне
+  //    BCD-RUFUS уже стоит, но WinRE-RecoveryAgent в проходе oobeSystem читает
+  //    именно unattend.xml: без него он пытается развернуть Winre.wim на
+  //    съёмный носитель без раздела восстановления, и setup.exe падает с
+  //    0x8007001F ещё до OOBE («Компьютер неожиданно перезагрузился...»).
+  //    Туда же кладём предсозданную локальную учётную запись — без неё
+  //    Windows 10 на съёмном носителе падает с OOBESETTINGS после создания
+  //    пользователя (обход как в ISO-режиме, см. UnattendOptions). ---
   step(89, WriteStage::CopyingFiles,
        QCoreApplication::translate("lufus::WindowsToGoWriter",
-                                   "Disabling the Windows Recovery Environment..."));
+                                   "Preparing the Windows first-run answer file..."));
   QString sysprepDir = resolvePathInsensitive(
       ntfsMount, QStringLiteral("Windows/System32/Sysprep"));
   if (sysprepDir.isEmpty()) {
@@ -1480,7 +1559,7 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
                                             "Failed to create %1: %2")
                     .arg(unattendPath, unattendFile.errorString()));
   }
-  const QByteArray unattendXml = sysprepUnattendXml().toUtf8();
+  const QByteArray unattendXml = sysprepUnattendXml(job.unattendOptions).toUtf8();
   const bool written = unattendFile.write(unattendXml) == unattendXml.size();
   unattendFile.close();
   if (!written || QFileInfo(unattendPath).size() == 0) {
@@ -1491,6 +1570,13 @@ WindowsToGoWriter::Result WindowsToGoWriter::run(const WriteJob &job,
   emitLog(QCoreApplication::translate(
       "lufus::WindowsToGoWriter",
       "Windows RE disabled for Windows To Go (Sysprep\\unattend.xml)"));
+  if (job.unattendOptions.bypassOnlineAccount) {
+    emitLog(QCoreApplication::translate(
+        "lufus::WindowsToGoWriter",
+        "OOBE account creation bypassed: the local account \u00ab%1\u00bb will be "
+        "created at first start")
+                .arg(job.unattendOptions.localUsername.trimmed()));
+  }
 
   //--- Диагностика: что реально записался на NTFS-раздел после apply ---
   emitLog(QCoreApplication::translate("lufus::WindowsToGoWriter",

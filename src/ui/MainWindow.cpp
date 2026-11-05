@@ -724,6 +724,41 @@ bool MainWindow::prepareWindowsCustomization(WriteJob *job)
     return true;
   }
 
+  //--- Windows To Go: образ не модифицируется (WIM применяется как есть), но
+  //    перед записью спрашиваем опции первого запуска. По умолчанию обход
+  //    создания учётной записи включён: без него Windows 10 на съёмном
+  //    носителе падает с ошибкой OOBESETTINGS сразу после создания
+  //    пользователя (в ISO-режиме то же делает autounattend.xml). ---
+  if (job->mode == WriteMode::WindowsToGo) {
+    UnattendOptions wtgOptions = m_windowsOptions;
+    wtgOptions.bypassOnlineAccount = true;
+    wtgOptions.bypassHardwareChecks = false;
+    wtgOptions.applySkuSiPolicy = false;
+    //--- Пароль не переносим из ISO-диалога: его вводят заново на каждую запись ---
+    wtgOptions.localPassword.clear();
+
+    WindowsOptionsPanel panel(wtgOptions, this, true);
+    if (panel.exec() != QDialog::Accepted) {
+      log(LogLevel::Info, tr("Windows To Go options cancelled"));
+      return false;
+    }
+
+    job->unattendOptions = panel.options();
+    //--- Имя пользователя запоминаем, но флаги ISO-режима не меняем: панель
+    //    WTG показывает только учётную запись и телеметрию ---
+    m_windowsOptions.localUsername = job->unattendOptions.localUsername;
+    m_windowsOptions.saveSettings();
+
+    if (job->unattendOptions.bypassOnlineAccount) {
+      log(LogLevel::Info,
+          tr("Windows To Go: the local account \u00ab%1\u00bb will be created at first start")
+              .arg(job->unattendOptions.localUsername.trimmed()));
+    } else {
+      log(LogLevel::Info, tr("Windows To Go: OOBE account creation is not bypassed"));
+    }
+    return true;
+  }
+
   //--- В режиме DD образ копируется побайтово: файлы в нём не разбираются,
   //    и модификации были бы молчаливым пустым делом. Rufus в DD-режиме
   //    такой диалог вообще не показывает. Проверка стоит ДО детекта образа:

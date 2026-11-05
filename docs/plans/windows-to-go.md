@@ -771,6 +771,70 @@ recoveryenabled no` (так делает Rufus) и ответный файл
 
 ---
 
+### Ф15. OOBESETTINGS после создания пользователя: обход OOBE в ответном файле — 2026-11-05
+
+После §9.44 носитель грузится, проходят драйверы и OOBE, пользователь
+создаётся, но первый вход падает с `OOBESETTINGS`. В ISO-режиме этот же шаг
+закрывает `autounattend.xml` (`Microsoft-Windows-Shell-Setup` /
+`LocalAccounts` / `OOBE`), а в WTG ответный файл содержал только
+`WinRE-RecoveryAgent` — учётная запись создавалась «вручную» через OOBE, и на
+съёмном носителе Windows 10 не доводит этот проход до конца.
+
+**Решение владельца.** Не хардкодить имя учётки, а показывать в WTG тот же
+диалог, что и в ISO (`WindowsOptionsPanel`), с включённым по умолчанию обходом
+создания учётной записи. WinRE-фикс сохраняется.
+
+**Состав ответного файла** (`WindowsToGoWriter::sysprepUnattendXml()`),
+единственный путь — `Windows\System32\Sysprep\unattend.xml` (устаревший
+`Windows\Panther\unattend.xml` по-прежнему удаляется):
+
+1. `pass="oobeSystem"`, компонент `Microsoft-Windows-WinRE-RecoveryAgent`
+   для `x86` и `amd64`, `UninstallWindowsRE=true` — без изменений (§9.44).
+2. При `bypassOnlineAccount`: компонент `Microsoft-Windows-Shell-Setup`
+   (`amd64`) с `UserAccounts/LocalAccounts/LocalAccount`
+   (`wcm:action="add"`, `Group=Administrators`, пароль в открытом виде через
+   `Password/Value` + `PlainText=true`) и `OOBE`
+   (`HideOnlineAccountScreens`, `HideWirelessSetupInOOBE`, при
+   `disableTelemetry` — `ProtectYourPC=3`).
+3. XML собирается `QXmlStreamWriter` (имя учётки приходит из диалога и должно
+   экранироваться), декларация — вручную в нижнем регистре, как у Rufus.
+4. `WindowsUnattend::generate()` не переиспользуется: он добавляет проходы
+   `windowsPE` и `specialize` с `RunSynchronousCommand`, а `windowsPE` в
+   применённом образе не выполняется вовсе, `specialize` с командами ронял
+   установку на 24H2 (§9.5).
+
+**Контракт задания.** `WriteJob::unattendOptions` (`UnattendOptions`)
+сериализуется только в `WriteMode::WindowsToGo` (ключ `"unattend"`: четыре поля —
+`bypassOnlineAccount`, `localUsername`, `localPassword`, `disableTelemetry`).
+В других режимах наличие ключа — ошибка `fromJson`; при включённом обходе
+root-воркер дополнительно прогоняет `WindowsUnattend::validate()` (fail-closed).
+Пароль в QSettings не пишется, но едет в JSON задания по stdin.
+
+**UI (`MainWindow::prepareWindowsCustomization`).** Для WTG открывается
+`WindowsOptionsPanel(options, parent, /*windowsToGo=*/true)`: заголовок
+«Windows To Go: first start», скрыты группы «Remove requirements» (LabConfig) и
+«SkuSiPolicy» — они относятся к Windows Setup, а не к применённому образу.
+`bypassOnlineAccount` включён, `bypassHardwareChecks`/`applySkuSiPolicy`
+принудительно выключены, пароль из ISO-диалога не переносится. Запоминается
+только имя пользователя, флаги ISO-режима не меняются. В журнал пишется
+«Windows To Go: the local account «%1» will be created at first start» либо
+«… OOBE account creation is not bypassed».
+
+**Тесты.** `tst_core`: `wtgUnattendRoundTrip`, `wtgUnattendOnlyInWindowsToGo`,
+`wtgUnattendRejectsBadUsername`. `tst_wtg::sysprepUnattendBypassesOobeAccount` —
+полный разбор XML (`QXmlStreamReader`), экранирование пароля `p&ss<1`,
+отсутствие `LocalAccounts` при выключенном обходе, 7-bit ASCII. Сборка чистая,
+`ctest` 20/20. **На железе не проверялось.**
+
+**Чек-лист проверки на железе (после перезаписи флешки):**
+
+- [ ] в журнале есть «Preparing the Windows first-run answer file...» и строка
+      про созданную учётную запись;
+- [ ] на носителе в `Sysprep\unattend.xml` есть `LocalAccounts` и `OOBE`;
+- [ ] загрузиться, дождаться первого входа — `OOBESETTINGS` не появляется.
+
+---
+
 ## 6. Файлы
 
 ### Новые

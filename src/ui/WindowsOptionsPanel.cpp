@@ -10,7 +10,8 @@
 
 namespace lufus {
 
-WindowsOptionsPanel::WindowsOptionsPanel(const UnattendOptions& options, QWidget* parent)
+WindowsOptionsPanel::WindowsOptionsPanel(const UnattendOptions& options, QWidget* parent,
+                                         bool windowsToGo)
     : QDialog(parent)
     , initialOptions_(options)
 {
@@ -21,6 +22,15 @@ WindowsOptionsPanel::WindowsOptionsPanel(const UnattendOptions& options, QWidget
     setupUi();
     applyOptionsToUi();
     updateUiState();
+
+    //--- Windows To Go не запускает Windows Setup: обход проверок TPM/Secure
+    //    Boot/RAM (LabConfig в boot.wim) и SkuSiPolicy к применённому образу
+    //    неприменимы — оставляем только учётную запись и телеметрию. ---
+    if (windowsToGo) {
+        setWindowTitle(tr("Windows To Go: first start"));
+        hardwareGroup_->setVisible(false);
+        skuGroup_->setVisible(false);
+    }
 }
 
 UnattendOptions WindowsOptionsPanel::options() const
