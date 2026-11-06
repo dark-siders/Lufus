@@ -470,6 +470,10 @@ target_include_directories(tst_wtg PRIVATE
   ${CMAKE_BINARY_DIR}/generated
 )
 
+#--- Эталонные данные тестов (`tests/data`): BCD с флешки Rufus под Windows 11 ---
+target_compile_definitions(tst_wtg PRIVATE
+  LUFUS_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
+
 if(LUFUS_LIBARCHIVE_FOUND)
   target_compile_definitions(tst_wtg PRIVATE LUFUS_HAVE_LIBARCHIVE=1)
   target_link_libraries(tst_wtg PRIVATE PkgConfig::LIBARCHIVE)

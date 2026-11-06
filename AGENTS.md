@@ -1049,6 +1049,43 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   незавершённых. Документация: `docs/plans/windows-to-go.md` §Ф15.
   **На железе не проверялось.**
 
+- **9.46 Эталон BCD Windows 11 и предпроверка образа (2026-11-06).** С флешки,
+  записанной Rufus 4.15 (Win11 26H2, build 26300, GPT + UEFI: ESP 260 МиБ +
+  MSR 128 МиБ + NTFS 56,9 ГБ), снят эталонный BCD. **Вывод: отдельный шаблон
+  под Windows 11 не нужен** — BCD от `bcdboot` структурно совпадает с
+  `BCD-RUFUS`, различия только в GUID объектов/раздела/диска, байтах
+  device-элементов и подписи `12000004` («Windows 10» → «Windows 11»); всё
+  остальное (включая `16000009=00`, `250000f3/f4/f5` как REG_BINARY,
+  `FirmwareModified=1`, device-элементы 88 байт) идентично. Rufus берёт
+  обычные загрузчики из `Windows\Boot\EFI` (sha256 `4bb32c30…`), а не
+  `EFI_EX` (MS2023) — наш код делает так же.
+  **Фикстура и тест (не закоммичено):** `tests/data/wtg/BCD-win11.bin`
+  (20 480 Б, sha256 `acd04ed5…`) + `tst_wtg::bcdTemplateMatchesWindows11Reference`
+  — сравнение канонизированного `hivexml` шаблона и эталона: вычищаются
+  `<mtime>`/`<byte_runs>`, GUID → `{GUID}`, device-элементы → `device:88`
+  (длина сохраняется — 92 байта валили загрузку, §9.43), `12000004\Windows N`
+  → `<edition>`. Отдельно фиксируется хеш эталона (защита от «починки»
+  теста правкой фикстуры) и невырожденность результата: 5 device-элементов,
+  `11000001`, путь `winload.efi`, размер > 4 КБ. Путь к данным —
+  `LUFUS_TEST_DATA_DIR` из `tests/CMakeLists.txt`; для `nix build` файл
+  добавлен через `git add -N`.
+  **Предпроверка локального ISO** (`~/Downloads/ISO/Win11_25H2.iso`,
+  7,0 ГБ, метка `CCCOMA_X64FRE_RU-RU_DV9` — та же, что у Rufus-флешки, но
+  это **не** тот образ: 25H2 build 26200, а на флешке 26H2 build 26300):
+  редакций 6 (Home, Home SL, Education, Pro, Pro Education, Pro for
+  Workstations), язык только `ru-RU`, `install.wim` 6,2 ГБ, Pro —
+  23 137 553 407 Б (≈21,5 ГиБ, влезает в 57,3 ГБ с запасом);
+  `Windows\Boot\EFI\ru-RU` есть (локаль `bootLocaleFor` = `ru-RU` валидна),
+  `EFI_EX` в образе присутствует (не используется), критичные файлы
+  `Sysprep\sysprep.exe`, `oobe\Setup.exe`, `Recovery\Winre.wim` +
+  `ReAgent.xml` на месте. Замечание: `DISPLAYNAME` у Home/Education —
+  кириллица, поэтому имя редакции в BCD упадёт в фоллбэк «Windows»
+  (косметика, строка в журнале); у Pro `DISPLAYNAME` = «Windows 11 Pro»,
+  ASCII, подпись корректна.
+  **Сборка/тесты:** `ctest` 20/20, `tst_wtg` 33/33, `nix build .#lufus` —
+  успешно. Запись Win11 владелец делает сам через GUI; результат на железе
+  ещё не проверен.
+
 ## 10. Известные риски и ограничения
 
 1. **BIOS в ISO-режиме.** Linux Live Syslinux — цепной MBR + `syslinux.cfg`,

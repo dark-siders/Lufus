@@ -1,9 +1,12 @@
 #include <QtTest>
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
+#include <QRegularExpression>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QXmlStreamReader>
 
@@ -43,6 +46,89 @@ QVector<GptPartition> gptEntries(const WtgLayout &layout)
   return parts;
 }
 
+/// Канонический вид BCD: остаётся структура (объекты, элементы, типы и длины
+/// значений), а изменчивые части вычищаются:
+///   * `<mtime>` и `<byte_runs>` — время и раскладка значений в hive;
+///   * GUID объектов, разделов и дисков → `{GUID}`;
+///   * содержимое device-элементов (88 байт) → `device:88` (длина сохраняется:
+///     именно 92-байтовый элемент давал пустой синий экран, §9.43);
+///   * номер редакции Windows в `12000004` → `<edition>` (bcdboot пишет
+///     «Windows 10» или «Windows 11» в зависимости от образа).
+QString canonicalBcd(const QString &hivePath, QString *error)
+{
+  const QString hivexml = QStandardPaths::findExecutable(QStringLiteral("hivexml"));
+  if (hivexml.isEmpty()) {
+    if (error != nullptr) {
+      *error = QStringLiteral("hivexml not found");
+    }
+    return QString();
+  }
+
+  QProcess process;
+  process.start(hivexml, {hivePath});
+  if (!process.waitForFinished(120000)) {
+    process.kill();
+    process.waitForFinished();
+    if (error != nullptr) {
+      *error = QStringLiteral("hivexml did not finish: %1").arg(hivePath);
+    }
+    return QString();
+  }
+  if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+    if (error != nullptr) {
+      *error = QStringLiteral("hivexml failed with code %1: %2")
+                   .arg(process.exitCode())
+                   .arg(QString::fromLocal8Bit(process.readAllStandardError()));
+    }
+    return QString();
+  }
+
+  QString xml = QString::fromUtf8(process.readAllStandardOutput());
+  xml.remove(QRegularExpression(QStringLiteral("<mtime>[^<]*</mtime>")));
+  xml.remove(QRegularExpression(QStringLiteral("<byte_runs>.*?</byte_runs>"),
+                                QRegularExpression::DotMatchesEverythingOption));
+  xml.replace(QRegularExpression(QStringLiteral(
+                  "\\{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
+                  "[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\}")),
+              QStringLiteral("{GUID}"));
+
+  //--- device-элементы различаются только GUID раздела/диска, поэтому
+  //    заменяем содержимое, сохраняя длину. Замены собираем с конца:
+  //    иначе позиции последующих совпадений сдвинутся. ---
+  struct Replacement {
+    int position;
+    int length;
+    QString text;
+  };
+  QVector<Replacement> replacements;
+  const QRegularExpression deviceRe(QStringLiteral(
+      "<value type=\"binary\" encoding=\"base64\" key=\"Element\" value=\"([^\"]*)\">"));
+  QRegularExpressionMatchIterator matches = deviceRe.globalMatch(xml);
+  while (matches.hasNext()) {
+    const QRegularExpressionMatch match = matches.next();
+    QString payload = match.captured(1);
+    payload.remove(QRegularExpression(QStringLiteral("\\s")));
+    const int padding = payload.count(QLatin1Char('='));
+    const int bytes = payload.size() / 4 * 3 - padding;
+    if (bytes != BcdBuilder::kDeviceElementSize) {
+      continue;
+    }
+    replacements.prepend(Replacement{int(match.capturedStart()), int(match.capturedLength()),
+                                     QStringLiteral("<value type=\"binary\" "
+                                                    "key=\"Element\" value=\"device:%1\">")
+                                         .arg(bytes)});
+  }
+  for (const Replacement &replacement : replacements) {
+    xml.replace(replacement.position, replacement.length, replacement.text);
+  }
+
+  static const QRegularExpression productRe(QStringLiteral(
+      "(<node name=\"12000004\"><value type=\"string\" key=\"Element\" "
+      "value=\"Windows )\\d+(\")"));
+  xml.replace(productRe, QStringLiteral("\\1<edition>\\2"));
+  return xml;
+}
+
 }  // namespace
 
 class TstWtg : public QObject
@@ -53,6 +139,7 @@ private slots:
   void initTestCase();
   void deviceElementLayout();
   void deviceElementMatchesRufusReference();
+  void bcdTemplateMatchesWindows11Reference();
   void deviceElementRejectsBadGuid();
   void guidMixedEndian();
   void hexValueFormats();
@@ -152,6 +239,66 @@ void TstWtg::deviceElementMatchesRufusReference()
   const QByteArray element = BcdBuilder::deviceElement(partition, disk, &error);
   QVERIFY2(!element.isEmpty(), qPrintable(error));
   QCOMPARE(element, expected);
+}
+
+void TstWtg::bcdTemplateMatchesWindows11Reference()
+{
+  //--- Эталон снят с флешки, записанной Rufus 4.15 на Windows 11 26H2:
+  //    BCD создан `bcdboot` и структурно совпадает с нашим шаблоном. Тест
+  //    фиксирует это соответствие: если BCD-RUFUS (или эталон) разойдётся по
+  //    составу объектов/элементов, длины device-элемента или набору атрибутов,
+  //    сборка Windows To Go перестанет быть эквивалентной bcdboot.
+  if (!BcdBuilder::isAvailable()) {
+    QSKIP("hivexsh не установлен: BCD не читается");
+  }
+
+  const QString referencePath =
+      QStringLiteral(LUFUS_TEST_DATA_DIR "/wtg/BCD-win11.bin");
+  QVERIFY2(QFileInfo::exists(referencePath), qPrintable(referencePath));
+
+  //--- Хеш фиксируем отдельно: иначе «починка» теста правкой эталона
+  //    (подогнать фикстуру под шаблон) прошла бы молча. ---
+  QFile reference(referencePath);
+  QVERIFY(reference.open(QIODevice::ReadOnly));
+  QCOMPARE(QCryptographicHash::hash(reference.readAll(), QCryptographicHash::Sha256).toHex(),
+           QByteArray("acd04ed5fd8cf72295c404d73d114bb8faa65611b62adda3f1adbda6c6213296"));
+
+  const QString templatePath = m_temp.filePath(QStringLiteral("BCD-win11-template"));
+  QFile::remove(templatePath);
+  QVERIFY(QFile::copy(QStringLiteral(":/windows/bcd/BCD-RUFUS"), templatePath));
+
+  QString error;
+  const QString referenceXml = canonicalBcd(referencePath, &error);
+  if (referenceXml.isEmpty()) {
+    QSKIP(qPrintable(QStringLiteral("hivexml недоступен: %1").arg(error)));
+  }
+  error.clear();
+  const QString templateXml = canonicalBcd(templatePath, &error);
+  QVERIFY2(!templateXml.isEmpty(), qPrintable(error));
+
+  //--- Защита от вырожденной нормализации: шаблон и эталон обязаны остаться
+  //    содержательными — пять device-элементов по 88 байт и элементы
+  //    загрузчика/winload на месте. ---
+  QCOMPARE(referenceXml.count(QStringLiteral("value=\"device:88\"")), 5);
+  QCOMPARE(templateXml.count(QStringLiteral("value=\"device:88\"")), 5);
+  QVERIFY(referenceXml.contains(QStringLiteral("<node name=\"11000001\">")));
+  QVERIFY(referenceXml.contains(QStringLiteral("\\Windows\\system32\\winload.efi")));
+  QVERIFY(referenceXml.size() > 4000);
+
+  if (templateXml != referenceXml) {
+    int offset = 0;
+    while (offset < templateXml.size() && offset < referenceXml.size()
+           && templateXml.at(offset) == referenceXml.at(offset)) {
+      ++offset;
+    }
+    const int from = qMax(0, offset - 90);
+    QFAIL(qPrintable(QStringLiteral(
+                         "BCD-RUFUS diverges from the Windows 11 reference at offset %1\n"
+                         "template:  ...%2...\n"
+                         "reference: ...%3...")
+                         .arg(offset)
+                         .arg(templateXml.mid(from, 180), referenceXml.mid(from, 180))));
+  }
 }
 
 void TstWtg::deviceElementRejectsBadGuid()
