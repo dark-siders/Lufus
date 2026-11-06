@@ -5,7 +5,7 @@
 <h1 align="center">lufus — Native ISO/IMG to USB Writer for Linux</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.2.0-blue?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/Version-1.3.0-blue?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-green?style=flat-square" alt="License">
   <img src="https://img.shields.io/badge/OS-Linux-orange?style=flat-square&logo=linux&logoColor=white" alt="OS">
   <img src="https://img.shields.io/badge/Language-C%2B%2B_17/Qt_6-blue?style=flat-square&logo=c%2B%2B&logoColor=white" alt="Language">
@@ -26,7 +26,7 @@
 
 | Category | Details |
 |----------|---------|
-| **Write Modes** | ISO (partition + extract), DD-RAW (bit-for-bit copy), Non bootable (partition and format only), Secure erase (overwrite with zeros or random data) |
+| **Write Modes** | ISO (partition + extract), DD-RAW (bit-for-bit copy), Non bootable (partition and format only), Windows To Go (portable Windows 10/11), Secure erase (overwrite with zeros or random data) |
 | **Partition Schemes** | MBR (4 primary), GPT (with backup GPT) |
 | **Target Systems** | BIOS (legacy), UEFI (with ESP), hybrid images |
 | **Windows Support** | Windows 10 / 11 (tested: 24H2, 25H2, 26H2) |
@@ -85,10 +85,8 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 | Save log from the main window | ✅ | |
 | Cleanup on cancelled write | ✅ | Unmounts the device and wipes the first/last 1 MiB |
 | FreeDOS / MS-DOS | ❌ | Not planned (deliberate out-of-scope: vendoring binary files, no package in nixpkgs) |
-| Windows To Go | — | Not implemented |
+| Windows To Go | ✅ | Portable Windows 10 and 11 (GPT + UEFI): WIM applied to an NTFS partition, own BCD via `hivexsh`; tested on hardware |
 | Auto-update | ✅ | Checks GitLab releases on startup (can be disabled) and via the "Updates" button; banner with a link to the release |
-
-Not implemented: Windows To Go.
 
 ---
 

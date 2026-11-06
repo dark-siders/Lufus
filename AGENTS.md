@@ -21,6 +21,7 @@
 | Внешний вид | Компоновка Rufus 1:1, собственные иконка/лого/название |
 | Имена | бинарь/пакет `lufus`, APP_ID `org.lufus.Lufus`; C++ неймспейс — `lufus` (совпадает с именем проекта) |
 | Windows-опции | Паритет с Rufus: unattend + офлайн-правка реестра в `boot.wim`. Выбор редакции, ESD→WIM и удаление OneDrive/Outlook — НЕ делаем |
+| Windows To Go | Портативная Windows 10/11 на USB: GPT + UEFI, ESP 300 МиБ + NTFS, `wimlib-imagex apply` на несмонтированный раздел, собственный BCD через `hivexsh` (без Wine и `bcdboot`); обход OOBE в ответном файле, WinRE отключён |
 | Linux Live | Mint/Ubuntu/Debian в ISO-режиме (single-volume + persistence); BIOS-загрузка Syslinux, для GRUB-only (openSUSE) GRUB BIOS реализован и проверен на железе |
 | Лицензия | GPL-3.0-or-later |
 | CI | GitLab CI (`.gitlab-ci.yml`): `nix flake check` + сборка в devShell + `ctest` + `nix build .#lufus`; добавлен 2026-10-19 (был отложен, владелец пересмотрел) |
@@ -57,10 +58,10 @@ src/core/             — системная логика:
   BootConfigPatcher/Persistence …                  — persistence
   RootAuthority/WriteWorker …                      — поток и привилегии
   ImageChecksum/WriteVerifier …                    — суммы и verify
-  windows/              — Windows: привилегии, WIM, unattend, реестр
+  windows/              — Windows: привилегии, WIM, unattend, реестр, BCD, Windows To Go
   download/             — загрузка образов (каталог, сервис, HTTP, downloader)
 src/ui/               — MainWindow, DeviceSelector, ImageOptionsPanel, WindowsOptionsPanel, PersistencePanel, DownloadDialog, ChecksumDialog, LogDock …
-src/resources/        — QSS, иконки, переводы (ru/en), uefi-ntfs.img, autorun/autorun.ico
+src/resources/        — QSS, иконки, переводы (ru/en), uefi-ntfs.img, autorun/autorun.ico, windows/bcd/
 tests/                — модульные тесты (Qt Test)
 docs/                 — документация (ru/en) и plans/
 ```
@@ -76,6 +77,8 @@ docs/                 — документация (ru/en) и plans/
 - Кластер FAT32 64 КБ (Nintendo Switch); быстрое и полное форматирование (FAT32).
 - Windows 10/11: unattend, обход проверок, локальная учётка, UEFI + Secure Boot;
   Windows >4 ГиБ: NTFS + UEFI:NTFS и FAT32 + split WIM (26H2, GPT + UEFI).
+- Windows To Go: Windows 10 и Windows 11 (GPT + UEFI, ESP 300 МиБ + NTFS);
+  обход OOBE, WinRE-фикс и сброс dirty-флага проверены на железе (§9.44–§9.47).
 - Linux Live: UEFI single-volume; BIOS (Syslinux, Mint, MBR); BIOS GRUB-only (openSUSE).
 - Persistence: casper (Ubuntu/Mint, файл `writable`) и live-boot (Debian Live,
   раздел `persistence`) — BIOS и UEFI; установка Mint в UEFI.
@@ -104,18 +107,17 @@ docs/                 — документация (ru/en) и plans/
 > по дизайну.
 
 ### 4.3 Не реализовано
-Windows To Go (план: `docs/plans/windows-to-go.md`; фазы Ф0 — ресурсы BCD — и
-Ф1 — модель/контракт — выполнены, §9.36/§9.37; ядро, воркер и UI не начаты),
-persistence для Fedora Live (overlay). FreeDOS/MS-DOS — **не
-планируется** (сознательный отказ, §9.33).
+persistence для Fedora Live (overlay). FreeDOS/MS-DOS — **не планируется**
+(сознательный отказ, §9.33). Windows To Go реализован и проверен на железе
+(Windows 10 и 11, §9.47).
 
 ### 4.4 Планы (не согласовано)
 Бэклог паритета с Rufus — `docs/plans/rufus-parity-backlog.md`. Выполнено:
 метка/иконка тома, «Save log», безопасное
 стирание (§9.22), быстрое/полное форматирование, advanced format (§9.23),
-расширенный persistence live-boot (§9.33), автообновление (§9.34). Ориентир:
-persistence для Fedora Live (отказ владельца, 2026-10-20) → Windows To Go.
-«Не делаем» — §1, §7 (FreeDOS/MS-DOS — там же).
+расширенный persistence live-boot (§9.33), автообновление (§9.34), Windows To Go
+(§9.35–§9.47). Осталось: persistence для Fedora Live (отказ владельца,
+2026-10-20). «Не делаем» — §1, §7 (FreeDOS/MS-DOS — там же).
 
 ## 5. Сборка и тесты
 
@@ -123,7 +125,7 @@ persistence для Fedora Live (отказ владельца, 2026-10-20) → W
 ```
 nix develop
 cmake -S . -B build -G Ninja && cmake --build build
-ctest --test-dir build --output-on-failure      # 16/16 (syslinux пропускается)
+ctest --test-dir build --output-on-failure      # 20/20
 nix build .#lufus                                # пакет
 ```
 - Имя `LUFUS_APP_NAME`/`LUFUS_APP_ID` задаётся в `CMakeLists.txt`.
@@ -169,10 +171,18 @@ bsdtar/7z, префикс EFI, безопасность путей), `IsoLayout`
 
 **Поток и привилегии.** `WriteWorker` в `QThread` (этапы, прогресс, скорость,
 отмена), `RootAuthority` (pkexec + JSON через stdin/stdout; воркер запускается тем
-же бинарём — путь = `exec.path` polkit-политики), ISO/DD/Format-режимы в
+же бинарём — путь = `exec.path` polkit-политики), ISO/DD/Format/WTG-режимы в
 `runPrivilegedWorker`, ревалидация задания и запрет системного носителя в
 root-процессе, `Job`/`Progress` JSON-контракт, `main.cpp --worker-path`
 (pkexec чистит окружение — PATH передаётся явно).
+
+**Windows To Go.** `WindowsToGoWriter` (оркестрация: резерв разделов ro от
+devmon, разметка ESP 300 МиБ + NTFS, `wimlib-imagex apply` на raw-раздел,
+`ntfsfix -d`, копирование загрузчика, ответный файл, правка реестра, BCD),
+`BcdBuilder` (сборка из `BCD-RUFUS` через `hivexsh`, device-элемент строго
+**88 байт**, проверка объектов и значений ссылок, fail-closed),
+`BcdBcdboot` (fallback-путь через Wine, на обычной установке недоступен).
+Ключевые уроки — §9.38–§9.47.
 
 ## 7. Windows-паритет (как у Rufus)
 
@@ -1086,6 +1096,24 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   успешно. Запись Win11 владелец делает сам через GUI; результат на железе
   ещё не проверен.
 
+- **9.47 Windows To Go подтверждена на Windows 11, релиз 1.3.0 (2026-11-06).**
+  Владелец проверил WTG на Windows 11 x64 на реальном железе: носитель
+  (GPT + UEFI, ESP 300 МиБ FAT32 + NTFS) грузится и доходит до рабочего стола.
+  Вместе с ранее подтверждённой Windows 10 (§9.44/§9.45) режим считается
+  проверенным на обеих целевых версиях; незакрытыми остаются включённый
+  Secure Boot, ARM-образы и корпоративные LTSC.
+  **Документация:** README (ru/en) — Windows To Go переведён из «не реализовано»
+  в ✅; `docs/usage*.md` — новый раздел «Windows To Go» (требования, порядок,
+  что делает lufus, ограничения); `docs/testing.md` — запись прогона 2026-11-06;
+  `docs/plans/windows-to-go.md` — статус, чек-лист закрыт, добавлен §Ф16.
+  **Версия:** относительно `main` (`v1.2.0`) — **1.3.0**: новая подсистема
+  (Windows To Go), а не патч. Обновлены `CMakeLists.txt`, `default.nix`,
+  `debian/changelog` (`1.3.0-1`) и бейдж версии в README (ru/en).
+  **Эталон BCD Windows 11** (§9.46): отдельный шаблон не нужен; фикстура
+  `tests/data/wtg/BCD-win11.bin` (20 480 Б, sha256 `acd04ed5…`) и тест
+  `tst_wtg::bcdTemplateMatchesWindows11Reference` закоммичены. Сборка чистая,
+  `ctest` 20/20. **На железе проверено** (загрузка Windows 11).
+
 ## 10. Известные риски и ограничения
 
 1. **BIOS в ISO-режиме.** Linux Live Syslinux — цепной MBR + `syslinux.cfg`,
@@ -1102,6 +1130,10 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
 5. **Обход учётки Microsoft не гарантирован** — Microsoft меняет поведение OOBE.
 6. **Загрузка образов** зависит от API Microsoft — возможны изменения/бан по IP;
    каталог ID обновляется вручную; проверки User-Agent.
+7. **Windows To Go** проверен только с GPT + UEFI и выключенным Secure Boot;
+   включённый Secure Boot, ARM-образы и корпоративные LTSC не проверялись.
+   BCD собирается собственным кодом (`hivexsh`), поэтому любое расхождение с
+   эталоном `bcdboot` ловится тестами и проверкой ссылок, а не «на глаз».
 
 ## 11. Правила работы с репозиторием
 

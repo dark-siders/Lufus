@@ -17,6 +17,7 @@
       <li>Схема разделов MBR или GPT, целевая система BIOS или UEFI</li>
       <li>Файловые системы FAT32, NTFS, ext4 и exFAT с выбором размера кластера</li>
       <li>Режим DD для побайтовой записи образа</li>
+      <li>Windows To Go: портативная Windows 10/11 на USB-накопителе</li>
       <li>Проверка носителя на битые блоки</li>
       <li>Журнал операции с сохранением в файл</li>
     </ul>
@@ -31,11 +32,11 @@
   </categories>
 
   <releases>
-    <release version="@PROJECT_VERSION@" date="2026-10-17">
+    <release version="@PROJECT_VERSION@" date="2026-11-06">
       <description>
-        <p>Встроенная загрузка образов Windows и UEFI Shell, режим «Non bootable»,
-        контрольные суммы и проверка записи, исправления загрузки Linux Live
-        (MBR + BIOS) и persistence.</p>
+        <p>Windows To Go: портативная Windows 10/11 на USB (GPT + UEFI,
+        собственный BCD через hivexsh, обход OOBE и отключение Windows RE).
+        Предупреждение о Linux Live squashfs &gt; 4 ГБ.</p>
       </description>
     </release>
   </releases>

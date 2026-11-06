@@ -5,7 +5,7 @@
 <h1 align="center">lufus — Нативная утилита записи ISO/IMG на USB для Linux</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.2.0-blue?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/Version-1.3.0-blue?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-green?style=flat-square" alt="License">
   <img src="https://img.shields.io/badge/OS-Linux-orange?style=flat-square&logo=linux&logoColor=white" alt="OS">
   <img src="https://img.shields.io/badge/Language-C%2B%2B_17/Qt_6-blue?style=flat-square&logo=c%2B%2B&logoColor=white" alt="Language">
@@ -26,7 +26,7 @@
 
 | Категория | Детали |
 |-----------|--------|
-| **Режимы записи** | ISO (разметка + распаковка), DD-RAW (побайтовая копия), Non bootable (только разметка и форматирование), Secure erase (перезапись нулями или случайными данными) |
+| **Режимы записи** | ISO (разметка + распаковка), DD-RAW (побайтовая копия), Non bootable (только разметка и форматирование), Windows To Go (портативная Windows 10/11), Secure erase (перезапись нулями или случайными данными) |
 | **Схемы разделов** | MBR (4 primary), GPT (с резервной копией) |
 | **Целевые системы** | BIOS (legacy), UEFI (с ESP), гибридные образы |
 | **Поддержка Windows** | Windows 10 / 11 (протестировано: 24H2, 25H2, 26H2) |
@@ -85,10 +85,8 @@
 | Сохранение журнала из окна («Save log») | ✅ | |
 | Очистка при отмене записи | ✅ | Размонтирование + обнуление первых/последних 1 МиБ носителя |
 | FreeDOS / MS-DOS | ❌ | Не планируется (сознательный отказ: вендоринг бинарных файлов, нет пакета в nixpkgs) |
-| Windows To Go | — | Не реализовано |
+| Windows To Go | ✅ | Портативная Windows 10 и 11 (GPT + UEFI): WIM на NTFS-раздел, собственный BCD через `hivexsh`; проверено на железе |
 | Автообновление | ✅ | Проверка релизов на GitLab: при запуске (отключаемо) и кнопкой «Обновления»; баннер со ссылкой на релиз |
-
-Не реализовано: Windows To Go.
 
 ---
 

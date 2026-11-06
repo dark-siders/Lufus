@@ -1,6 +1,7 @@
 # План реализации: Windows To Go
 
-Дата: 2026-10-21. Статус: **Ф0–Ф6 выполнены (2026-10-22); Ф7 — документация**.
+Дата: 2026-10-21. Статус: **режим реализован (Ф0–Ф6, 2026-10-22) и проверен на
+железе: Windows 10 и Windows 11 (2026-11-06); Ф7 — документация**.
 
 Нативный аналог Rufus для Linux: запись ISO/IMG на USB, схема MBR/GPT, BIOS/UEFI,
 ФС FAT32/NTFS/ext4/exFAT, проверка на битые блоки. Компоновка Rufus 1:1, но
@@ -9,7 +10,8 @@
 
 **Windows To Go** — перенос установленной Windows 10/11 на USB-носитель: носитель
 загружается как полноценная система, с которой можно работать на любом железе.
-В Rufus это отдельный режим, в lufus его пока нет.
+В Rufus это отдельный режим; в lufus он реализован (см. §9.35–§9.47 в
+`AGENTS.md`).
 
 ---
 
@@ -824,14 +826,53 @@ root-воркер дополнительно прогоняет `WindowsUnattend
 `wtgUnattendRejectsBadUsername`. `tst_wtg::sysprepUnattendBypassesOobeAccount` —
 полный разбор XML (`QXmlStreamReader`), экранирование пароля `p&ss<1`,
 отсутствие `LocalAccounts` при выключенном обходе, 7-bit ASCII. Сборка чистая,
-`ctest` 20/20. **На железе не проверялось.**
+`ctest` 20/20.
 
 **Чек-лист проверки на железе (после перезаписи флешки):**
 
-- [ ] в журнале есть «Preparing the Windows first-run answer file...» и строка
+- [x] в журнале есть «Preparing the Windows first-run answer file...» и строка
       про созданную учётную запись;
-- [ ] на носителе в `Sysprep\unattend.xml` есть `LocalAccounts` и `OOBE`;
-- [ ] загрузиться, дождаться первого входа — `OOBESETTINGS` не появляется.
+- [x] на носителе в `Sysprep\unattend.xml` есть `LocalAccounts` и `OOBE`;
+- [x] загрузиться, дождаться первого входа — `OOBESETTINGS` не появляется.
+
+Подтверждено прогоном Windows 10 на железе.
+
+---
+
+### Ф16. Windows 11 подтверждена, эталон BCD и фикстура — 2026-11-06
+
+**Прогон на железе.** Windows To Go с Windows 11 x64 загружается в UEFI и
+доходит до рабочего стола. Вместе с Windows 10 режим считается проверенным на
+обеих целевых версиях. Журнал — `docs/testing.md` (2026-11-06).
+
+**Эталон Rufus.** С флешки, записанной Rufus 4.15 (Windows 11 26H2,
+build 26300; GPT + UEFI, ESP 260 МиБ + MSR 128 МиБ + NTFS), снят эталонный
+BCD.
+
+**Вывод:** отдельный шаблон под Windows 11 **не нужен**. BCD от `bcdboot`
+структурно совпадает с `BCD-RUFUS`; различия — только GUID объектов, раздела и
+диска, байты device-элементов и подпись `12000004` («Windows 10» →
+«Windows 11»). Всё остальное идентично, включая `16000009=00`,
+`250000f3/f4/f5` как `REG_BINARY`, `FirmwareModified=1` и device-элементы
+**88 байт**. Rufus берёт обычные загрузчики из `Windows\Boot\EFI`, а не
+`EFI_EX` (MS2023) — lufus делает так же.
+
+**Фикстура и тест.** `tests/data/wtg/BCD-win11.bin` (20 480 Б, sha256
+`acd04ed5…`) — снятый эталон. Тест `tst_wtg::bcdTemplateMatchesWindows11Reference`
+канонизирует `hivexml` шаблона и эталона: вычищаются `mtime`/`byte_runs`,
+GUID заменяются на `{GUID}`, device-элементы — на `device:88` (длина
+сохраняется: 92 байта валили загрузку, §9.43), `12000004\Windows N` →
+`<edition>`. Отдельно фиксируется хеш эталона (защита от «починки» теста
+правкой фикстуры) и невырожденность результата: 5 device-элементов,
+`11000001`, путь `winload.efi`, размер > 4 КБ. Путь к данным —
+`LUFUS_TEST_DATA_DIR` (`tests/CMakeLists.txt`).
+
+**Предпроверка локального ISO** (Windows 11 25H2, build 26200): 6 редакций,
+язык `ru-RU`, `install.wim` 6,2 ГБ, Pro — 23 137 553 407 Б, каталог
+`Windows\Boot\EFI\ru-RU` есть (локаль загрузчика `ru-RU` валидна), критичные
+файлы на месте. У Home/Education `DISPLAYNAME` — кириллица, поэтому имя
+редакции в BCD упадёт в фоллбэк «Windows» (косметика); у Pro —
+«Windows 11 Pro» (ASCII).
 
 ---
 
@@ -846,8 +887,11 @@ src/core/windows/BcdBuilder.h
 src/core/windows/BcdBuilder.cpp
 src/resources/windows/bcd/BCD-NEW
 src/resources/windows/bcd/winload.hivex
+src/resources/windows/bcd/BCD-RUFUS
+src/resources/windows/bcd/winload-patch-rufus.hivex
 src/resources/windows/bcd/README
 tests/tst_wtg.cpp
+tests/data/wtg/BCD-win11.bin
 docs/plans/windows-to-go.md
 ```
 
@@ -873,8 +917,9 @@ src/resources/translations/lufus_ru.ts (+ .qm)
 ## 7. Риски и ограничения
 
 1. **Проверка только на железе.** Полный apply и загрузка с USB требуют
-   физического носителя ≥ 32 ГиБ — в CI невозможно. Статус в README остаётся 🟡
-   до ручного прогона.
+   физического носителя ≥ 32 ГиБ — в CI невозможно. Проверено вручную на
+   Windows 10 и Windows 11 (2026-11-06); включённый Secure Boot, ARM-образы и
+   корпоративные LTSC — не проверялись.
 2. **Вендорится GPL-3.0.** `BCD-NEW` и портированный скрипт — из BCD-SYS
    (GPL-3.0). Обязательна атрибуция (README в каталоге ресурса + заголовок
    исходника), как при вендоринге `uefi-ntfs.img` из Rufus.
@@ -893,15 +938,17 @@ src/resources/translations/lufus_ru.ts (+ .qm)
 
 ## 8. Чек-лист ручного прогона (владелец)
 
-- [ ] USB-носитель ≥ 32 ГиБ, GPT-разметка.
-- [ ] Образ Windows 10/11 (ISO) с `sources/install.wim`.
-- [ ] Режим «Windows To Go»: выбор образа → список редакций → выбор.
-- [ ] START → подтверждения → запись (стадии: разметка, ФС, apply, копирование
+- [x] USB-носитель ≥ 32 ГиБ, GPT-разметка.
+- [x] Образ Windows 10/11 (ISO) с `sources/install.wim`.
+- [x] Режим «Windows To Go»: выбор образа → список редакций → выбор.
+- [x] START → подтверждения → запись (стадии: разметка, ФС, apply, копирование
       загрузчика, BCD, проверка).
-- [ ] Носитель в UEFI-режиме загружает Windows (проверка в меню загрузки).
-- [ ] В Windows работает: сеть, звук, USB-порты, «Завершение работы»,
+- [x] Носитель в UEFI-режиме загружает Windows (проверка в меню загрузки).
+- [x] В Windows работает: сеть, звук, USB-порты, «Завершение работы»,
       перезагрузка без вынимания носителя.
-- [ ] Журнал прогона — в `docs/testing.md`.
+- [x] Журнал прогона — в `docs/testing.md`.
+
+Выполнено на Windows 10 и Windows 11 (2026-11-05/06).
 
 ---
 

@@ -5,7 +5,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(lufus
-  VERSION 1.2.0
+  VERSION 1.3.0
   DESCRIPTION "Нативная утилита записи ISO/IMG на USB-накопители"
   LANGUAGES CXX
 )

@@ -163,6 +163,62 @@ When a Windows 10/11 ISO is selected (ISO with `sources/install.wim|esd` and `so
 
 ---
 
+## Windows To Go (Windows 10/11)
+
+> **Tested on hardware:** Windows 10 and Windows 11 (GPT + UEFI).
+
+**Windows To Go** mode creates a portable Windows installation on a USB drive:
+the system boots from the stick on a UEFI machine and works like a normal install.
+
+### Requirements
+
+- A device of **at least 32 GiB** (all data on it will be destroyed).
+- A Windows 10/11 x64 ISO with `sources/install.wim` or `sources/install.esd`.
+- **GPT + UEFI** — selected automatically; scheme, target, filesystem and label
+  are disabled in the panel.
+- Secure Boot usually has to be **disabled** (same as Rufus).
+- `hivex` (`hivexsh`), `wimlib-imagex` and `reged` must be installed; otherwise
+  the write stops with a clear error.
+
+### Steps
+
+1. Select **Windows To Go** in the write mode list.
+2. Select the ISO image: lufus extracts `install.wim|esd` to a temporary
+   directory and reads the edition list (free space for the unpacked WIM is
+   required).
+3. Select a Windows edition — the index is verified again before writing.
+4. START → confirmation (the device will be repartitioned) → the **first start**
+   dialog: local account name and telemetry opt-out. Bypassing account creation
+   is enabled by default; the password is never saved to settings.
+5. Wait for completion: a 300 MiB ESP (FAT32) + NTFS on the rest of the device,
+   WIM apply, boot files, BCD build, verification.
+
+### What lufus does
+
+- Applies the selected edition to an **unmounted** NTFS partition
+  (`wimlib-imagex apply`) — ACLs and junctions are preserved.
+- Builds its own BCD with `hivexsh` from a vendored template — no Wine or
+  `bcdboot` required. After the build, device elements, loader/resume objects
+  and the boot order are verified.
+- Writes an answer file to `Windows\System32\Sysprep\unattend.xml`: it disables
+  Windows RE (otherwise OOBE crashes with `0x8007001F`) and, if bypass is
+  enabled, creates the local account on first start.
+- Patches the applied image registry: `SanPolicy=4` and
+  `PortableOperatingSystem=1` — otherwise Windows on external media crashes with
+  `INACCESSIBLE_BOOT_DEVICE`.
+- Clears the NTFS dirty flag (`ntfsfix -d`) after the raw write.
+- NTFS cluster size is at least 4 KiB (on 4Kn media — the sector size).
+
+### Limitations
+
+- GPT + UEFI only; ARM images and corporate LTSC have not been tested.
+- If an edition's `DISPLAYNAME` is not ASCII (e.g. Cyrillic), the BCD
+  description falls back to "Windows" — it does not affect booting.
+- The first start takes longer: Windows installs drivers for the specific
+  hardware.
+
+---
+
 ## Error Protection
 
 | Protection | What it does |
