@@ -139,6 +139,87 @@ cmake --build build
 |-------|----------|
 | **ISO** | Разбирает ISO9660/El Torito, создаёт разделы, форматирует ФС, извлекает содержимое (ESP для UEFI) |
 | **DD-RAW** | Побайтовая копия образа на носитель (read-back верификация) |
+| **Non bootable** | Разметка и форматирование без образа |
+| **Secure erase** | Перезапись нулями или случайными данными |
+| **Windows To Go** | Портативная Windows 10/11 (GPT + UEFI) |
+
+---
+
+## CLI (запись без GUI)
+
+Тот же бинарь умеет писать образы полностью без окна: если в аргументах есть
+хотя бы одна опция записи (`--image`/`--iso`, `--device`, `--mode`,
+`--list-editions`), GUI не создаётся. Под root (`sudo`) воркер запускается
+напрямую, иначе — через `pkexec`. В примерах ниже установленный `lufus`; из
+репозитория пишите `./result/bin/lufus` (Nix) или `./build/lufus`.
+
+### Найти носитель
+
+```bash
+lsblk -o NAME,SIZE,MODEL,TRAN,MOUNTPOINTS
+lufus --list-devices               # системные диски скрыты
+lufus --list-devices --all-devices # показать и внутренние
+```
+
+`/dev/sdX` ниже замените на устройство с `TRAN=usb`.
+
+### Запись
+
+```bash
+# ISO: Windows 11, GPT + UEFI + NTFS, обход проверок и локальная учётка
+sudo lufus --device /dev/sdX --image /path/win11.iso --mode iso \
+    --scheme gpt --target uefi --fs ntfs --label WIN11 \
+    --win-bypass --win-user User --yes
+
+# ISO: Linux (MBR + BIOS + FAT32)
+sudo lufus --device /dev/sdX --image /path/linux.iso --mode iso \
+    --scheme mbr --target bios --fs fat32 --label LINUX --yes
+
+# DD: побайтовая запись готового образа
+sudo lufus --device /dev/sdX --image /path/image.img --mode dd --yes
+
+# Non bootable: разметка и ФС без образа
+sudo lufus --device /dev/sdX --mode format --fs ntfs --label DATA --yes
+
+# Безопасное стирание случайными данными
+sudo lufus --device /dev/sdX --mode erase --erase-random --yes
+
+# Windows To Go: сначала список редакций, затем запись
+lufus --image /path/win11.iso --list-editions
+sudo lufus --device /dev/sdX --image /path/win11.iso --mode wtg \
+    --wim-index 2 --wtg-user User --yes
+```
+
+### Проверка и автоматизация
+
+```bash
+# Полная справка и man-страница
+lufus --help
+man lufus
+
+# Сухой прогон: показать задание, ничего не записывать
+lufus --device /dev/sdX --image /path/image.iso --mode iso --dry-run
+
+# JSON-события в stdout без прогресса (для скриптов)
+sudo lufus --device /dev/sdX --image /path/image.iso --mode iso \
+    --json --quiet --yes
+
+# Список редакций Windows в образе без записи
+lufus --image /path/win11.iso --list-editions
+```
+
+Основные опции: `--fs fat32|ntfs|ext4|exfat`, `--scheme mbr|gpt`,
+`--target bios|uefi`, `--cluster <bytes|auto>`, `--label <текст>`,
+`--full-format`, `--persistence <МиБ>`, `--extended-label`,
+`--verify`/`--no-verify`, `--allow-internal`, `--yes`. Windows:
+`--win-bypass`, `--win-user`, `--win-password`, `--win-telemetry`,
+`--win-sku-si-policy`. Windows To Go: `--wim-index`, `--wtg-user`,
+`--wtg-password`, `--wtg-no-bypass`, `--wtg-disable-telemetry`.
+
+Без `--yes` в терминале нужно ввести `yes`; в неинтерактивном сеансе запись
+отклоняется. Коды выхода: `0` успех, `1` аргументы, `2` образ или задание,
+`3` лимиты носителя, `4` ошибка записи, `5` носитель запрещён, `130` отмена.
+Подробнее — [docs/usage.md](docs/usage.md).
 
 ---
 
@@ -212,10 +293,11 @@ nix build .#lufus
 src/
   core/          # Системная логика: устройства, разметка, ФС, извлечение ISO, DD, проверка блоков, Windows-модификации, Linux Live
   ui/            # Qt Widgets: главное окно, селектор устройств, панель прогресса, persistence, лог
+  cli/           # Запись без GUI: разбор опций и headless-исполнение
   resources/     # Иконки, стили (QSS), переводы (ru/en), uefi-ntfs образ
-tests/           # Qt Test: CRC32, GPT/MBR, ISO9660, ФС, фильтры, DD, блоки, Windows, Syslinux, persistence
-packaging/       # .desktop, metainfo, polkit policy, иконка, Dockerfile сборки deb
-scripts/         # build-deb.sh
+tests/           # Qt Test: CRC32, GPT/MBR, ISO9660, ФС, фильтры, DD, блоки, Windows, Syslinux, persistence, CLI
+packaging/       # .desktop, metainfo, polkit policy, иконка, Dockerfile deb/rpm, rpm spec
+scripts/         # build-deb.sh, build-rpm.sh
 docs/            # Документация (ru/en)
 ```
 

@@ -139,6 +139,87 @@ cmake --build build
 |------|-------------|
 | **ISO** | Parses ISO9660/El Torito, creates partitions, formats FS, extracts content (ESP for UEFI) |
 | **DD-RAW** | Bit-for-bit image copy to media (read-back verification) |
+| **Non bootable** | Partitioning and formatting without an image |
+| **Secure erase** | Overwrite with zeros or random data |
+| **Windows To Go** | Portable Windows 10/11 (GPT + UEFI) |
+
+---
+
+## CLI (Headless Writing)
+
+The same binary can write images entirely without a window: if the arguments
+contain at least one write option (`--image`/`--iso`, `--device`, `--mode`,
+`--list-editions`), no GUI is created. As root (`sudo`) the worker runs
+directly, otherwise through `pkexec`. The examples below use an installed
+`lufus`; from the repository use `./result/bin/lufus` (Nix) or `./build/lufus`.
+
+### Find the device
+
+```bash
+lsblk -o NAME,SIZE,MODEL,TRAN,MOUNTPOINTS
+lufus --list-devices               # system disks are hidden
+lufus --list-devices --all-devices # include internal disks
+```
+
+Replace `/dev/sdX` below with the device that has `TRAN=usb`.
+
+### Writing
+
+```bash
+# ISO: Windows 11, GPT + UEFI + NTFS, bypasses and a local account
+sudo lufus --device /dev/sdX --image /path/win11.iso --mode iso \
+    --scheme gpt --target uefi --fs ntfs --label WIN11 \
+    --win-bypass --win-user User --yes
+
+# ISO: Linux (MBR + BIOS + FAT32)
+sudo lufus --device /dev/sdX --image /path/linux.iso --mode iso \
+    --scheme mbr --target bios --fs fat32 --label LINUX --yes
+
+# DD: byte-for-byte write of a ready-made image
+sudo lufus --device /dev/sdX --image /path/image.img --mode dd --yes
+
+# Non bootable: partitioning and filesystem without an image
+sudo lufus --device /dev/sdX --mode format --fs ntfs --label DATA --yes
+
+# Secure erase with random data
+sudo lufus --device /dev/sdX --mode erase --erase-random --yes
+
+# Windows To Go: list editions first, then write
+lufus --image /path/win11.iso --list-editions
+sudo lufus --device /dev/sdX --image /path/win11.iso --mode wtg \
+    --wim-index 2 --wtg-user User --yes
+```
+
+### Checks and Automation
+
+```bash
+# Full help and the man page
+lufus --help
+man lufus
+
+# Dry run: print the prepared job, write nothing
+lufus --device /dev/sdX --image /path/image.iso --mode iso --dry-run
+
+# JSON events on stdout without progress (for scripts)
+sudo lufus --device /dev/sdX --image /path/image.iso --mode iso \
+    --json --quiet --yes
+
+# List Windows editions in the image without writing
+lufus --image /path/win11.iso --list-editions
+```
+
+Main options: `--fs fat32|ntfs|ext4|exfat`, `--scheme mbr|gpt`,
+`--target bios|uefi`, `--cluster <bytes|auto>`, `--label <text>`,
+`--full-format`, `--persistence <MiB>`, `--extended-label`,
+`--verify`/`--no-verify`, `--allow-internal`, `--yes`. Windows:
+`--win-bypass`, `--win-user`, `--win-password`, `--win-telemetry`,
+`--win-sku-si-policy`. Windows To Go: `--wim-index`, `--wtg-user`,
+`--wtg-password`, `--wtg-no-bypass`, `--wtg-disable-telemetry`.
+
+Without `--yes` the terminal asks you to type `yes`; in a non-interactive
+session the write is refused. Exit codes: `0` success, `1` arguments,
+`2` image or job, `3` device limits, `4` write failure, `5` device refused,
+`130` cancelled. See [docs/usage_en.md](docs/usage_en.md) for details.
 
 ---
 
@@ -214,10 +295,11 @@ nix build .#lufus
 src/
   core/          # System logic: devices, partitioning, FS, ISO extraction, DD, block check, Windows modifications, Linux Live
   ui/            # Qt Widgets: main window, device selector, progress panel, persistence, log
+  cli/           # Headless writing: option parsing and execution without GUI
   resources/     # Icons, styles (QSS), translations (ru/en), uefi-ntfs image
-tests/           # Qt Test: CRC32, GPT/MBR, ISO9660, FS, filters, DD, blocks, Windows, Syslinux, persistence
-packaging/       # .desktop, metainfo, polkit policy, icon, Dockerfile for deb build
-scripts/         # build-deb.sh
+tests/           # Qt Test: CRC32, GPT/MBR, ISO9660, FS, filters, DD, blocks, Windows, Syslinux, persistence, CLI
+packaging/       # .desktop, metainfo, polkit policy, icon, deb/rpm Dockerfiles, rpm spec
+scripts/         # build-deb.sh, build-rpm.sh
 docs/            # Documentation (ru/en)
 ```
 

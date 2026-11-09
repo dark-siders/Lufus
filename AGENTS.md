@@ -68,7 +68,7 @@ src/ui/               — MainWindow, DeviceSelector, ImageOptionsPanel, Windows
 src/cli/              — headless-режим: CliOptions (каталог опций и проверки), CliRunner (запись без GUI)
 src/resources/        — QSS, иконки, переводы (ru/en), uefi-ntfs.img, autorun/autorun.ico, windows/bcd/
 tests/                — модульные тесты (Qt Test)
-docs/                 — документация (ru/en) и plans/
+docs/                 — документация (ru/en), man-страница (lufus.1.in)
 ```
 
 ## 4. Актуальный статус
@@ -123,12 +123,10 @@ persistence для Fedora Live (overlay). FreeDOS/MS-DOS — **не планир
 (Windows 10 и 11, §9.47).
 
 ### 4.4 Планы (не согласовано)
-Бэклог паритета с Rufus — `docs/plans/rufus-parity-backlog.md`. Выполнено:
-метка/иконка тома, «Save log», безопасное
-стирание (§9.22), быстрое/полное форматирование, advanced format (§9.23),
-расширенный persistence live-boot (§9.33), автообновление (§9.34), Windows To Go
-(§9.35–§9.47). Осталось: persistence для Fedora Live (отказ владельца,
-2026-10-20). «Не делаем» — §1, §7 (FreeDOS/MS-DOS — там же).
+Бэклог паритета с Rufus и план Windows To Go удалены 2026-11-09 как
+выполненные (история решений — журнал §9). Открытых пунктов не осталось;
+единственное исключение — persistence для Fedora Live (отказ владельца,
+2026-10-20). FreeDOS/MS-DOS — «не делаем» (§4.3).
 
 ## 5. Сборка и тесты
 
