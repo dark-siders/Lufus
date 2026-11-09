@@ -34,7 +34,10 @@
    Внешние утилиты объявлены в `Depends`.
 2. **NixOS/nixpkgs** — `default.nix` (нативная сборка) и `flake.nix`
    (`nixpkgs-nixos-26.05`, только stable, без unstable).
-3. `.rpm` — вне текущего объёма.
+3. **`.rpm`** (Fedora) — `scripts/build-rpm.sh` + `packaging/rpm/lufus.spec`,
+   сборка в контейнере Fedora (`packaging/docker/Dockerfile.rpm`) через
+   `rpmbuild`; версия передаётся из `CMakeLists.txt`, исходники упаковываются
+   из файлов git. Внешние утилиты объявлены в `Requires`.
 
 > AppImage **снят с поддержки** (2026-10-13): владелец проверил `.deb` на железе.
 > `packaging/docker/Dockerfile.appimage` оставлен на случай возврата, но скрипты,
@@ -46,8 +49,9 @@
 CMakeLists.txt        — сборка (cmake/)
 flake.nix default.nix — NixOS-пакет
 debian/               — упаковка .deb (control, rules, changelog, copyright)
-packaging/            — desktop/, metainfo/, polkit/, icons/ (лого PNG), docker/Dockerfile.deb
-scripts/              — build-deb.sh, gen-autorun-ico.py
+packaging/            — desktop/, metainfo/, polkit/, icons/, rpm/lufus.spec,
+                        docker/Dockerfile.deb, docker/Dockerfile.rpm
+scripts/              — build-deb.sh, build-rpm.sh, gen-autorun-ico.py
 src/core/             — системная логика:
   DeviceEnumerator/MountInfo/SystemDiskFilter …  — устройства и защита
   RawWriter/BlockChecker …                        — DD и проверка носителя
@@ -61,6 +65,7 @@ src/core/             — системная логика:
   windows/              — Windows: привилегии, WIM, unattend, реестр, BCD, Windows To Go
   download/             — загрузка образов (каталог, сервис, HTTP, downloader)
 src/ui/               — MainWindow, DeviceSelector, ImageOptionsPanel, WindowsOptionsPanel, PersistencePanel, DownloadDialog, ChecksumDialog, LogDock …
+src/cli/              — headless-режим: CliOptions (каталог опций и проверки), CliRunner (запись без GUI)
 src/resources/        — QSS, иконки, переводы (ru/en), uefi-ntfs.img, autorun/autorun.ico, windows/bcd/
 tests/                — модульные тесты (Qt Test)
 docs/                 — документация (ru/en) и plans/
@@ -92,6 +97,12 @@ docs/                 — документация (ru/en) и plans/
 - Advanced format: реальная запись на 4Kn-носителе (нет железа). Отображение
   4Kn (`4096e/4096n`) и предупреждение проверены через `null_blk` (§9.32);
   512e-носитель тоже не гонялся.
+- Полный CLI-режим записи (`src/cli/`): ISO/DD/Non bootable/Erase/WTG,
+  Windows-опции, `--list-editions`, `--dry-run`, JSON. Проверены только
+  аргументы, справка и отказы защиты; реальная запись через CLI на носитель
+  не гонялась (§9.48).
+- Сборка `.rpm`: скрипт и spec готовы, но `docker` в окружении агента
+  недоступен (нет прав) — пакет не собирался (§9.48).
 
 > Проверено на железе (2026-10-20): проверка битых блоков (битых не найдено,
 > исправный носитель); полное стирание нулями до конца + обнуление; persistence
@@ -125,9 +136,11 @@ persistence для Fedora Live (overlay). FreeDOS/MS-DOS — **не планир
 ```
 nix develop
 cmake -S . -B build -G Ninja && cmake --build build
-ctest --test-dir build --output-on-failure      # 20/20
+ctest --test-dir build --output-on-failure      # 21/21
 nix build .#lufus                                # пакет
 ```
+- Пакеты: `scripts/build-deb.sh` (Ubuntu 22.04), `scripts/build-rpm.sh`
+  (Fedora, `rpmbuild`); оба требуют docker.
 - Имя `LUFUS_APP_NAME`/`LUFUS_APP_ID` задаётся в `CMakeLists.txt`.
 - `nix build` иногда падает ICE gcc — лечится `--max-jobs 1 --cores 2`.
 - **В `nix build` попадают только git-индексированные файлы** (`git add -N`);
@@ -137,6 +150,9 @@ nix build .#lufus                                # пакет
   не используется: syslinux не поддерживает aarch64. Тесты — `QT_QPA_PLATFORM=offscreen`.
 - Исходный язык приложения — **английский**, русский только в `lufus_ru.ts`;
   сборка `.qm` автоматическая (`lrelease` + цель `lufus_translations`).
+- `lupdate` не видит переводы за собственной обёрткой (`cliText("…")`).
+  В `src/cli/` вызовы `QCoreApplication::translate("lufus::Cli…", "…")` пишутся
+  напрямую — иначе строки не попадают в `.ts` (§9.48).
 - Иконки: `QIcon(":/icons/*.svg")` требует плагин `qtsvg` (`libqsvg.so`) — добавлен
   в `default.nix`, devShell и deb-образ; без него SVG молча пустые.
 
@@ -1113,6 +1129,56 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   `tests/data/wtg/BCD-win11.bin` (20 480 Б, sha256 `acd04ed5…`) и тест
   `tst_wtg::bcdTemplateMatchesWindows11Reference` закоммичены. Сборка чистая,
   `ctest` 20/20. **На железе проверено** (загрузка Windows 11).
+
+- **9.48 Полный CLI-режим записи и упаковка `.rpm` (2026-11-09).**
+  Запись без GUI: тот же бинарь `lufus` при наличии хотя бы одной опции записи
+  (`--image`/`--iso`, `--device`, `--mode`, `--list-editions`) не создаёт
+  `QApplication` и работает headless.
+  **Модель.** `src/cli/CliOptions.{h,cpp}` — единый каталог опций
+  (`makeOptions`), `isInvocation` по argv (нужно до создания `QApplication`),
+  `fromParser` со строгими проверками режимов: `--full-format`/`--extended-label`
+  только ISO+format, `--persistence` только ISO, `--erase-random` только Erase,
+  `--wtg-*`/`--wim-index` только WTG, `--win-*` только ISO, `--win-password`
+  требует `--win-user`, `--wtg-no-bypass` несовместим с `--wtg-user/password`,
+  ext4 запрещена в format. Режимы: `iso`, `dd`, `format`, `erase`, `wtg`.
+  **Исполнение.** `src/cli/CliRunner.{h,cpp}`: опрос `DeviceEnumerator` +
+  `SystemDiskFilter` (системные диски — всегда код 5, внутренние — только с
+  `--allow-internal`), подготовка `WriteJob` (Windows-детект, `WindowsCustomizer`,
+  WTG-редакции через staging `install.wim` + `WimTool`, проверка лимитов),
+  `--dry-run`, `--json` (события `log/warning/progress/plan/editions/done/error/
+  cancelled` в stdout, прогресс — в stderr), `--quiet`, подтверждение `--yes`
+  (без TTY — отказ, код 5), SIGINT/SIGTERM через `QTimer` + atomic и код 130.
+  **Привилегии.** `RootAuthority` получил `LaunchMode { Pkexec, Direct }`:
+  под `euid == 0` воркер запускается напрямую, иначе через `pkexec`;
+  добавлены `workerEvent()` и `processFinished(int, bool)`, чтобы CLI читал
+  события воркера без GUI. Коды выхода: 0 успех, 1 аргументы, 2 образ/задание,
+  3 лимиты, 4 запись, 5 защита, 130 отмена.
+  **Точка входа.** `src/main.cpp`: `CliOptions::makeOptions()` в парсер,
+  секция CLI и примеры в `buildHelpText`, `TranslationManager` создаётся до
+  `makeOptions()` для headless-запуска (русские описания из `lufus_ru.ts`).
+  **Переводы.** `lupdate` не извлекает строки из собственной обёртки
+  `cliText("…")` — в `src/cli/` вызовы `QCoreApplication::translate()` написаны
+  напрямую. `lufus_ru.ts`: было 909, стало 1026 сообщений (117 новых),
+  0 незавершённых; `lufus_ru.qm` пересобран.
+  **Тесты.** `tests/tst_cli.cpp` + цель `cli` (`add_test(NAME cli ...)`):
+  12 тестов (режимы, значения, сочетания опций, `isInvocation`, каталог).
+  Сборка чистая, `ctest` **21/21**.
+  **RPM.** `packaging/rpm/lufus.spec` (Fedora: `%cmake`/`%ctest`/`%cmake_install`,
+  `Requires` на утилиты записи, версия из `%{lufus_version}`),
+  `packaging/docker/Dockerfile.rpm` (Fedora 42 + Qt6/linguist/libarchive/rpm-build)
+  и `scripts/build-rpm.sh`: тарбол из `git ls-files -z --cached --others
+  --exclude-standard` (`lufus-<version>/` внутри, попадают и незакоммиченные
+  файлы), `rpmbuild -bb` с `--define '_topdir …'`, `lufus_version` и
+  `dist .fc<NN>`, результат в `build-rpm/rpmbuild/RPMS/<arch>/`; флаги
+  `--no-clean` и `--nocheck`. `.gitignore`: `build-rpm/`, `*.rpm`.
+  **Документация:** `docs/usage*.md` — полный раздел CLI (режимы, опции,
+  примеры, безопасность, коды выхода) и сборка `.rpm`; `docs/lufus.1.in` —
+  опции записи, коды выхода и примеры; README (ru/en) — статусы CLI и `.rpm`
+  (оба 🟡) и сборка пакетов.
+  **Не проверено:** реальная запись через CLI на носитель (только справка,
+  аргументы, отказы защиты и `--list-editions` без образа) и сборка `.rpm`
+  (в окружении агента нет доступа к docker). `nix build .#lufus` — не гонялся,
+  нужен для проверки упаковки после новых файлов.
 
 ## 10. Известные риски и ограничения
 

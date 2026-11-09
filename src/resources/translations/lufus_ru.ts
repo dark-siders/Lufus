@@ -1357,6 +1357,601 @@
     </message>
 </context>
 <context>
+    <name>lufus::CliOptions</name>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="22"/>
+        <source>Image file to write (ISO or IMG).</source>
+        <translation>Файл образа для записи (ISO или IMG).</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="26"/>
+        <source>Target block device, for example /dev/sdX.</source>
+        <translation>Целевой блочный носитель, например /dev/sdX.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="30"/>
+        <source>Write mode: iso, dd, format (non bootable), erase or wtg.</source>
+        <translation>Режим записи: iso, dd, format (Non bootable), erase или wtg.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="34"/>
+        <source>Filesystem for ISO and Non bootable modes: fat32, ntfs, ext4 or exfat.</source>
+        <translation>Файловая система для режимов ISO и Non bootable: fat32, ntfs, ext4 или exfat.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="38"/>
+        <source>Partition scheme: mbr (default) or gpt.</source>
+        <translation>Схема разделов: mbr (по умолчанию) или gpt.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="42"/>
+        <source>Target system: bios (default) or uefi.</source>
+        <translation>Целевая система: bios (по умолчанию) или uefi.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="46"/>
+        <source>Cluster size in bytes, or &quot;auto&quot; for the filesystem default.</source>
+        <translation>Размер кластера в байтах или "auto" — по умолчанию для ФС.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="50"/>
+        <source>Volume label.</source>
+        <translation>Метка тома.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="54"/>
+        <source>Wipe the partition with zeros before creating the filesystem.</source>
+        <translation>Затереть раздел нулями перед созданием файловой системы.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="57"/>
+        <source>Persistence size in MiB (Ubuntu/Mint casper, ISO mode only).</source>
+        <translation>Размер persistence в МиБ (Ubuntu/Mint casper, только режим iso).</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="61"/>
+        <source>Secure erase: overwrite with random data instead of zeros.</source>
+        <translation>Безопасное стирание: перезаписать случайными данными вместо нулей.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="64"/>
+        <source>Add autorun.inf and a volume icon to the written volume.</source>
+        <translation>Добавить autorun.inf и иконку тома на записанный том.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="67"/>
+        <source>Read the device back after writing (default).</source>
+        <translation>Читать носитель после записи (по умолчанию).</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="70"/>
+        <source>Do not read the device back after writing.</source>
+        <translation>Не читать носитель после записи.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="73"/>
+        <source>Windows To Go: edition index inside install.wim (1-based).</source>
+        <translation>Windows To Go: номер редакции в install.wim (нумерация с 1).</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="77"/>
+        <source>Windows To Go: local account name created at first start.</source>
+        <translation>Windows To Go: имя локальной учётной записи, создаваемой при первом старте.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="81"/>
+        <source>Windows To Go: password for the local account.</source>
+        <translation>Windows To Go: пароль для локальной учётной записи.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="85"/>
+        <source>Windows To Go: do not bypass the OOBE account screens.</source>
+        <translation>Windows To Go: не обходить экраны учётной записи OOBE.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="88"/>
+        <source>Windows To Go: disable telemetry in the answer file.</source>
+        <translation>Windows To Go: отключить телеметрию в ответном файле.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="91"/>
+        <source>Windows: bypass TPM, Secure Boot and RAM checks.</source>
+        <translation>Windows: обойти проверки TPM, Secure Boot и объёма RAM.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="94"/>
+        <source>Windows: create a local account (also bypasses the online account screen).</source>
+        <translation>Windows: создать локальную учётную запись (обходит и экран онлайн-учётки).</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="98"/>
+        <source>Windows: password for the local account.</source>
+        <translation>Windows: пароль для локальной учётной записи.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="102"/>
+        <source>Windows: disable telemetry in the answer file.</source>
+        <translation>Windows: отключить телеметрию в ответном файле.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="105"/>
+        <source>Windows: apply the SkuSiPolicy.p7b first-logon fix.</source>
+        <translation>Windows: применить исправление SkuSiPolicy.p7b при первом входе.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="108"/>
+        <source>Allow writing to an internal disk (system disks are still refused).</source>
+        <translation>Разрешить запись на внутренний диск (системные диски всё равно запрещены).</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="111"/>
+        <source>Do not ask for confirmation before writing.</source>
+        <translation>Не спрашивать подтверждение перед записью.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="114"/>
+        <source>Print the prepared job and exit without writing.</source>
+        <translation>Напечатать подготовленное задание и выйти без записи.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="117"/>
+        <source>Print machine-readable JSON events instead of human text.</source>
+        <translation>Печатать машиночитаемые JSON-события вместо текста.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="120"/>
+        <source>Suppress progress and log output.</source>
+        <translation>Не печатать прогресс и журнал.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="123"/>
+        <source>List Windows editions in the image and exit.</source>
+        <translation>Показать редакции Windows в образе и выйти.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="298"/>
+        <source>Unknown write mode: %1 (expected iso, dd, format, erase or wtg)</source>
+        <translation>Неизвестный режим записи: %1 (ожидается iso, dd, format, erase или wtg)</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="306"/>
+        <source>Unknown filesystem: %1 (expected fat32, ntfs, ext4 or exfat)</source>
+        <translation>Неизвестная файловая система: %1 (ожидается fat32, ntfs, ext4 или exfat)</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="313"/>
+        <source>Unknown partition scheme: %1 (expected mbr or gpt)</source>
+        <translation>Неизвестная схема разделов: %1 (ожидается mbr или gpt)</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="320"/>
+        <source>Unknown target system: %1 (expected bios or uefi)</source>
+        <translation>Неизвестная целевая система: %1 (ожидается bios или uefi)</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="334"/>
+        <source>Invalid cluster size: %1 (expected a power of two from 512 to 262144)</source>
+        <translation>Неверный размер кластера: %1 (ожидается степень двойки от 512 до 262144)</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="351"/>
+        <source>Options --verify and --no-verify cannot be used together</source>
+        <translation>Опции --verify и --no-verify нельзя использовать вместе</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="360"/>
+        <source>Invalid persistence size (MiB): %1</source>
+        <translation>Неверный размер persistence (МиБ): %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="370"/>
+        <source>Invalid Windows edition index: %1</source>
+        <translation>Неверный номер редакции Windows: %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="402"/>
+        <source>Option --full-format is only supported in iso and format modes</source>
+        <translation>Опция --full-format поддерживается только в режимах iso и format</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="407"/>
+        <source>Option --persistence is only supported in iso mode</source>
+        <translation>Опция --persistence поддерживается только в режиме iso</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="411"/>
+        <source>Option --extended-label is only supported in iso and format modes</source>
+        <translation>Опция --extended-label поддерживается только в режимах iso и format</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="416"/>
+        <source>Option --erase-random is only supported in erase mode</source>
+        <translation>Опция --erase-random поддерживается только в режиме erase</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="420"/>
+        <source>Windows To Go options require --mode wtg</source>
+        <translation>Опции Windows To Go требуют --mode wtg</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="425"/>
+        <source>Windows options require --mode iso</source>
+        <translation>Опции Windows требуют --mode iso</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="429"/>
+        <source>Option --win-password requires --win-user</source>
+        <translation>Опция --win-password требует --win-user</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="433"/>
+        <source>Option --wtg-no-bypass cannot be combined with --wtg-user</source>
+        <translation>Опцию --wtg-no-bypass нельзя сочетать с --wtg-user</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="437"/>
+        <source>Option --wtg-no-bypass cannot be combined with --wtg-password</source>
+        <translation>Опцию --wtg-no-bypass нельзя сочетать с --wtg-password</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliOptions.cpp" line="441"/>
+        <source>ext4 is not available in format (Non bootable) mode</source>
+        <translation>ext4 недоступна в режиме format (Non bootable)</translation>
+    </message>
+</context>
+<context>
+    <name>lufus::CliRunner</name>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="111"/>
+        <source>Option --list-editions requires --image</source>
+        <translation>Опция --list-editions требует --image</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="116"/>
+        <location filename="../../cli/CliRunner.cpp" line="233"/>
+        <location filename="../../cli/CliRunner.cpp" line="560"/>
+        <source>Image not found: %1</source>
+        <translation>Образ не найден: %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="126"/>
+        <location filename="../../cli/CliRunner.cpp" line="446"/>
+        <source>The selected image is not a Windows installation image</source>
+        <translation>Выбранный образ не является установочным образом Windows</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="140"/>
+        <source>No target device: use --device /dev/sdX</source>
+        <translation>Не указан целевой носитель: используйте --device /dev/sdX</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="179"/>
+        <source>Device probe failed: %1</source>
+        <translation>Не удалось опросить устройства: %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="193"/>
+        <source>Device is not in the system disk list: %1</source>
+        <translation>Устройство отсутствует в списке системных дисков: %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="202"/>
+        <source>Write forbidden: %1</source>
+        <translation>Запись запрещена: %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="206"/>
+        <source>%1
+Pass --allow-internal to write to this device anyway.</source>
+        <translation>%1
+Передайте --allow-internal, чтобы всё равно писать на это устройство.</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="212"/>
+        <source>Writing to an internal device: %1</source>
+        <translation>Запись на внутреннее устройство: %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="228"/>
+        <source>No image: use --image path/to/image.iso</source>
+        <translation>Не указан образ: используйте --image path/to/image.iso</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="237"/>
+        <source>Image is empty: %1</source>
+        <translation>Образ пуст: %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="245"/>
+        <source>Failed to determine device size: %1</source>
+        <translation>Не удалось определить размер устройства: %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="267"/>
+        <source>The device size is unknown: the image size is not checked against it</source>
+        <translation>Размер устройства неизвестен: размер образа с ним не сверяется</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="269"/>
+        <source>DD write: %1 (%2) → %3</source>
+        <translation>Запись DD: %1 (%2) → %3</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="292"/>
+        <source>Cannot plan the partition layout on this device</source>
+        <translation>Не удалось спланировать разметку разделов на этом устройстве</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="298"/>
+        <source>Non bootable: %1, %2, cluster %3 bytes, label «%4»</source>
+        <translation>Non bootable: %1, %2, кластер %3 байт, метка «%4»</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="307"/>
+        <source>Secure erase: the whole device %1 will be overwritten with %2</source>
+        <translation>Безопасное стирание: всё устройство %1 будет перезаписано: %2</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="309"/>
+        <source>random data</source>
+        <translation>случайными данными</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="309"/>
+        <location filename="../../cli/CliRunner.cpp" line="887"/>
+        <source>zeros</source>
+        <translation>нулями</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="365"/>
+        <source>Windows image detected: %1</source>
+        <translation>Обнаружен образ Windows: %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="372"/>
+        <source>Windows options were not requested: the image will be written as is</source>
+        <translation>Опции Windows не запрошены: образ будет записан как есть</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="381"/>
+        <source>ISO write: %1 (%2) → %3, %4, %5, %6</source>
+        <translation>Запись ISO: %1 (%2) → %3, %4, %5, %6</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="409"/>
+        <source>Windows modifications are unavailable: %1</source>
+        <translation>Модификации Windows недоступны: %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="434"/>
+        <source>Windows options produced no modifications: the image will be written as is</source>
+        <translation>Опции Windows не дали модификаций: образ будет записан как есть</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="437"/>
+        <source>Windows modifications: %1 action(s), about %2 reserved on the device</source>
+        <translation>Модификации Windows: действий %1, на устройстве зарезервировано около %2</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="477"/>
+        <source>Windows To Go needs a device of at least %1 (available %2)</source>
+        <translation>Для Windows To Go нужен носитель не меньше %1 (доступно %2)</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="490"/>
+        <source>No Windows edition selected: pass --wim-index (1-%1)</source>
+        <translation>Редакция Windows не выбрана: передайте --wim-index (1-%1)</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="512"/>
+        <source>No Windows edition with index %1 in the image</source>
+        <translation>В образе нет редакции с номером %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="518"/>
+        <source>Windows To Go: edition %1, ESP %2 + NTFS, GPT + UEFI</source>
+        <translation>Windows To Go: редакция %1, ESP %2 + NTFS, GPT + UEFI</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="522"/>
+        <source>First start: the local account «%1» will be created</source>
+        <translation>Первый старт: будет создана локальная учётная запись «%1»</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="525"/>
+        <source>First start: OOBE account creation is not bypassed</source>
+        <translation>Первый старт: создание учётной записи в OOBE не обходится</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="549"/>
+        <source>The image has no install.wim/install.esd</source>
+        <translation>В образе нет install.wim/install.esd</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="574"/>
+        <source>Failed to create a temporary directory in %1</source>
+        <translation>Не удалось создать временный каталог в %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="579"/>
+        <source>Extracting %1 for staging (this can take a while)...</source>
+        <translation>Извлечение %1 во временный каталог (это может занять время)...</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="593"/>
+        <source>Extracting the Windows image</source>
+        <translation>Извлечение образа Windows</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="612"/>
+        <location filename="../../cli/CliRunner.cpp" line="741"/>
+        <source>Write cancelled</source>
+        <translation>Запись отменена</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="623"/>
+        <source>The extracted Windows image is missing: %1</source>
+        <translation>Извлечённый образ Windows отсутствует: %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="634"/>
+        <source>No Windows editions were found in the image</source>
+        <translation>В образе не найдено ни одной редакции Windows</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="672"/>
+        <source>No filesystem with enough space for the temporary WIM (%1 needed)</source>
+        <translation>Нет файловой системы с достаточным местом для временного WIM (нужно %1)</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="685"/>
+        <source>Refusing to write without --yes in a non-interactive session</source>
+        <translation>Отказ от записи без --yes в неинтерактивном сеансе</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="689"/>
+        <source>All data on %1 will be destroyed permanently</source>
+        <translation>Все данные на %1 будут безвозвратно уничтожены</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="691"/>
+        <source>Type &quot;yes&quot; to continue: </source>
+        <translation>Введите "yes", чтобы продолжить: </translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="697"/>
+        <source>Cancelled</source>
+        <translation>Отменено</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="739"/>
+        <source>Write completed successfully</source>
+        <translation>Запись успешно завершена</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="780"/>
+        <source>Cancelling the write...</source>
+        <translation>Отмена записи...</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="863"/>
+        <source>Mode:      %1</source>
+        <translation>Режим:     %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="865"/>
+        <source>Image:     %1 (%2)</source>
+        <translation>Образ:     %1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="867"/>
+        <source>Device:    %1 %2 (%3)</source>
+        <translation>Носитель:  %1 %2 (%3)</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="869"/>
+        <source>Scheme:    %1, target %2</source>
+        <translation>Схема:     %1, цель %2</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="871"/>
+        <source>Filesystem:%1, cluster %2 bytes</source>
+        <translation>ФС:        %1, кластер %2 байт</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="875"/>
+        <source>Label:     %1</source>
+        <translation>Метка:     %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="878"/>
+        <source>Verify:    %1</source>
+        <translation>Проверка:  %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="878"/>
+        <location filename="../../cli/CliRunner.cpp" line="880"/>
+        <source>yes</source>
+        <translation>да</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="878"/>
+        <location filename="../../cli/CliRunner.cpp" line="880"/>
+        <source>no</source>
+        <translation>нет</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="879"/>
+        <source>Full format: %1</source>
+        <translation>Полный формат: %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="882"/>
+        <source>Persistence: %1</source>
+        <translation>Persistence: %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="886"/>
+        <source>Erase data: %1</source>
+        <translation>Данные для стирания: %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="887"/>
+        <source>random</source>
+        <translation>случайные</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="890"/>
+        <source>Edition:   index %1</source>
+        <translation>Редакция:  номер %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="891"/>
+        <source>First start account: %1</source>
+        <translation>Учётка первого старта: %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="894"/>
+        <source>not bypassed</source>
+        <translation>не обходится</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="897"/>
+        <source>Windows modifications: %1 action(s), reserve %2</source>
+        <translation>Модификации Windows: действий %1, резерв %2</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="926"/>
+        <source>Windows editions in %1:</source>
+        <translation>Редакции Windows в %1:</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="928"/>
+        <source>  %1: %2</source>
+        <translation>  %1: %2</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="935"/>
+        <source>, build %1</source>
+        <translation>, сборка %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="938"/>
+        <source>, language %1</source>
+        <translation>, язык %1</translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="967"/>
+        <source>lufus: warning: </source>
+        <translation>lufus: предупреждение: </translation>
+    </message>
+    <message>
+        <location filename="../../cli/CliRunner.cpp" line="981"/>
+        <source>lufus: error: </source>
+        <translation>lufus: ошибка: </translation>
+    </message>
+</context>
+<context>
     <name>lufus::DeviceSelector</name>
     <message>
         <location filename="../../ui/DeviceSelector.cpp" line="35"/>
@@ -3684,44 +4279,48 @@ The device may be left in an unusable state.</source>
 <context>
     <name>lufus::RootAuthority</name>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="108"/>
-        <location filename="../../core/RootAuthority.cpp" line="238"/>
+        <location filename="../../core/RootAuthority.cpp" line="119"/>
+        <location filename="../../core/RootAuthority.cpp" line="273"/>
         <source>Write cancelled</source>
         <translation>Запись отменена</translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="112"/>
+        <location filename="../../core/RootAuthority.cpp" line="123"/>
         <source>Privileged process crashed</source>
         <translation>Привилегированный процесс аварийно завершился</translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="115"/>
+        <location filename="../../core/RootAuthority.cpp" line="126"/>
         <source>Process finished with exit code %1</source>
         <translation>Процесс завершился с кодом %1</translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="122"/>
-        <location filename="../../core/RootAuthority.cpp" line="155"/>
         <source>Failed to launch pkexec: %1</source>
-        <translation>Не удалось запустить pkexec: %1</translation>
+        <translation type="vanished">Не удалось запустить pkexec: %1</translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="124"/>
+        <location filename="../../core/RootAuthority.cpp" line="139"/>
+        <location filename="../../core/RootAuthority.cpp" line="186"/>
+        <source>Failed to launch the privileged worker: %1</source>
+        <translation>Не удалось запустить привилегированный воркер: %1</translation>
+    </message>
+    <message>
+        <location filename="../../core/RootAuthority.cpp" line="141"/>
         <source>Process error: %1</source>
         <translation>Ошибка процесса: %1</translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="162"/>
+        <location filename="../../core/RootAuthority.cpp" line="193"/>
         <source>Process is not running</source>
         <translation>Процесс не запущен</translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="210"/>
+        <location filename="../../core/RootAuthority.cpp" line="241"/>
         <source>Invalid JSON from worker: %1</source>
         <translation>Некорректный JSON от воркера: %1</translation>
     </message>
     <message>
-        <location filename="../../core/RootAuthority.cpp" line="240"/>
+        <location filename="../../core/RootAuthority.cpp" line="275"/>
         <source>Unknown event type: %1</source>
         <translation>Неизвестный тип события: %1</translation>
     </message>
@@ -4887,63 +5486,63 @@ The device may be left in an unusable state.</source>
 <context>
     <name>main</name>
     <message>
-        <location filename="../../main.cpp" line="284"/>
+        <location filename="../../main.cpp" line="317"/>
         <source>Image not found: %1</source>
         <translation>Образ не найден: %1</translation>
     </message>
     <message>
-        <location filename="../../main.cpp" line="294"/>
-        <location filename="../../main.cpp" line="313"/>
+        <location filename="../../main.cpp" line="327"/>
+        <location filename="../../main.cpp" line="346"/>
         <source>Device not found: %1</source>
         <translation>Носитель не найден: %1</translation>
     </message>
     <message>
-        <location filename="../../main.cpp" line="292"/>
+        <location filename="../../main.cpp" line="325"/>
         <source>Invalid device path: %1</source>
         <translation>Некорректный путь носителя: %1</translation>
     </message>
     <message>
-        <location filename="../../main.cpp" line="298"/>
+        <location filename="../../main.cpp" line="331"/>
         <source>Cannot resolve device path: %1</source>
         <translation>Не удалось разрешить путь устройства: %1</translation>
     </message>
     <message>
-        <location filename="../../main.cpp" line="300"/>
+        <location filename="../../main.cpp" line="333"/>
         <source>Device path escapes /dev: %1</source>
         <translation>Путь устройства выходит за пределы /dev: %1</translation>
     </message>
     <message>
-        <location filename="../../main.cpp" line="315"/>
+        <location filename="../../main.cpp" line="348"/>
         <source>Not a block device: %1</source>
         <translation>Не блочное устройство: %1</translation>
     </message>
     <message>
-        <location filename="../../main.cpp" line="332"/>
+        <location filename="../../main.cpp" line="365"/>
         <source>Device probe failed: %1</source>
         <translation>Не удалось получить список устройств: %1</translation>
     </message>
     <message>
-        <location filename="../../main.cpp" line="346"/>
+        <location filename="../../main.cpp" line="379"/>
         <source>Device is not in the system disk list: %1</source>
         <translation>Устройство отсутствует в списке системных дисков: %1</translation>
     </message>
     <message>
-        <location filename="../../main.cpp" line="352"/>
+        <location filename="../../main.cpp" line="385"/>
         <source>Write forbidden: %1</source>
         <translation>Запись запрещена: %1</translation>
     </message>
     <message>
-        <location filename="../../main.cpp" line="527"/>
+        <location filename="../../main.cpp" line="560"/>
         <source>Windows To Go requires a Windows installation image</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../main.cpp" line="592"/>
+        <location filename="../../main.cpp" line="625"/>
         <source>Windows To Go failed for an unknown reason</source>
         <translation>Windows To Go завершился с неизвестной ошибкой</translation>
     </message>
     <message>
-        <location filename="../../main.cpp" line="795"/>
+        <location filename="../../main.cpp" line="828"/>
         <source>Найдено битых блоков: %1</source>
         <translation>Найдено битых блоков: %1</translation>
     </message>

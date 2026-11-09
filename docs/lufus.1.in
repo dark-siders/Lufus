@@ -68,6 +68,107 @@ USB\-накопители с выбором схемы разделов (MBR/GPT
 .BI \-\-worker\-path " PATH"
 PATH привилегированного воркера: pkexec чистит окружение, GUI передаёт
 его явно (утилиты обёртки: bsdtar, 7z, wimlib\-imagex, reged).
+.SH ОПЦИИ ЗАПИСИ БЕЗ GUI
+Если указана хотя бы одна из опций
+.BR \-\-image ", " \-\-iso ", " \-\-device ", " \-\-mode " или " \-\-list\-editions ,
+lufus работает без окна. Под root воркер запускается напрямую, иначе через
+.BR pkexec .
+.TP
+.BI \-\-image " путь"
+.br
+.BI \-\-iso " путь"
+Образ ISO или IMG для записи.
+.TP
+.BI \-\-device " /dev/sdX"
+Целевой блочный носитель.
+.TP
+.BI \-\-mode " режим"
+Режим записи:
+.BR iso " (по умолчанию), " dd ", " format " (Non bootable), " erase " или " wtg .
+.TP
+.BI \-\-fs " ФС"
+Файловая система для ISO и format:
+.BR fat32 ", " ntfs ", " ext4 " или " exfat " (ext4 недоступна в format).
+.TP
+.BI \-\-scheme " mbr|gpt"
+Схема разделов (по умолчанию mbr).
+.TP
+.BI \-\-target " bios|uefi"
+Целевая система (по умолчанию bios).
+.TP
+.BI \-\-cluster " байты|auto"
+Размер кластера: степень двойки от 512 до 262144 или auto (по ФС).
+.TP
+.BI \-\-label " метка"
+Метка тома.
+.TP
+.B \-\-full\-format
+Затереть область раздела нулями перед созданием ФС (ISO и format).
+.TP
+.BI \-\-persistence " МиБ"
+Размер persistence для Ubuntu/Mint (только режим iso).
+.TP
+.B \-\-extended\-label
+Добавить autorun.inf и иконку тома (ISO и format).
+.TP
+.B \-\-erase\-random
+Безопасное стирание случайными данными вместо нулей.
+.TP
+.B \-\-verify
+.br
+.B \-\-no\-verify
+Читать носитель после записи (по умолчанию) или не читать.
+.TP
+.BI \-\-wim\-index " N"
+Windows To Go: номер редакции в install.wim (с 1).
+.TP
+.BI \-\-wtg\-user " имя"
+.br
+.BI \-\-wtg\-password " пароль"
+Локальная учётная запись, создаваемая при первом старте Windows To Go.
+.TP
+.B \-\-wtg\-no\-bypass
+Не обходить экраны создания учётной записи OOBE.
+.TP
+.B \-\-wtg\-disable\-telemetry
+Отключить телеметрию в ответном файле Windows To Go.
+.TP
+.B \-\-win\-bypass
+Windows ISO: обойти проверки TPM, Secure Boot и объёма RAM.
+.TP
+.BI \-\-win\-user " имя"
+.br
+.BI \-\-win\-password " пароль"
+Windows ISO: создать локальную учётную запись (обходит и экран онлайн\-учётки).
+.TP
+.B \-\-win\-telemetry
+Windows ISO: отключить телеметрию в unattend.
+.TP
+.B \-\-win\-sku\-si\-policy
+Windows ISO: применить исправление SkuSiPolicy.p7b при первом входе.
+.TP
+.B \-\-allow\-internal
+Разрешить запись на внутренний диск (системный всё равно запрещён).
+.TP
+.B \-\-yes
+Не спрашивать подтверждение перед записью. Без него в неинтерактивном
+сеансе запись отклоняется.
+.TP
+.B \-\-dry\-run
+Подготовить задание, напечатать его и выйти без записи.
+.TP
+.B \-\-json
+Печатать машиночитаемые JSON\-события (по одному в строке) в stdout.
+.TP
+.B \-\-quiet
+Не печатать прогресс и журнал.
+.TP
+.B \-\-list\-editions
+Показать редакции Windows в образе и выйти.
+.SH КОДЫ ВЫХОДА
+0 — успех; 1 — аргументы; 2 — образ или задание; 3 — лимиты носителя;
+4 — ошибка записи; 5 — носитель запрещён или нет подтверждения;
+130 — отмена.
 .SH ПРИМЕРЫ
 .TP
 .B lufus
@@ -88,6 +189,21 @@ PATH привилегированного воркера: pkexec чистит о
 .B echo '{"mode":"dd","imagePath":"/path/image.img","devicePath":"/dev/sdX"}' | pkexec lufus \-\-privileged\-worker
 Запись извне без GUI (для автоматизации; формат JSON\-задания описан
 в docs/usage.md репозитория).
+.TP
+.B lufus \-\-device /dev/sdX \-\-image image.iso \-\-mode iso \-\-scheme gpt \-\-target uefi \-\-fs fat32 \-\-yes
+Полный CLI\-режим записи: распаковать ISO на GPT + UEFI + FAT32 без окна.
+.TP
+.B lufus \-\-device /dev/sdX \-\-mode format \-\-fs ntfs \-\-label DATA \-\-yes
+Non bootable: разметка и NTFS без образа.
+.TP
+.B lufus \-\-device /dev/sdX \-\-image win11.iso \-\-mode wtg \-\-wim\-index 2 \-\-wtg\-user User \-\-yes
+Windows To Go с редакцией 2 и локальной учётной записью.
+.TP
+.B lufus \-\-image win11.iso \-\-list\-editions
+Список редакций Windows в образе.
+.TP
+.B lufus \-\-device /dev/sdX \-\-image image.iso \-\-mode iso \-\-dry\-run \-\-json
+Подготовить задание и напечатать его в JSON, ничего не записывая.
 .SH ФАЙЛЫ
 .TP
 .I ~/.local/share/lufus/logs/

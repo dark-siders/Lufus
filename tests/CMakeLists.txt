@@ -487,3 +487,20 @@ target_link_libraries(tst_wtg PRIVATE
 )
 
 add_test(NAME wtg COMMAND tst_wtg)
+
+#--- tst_cli: разбор опций полного CLI-режима и проверка сочетаний ---#
+qt_add_executable(tst_cli
+  tst_cli.cpp
+  ${CMAKE_SOURCE_DIR}/src/cli/CliOptions.cpp
+)
+
+target_include_directories(tst_cli PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+)
+
+target_link_libraries(tst_cli PRIVATE
+  Qt6::Test
+  Qt6::Core
+)
+
+add_test(NAME cli COMMAND tst_cli)

@@ -94,6 +94,9 @@ configure_file(
 set(LUFUS_SOURCES
   src/main.cpp
 
+  src/cli/CliOptions.cpp
+  src/cli/CliRunner.cpp
+
   src/core/Types.cpp
   src/core/Progress.cpp
   src/core/DeviceInfo.cpp
@@ -159,6 +162,8 @@ set(LUFUS_SOURCES
 )
 
 set(LUFUS_HEADERS
+  src/cli/CliOptions.h
+  src/cli/CliRunner.h
   src/core/Types.h
   src/core/Job.h
   src/core/Progress.h

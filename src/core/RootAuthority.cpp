@@ -10,7 +10,10 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QProcessEnvironment>
 #include <QStandardPaths>
+
+#include <unistd.h>
 
 namespace lufus {
 
@@ -30,11 +33,13 @@ RootAuthority::~RootAuthority()
     }
 }
 
-void RootAuthority::start(const WriteJob &job)
+void RootAuthority::start(const WriteJob &job, LaunchMode mode)
 {
     m_job = job;
+    m_launchMode = mode;
     m_cancelled = false;
     m_resultEmitted = false;
+    m_processFinishedEmitted = false;
     m_outputBuffer.clear();
     setupProcess();
     sendJob();
@@ -95,6 +100,12 @@ void RootAuthority::setupProcess()
     connect(m_process, &QProcess::readyReadStandardError, this, &RootAuthority::readErrorOutput);
 
     connect(m_process, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus status) {
+        //--- Код выхода нужен CLI даже если воркер уже прислал done/error:
+        //    отдаём его до проверки m_resultEmitted ---
+        if (!m_processFinishedEmitted) {
+            m_processFinishedEmitted = true;
+            emit processFinished(exitCode, status == QProcess::CrashExit);
+        }
         //--- Последняя строка могла прийти без завершающего \n ---
         if (!m_outputBuffer.isEmpty()) {
             processOutputLine(m_outputBuffer);
@@ -119,14 +130,34 @@ void RootAuthority::setupProcess()
             this, [this](QProcess::ProcessError error) {
         //--- Ошибка запуска: сообщаем один раз, дальше всё равно придёт finished ---
         if (error == QProcess::FailedToStart) {
-            emitFinishedOnce(tr("Failed to launch pkexec: %1").arg(m_process->errorString()), 0);
+            //--- При FailedToStart QProcess не шлёт finished: CLI иначе ждал бы
+            //    вечно, потому что finish-сигнал ему нужен для выхода из цикла ---
+            if (!m_processFinishedEmitted) {
+                m_processFinishedEmitted = true;
+                emit processFinished(-1, true);
+            }
+            emitFinishedOnce(tr("Failed to launch the privileged worker: %1").arg(m_process->errorString()), 0);
         } else {
             emitFinishedOnce(tr("Process error: %1").arg(m_process->errorString()), 0);
         }
     });
 
-    const QString program = pkexecPath();
-    QStringList arguments = { QStringLiteral("--disable-internal-agent") };
+    const QString program = m_launchMode == LaunchMode::Direct ? applicationPath()
+                                                                : pkexecPath();
+    QStringList arguments;
+
+    if (m_launchMode == LaunchMode::Pkexec) {
+        arguments << QStringLiteral("--disable-internal-agent");
+    } else {
+        //--- Прямой запуск от root: pkexec не нужен. PKEXEC_UID воркер
+        //    использует как «владелец» временного WIM; при прямом запуске
+        //    владелец — сам root (euid), иначе isTrustedStagedWim отверг бы
+        //    подготовленный образ и распаковывал бы его заново. ---
+        QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+        environment.insert(QStringLiteral("PKEXEC_UID"),
+                           QString::number(static_cast<qulonglong>(::geteuid())));
+        m_process->setProcessEnvironment(environment);
+    }
 
     //--- Воркер запускается тем же бинарём, что и GUI: pkexec спрашивает
     //     политику по пути исполняемого файла, а он должен совпадать с
@@ -152,7 +183,7 @@ void RootAuthority::setupProcess()
 
     m_process->start(program, arguments);
     if (!m_process->waitForStarted(10000)) {
-        emitFinishedOnce(tr("Failed to launch pkexec: %1").arg(m_process->errorString()), 0);
+        emitFinishedOnce(tr("Failed to launch the privileged worker: %1").arg(m_process->errorString()), 0);
     }
 }
 
@@ -216,6 +247,10 @@ void RootAuthority::processOutputLine(const QByteArray &rawLine)
 
 void RootAuthority::parseEvent(const QJsonObject &event)
 {
+    //--- Сырое событие — подписчикам CLI; GUI его не слушает и работает
+    //    через progress/logMessage/finished, как раньше ---
+    emit workerEvent(event);
+
     const QString type = event.value(QStringLiteral("event")).toString();
 
     if (type == QStringLiteral("progress")) {

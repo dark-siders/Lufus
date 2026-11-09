@@ -1,0 +1,36 @@
+#--- Сборочный образ для rpm-пакета lufus (Fedora) ---
+#
+# Пакет собирается в контейнере Fedora, чтобы .rpm был совместим с целевой
+# системой: glibc и Qt берутся из той же ветки Fedora. На NixOS glibc новее,
+# собранный там пакет на Fedora не установится (для NixOS есть nix build).
+
+FROM fedora:42
+
+ENV LANG=C.UTF-8
+
+RUN dnf install -y --setopt=install_weak_deps=False \
+        gcc-c++ \
+        cmake \
+        cmake-rpm-macros \
+        ninja-build \
+        pkgconf-pkg-config \
+        rpm-build \
+        qt6-qtbase-devel \
+        qt6-linguist \
+        libarchive-devel \
+        p7zip \
+        wimlib-utils \
+        chntpw \
+        hivex \
+        ntfs-3g \
+        dosfstools \
+        e2fsprogs \
+        exfatprogs \
+        syslinux \
+        mtools \
+        grub2-tools \
+        desktop-file-utils && \
+    dnf clean all
+
+ENV PATH="/usr/lib64/qt6/bin:${PATH}"
+WORKDIR /src

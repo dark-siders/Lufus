@@ -274,13 +274,21 @@ Lufus can check for new versions in the project's GitLab releases.
 | "Media too small" | Stick smaller than image size + 10% FS overhead + modification reserve |
 | "Write forbidden" | System disk or disk with active swap selected |
 | "pkexec not found" | Install `polkit` + `polkit-kde-agent` / `polkit-gnome` |
-| "Docker access denied" | The `.deb` build runs in a container (`scripts/build-deb.sh`) — Docker is required |
+| "Docker access denied" | The `.deb`/`.rpm` packages build in containers (`scripts/build-deb.sh`, `scripts/build-rpm.sh`) — Docker is required |
 | DD verification error | Stick may have bad blocks → run "Check for bad blocks" |
 | "Windows options unavailable" | Missing `wimlib-imagex` or `reged` — install the `.deb` (dependencies pulled in) or use Nix |
 
 ---
 
-## CLI (for Automation)
+## CLI (Headless Writing)
+
+The same binary can write images entirely without a window. If the arguments
+contain at least one write option (`--image`, `--iso`, `--device`, `--mode`,
+`--list-editions`), no GUI is created — even without a display.
+
+Privileges: when run as root (`sudo lufus …`) the worker is launched directly,
+otherwise through `pkexec` (a polkit password prompt appears). A regular user
+cannot write without elevation.
 
 ```bash
 # Full option reference with examples
@@ -288,15 +296,119 @@ lufus --help
 
 # Man page (after installation)
 man lufus
+```
 
+### Write Modes (`--mode`)
+
+| Mode | Action | Required |
+|------|--------|----------|
+| `iso` (default) | Partition + extract the ISO/IMG | `--image`, `--device` |
+| `dd` | Byte-for-byte image write | `--image`, `--device` |
+| `format` | Non bootable: partition and filesystem, no image | `--device`, `--fs` (not ext4) |
+| `erase` | Secure erase of the device | `--device` |
+| `wtg` | Windows To Go: GPT + UEFI + NTFS | `--image`, `--device`, `--wim-index` |
+
+Defaults: filesystem `fat32`, scheme `mbr`, target `bios`, cluster per
+filesystem, read-back verification on (`--verify`/`--no-verify`).
+
+### Main Options
+
+| Option | Purpose |
+|--------|---------|
+| `--image PATH`, `--iso PATH` | ISO/IMG image |
+| `--device /dev/sdX` | Target block device |
+| `--fs fat32\|ntfs\|ext4\|exfat` | Filesystem (ISO and format) |
+| `--scheme mbr\|gpt` | Partition scheme |
+| `--target bios\|uefi` | Target system |
+| `--cluster BYTES\|auto` | Cluster size (power of two, 512…262144) |
+| `--label TEXT` | Volume label |
+| `--full-format` | Wipe the partition with zeros before mkfs |
+| `--persistence MiB` | Persistence for Ubuntu/Mint (ISO only) |
+| `--extended-label` | autorun.inf and volume icon (ISO and format) |
+| `--erase-random` | Erase with random data instead of zeros |
+| `--wim-index N` | Windows edition inside install.wim (1-based) |
+| `--wtg-user NAME` / `--wtg-password PASS` | Local account created at WTG first start |
+| `--wtg-no-bypass` | Do not bypass the OOBE account screens |
+| `--wtg-disable-telemetry` | Disable telemetry in the answer file |
+| `--win-bypass` | Bypass TPM/Secure Boot/RAM for a Windows ISO |
+| `--win-user NAME` / `--win-password PASS` | Local account in unattend |
+| `--win-telemetry` | Disable telemetry in unattend |
+| `--win-sku-si-policy` | Apply the SkuSiPolicy.p7b first-logon fix |
+| `--allow-internal` | Allow an internal disk (system disks are still refused) |
+| `--yes` | Do not ask for confirmation |
+| `--dry-run` | Print the prepared job and exit |
+| `--json` | Machine-readable JSON events (one per line) |
+| `--quiet` | Suppress progress and log output |
+| `--list-editions` | List Windows editions in the image and exit |
+
+Options that do not belong to the selected mode are rejected with exit code 1 —
+the CLI never silently ignores them (the GUI just hides those fields).
+
+### Examples
+
+```bash
+# ISO on GPT + UEFI + FAT32 with a label
+sudo lufus --device /dev/sdX --image /path/image.iso --mode iso \
+    --scheme gpt --target uefi --fs fat32 --label LINUX --yes
+
+# DD without read-back verification
+sudo lufus --device /dev/sdX --image /path/image.img --mode dd --no-verify --yes
+
+# Non bootable: NTFS without an image
+sudo lufus --device /dev/sdX --mode format --fs ntfs --label DATA --yes
+
+# Secure erase with random data
+sudo lufus --device /dev/sdX --mode erase --erase-random --yes
+
+# Windows ISO with bypasses and a local account
+sudo lufus --device /dev/sdX --image win11.iso --mode iso \
+    --win-bypass --win-user User --yes
+
+# Windows To Go: list editions, then write
+lufus --image win11.iso --list-editions
+sudo lufus --device /dev/sdX --image win11.iso --mode wtg \
+    --wim-index 2 --wtg-user User --yes
+
+# Prepare only and emit JSON for scripts
+lufus --device /dev/sdX --image image.iso --mode iso --dry-run --json
+lufus --device /dev/sdX --image image.iso --mode iso --json --quiet --yes
+```
+
+### Safety and Confirmation
+
+- System disks, disks with active swap and LVM/RAID/LUKS are always refused
+  (code 5).
+- Internal disks require an explicit `--allow-internal`; otherwise refused
+  (code 5).
+- Without `--yes` in a non-interactive session (no TTY) writing does not start
+  (code 5). In a terminal you are asked to type `yes`.
+- `Ctrl+C`/`SIGTERM` cancels the write, the worker stops, exit code 130.
+
+### Output and Exit Codes
+
+- Progress goes to stderr (stdout stays clean) unless `--quiet` is used.
+- `--json` emits line-delimited JSON on stdout: `log`, `warning`, `progress`,
+  `plan`, `editions`, `done`, `error`, `cancelled` events.
+- Exit codes:
+
+| Code | Meaning |
+|:----:|---------|
+| `0` | Success |
+| `1` | Argument error or invalid option combination |
+| `2` | Image or job is not usable |
+| `3` | Not enough space / device limits |
+| `4` | Write or worker failure |
+| `5` | Device refused or confirmation missing |
+| `130` | Cancelled (signal or answer "no") |
+
+### Unprivileged Commands
+
+```bash
 # List devices
 lufus --list-devices
 
 # With internal disks
 lufus --list-devices --all-devices
-
-# DD write
-echo '{"mode":"dd","imagePath":"/path/image.img","devicePath":"/dev/sdX","verifyAfterWrite":true}' | pkexec lufus --privileged-worker
 
 # Block check
 lufus --block-check /dev/sdX        # read-only
@@ -304,11 +416,17 @@ lufus --block-check /dev/sdX --block-check-write  # destructive
 
 # Demo mode (no real devices)
 lufus --demo-devices
+
+# External integration: JSON job for the worker (format described in Job.cpp)
+echo '{"mode":"dd","imagePath":"/path/image.img","devicePath":"/dev/sdX"}' \
+  | pkexec lufus --privileged-worker
 ```
 
 ---
 
-## .deb Build
+## Package Builds
+
+### .deb
 
 ```bash
 # Build the package in an Ubuntu 22.04 container (dpkg-buildpackage + debhelper)
@@ -321,13 +439,29 @@ lufus --demo-devices
 Result: `build-deb/lufus_<version>-1_amd64.deb`.
 Install: `sudo apt install ./build-deb/lufus_<version>-1_amd64.deb`.
 
+### .rpm (Fedora)
+
+```bash
+# Build the package in a Fedora container (rpmbuild)
+./scripts/build-rpm.sh
+
+# Without cleaning build-rpm and skipping tests
+./scripts/build-rpm.sh --no-clean --nocheck
+```
+
+Result: `build-rpm/rpmbuild/RPMS/<arch>/lufus-<version>-1.fc<NN>.<arch>.rpm`.
+Install: `sudo dnf install ./build-rpm/rpmbuild/RPMS/*/lufus-*.rpm`.
+External helpers (wimlib, 7z, chntpw/reged, mkfs.\*, syslinux, GRUB) are declared
+in `Requires` and pulled in automatically. Building requires Docker access.
+
 ---
 
 ## Logs & Debugging
 
 - **Built-in log:** bottom panel (levels: Info/Warning/Error/Success)
 - **Full log:** **Settings** button → Show full log...
-- **CLI:** pkexec worker JSON output (progress/done/error events)
+- **CLI:** headless mode prints progress to stderr and, with `--json`, JSON
+  events to stdout; the pkexec worker protocol is JSON as well
 
 ---
 

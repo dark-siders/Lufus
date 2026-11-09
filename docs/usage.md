@@ -274,13 +274,21 @@ Lufus умеет проверять наличие новых версий в р
 | «Носитель мал» | Флешка меньше размера образа + 10% запаса на ФС + резерв под модификации |
 | «Запись запрещена» | Выбран системный диск или диск с активным swap |
 | «pkexec не найден» | Установите `polkit` + `polkit-kde-agent` / `polkit-gnome` |
-| «Нет доступа к docker» | Сборка `.deb` идёт в контейнере (`scripts/build-deb.sh`) — нужен docker |
+| «Нет доступа к docker» | Пакеты `.deb`/`.rpm` собираются в контейнерах (`scripts/build-deb.sh`, `scripts/build-rpm.sh`) — нужен docker |
 | Ошибка верификации DD | Флешка может иметь битые блоки → проверьте «Проверить на битые блоки» |
 | «Windows options unavailable» | Отсутствует `wimlib-imagex` или `reged` — поставьте `.deb` (зависимости подтянутся) или используйте Nix |
 
 ---
 
-## CLI (для автоматизации)
+## CLI (запись без GUI)
+
+Тот же бинарь умеет писать образы полностью без окна. Если в аргументах есть
+хотя бы одна опция записи (`--image`, `--iso`, `--device`, `--mode`,
+`--list-editions`), GUI не создаётся — даже без дисплея.
+
+Привилегии: под root (`sudo lufus …`) воркер запускается напрямую, иначе —
+через `pkexec` (понадобится пароль polkit). Писать с правами обычного
+пользователя нельзя.
 
 ```bash
 # Полная справка по опциям и примеры
@@ -288,15 +296,118 @@ lufus --help
 
 # Man-страница (после установки)
 man lufus
+```
 
+### Режимы записи (`--mode`)
+
+| Режим | Что делает | Обязательно |
+|-------|------------|-------------|
+| `iso` (по умолчанию) | Разметка + распаковка ISO/IMG | `--image`, `--device` |
+| `dd` | Побайтовая запись образа | `--image`, `--device` |
+| `format` | Non bootable: разметка и ФС без образа | `--device`, `--fs` (не ext4) |
+| `erase` | Безопасное стирание носителя | `--device` |
+| `wtg` | Windows To Go: GPT + UEFI + NTFS | `--image`, `--device`, `--wim-index` |
+
+Значения по умолчанию: ФС `fat32`, схема `mbr`, цель `bios`, кластер — по ФС,
+проверка после записи включена (`--verify`/`--no-verify`).
+
+### Основные опции
+
+| Опция | Назначение |
+|-------|------------|
+| `--image PATH`, `--iso PATH` | Образ ISO/IMG |
+| `--device /dev/sdX` | Целевой блочный носитель |
+| `--fs fat32\|ntfs\|ext4\|exfat` | Файловая система (ISO и format) |
+| `--scheme mbr\|gpt` | Схема разделов |
+| `--target bios\|uefi` | Целевая система |
+| `--cluster BYTES\|auto` | Кластер (степень двойки 512…262144) |
+| `--label TEXT` | Метка тома |
+| `--full-format` | Затереть раздел нулями перед mkfs |
+| `--persistence MiB` | Persistence для Ubuntu/Mint (только ISO) |
+| `--extended-label` | autorun.inf и иконка тома (ISO и format) |
+| `--erase-random` | Стирание случайными данными вместо нулей |
+| `--wim-index N` | Редакция Windows в install.wim (нумерация с 1) |
+| `--wtg-user NAME` / `--wtg-password PASS` | Локальная учётка при первом старте WTG |
+| `--wtg-no-bypass` | Не обходить экраны учётной записи OOBE |
+| `--wtg-disable-telemetry` | Отключить телеметрию в ответном файле |
+| `--win-bypass` | Обход TPM/Secure Boot/RAM в ISO Windows |
+| `--win-user NAME` / `--win-password PASS` | Локальная учётка в unattend |
+| `--win-telemetry` | Отключить телеметрию в unattend |
+| `--win-sku-si-policy` | Применить SkuSiPolicy.p7b при первом входе |
+| `--allow-internal` | Разрешить внутренний диск (системный всё равно запрещён) |
+| `--yes` | Не спрашивать подтверждение |
+| `--dry-run` | Напечатать подготовленное задание и выйти |
+| `--json` | Машиночитаемые JSON-события (по одному в строке) |
+| `--quiet` | Не печатать прогресс и журнал |
+| `--list-editions` | Показать редакции Windows в образе и выйти |
+
+Опции, не относящиеся к выбранному режиму, отклоняются с кодом 1 — CLI не
+игнорирует их молча (в GUI такие поля просто скрыты).
+
+### Примеры
+
+```bash
+# ISO на GPT + UEFI + FAT32 с меткой
+sudo lufus --device /dev/sdX --image /path/image.iso --mode iso \
+    --scheme gpt --target uefi --fs fat32 --label LINUX --yes
+
+# DD без обратной проверки
+sudo lufus --device /dev/sdX --image /path/image.img --mode dd --no-verify --yes
+
+# Non bootable: NTFS без образа
+sudo lufus --device /dev/sdX --mode format --fs ntfs --label DATA --yes
+
+# Безопасное стирание случайными данными
+sudo lufus --device /dev/sdX --mode erase --erase-random --yes
+
+# Windows ISO с обходом проверок и локальной учёткой
+sudo lufus --device /dev/sdX --image win11.iso --mode iso \
+    --win-bypass --win-user User --yes
+
+# Windows To Go: список редакций, затем запись
+lufus --image win11.iso --list-editions
+sudo lufus --device /dev/sdX --image win11.iso --mode wtg \
+    --wim-index 2 --wtg-user User --yes
+
+# Подготовка без записи и JSON для сценариев
+lufus --device /dev/sdX --image image.iso --mode iso --dry-run --json
+lufus --device /dev/sdX --image image.iso --mode iso --json --quiet --yes
+```
+
+### Безопасность и подтверждение
+
+- Системные диски, диски с активным swap и LVM/RAID/LUKS запрещены всегда
+  (код 5).
+- Внутренние диски требуют явного `--allow-internal`; без него — отказ (код 5).
+- Без `--yes` в неинтерактивном сеансе (нет TTY) запись не начинается (код 5).
+  В терминале будет запрошено слово `yes`.
+- `Ctrl+C`/`SIGTERM` отменяют запись, воркер завершается, код 130.
+
+### Вывод и коды выхода
+
+- Прогресс печатается в stderr (stdout остаётся чистым), если не `--quiet`.
+- `--json` включает построчный JSON в stdout: события `log`, `warning`,
+  `progress`, `plan`, `editions`, `done`, `error`, `cancelled`.
+- Коды выхода:
+
+| Код | Значение |
+|:---:|----------|
+| `0` | Успех |
+| `1` | Ошибка аргументов или их сочетания |
+| `2` | Образ или задание непригодны |
+| `3` | Не хватает места / лимиты носителя |
+| `4` | Ошибка записи или воркера |
+| `5` | Носитель запрещён или нет подтверждения |
+| `130` | Отмена (сигнал или ответ «нет») |
+
+### Непривилегированные команды
+
+```bash
 # Список устройств
 lufus --list-devices
 
 # С внутренними дисками
 lufus --list-devices --all-devices
-
-# DD запись
-echo '{"mode":"dd","imagePath":"/path/image.img","devicePath":"/dev/sdX","verifyAfterWrite":true}' | pkexec lufus --privileged-worker
 
 # Проверка блоков
 lufus --block-check /dev/sdX        # только чтение
@@ -304,11 +415,17 @@ lufus --block-check /dev/sdX --block-check-write  # разрушающий
 
 # Демо-режим (без реальных устройств)
 lufus --demo-devices
+
+# Интеграция извне: JSON-задание воркеру (формат описан в Job.cpp)
+echo '{"mode":"dd","imagePath":"/path/image.img","devicePath":"/dev/sdX"}' \
+  | pkexec lufus --privileged-worker
 ```
 
 ---
 
-## Сборка .deb
+## Сборка пакетов
+
+### .deb
 
 ```bash
 # Сборка пакета в контейнере Ubuntu 22.04 (dpkg-buildpackage + debhelper)
@@ -321,13 +438,29 @@ lufus --demo-devices
 Результат: `build-deb/lufus_<version>-1_amd64.deb`.
 Установка: `sudo apt install ./build-deb/lufus_<version>-1_amd64.deb`.
 
+### .rpm (Fedora)
+
+```bash
+# Сборка пакета в контейнере Fedora (rpmbuild)
+./scripts/build-rpm.sh
+
+# Не очищать build-rpm и пропустить тесты
+./scripts/build-rpm.sh --no-clean --nocheck
+```
+
+Результат: `build-rpm/rpmbuild/RPMS/<arch>/lufus-<version>-1.fc<NN>.<arch>.rpm`.
+Установка: `sudo dnf install ./build-rpm/rpmbuild/RPMS/*/lufus-*.rpm`.
+Внешние утилиты (wimlib, 7z, chntpw/reged, mkfs.\*, syslinux, GRUB) объявлены
+в `Requires` и подтягиваются автоматически. Для сборки нужен доступ к docker.
+
 ---
 
 ## Логи и отладка
 
 - **Встроенный лог:** панель внизу окна (уровни: Info/Warning/Error/Success)
 - **Полный лог:** кнопка **Настройки** → Show full log...
-- **CLI:** вывод pkexec-воркера в JSON (progress/done/error события)
+- **CLI:** headless-режим печатает прогресс в stderr, а с `--json` — JSON-события
+  в stdout; протокол pkexec-воркера тоже JSON
 
 ---
 

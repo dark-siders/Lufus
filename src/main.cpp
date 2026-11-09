@@ -1,4 +1,6 @@
 //--- Точка входа: разбор аргументов, запуск окна или привилегированного воркера ---
+#include "cli/CliOptions.h"
+#include "cli/CliRunner.h"
 #include "core/DeviceEnumerator.h"
 #include "core/ErrorLog.h"
 #include "core/Job.h"
@@ -7,6 +9,7 @@
 #include "core/RawWriter.h"
 #include "core/SecureErase.h"
 #include "core/SystemDiskFilter.h"
+#include "core/TranslationManager.h"
 #include "core/Types.h"
 #include "core/IsoWriter.h"
 #include "core/windows/WindowsImage.h"
@@ -51,6 +54,11 @@ namespace {
 /// а просмотр останавливается на «--»: всё после него — позиционные аргументы.
 bool isHeadlessInvocation(int argc, char *argv[])
 {
+  //--- Полный CLI-режим записи тоже headless: окно и графическая платформа
+  //    ему не нужны, а под pkexec дисплея вообще нет ---
+  if (lufus::CliOptions::isInvocation(argc, argv)) {
+    return true;
+  }
   const QStringList headlessFlags = {
       QStringLiteral("--privileged-worker"), QStringLiteral("-w"),
       QStringLiteral("--list-devices"),
@@ -145,6 +153,31 @@ QString buildHelpText(const QList<QCommandLineOption> &options)
   echo '{"mode":"dd","imagePath":"/path/image.img","devicePath":"/dev/sdX"}' \
     | pkexec lufus --privileged-worker
       Запись извне без GUI (для автоматизации, формат описан в docs/usage.md)
+
+Запись без GUI (полный CLI):
+  lufus --device /dev/sdX --image /path/image.iso --mode iso \
+        --fs fat32 --scheme gpt --target uefi --label LINUX --yes
+      Распаковать ISO на носитель (GPT + UEFI + FAT32)
+  lufus --device /dev/sdX --image /path/image.iso --mode dd --yes
+      Побайтовая запись образа (DD), с обратной проверкой
+  lufus --device /dev/sdX --mode format --fs ntfs --label DATA --yes
+      Non bootable: разметка и NTFS без образа
+  lufus --device /dev/sdX --mode erase --erase-random --yes
+      Безопасное стирание носителя случайными данными
+  lufus --device /dev/sdX --image win11.iso --mode wtg \
+        --wim-index 2 --wtg-user User --yes
+      Windows To Go: редакция 2 из install.wim, локальная учётка User
+  lufus --image win11.iso --list-editions
+      Показать редакции в Windows-образе и выйти
+  lufus --device /dev/sdX --image image.iso --mode iso --dry-run
+      Подготовить и напечатать задание, ничего не записывая
+  lufus --device /dev/sdX --image image.iso --mode iso --json --quiet --yes
+      Машиночитаемые JSON-события для сценариев и CI
+  lufus --help
+      Полная справка по всем опциям CLI
+
+Коды выхода: 0 — успех, 1 — аргументы, 2 — образ/задание, 3 — лимиты,
+4 — ошибка записи, 5 — защита носителя, 130 — отмена.
 
 Файлы журнала: ~/.local/share/lufus/logs/
 Документация:  man lufus, docs/usage.md в репозитории
@@ -821,6 +854,14 @@ int main(int argc, char *argv[])
   QCoreApplication::setApplicationName(QStringLiteral(LUFUS_APP_NAME));
   QCoreApplication::setApplicationVersion(QStringLiteral(LUFUS_VERSION_STRING));
 
+  //--- Переводы для описаний CLI-опций: исходный язык английский, русские
+  //    строки берутся из lufus_ru.ts. Менеджер создаётся до makeOptions(),
+  //    потому что описания опций кэшируются при первом обращении ---
+  std::unique_ptr<lufus::TranslationManager> headlessTranslations;
+  if (headless) {
+    headlessTranslations = std::make_unique<lufus::TranslationManager>();
+  }
+
   QCommandLineParser parser;
   parser.setApplicationDescription(
       QStringLiteral("Нативная утилита записи ISO и IMG-образов на USB-накопители."));
@@ -872,13 +913,20 @@ int main(int argc, char *argv[])
   parser.addOption(logDirOption);
   parser.addOption(workerPathOption);
 
+  //--- Опции полного CLI-режима записи: тот же бинарь, без окна ---
+  const QList<QCommandLineOption> writeOptions = lufus::CliOptions::makeOptions();
+  for (const QCommandLineOption &option : writeOptions) {
+    parser.addOption(option);
+  }
+
   //--- Собственная справка вместо стандартного helpText QCommandLineParser:
   //    нужна секция примеров. Описания берутся из самих опций, поэтому
   //    справка не расходится с parser.process()-стилем. parse() вместо
   //    process(), чтобы перехватить --help и ошибки разбора ---
-  const QList<QCommandLineOption> cliOptions{demoOption, workerOption, listOption,
-                                             allOption,  checkOption, checkWriteOption,
-                                             styleOption, logDirOption, workerPathOption};
+  QList<QCommandLineOption> cliOptions{demoOption, workerOption, listOption,
+                                      allOption,  checkOption, checkWriteOption,
+                                      styleOption, logDirOption, workerPathOption};
+  cliOptions.append(writeOptions);
   if (!parser.parse(app->arguments())) {
     QTextStream(stderr) << QStringLiteral("lufus: ") << parser.errorText()
                         << QStringLiteral("\n\n") << buildHelpText(cliOptions);
@@ -916,6 +964,14 @@ int main(int argc, char *argv[])
 
   if (parser.isSet(workerOption)) {
     return runPrivilegedWorker();
+  }
+
+  //--- Полный CLI-режим записи: задание собирается и выполняется без окна.
+  //    Проверка по argv та же, что и при выборе headless-формы приложения ---
+  if (lufus::CliOptions::isInvocation(argc, argv)) {
+    const lufus::CliOptions options = lufus::CliOptions::fromParser(parser);
+    lufus::CliRunner runner(options);
+    return runner.run();
   }
 
   if (parser.isSet(listOption)) {

@@ -55,6 +55,12 @@ coverage/
 # deb build
 build-deb/
 *.deb
+
+# rpm build
+build-rpm/
+*.rpm
+# Dockerfile.rpm — не пакет, а файл сборки
+!packaging/docker/Dockerfile.rpm
 debian/files
 debian/*.substvars
 debian/debhelper-build-stamp

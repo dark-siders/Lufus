@@ -79,7 +79,9 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 | Built-in UEFI Shell download | ✅ | |
 | Themes (dark/light/system) | ✅ | |
 | Localization ru/en | ✅ | |
+| Full CLI write mode (no GUI) | 🟡 | ISO/DD/Non bootable/Erase/WTG, Windows options, `--list-editions`, `--dry-run`, JSON; not tested on hardware |
 | `.deb` package | ✅ | |
+| `.rpm` package (Fedora) | 🟡 | `scripts/build-rpm.sh` + rpmbuild in a Fedora container; build not verified (Docker required) |
 | NixOS package | ✅ | |
 | GitLab CI: flake check, build, tests | ✅ | |
 | Save log from the main window | ✅ | |
@@ -149,7 +151,9 @@ cmake --build build
 
 ---
 
-## .deb Build
+## Package Builds
+
+### .deb
 
 ```bash
 # Build the package (Ubuntu 22.04 container, dpkg-buildpackage + debhelper)
@@ -166,6 +170,24 @@ mkfs.\*, syslinux, GRUB) are declared in the package `Depends` and pulled in
 automatically. Docker access is required to build.
 
 Install: `sudo apt install ./build-deb/lufus_<version>-1_amd64.deb`.
+
+### .rpm (Fedora)
+
+```bash
+# Build the package (Fedora container, rpmbuild)
+./scripts/build-rpm.sh
+
+# Do not clean build-rpm and skip tests
+./scripts/build-rpm.sh --no-clean --nocheck
+```
+
+The package is built in a Fedora container, so the `.rpm` matches the current
+Fedora branch. The version comes from `CMakeLists.txt`, and sources are packed
+from git files. Result —
+`build-rpm/rpmbuild/RPMS/<arch>/lufus-<version>-1.fc<NN>.<arch>.rpm`; external
+helpers are declared in `Requires`. Docker access is required to build.
+
+Install: `sudo dnf install ./build-rpm/rpmbuild/RPMS/*/lufus-*.rpm`.
 
 ---
 

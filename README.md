@@ -79,7 +79,9 @@
 | Встроенная загрузка UEFI Shell | ✅ | |
 | Темы (тёмная/светлая/системная) | ✅ | |
 | Локализация ru/en | ✅ | |
+| Полный CLI-режим записи (без GUI) | 🟡 | ISO/DD/Non bootable/Erase/WTG, Windows-опции, `--list-editions`, `--dry-run`, JSON; на железе не проверялось |
 | Упаковка `.deb` | ✅ | |
+| Упаковка `.rpm` (Fedora) | 🟡 | `scripts/build-rpm.sh` + rpmbuild в контейнере Fedora; сборка не проверялась (нужен docker) |
 | Пакет NixOS | ✅ | |
 | CI (GitLab): flake check, сборка, тесты | ✅ | |
 | Сохранение журнала из окна («Save log») | ✅ | |
@@ -149,7 +151,9 @@ cmake --build build
 
 ---
 
-## Сборка .deb
+## Сборка пакетов
+
+### .deb
 
 ```bash
 # Сборка пакета (Ubuntu 22.04 в контейнере, dpkg-buildpackage + debhelper)
@@ -165,6 +169,23 @@ cmake --build build
 `Depends` пакета и подтягиваются автоматически. Для сборки нужен доступ к docker.
 
 Установка: `sudo apt install ./build-deb/lufus_<version>-1_amd64.deb`.
+
+### .rpm (Fedora)
+
+```bash
+# Сборка пакета (Fedora в контейнере, rpmbuild)
+./scripts/build-rpm.sh
+
+# Не очищать build-rpm и пропустить тесты
+./scripts/build-rpm.sh --no-clean --nocheck
+```
+
+Пакет собирается в контейнере Fedora, поэтому `.rpm` совместим с текущей
+веткой Fedora. Версия берётся из `CMakeLists.txt`, исходники упаковываются из
+файлов git. Результат — `build-rpm/rpmbuild/RPMS/<arch>/lufus-<version>-1.fc<NN>.<arch>.rpm`,
+внешние утилиты объявлены в `Requires`. Для сборки нужен доступ к docker.
+
+Установка: `sudo dnf install ./build-rpm/rpmbuild/RPMS/*/lufus-*.rpm`.
 
 ---
 
