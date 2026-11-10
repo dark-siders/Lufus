@@ -203,13 +203,13 @@ int CliRunner::probeDevice()
     return 5;
   }
   if (m_assessment.requiresConfirmation() && !m_options.allowInternal) {
-    printError(QCoreApplication::translate("lufus::CliRunner", "%1\nPass --allow-internal to write to this device anyway.")
+    printError(QCoreApplication::translate("lufus::CliRunner", "Device requires confirmation: %1\nPass --allow-internal to confirm and write anyway.")
                    .arg(m_assessment.reason),
                5);
     return 5;
   }
   if (m_assessment.requiresConfirmation()) {
-    printWarning(QCoreApplication::translate("lufus::CliRunner", "Writing to an internal device: %1").arg(m_assessment.reason));
+    printWarning(QCoreApplication::translate("lufus::CliRunner", "Writing to a device that requires confirmation: %1").arg(m_assessment.reason));
   }
   return 0;
 }
@@ -367,6 +367,15 @@ int CliRunner::prepare(WriteJob *job, QString *error)
           const int winCode = prepareWindows(job, winInfo, error);
           if (winCode != 0) {
             return winCode;
+          }
+          //--- Windows 11 не установится на этой машине без обхода проверок;
+          //    если опции Windows заданы, а --win-bypass забыт, это почти
+          //    всегда ошибка ввода, а не осознанный выбор ---
+          if (!m_options.winBypass) {
+            printWarning(QCoreApplication::translate(
+                "lufus::CliRunner",
+                "Hardware-check bypass is off: add --win-bypass to install Windows 11 "
+                "without TPM, Secure Boot and RAM requirements"));
           }
         } else {
           printWarning(QCoreApplication::translate("lufus::CliRunner", "Windows options were not requested: the image will be written as is"));

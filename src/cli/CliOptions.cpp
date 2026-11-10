@@ -105,7 +105,7 @@ const QList<QCommandLineOption> &optionsCatalog()
         QCoreApplication::translate("lufus::CliOptions", "Windows: apply the SkuSiPolicy.p7b first-logon fix."));
     list << QCommandLineOption(
         QStringLiteral("allow-internal"),
-        QCoreApplication::translate("lufus::CliOptions", "Allow writing to an internal disk (system disks are still refused)."));
+        QCoreApplication::translate("lufus::CliOptions", "Confirm writing to a device that requires confirmation (internal disk, busy partitions); system disks are still refused."));
     list << QCommandLineOption(
         QStringLiteral("yes"),
         QCoreApplication::translate("lufus::CliOptions", "Do not ask for confirmation before writing."));
@@ -285,6 +285,26 @@ CliOptions CliOptions::fromParser(const QCommandLineParser &parser)
     result.error = message;
     return result;
   };
+
+  //--- Позиционные аргументы CLI не принимает. Так выглядит сломанное
+  //    продолжение строки в оболочке: `\` + пробел вместо `\` в конце
+  //    строки экранирует пробел, и следующая опция становится обычным
+  //    аргументом. QCommandLineParser такие токены не разбирает и молча
+  //    теряет, а задание собирается без запрошенных опций ---
+  const QStringList positional = parser.positionalArguments();
+  if (!positional.isEmpty()) {
+    QStringList quoted;
+    quoted.reserve(positional.size());
+    for (const QString &argument : positional) {
+      quoted << QStringLiteral("\"%1\"").arg(argument);
+    }
+    return fail(QCoreApplication::translate(
+                    "lufus::CliOptions",
+                    "Unexpected command-line argument(s): %1. Options must start with -- or -; "
+                    "a space after a line-continuation backslash (\\ ) turns the next option "
+                    "into a plain argument")
+                    .arg(quoted.join(QStringLiteral(", "))));
+  }
 
   if (imageSet) {
     result.imagePath = value("image");

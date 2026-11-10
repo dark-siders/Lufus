@@ -334,7 +334,7 @@ filesystem, read-back verification on (`--verify`/`--no-verify`).
 | `--win-user NAME` / `--win-password PASS` | Local account in unattend |
 | `--win-telemetry` | Disable telemetry in unattend |
 | `--win-sku-si-policy` | Apply the SkuSiPolicy.p7b first-logon fix |
-| `--allow-internal` | Allow an internal disk (system disks are still refused) |
+| `--allow-internal` | Confirm writing to a device that requires confirmation (internal disk, busy partitions); system disks are still refused |
 | `--yes` | Do not ask for confirmation |
 | `--dry-run` | Print the prepared job and exit |
 | `--json` | Machine-readable JSON events (one per line) |
@@ -374,12 +374,20 @@ lufus --device /dev/sdX --image image.iso --mode iso --dry-run --json
 lufus --device /dev/sdX --image image.iso --mode iso --json --quiet --yes
 ```
 
+### Shell Line Continuation
+
+The CLI accepts no positional arguments: any token that does not start with `-`
+is an error (code 1) and is printed in the message. This catches the common typo
+of `\` followed by a space (`\ `) instead of a trailing `\`: the escaped space
+turns the next option into a plain argument, which would otherwise be lost
+silently.
+
 ### Safety and Confirmation
 
 - System disks, disks with active swap and LVM/RAID/LUKS are always refused
   (code 5).
-- Internal disks require an explicit `--allow-internal`; otherwise refused
-  (code 5).
+- Internal disks and devices with busy partitions require an explicit
+  `--allow-internal`; otherwise refused (code 5).
 - Without `--yes` in a non-interactive session (no TTY) writing does not start
   (code 5). In a terminal you are asked to type `yes`.
 - `Ctrl+C`/`SIGTERM` cancels the write, the worker stops, exit code 130.

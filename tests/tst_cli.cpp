@@ -205,6 +205,29 @@ private slots:
                         QStringLiteral("--fs"), QStringLiteral("ext4")}).error.isEmpty());
   }
 
+  void rejectsPositionalArguments()
+  {
+    //--- Сломанное продолжение строки в оболочке: `\` + пробел вместо `\`
+    //    в конце строки экранирует пробел, и следующая опция становится
+    //    позиционным аргументом. Такой ввод обязан падать, а не терять
+    //    --scheme и --win-bypass молча ---
+    const CliOptions broken = parseArgs({
+        QStringLiteral("--device"), QStringLiteral("/dev/sdb"),
+        QStringLiteral("--image"), QStringLiteral("/tmp/windows.iso"),
+        QStringLiteral("--mode"), QStringLiteral("iso"),
+        QStringLiteral(" --scheme"), QStringLiteral("gpt"),
+        QStringLiteral("--target"), QStringLiteral("uefi"),
+        QStringLiteral(" --win-bypass"),
+        QStringLiteral("--win-user"), QStringLiteral("User")});
+    QVERIFY(!broken.error.isEmpty());
+    QVERIFY(broken.error.contains(QStringLiteral("\" --scheme\"")));
+    QVERIFY(broken.error.contains(QStringLiteral("\" --win-bypass\"")));
+
+    //--- Позиционные аргументы без задания записи ошибкой не считаются:
+    //    так выглядят вызовы обычных режимов (--help и т. п.) ---
+    QVERIFY(parseArgs({QStringLiteral("stuff")}).error.isEmpty());
+  }
+
   void activeRequiresWriteIntent()
   {
     const CliOptions inactive = parseArgs({QStringLiteral("--fs"), QStringLiteral("ntfs")});
