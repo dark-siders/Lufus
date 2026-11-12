@@ -55,7 +55,7 @@ coverage/
 # deb build
 build-deb/
 *.deb
-
+!packaging/docker/Dockerfile.deb
 # rpm build
 build-rpm/
 *.rpm

@@ -1,0 +1,43 @@
+#--- Сборочный образ для deb-пакета lufus ---
+#
+# Пакет собирается в контейнере Ubuntu 22.04 (glibc 2.35), чтобы .deb был
+# совместим с Ubuntu 22.04+ и Debian 12+.
+
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        build-essential \
+        cmake \
+        ninja-build \
+        pkg-config \
+        debhelper \
+        qt6-base-dev \
+        qt6-l10n-tools \
+        libqt6svg6 \
+        libgl-dev \
+        libopengl-dev \
+        libglx-dev \
+        libarchive-dev \
+        libarchive-tools \
+        p7zip-full \
+        wimtools \
+        chntpw \
+        libhivex-bin \
+        ntfs-3g \
+        dosfstools \
+        e2fsprogs \
+        exfatprogs \
+        syslinux \
+        syslinux-common \
+        mtools \
+        grub-common \
+        grub-pc-bin \
+        file \
+        ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+
+ENV PATH="/usr/lib/qt6/bin:${PATH}"
+WORKDIR /src
