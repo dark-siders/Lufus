@@ -1,7 +1,7 @@
 #--- Спецификация rpm-пакета lufus (Fedora) ---
 #
 # Версия передаётся из scripts/build-rpm.sh:
-#   rpmbuild -bb --define 'lufus_version 1.3.0' --define '_topdir ...' lufus.spec
+#   rpmbuild -bb --define 'lufus_version 1.3.1' --define '_topdir ...' lufus.spec
 # Так номер версии не дублируется: единственный источник — CMakeLists.txt.
 
 Name:           lufus
@@ -82,6 +82,12 @@ Go and a full command-line write mode without the GUI.
 %{_mandir}/man1/%{name}.1*
 
 %changelog
+* Fri Nov 13 2026 darkside <dark-siders@noreply.altlinux.space> - 1.3.1-1
+- Command line: reject positional arguments (silently dropped options after
+  a broken shell line continuation)
+- Command line: warn about a Windows image written without --win-bypass
+- Update check moved to Forgejo on altlinux.space
+
 * Mon Nov 09 2026 darkside <dark_siders@users.noreply.gitlab.com> - 1.3.0-1
 - Full command-line write mode (ISO, DD, Format, Erase, Windows To Go)
 - Windows unattend/registry CLI options and --list-editions

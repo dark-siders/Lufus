@@ -20,7 +20,7 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "lufus";
-  version = "1.3.0";
+  version = "1.3.1";
 
   # Каталог build/ не должен попадать в исходники пакета: иначе Nix считает
   # его корнем проекта и ищет tests/ внутри уже собранной копии.

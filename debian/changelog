@@ -1,3 +1,23 @@
+lufus (1.3.1-1) unstable; urgency=medium
+
+  * Command line: reject positional arguments instead of silently dropping
+    options after a broken shell line continuation (a trailing `\ ` used to
+    glue the next option into a positional argument).
+  * Command line: warn when a Windows image is written with Windows options
+    but without `--win-bypass`, and clarify the device confirmation text
+    (`--allow-internal` covers internal disks and busy partitions).
+  * Command line write mode verified on hardware in every mode (ISO, DD,
+    Non bootable, Erase, Windows To Go).
+  * Packaging: Fedora `.rpm` verified — `scripts/build-rpm.sh` builds the
+    package in a Fedora 42 container via rpmbuild.
+  * Update check moved to Forgejo on altlinux.space (Releases API), drafts
+    and pre-releases are ignored; release link taken from `html_url`.
+  * Package metadata (`.deb` maintainer/homepage, `.rpm` URL) and
+    `SECURITY.md` follow the new hosting; README language switch links are
+    absolute so they work on Forgejo.
+
+ -- darkside <dark-siders@noreply.altlinux.space>  Fri, 13 Nov 2026 12:00:00 +0300
+
 lufus (1.3.0-1) unstable; urgency=medium
 
   * Windows To Go: portable Windows 10/11 on a USB drive (GPT + UEFI).
