@@ -9,9 +9,8 @@
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-green?style=flat-square" alt="License">
   <img src="https://img.shields.io/badge/OS-Linux-orange?style=flat-square&logo=linux&logoColor=white" alt="OS">
   <img src="https://img.shields.io/badge/Language-C%2B%2B_17/Qt_6-blue?style=flat-square&logo=c%2B%2B&logoColor=white" alt="Language">
-  <img src="https://img.shields.io/gitlab/last-commit/dark_siders/lufus?style=flat-square&color=fabd2f&logo=git&logoColor=white" alt="Last Commit">
-  <a href="https://gitlab.com/dark_siders/lufus/-/pipelines"><img src="https://img.shields.io/gitlab/pipeline/dark_siders/lufus?style=flat-square" alt="Pipeline"></a>
-  <a href="README_en.md"><img src="https://img.shields.io/badge/🇬🇧_English-blue?style=flat-square" alt="English"></a>
+  <a href="https://altlinux.space/dark-siders/lufus"><img src="https://img.shields.io/badge/Forgejo-altlinux.space-609926?style=flat-square&logo=forgejo&logoColor=white" alt="Forgejo"></a>
+  <a href="https://altlinux.space/dark-siders/lufus/src/branch/main/README_en.md"><img src="https://img.shields.io/badge/🇬🇧_English-blue?style=flat-square" alt="English"></a>
 </p>
 
 ---
@@ -88,7 +87,7 @@
 | Очистка при отмене записи | ✅ | Размонтирование + обнуление первых/последних 1 МиБ носителя |
 | FreeDOS / MS-DOS | ❌ | Не планируется (сознательный отказ: вендоринг бинарных файлов, нет пакета в nixpkgs) |
 | Windows To Go | ✅ | Портативная Windows 10 и 11 (GPT + UEFI): WIM на NTFS-раздел, собственный BCD через `hivexsh`; проверено на железе |
-| Автообновление | ✅ | Проверка релизов на GitLab: при запуске (отключаемо) и кнопкой «Обновления»; баннер со ссылкой на релиз |
+| Автообновление | ✅ | Проверка релизов на altlinux.space (Forgejo): при запуске (отключаемо) и кнопкой «Обновления»; баннер со ссылкой на релиз |
 
 ---
 
@@ -98,10 +97,10 @@
 
 ```bash
 # Сборка и запуск
-nix run github:dark_siders/lufus
+nix run git+https://altlinux.space/dark-siders/lufus
 
 # Или локально
-git clone https://gitlab.com/dark_siders/lufus.git
+git clone https://altlinux.space/dark-siders/lufus.git
 cd lufus
 nix build .#lufus
 ./result/bin/lufus
@@ -110,7 +109,7 @@ nix build .#lufus
 ### Сборка из исходников (CMake)
 
 ```bash
-git clone https://gitlab.com/dark_siders/lufus.git
+git clone https://altlinux.space/dark-siders/lufus.git
 cd lufus
 cmake -S . -B build -G Ninja
 cmake --build build
@@ -311,11 +310,11 @@ docs/            # Документация (ru/en)
 
 ## Ссылки
 
-- **Репозиторий:** https://gitlab.com/dark_siders/lufus
-- **Баг-трекер:** https://gitlab.com/dark_siders/lufus/-/issues
+- **Репозиторий:** https://altlinux.space/dark-siders/lufus
+- **Баг-трекер:** https://altlinux.space/dark-siders/lufus/issues
 
 ---
 
 <p align="center">
-  <a href="README_en.md">🇬🇧 English version</a>
+  <a href="https://altlinux.space/dark-siders/lufus/src/branch/main/README_en.md">🇬🇧 English version</a>
 </p>

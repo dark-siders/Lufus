@@ -46,11 +46,14 @@ private:
         return QByteArrayLiteral("[") + entries + QByteArrayLiteral("]");
     }
 
-    static QByteArray release(const QByteArray& tag, const QByteArray& name)
+    static QByteArray release(const QByteArray& tag, const QByteArray& name,
+                              const QByteArray& extra = QByteArray())
     {
+        // Форма ответа Gitea/Forgejo Releases API (altlinux.space).
         return QByteArrayLiteral("{\"tag_name\":\"") + tag + QByteArrayLiteral("\",\"name\":\"") +
-               name + QByteArrayLiteral("\",\"_links\":{\"self\":\"https://gitlab.com/dark_siders/lufus/-/releases/") +
-               tag + QByteArrayLiteral("\"}}");
+               name +
+               QByteArrayLiteral("\",\"html_url\":\"https://altlinux.space/dark-siders/lufus/releases/tag/") +
+               tag + QByteArrayLiteral("\"") + extra + QByteArrayLiteral("}");
     }
 
 private slots:
@@ -74,7 +77,8 @@ private slots:
         QVERIFY(info.available);
         QCOMPARE(info.latestVersion, QStringLiteral("99.0.0"));
         QCOMPARE(info.currentVersion, QStringLiteral(LUFUS_VERSION_STRING));
-        QVERIFY(info.releaseUrl.toString().contains(QStringLiteral("v99.0.0")));
+        QCOMPARE(info.releaseUrl,
+                 QUrl(QStringLiteral("https://altlinux.space/dark-siders/lufus/releases/tag/v99.0.0")));
     }
 
     void currentVersionIsNotAnUpdate()
@@ -108,6 +112,58 @@ private slots:
 
         const UpdateInfo info = qvariant_cast<UpdateInfo>(finished.takeFirst().at(0));
         QCOMPARE(info.latestVersion, QStringLiteral("2.0.0"));
+    }
+
+    void draftReleaseIsIgnored()
+    {
+        FakeHttp http;
+        http.setJson(releasesJson(release("v1.0.0", "Lufus 1.0.0") + QByteArrayLiteral(",") +
+                                  release("v99.0.0", "draft", QByteArrayLiteral(",\"draft\":true"))));
+
+        UpdateChecker checker(&http);
+        QSignalSpy finished(&checker, &UpdateChecker::finished);
+        checker.check();
+
+        QCOMPARE(finished.count(), 1);
+        const UpdateInfo info = qvariant_cast<UpdateInfo>(finished.takeFirst().at(0));
+        QVERIFY(!info.available);
+        QCOMPARE(info.latestVersion, QStringLiteral("1.0.0"));
+    }
+
+    void prereleaseIsIgnored()
+    {
+        FakeHttp http;
+        // Суффикс -rc1 отбрасывается при сравнении, поэтому без фильтра
+        // предрелиз выглядел бы как стабильная версия 99.0.0.
+        http.setJson(releasesJson(release("v1.0.0", "Lufus 1.0.0") + QByteArrayLiteral(",") +
+                                  release("v99.0.0-rc1", "rc",
+                                          QByteArrayLiteral(",\"prerelease\":true"))));
+
+        UpdateChecker checker(&http);
+        QSignalSpy finished(&checker, &UpdateChecker::finished);
+        checker.check();
+
+        QCOMPARE(finished.count(), 1);
+        const UpdateInfo info = qvariant_cast<UpdateInfo>(finished.takeFirst().at(0));
+        QVERIFY(!info.available);
+        QCOMPARE(info.latestVersion, QStringLiteral("1.0.0"));
+    }
+
+    void releaseUrlFallsBackToReleasePage()
+    {
+        FakeHttp http;
+        // html_url может отсутствовать — собираем ссылку из шаблона площадки.
+        http.setJson(releasesJson(QByteArrayLiteral(
+            "{\"tag_name\":\"v99.0.0\",\"name\":\"Lufus 99.0.0\"}")));
+
+        UpdateChecker checker(&http);
+        QSignalSpy finished(&checker, &UpdateChecker::finished);
+        checker.check();
+
+        QCOMPARE(finished.count(), 1);
+        const UpdateInfo info = qvariant_cast<UpdateInfo>(finished.takeFirst().at(0));
+        QCOMPARE(info.releaseUrl,
+                 QUrl(QStringLiteral("https://altlinux.space/dark-siders/lufus/releases/tag/v99.0.0")));
     }
 
     void networkErrorEmitsFailed()
@@ -171,8 +227,10 @@ private slots:
         checker.check();
 
         QVERIFY(http.called);
-        QVERIFY(http.lastUrl.toString().contains(QStringLiteral("/releases")));
-        QVERIFY(http.lastUrl.toString().contains(QStringLiteral("dark_siders")));
+        QCOMPARE(http.lastUrl, UpdateChecker::releasesApiUrl());
+        QCOMPARE(http.lastUrl.host(), QStringLiteral("altlinux.space"));
+        QCOMPARE(http.lastUrl.path(),
+                 QStringLiteral("/api/v1/repos/dark-siders/lufus/releases"));
     }
 };
 

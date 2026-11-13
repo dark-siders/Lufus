@@ -12,9 +12,14 @@ namespace lufus {
 
 namespace {
 
-/// Проект на gitlab.com. Identifier URL-кодируется как namespace%2Fproject.
+/// Проект на altlinux.space (Forgejo). API релизов Gitea/Forgejo возвращает
+/// массив объектов с tag_name/name/html_url/draft/prerelease, свежие сверху.
 const char kReleasesApiUrl[] =
-    "https://gitlab.com/api/v4/projects/dark_siders%2Flufus/releases?per_page=20";
+    "https://altlinux.space/api/v1/repos/dark-siders/lufus/releases?limit=20";
+
+/// Запасная ссылка на страницу релиза, если сервер не вернул html_url.
+const char kReleasePageBase[] =
+    "https://altlinux.space/dark-siders/lufus/releases/tag/";
 
 } // namespace
 
@@ -64,11 +69,19 @@ void UpdateChecker::handleResponse(const HttpResponse& response)
   info.currentVersion = current;
   info.available = false;
 
-  //--- Список релизов уже отсортирован по released_at (свежие сверху), но
+  //--- Список релизов уже отсортирован по published_at (свежие сверху), но
   //    надёжнее явно найти максимальную версию: имена и теги могли расходиться ---
   const QJsonArray releases = doc.array();
   for (const QJsonValue& value : releases) {
     const QJsonObject release = value.toObject();
+
+    //--- Черновики и предрелизы не предлагаем: VersionCompare отбрасывает
+    //    суффикс, и v2.0.0-rc1 иначе выглядел бы как стабильная 2.0.0 ---
+    if (release.value(QStringLiteral("draft")).toBool() ||
+        release.value(QStringLiteral("prerelease")).toBool()) {
+      continue;
+    }
+
     const QString tag = release.value(QStringLiteral("tag_name")).toString();
     if (tag.isEmpty()) {
       continue;
@@ -79,11 +92,12 @@ void UpdateChecker::handleResponse(const HttpResponse& response)
         compareVersions(normalized, info.latestVersion) > 0) {
       info.latestVersion = normalized;
       info.releaseName = release.value(QStringLiteral("name")).toString();
-      const QString self =
-          release.value(QStringLiteral("_links")).toObject().value(QStringLiteral("self")).toString();
-      info.releaseUrl = self.isEmpty()
-                            ? QUrl(QStringLiteral("https://gitlab.com/dark_siders/lufus/-/releases/") + tag)
-                            : QUrl(self);
+      const QString htmlUrl = release.value(QStringLiteral("html_url")).toString();
+      info.releaseUrl =
+          htmlUrl.isEmpty()
+              ? QUrl(QString::fromLatin1(kReleasePageBase) +
+                     QString::fromLatin1(QUrl::toPercentEncoding(tag)))
+              : QUrl(htmlUrl);
     }
   }
 

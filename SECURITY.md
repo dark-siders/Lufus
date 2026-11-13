@@ -6,9 +6,13 @@ If you find a security issue in Lufus (privilege escalation, writing to the
 wrong device, unsafe handling of images or downloaded files), please report it
 **privately** before opening a public issue:
 
-- GitLab confidential issue on <https://gitlab.com/dark_siders/lufus>
-  (project → New issue → tick "Confidential"), or
-- Contact the maintainer directly via GitLab.
+- Contact the maintainer directly through the project page
+  <https://altlinux.space/dark-siders/lufus> or the maintainer profile
+  <https://altlinux.space/dark-siders>.
+- If a private channel is not available, open a public issue **without any
+  technical details** (subject only, e.g. "Security report") and ask for a
+  private contact. The forge (Forgejo) has no confidential issues, so never
+  paste exploit details, reproduction steps or logs into a public issue.
 
 Please include steps to reproduce, the affected version and, if possible, logs
 from the application journal (`Log` dock).

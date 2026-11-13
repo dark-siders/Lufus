@@ -83,7 +83,7 @@ MainWindow::MainWindow(bool demoDevices, QWidget *parent, bool includeInternal)
   m_translationManager = new TranslationManager(this);
   connect(m_translationManager, &TranslationManager::languageChanged, this, &MainWindow::onLanguageChanged);
 
-  //--- Проверка обновлений: HTTP-клиент и проверяльщик релизов GitLab.
+  //--- Проверка обновлений: HTTP-клиент и проверяльщик релизов altlinux.space.
   //     Проверка необязательна и никогда не мешает работе (см. loadSettings) ---
   m_httpClient = new QNetworkHttpClient(this);
   m_updateChecker = new UpdateChecker(m_httpClient, this);

@@ -9,9 +9,8 @@
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-green?style=flat-square" alt="License">
   <img src="https://img.shields.io/badge/OS-Linux-orange?style=flat-square&logo=linux&logoColor=white" alt="OS">
   <img src="https://img.shields.io/badge/Language-C%2B%2B_17/Qt_6-blue?style=flat-square&logo=c%2B%2B&logoColor=white" alt="Language">
-  <img src="https://img.shields.io/gitlab/last-commit/dark_siders/lufus?style=flat-square&color=fabd2f&logo=git&logoColor=white" alt="Last Commit">
-  <a href="https://gitlab.com/dark_siders/lufus/-/pipelines"><img src="https://img.shields.io/gitlab/pipeline/dark_siders/lufus?style=flat-square" alt="Pipeline"></a>
-  <a href="README.md"><img src="https://img.shields.io/badge/🇷🇺_Русский-blue?style=flat-square" alt="Russian"></a>
+  <a href="https://altlinux.space/dark-siders/lufus"><img src="https://img.shields.io/badge/Forgejo-altlinux.space-609926?style=flat-square&logo=forgejo&logoColor=white" alt="Forgejo"></a>
+  <a href="https://altlinux.space/dark-siders/lufus/src/branch/main/README.md"><img src="https://img.shields.io/badge/🇷🇺_Русский-blue?style=flat-square" alt="Russian"></a>
 </p>
 
 ---
@@ -88,7 +87,7 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 | Cleanup on cancelled write | ✅ | Unmounts the device and wipes the first/last 1 MiB |
 | FreeDOS / MS-DOS | ❌ | Not planned (deliberate out-of-scope: vendoring binary files, no package in nixpkgs) |
 | Windows To Go | ✅ | Portable Windows 10 and 11 (GPT + UEFI): WIM applied to an NTFS partition, own BCD via `hivexsh`; tested on hardware |
-| Auto-update | ✅ | Checks GitLab releases on startup (can be disabled) and via the "Updates" button; banner with a link to the release |
+| Auto-update | ✅ | Checks altlinux.space (Forgejo) releases on startup (can be disabled) and via the "Updates" button; banner with a link to the release |
 
 ---
 
@@ -98,10 +97,10 @@ Legend: ✅ — implemented and verified on real hardware; 🟡 — implemented 
 
 ```bash
 # Build and run
-nix run github:dark_siders/lufus
+nix run git+https://altlinux.space/dark-siders/lufus
 
 # Or locally
-git clone https://gitlab.com/dark_siders/lufus.git
+git clone https://altlinux.space/dark-siders/lufus.git
 cd lufus
 nix build .#lufus
 ./result/bin/lufus
@@ -110,7 +109,7 @@ nix build .#lufus
 ### Build from source (CMake)
 
 ```bash
-git clone https://gitlab.com/dark_siders/lufus.git
+git clone https://altlinux.space/dark-siders/lufus.git
 cd lufus
 cmake -S . -B build -G Ninja
 cmake --build build
@@ -313,11 +312,11 @@ docs/            # Documentation (ru/en)
 
 ## Links
 
-- **Repository:** https://gitlab.com/dark_siders/lufus
-- **Issue tracker:** https://gitlab.com/dark_siders/lufus/-/issues
+- **Repository:** https://altlinux.space/dark-siders/lufus
+- **Issue tracker:** https://altlinux.space/dark-siders/lufus/issues
 
 ---
 
 <p align="center">
-  <a href="README.md">🇷🇺 Русская версия</a>
+  <a href="https://altlinux.space/dark-siders/lufus/src/branch/main/README.md">🇷🇺 Русская версия</a>
 </p>

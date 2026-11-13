@@ -1,4 +1,4 @@
-//--- Проверка новых версий Lufus по GitLab Releases API ---
+//--- Проверка новых версий Lufus по Releases API altlinux.space (Forgejo) ---
 // Сеть абстрагирована HttpClient (как WindowsIsoService): продакшен использует
 // QNetworkAccessManager, тесты — синхронный фейк. Токен не нужен: проект публичный.
 #pragma once
@@ -13,7 +13,7 @@ namespace lufus {
 
 /// Результат проверки обновлений.
 struct UpdateInfo {
-  bool available = false;         ///< true — на GitLab есть версия новее текущей
+  bool available = false;         ///< true — на altlinux.space есть версия новее текущей
   QString currentVersion;         ///< версия запущенного приложения
   QString latestVersion;          ///< самая свежая версия в релизах (может быть пустой)
   QUrl releaseUrl;                ///< ссылка на страницу последнего релиза
@@ -26,7 +26,7 @@ class UpdateChecker : public QObject {
  public:
   explicit UpdateChecker(HttpClient* client, QObject* parent = nullptr);
 
-  /// Запрашивает список релизов GitLab и сравнивает с текущей версией.
+  /// Запрашивает список релизов и сравнивает с текущей версией.
   /// Результат отдаётся сигналом finished; ошибка сети — сигналом failed.
   void check();
 

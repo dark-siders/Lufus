@@ -436,7 +436,7 @@ target_link_libraries(tst_versioncompare PRIVATE
 
 add_test(NAME versioncompare COMMAND tst_versioncompare)
 
-#--- tst_updatechecker: разбор релизов GitLab и определение новой версии ---#
+#--- tst_updatechecker: разбор релизов altlinux.space и определение новой версии ---#
 qt_add_executable(tst_updatechecker
   tst_updatechecker.cpp
   ${CMAKE_SOURCE_DIR}/src/core/UpdateChecker.cpp

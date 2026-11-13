@@ -1219,6 +1219,54 @@ ISO Microsoft) + UEFI Shell 2.2/2.0 (`pbatard/UEFI-Shell`); Linux НЕ кача�
   **Не проверено на железе:** повторная запись правильной командой за
   владельцем (в окружении агента `sudo` требует пароль).
 
+- **9.50 Переезд на altlinux.space: автообновление смотрит на Forgejo
+  (2026-11-13).** Репозиторий переехал с GitLab на **Forgejo**
+  (`https://altlinux.space/dark-siders/lufus`), namespace стал `dark-siders`
+  (через дефис). `UpdateChecker` переведён на Releases API Forgejo:
+  `https://altlinux.space/api/v1/repos/dark-siders/lufus/releases?limit=20`.
+  **Правки:** (1) URL API и запасная ссылка на релиз
+  (`…/releases/tag/<tag>`) — в `UpdateChecker.cpp`; (2) ссылка на страницу
+  релиза берётся из поля `html_url` (у GitLab было `_links.self`); (3) релизы
+  с `draft=true` или `prerelease=true` пропускаются — `VersionCompare`
+  отбрасывает суффикс, и `v2.0.0-rc1` иначе выглядел бы стабильной 2.0.0.
+  **Тесты (`tests/tst_updatechecker.cpp`):** фикстуры переведены на форму
+  Gitea/Forgejo; добавлены `draftReleaseIsIgnored`, `prereleaseIsIgnored`,
+  `releaseUrlFallsBackToReleasePage`; `requestsExpectedApiUrl` сверяет хост
+  `altlinux.space`, путь `/api/v1/repos/dark-siders/lufus/releases` и
+  `html_url` в `newerVersionIsReportedAvailable`. API проверено вручную:
+  отдаёт `v1.3.0` с `html_url`.
+  **Документация:** README (ru/en) — бейдж Forgejo вместо GitLab (shields.io
+  не умеет бейджи Forgejo-инстансов, поэтому вместо последнего коммита и
+  пайплайна статический бейдж со ссылкой на репозиторий; бейдж пайплайна
+  убран — CI пока остаётся на GitLab), новые URL клонирования, `nix run
+  git+https://altlinux.space/dark-siders/lufus`, ссылки на репозиторий и
+  баг-трекер; `docs/usage*.md` — раздел проверки обновлений и явная оговорка
+  про draft/prerelease; `docs/testing.md` — формулировки про площадку и
+  закрыт пункт «фильтр pre-release».
+  **Ссылка-переключатель языка (404).** Forgejo (как и Gitea) переписывает
+  относительные пути только в markdown-синтаксисе, а `href` внутри сырого
+  HTML оставляет как есть. `<a href="README_en.md">` на странице
+  `/dark-siders/lufus` резолвился в `/dark-siders/README_en.md` → 404
+  (проверено запросом: 404; правильный `/src/branch/main/README_en.md` — 200).
+  В обоих README ссылки-переключатели языка переведены на абсолютные URL
+  (`…/lufus/src/branch/main/README*.md`). В `docs/usage*.md` относительные
+  ссылки оставлены: там URL оканчивается на `/docs/usage.md`, и браузер
+  резолвит соседний файл правильно.
+  **Сборка/тесты:** сборка `-j1` (первый прогон в параллель упал на ICE gcc в
+  `BootConfigPatcher.cpp`, лечится `-- -j1`), `ctest` — **21/21**,
+  `tst_updatechecker` — 13 passed (11 функций + init/cleanup).
+  **Метаданные пакетов (отдельным шагом, по просьбе владельца):**
+  `debian/control` — `Maintainer` (`dark-siders@noreply.altlinux.space`) и
+  `Homepage`; `debian/copyright` — `Source`; `packaging/rpm/lufus.spec` —
+  `URL`; `SECURITY.md` переписан: у Forgejo **нет confidential issues**,
+  поэтому приватный отчёт — через страницу проекта/профиль, а публичный issue
+  допустим только без технических деталей и логов. Исторические записи в
+  `debian/changelog` и changelog RPM (со старыми адресами) не переписывались.
+  **CI не трогали:** `.gitlab-ci.yml` остаётся, на Forgejo Actions выключены
+  (`has_actions=false`).
+  **На железе не проверялось** (проверка обновления выполняется на старте
+  приложения и кнопкой «Обновления»).
+
 ## 10. Известные риски и ограничения
 
 1. **BIOS в ISO-режиме.** Linux Live Syslinux — цепной MBR + `syslinux.cfg`,

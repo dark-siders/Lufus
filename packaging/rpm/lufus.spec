@@ -10,7 +10,7 @@ Release:        1%{?dist}
 Summary:        Native Rufus-like ISO/IMG writer for USB drives
 
 License:        GPL-3.0-or-later
-URL:            https://gitlab.com/dark_siders/lufus
+URL:            https://altlinux.space/dark-siders/lufus
 Source0:        %{name}-%{version}.tar.gz
 
 BuildRequires:  gcc-c++

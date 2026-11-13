@@ -1,7 +1,7 @@
 Source: lufus
 Section: utils
 Priority: optional
-Maintainer: darkside <dark_siders@users.noreply.gitlab.com>
+Maintainer: darkside <dark-siders@noreply.altlinux.space>
 Build-Depends:
  debhelper-compat (= 13),
  cmake (>= 3.21),
@@ -16,7 +16,7 @@ Build-Depends:
  libglx-dev,
 Standards-Version: 4.6.0
 Rules-Requires-Root: no
-Homepage: https://gitlab.com/dark_siders/lufus
+Homepage: https://altlinux.space/dark-siders/lufus
 
 Package: lufus
 Architecture: any
